@@ -6,6 +6,12 @@ Ehrlicher Stand nach jeder Phase (neuester Eintrag oben). Je Eintrag:
 - **Nicht geprüft:** was Claude in der Cloud nicht testen konnte (z. B. echte Hardware, Mac-/Windows-Builds, Zahlungsanbieter).
 - **Spec-Abdeckung:** Ausgabe von `npm run spec:abdeckung`.
 
+## 04.12.2026 – Phase 1 (Editor absichern)
+- **Fertig:** Tests mit IDs für FA-01 bis FA-12 und FA-20 bis FA-25 (`test/editor-*.test.js`, Maus/Tastatur über die echte Oberfläche in Chromium). Behoben: Doppelklick auf Text ging ins Leere (Pointer-Capture, FA-05), Drehungsfeld ohne Grenzen (FA-04), neue Elemente lagen genau übereinander, unklare Texte in leerer Szene (Nutzertest). Spec-Abnahme: 13 OK, 5 Testlücken, davon FA-03/FA-06 ergänzt, FA-21-Details als D-27 festgehalten.
+- **Offen:** JPEG-Qualität 85 % (FA-10) nur im Code geprüft. Nutzertest-Funde für später: Mobil-Text kann über den Rahmen ragen, Knopfreihe im Seitenbereich bei schmalem Fenster eng (→ UI-02 in Phase 3).
+- **Nicht geprüft:** wie oben.
+- **Spec-Abdeckung:** `30/67 IDs haben mindestens einen Test`.
+
 ## 04.12.2026 – Phase 0 (Gerüst)
 - **Fertig:** Editor-Testgerüst (`test/hilfe.js`, `test/editor.test.js`, Testzugang `window.__sp`), App-Tests in `test/e2e/*.test.js` mit IDs (NFA-01, FA-37, FA-50, FA-54, WP-04), Mock-WP liefert hochgeladene Medien aus, GitHub-Actions-CI (Unit, E2E unter xvfb, Spec-Abdeckung als Ausgabe) grün. Electron-Binary wird im Setup-Script notfalls nachgeladen.
 - **Offen:** Phase 1–5, X laut PROGRESS.md.
