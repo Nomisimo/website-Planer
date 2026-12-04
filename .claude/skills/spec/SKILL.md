@@ -7,7 +7,7 @@ description: Findet die Stelle der Spec zu einer Anforderungs-ID (z. B. R-xx, FA
 
 1. `rg -n "<ID>\b" docs/spec/INDEX.md docs/spec/ZUSATZ.md` → Datei finden. Bei Themen: `rg -il "<Begriff>" docs/spec/`.
 2. Nur diese Datei lesen. Datenmodell- oder Zustandskapitel nur, wenn der Punkt Felder oder Statuswechsel braucht.
-3. Abnahmetest dazu? TODO: Datei mit den Abnahmetests (z. B. `docs/spec/10-abnahme.md`) nach dem Thema durchsuchen.
+3. Eigene Abnahmetest-Datei gibt es nicht: Rechenbeispiele und Meldungstexte stehen direkt in der Spec-Zeile. Bei ✅ ist die Funktion schon gebaut, dann zuerst Test schreiben und das vorhandene Verhalten prüfen.
 4. Abweichungen und Annahmen stehen in `ENTSCHEIDUNGEN.md`. Sie gehen der Spec vor.
 
 Regeln:

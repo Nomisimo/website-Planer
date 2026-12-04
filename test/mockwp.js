@@ -1,0 +1,29 @@
+// Kleiner Nachbau der WordPress-REST-API für Tests
+const http = require('http');
+function start({ port = 0, pretty = true } = {}) {
+  const pages = { 7: { id: 7, title: { raw: 'Startseite' }, status: 'publish', link: 'http://wp.test/start/', content: { raw: '<!-- wp:paragraph -->\n<p>Intro bleibt</p>\n<!-- /wp:paragraph -->' } } };
+  const media = []; let next = 100;
+  const auth = 'Basic ' + Buffer.from('anna:abcdabcdabcdabcd').toString('base64');
+  const srv = http.createServer((req, res) => {
+    const chunks = []; req.on('data', (c) => chunks.push(c)); req.on('end', () => {
+      const body = Buffer.concat(chunks), url = new URL(req.url, 'http://x');
+      // Ohne „schöne“ Permalinks gibt es /wp-json nicht, nur /?rest_route=…
+      const rr = url.searchParams.get('rest_route');
+      if (rr) { url.pathname = '/wp-json' + rr; url.searchParams.delete('rest_route'); }
+      else if (!pretty && url.pathname.startsWith('/wp-json')) { res.writeHead(404, { 'Content-Type': 'text/html' }); return res.end('<html>Seite nicht gefunden</html>'); }
+      const j = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
+      if (!url.pathname.startsWith('/wp-json/wp/v2')) { res.writeHead(404, { 'Content-Type': 'text/html' }); return res.end('<html>nope</html>'); }
+      if (req.headers.authorization !== auth) return j(401, { code: 'rest_not_logged_in', message: 'Sie sind nicht angemeldet.' });
+      const p = url.pathname.slice('/wp-json/wp/v2'.length);
+      if (p === '/users/me') return j(200, { id: 1, name: 'Anna Beispiel' });
+      if (p === '/pages' && req.method === 'GET') return j(200, Object.values(pages));
+      if (p === '/pages' && req.method === 'POST') { const d = JSON.parse(body); const id = next++; pages[id] = { id, title: { raw: d.title }, status: d.status, link: `http://wp.test/?page_id=${id}`, content: { raw: d.content } }; return j(201, pages[id]); }
+      const m = p.match(/^\/pages\/(\d+)$/);
+      if (m && pages[m[1]]) { if (req.method === 'POST') pages[m[1]].content.raw = JSON.parse(body).content; return j(200, pages[m[1]]); }
+      if (p === '/media' && req.method === 'POST') { const id = next++; const name = /filename="([^"]+)"/.exec(req.headers['content-disposition'])[1]; media.push({ id, name, type: req.headers['content-type'], size: body.length }); return j(201, { id, source_url: `http://wp.test/wp-content/uploads/${name}` }); }
+      j(404, { code: 'rest_no_route', message: 'Keine Route' });
+    });
+  });
+  return new Promise((ok) => srv.listen(port, '127.0.0.1', () => ok({ srv, pages, media, url: `http://127.0.0.1:${srv.address().port}` })));
+}
+module.exports = { start };

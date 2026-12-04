@@ -1,46 +1,47 @@
-# {{PROJEKT}} – Projektregeln
+# Scrollplaner – Projektregeln
 
-<!-- VORLAGE: Alles in {{…}} und jede Zeile mit TODO ersetzen. Kurz halten (unter ~60 Zeilen), Claude liest diese Datei in jeder Session. -->
-
-TODO: In 1–2 Sätzen: Was wird gebaut, für wen, wozu?
+Desktop-App (Electron) und Browser-Editor für Momo: Webseiten-Abschnitte frei gestalten (Text, Bild, Video, Fläche, Button),
+per Keyframe-Timeline beim Scrollen animieren und als **native Gutenberg-Blöcke** nach WordPress bringen, wo die Inhalte im Alltag gepflegt werden. Teil der Planer-App-Familie.
 Ziel: **alle** Anforderungen aus `docs/spec/` gebaut, getestet, fehlerfrei.
 
 ## Repos (alle in dieser Session)
-- `{{HAUPT_REPO}}` – TODO: Inhalt. **Hier liegen PROGRESS.md, ENTSCHEIDUNGEN.md, BERICHT.md, docs/.**
-- TODO: weitere Repos (oder Zeile löschen, wenn es nur eins gibt).
+- `Nomisimo/website-Planer`: die ganze App (Editor, Electron, WordPress-Anbindung, Tests). **Hier liegen PROGRESS.md, ENTSCHEIDUNGEN.md, BERICHT.md, docs/.**
 
 ## Pflicht-Lektüre (nur bei Bedarf, nie alles auf einmal)
-- `docs/spec/INDEX.md` → welche Spec-Datei welche IDs enthält. **Nur die nötige Datei lesen. Nie die Original-PDF.**
-- `docs/ARCHITEKTUR.md` → Stack, Ordner, Schnittstellen, Tests, Betrieb.
-- `docs/UI-STIL.md` → Designsprache der Oberfläche.
+- `docs/spec/INDEX.md` → welche Spec-Datei welche IDs enthält. **Nur die nötige Datei lesen.**
+- `docs/ARCHITEKTUR.md` → Datenmodell, Export-Format, Electron, WordPress, Tests. **Vor jeder Änderung an Export/Import lesen.**
+- `docs/UI-STIL.md` → Designsprache des Editors.
 - `PROGRESS.md` → nächster offener Punkt. `ENTSCHEIDUNGEN.md` → getroffene Annahmen.
 
 ## Kernentscheidungen (fest)
-<!-- Nur was Claude nie selbst ändern soll. Beispiele: -->
-- TODO: Stack (z. B. „Node 22 + React 18 + esbuild, Plain JS + JSDoc, kein TypeScript“).
-- TODO: Hosting/Betrieb (z. B. „statische Website auf …“, „ein zentraler Server mit PostgreSQL“).
-- Tests: TODO (z. B. `node --test`; E2E mit Playwright, vorinstallierter Browser, nichts nachladen).
-- TODO: Fachliche Festlegungen (z. B. Geld als Integer-Cent, Zeitzone Europe/Berlin, Anzeige TT.MM.JJJJ).
-- UI-Sprache Deutsch, Du-Form, Fehlertext = Ursache + nächster Schritt.
+- Stack: Node 22, Electron 45.6.1, electron-builder 26.18.0. Plain JS, **kein Framework, kein Build-Schritt, kein TypeScript**.
+- Der Editor ist **eine Datei** `renderer/index.html` und läuft auch ohne Electron im Browser (claude.ai-Artifact). Electron-Funktionen nur hinter `NB` (= `window.planer`).
+- Export: Core-Blöcke tragen **nur** `className`; Layout, Farben, Animation stehen im `wp:html`-Block (CSS + JSON + Laufzeit). Sonst bricht die Block-Validierung in WordPress.
+- Laufzeit `plInterp`/`plRun` wird per `toString()` exportiert: ES5, in sich geschlossen, keine externen Bibliotheken.
+- Inhalte aus WordPress/Dateien sind Text, nie HTML (`esc()`, `cleanDoc()`). Keine externen Dienste im Export (DSGVO).
+- Tests: `node --test` (Unit, Mock-WordPress), Ende-zu-Ende mit Playwright (`_electron`, vorinstallierter Chromium, `xvfb-run`). Nichts nachinstallieren.
+- UI-Sprache Deutsch, Du-Form, Satzschreibweise, keine Emojis, „35 %“. Fehlertext = Ursache + nächster Schritt.
 
 ## Arbeitsweise (autonom)
 - Skill `umsetzen` = Arbeitsschleife. Folge ihr ohne Rückfrage, Punkt für Punkt aus PROGRESS.md.
 - Unklar oder `[ENTSCHEIDUNG]`? Spec-Standard nehmen, in ENTSCHEIDUNGEN.md eintragen, weitermachen. **Nicht anhalten, um zu fragen.**
-- Blockiert (z. B. Netz, Hardware, fehlender Zugang)? Eintragen, Punkt als `[~]` markieren, nächsten Punkt nehmen.
-- Fertig erst, wenn: alle Punkte `[x]`, `npm run spec:abdeckung` meldet 0 fehlende IDs, alle Tests grün, **GitHub-CI grün** (nach jedem Push `gh run list -R {{GITHUB_USER}}/<Repo> -L 3` prüfen; rot → Log ansehen, beheben), README vollständig, BERICHT.md ehrlich aktualisiert.
-- Jeder Test trägt die Spec-ID im Namen: `test("{{ID_BEISPIEL}} …", …)`.
-- Commit nach jedem erledigten Punkt, je betroffenem Repo. Nachricht: `feat(<ID>): …` / `fix(<ID>): …`. Push auf den Session-Branch.
+- Blockiert (z. B. Netz, Mac/Windows-Build, echtes WordPress)? Eintragen, Punkt als `[~]` markieren, nächsten Punkt nehmen.
+- Fertig erst, wenn: alle Punkte `[x]`, `npm run spec:abdeckung` meldet 0 fehlende IDs, alle Tests grün, **GitHub-CI grün** (nach jedem Push `gh run list -R Nomisimo/website-planer -L 3` prüfen; rot → Log ansehen, beheben), README vollständig, BERICHT.md ehrlich aktualisiert.
+- Jeder Test trägt die Spec-ID im Namen: `test("FA-21 Mobil-Layout stapelt Reihen …", …)`.
+- Commit nach jedem erledigten Punkt. Nachricht: `feat(<ID>): …` / `fix(<ID>): …`. Push auf den Session-Branch.
+- Nach Änderungen am Editor: Browser-Version neu veröffentlichen lassen (Momo fragen, ob das Artifact aktualisiert werden soll).
 
 ## Token sparen (Wochenlimit!)
 - Chat-Antworten: Skill `caveman` ist Standard. Code, Kommentare, Commits, Doku: normales Deutsch.
-- Datei nicht erneut lesen, die du gerade geschrieben hast. Mit `rg -n` suchen, gezielt Zeilenbereiche lesen.
+- `renderer/index.html` ist groß (~75 KB): mit `rg -n` suchen, gezielt Zeilenbereiche lesen, nie ganz.
 - Testausgabe kurz: `npm test 2>&1 | tail -n 40`. Nur Fehler genauer ansehen.
-- Routinearbeit an Subagents (Modell sonnet): `tester` (Suiten laufen lassen), `ui-pruefer` (Screenshots), `spec-pruefer` (unabhängige Abnahme je Phase), `nutzer-tester` (freies Ausprobieren als Persona). Kernlogik selbst schreiben.
-- Keine neuen Pakete ohne Grund. Keine großen Downloads.
-- Nach jeder Phase: PROGRESS.md aktuell, dann `/compact`.
+- Routinearbeit an Subagents (Modell sonnet): `tester`, `ui-pruefer`, `spec-pruefer`, `nutzer-tester`. Kernlogik selbst schreiben.
+- Keine neuen Pakete ohne Grund. Nach jeder Phase: PROGRESS.md aktuell, dann `/compact`.
 
 ## Befehle
-- `npm test` – TODO: was läuft (Unit, API …) und was vorher laufen muss
-- `npm run e2e` – TODO
-- `npm run spec:abdeckung` – vergleicht Test-IDs mit docs/spec/INDEX.md + ZUSATZ.md
-- `npm run dev` – TODO
+- `npm install`: einmalig (lädt Electron, ~110 MB)
+- `npm start`: App starten (in der Cloud nur mit `xvfb-run -a`)
+- `npm test`: Unit-Tests `test/**/*.test.js` (WordPress gegen `test/mockwp.js`, kein Netz nötig)
+- `xvfb-run -a npm run test:e2e`: echte App + Mock-WordPress (braucht ffmpeg für das Testvideo)
+- `npm run spec:abdeckung`: vergleicht Test-IDs mit docs/spec/INDEX.md + ZUSATZ.md
+- `npm run dist:mac | dist:win | dist:linux`: Builds, jeweils nur auf dem eigenen System (in CI)

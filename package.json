@@ -1,10 +1,68 @@
 {
-  "name": "projekt-vorlage",
-  "version": "0.0.0",
+  "name": "scrollplaner",
+  "productName": "Scrollplaner",
+  "version": "0.2.0",
+  "description": "Scroll-Animationen gestalten und als Gutenberg-Blöcke nach WordPress bringen. Teil der Planer-Familie.",
+  "main": "main.js",
   "private": true,
-  "description": "TODO: Projektbeschreibung",
   "scripts": {
-    "test": "node --test",
-    "spec:abdeckung": "node scripts/spec-abdeckung.js"
+    "start": "electron .",
+    "test": "node --test \"test/**/*.test.js\"",
+    "test:e2e": "node test/e2e.js",
+    "spec:abdeckung": "node scripts/spec-abdeckung.js",
+    "dist": "electron-builder",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win",
+    "dist:linux": "electron-builder --linux"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "de.planer.scrollplaner",
+    "productName": "Scrollplaner",
+    "files": [
+      "main.js",
+      "preload.js",
+      "wp.js",
+      "renderer/**/*",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "fileAssociations": [
+      {
+        "ext": "scrollplaner",
+        "name": "Scrollplaner-Projekt",
+        "role": "Editor"
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.graphics-design",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Graphics"
+    },
+    "publish": null
   }
 }

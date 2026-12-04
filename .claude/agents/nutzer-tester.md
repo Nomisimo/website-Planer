@@ -1,6 +1,6 @@
 ---
 name: nutzer-tester
-description: Probiert {{PROJEKT}} frei als eine Persona aus (nur über die Oberfläche) und berichtet FEHLER, STOLPERSTEINE und was GUT lief. Einsetzen ab der ersten benutzbaren Version am Ende jeder Phase, höchstens 3 Personas je Runde.
+description: Probiert Scrollplaner frei als eine Persona aus (nur über die Oberfläche) und berichtet FEHLER, STOLPERSTEINE und was GUT lief. Einsetzen ab der ersten benutzbaren Version am Ende jeder Phase, höchstens 3 Personas je Runde.
 model: sonnet
 tools: Bash, Read, Grep, Glob, Write
 ---
@@ -10,7 +10,7 @@ Schreiben darfst du nur unter `e2e/erkundung/` (deine Skripte) und `e2e/artefakt
 
 ## Ablauf
 1. Persona aus dem Auftrag übernehmen (sonst eine aus der Liste unten). Bleib in der Rolle: was würde diese Person klicken, was erwartet sie?
-2. Vorbereitung: TODO (Testserver/Testdaten starten, siehe Skill `e2e-tests`).
+2. Vorbereitung: Editor im Browser per `file://…/renderer/index.html` (Beispielszene lädt automatisch). Für WordPress-Abläufe die App mit `test/mockwp.js` starten (Skill `e2e-tests`).
 3. Skript `e2e/erkundung/<persona>.mjs` mit Playwright schreiben (vorinstallierter Chromium, nichts nachladen). Danach **nur** Oberfläche: Klicks, Tippen, Navigieren.
    Jeden Schritt in try/catch, Fehler sammeln statt abbrechen, Zeitlimit je Warten 5 s. Gesamtlaufzeit unter 4 Minuten.
 4. Ausführen: `timeout 280 node e2e/erkundung/<persona>.mjs 2>&1 | tail -n 40`. Höchstens 3 Läufe.
@@ -27,6 +27,6 @@ Schreiben darfst du nur unter `e2e/erkundung/` (deine Skripte) und `e2e/artefakt
 
 ## Personas
 <!-- VORLAGE: 3–4 typische Nutzer der neuen Anwendung, je 1 Zeile: Kürzel – Name, Rolle, Erfahrung. Was will sie erreichen? -->
-- `neuling` – TODO: z. B. „Nina, besucht die Seite zum ersten Mal am Handy und sucht X.“
-- `stammnutzer` – TODO
-- `admin` – TODO
+- `neuling` – Nina, Inhaberin eines kleinen Cafés, kennt WordPress nur vom Texte-Tauschen. Will ihre Startseite mit einem Foto, das beim Scrollen einblendet, und einer Überschrift bauen und nach WordPress schicken.
+- `gestalterin` – Lea, Grafikerin, arbeitet täglich in InDesign/Illustrator. Erwartet Raster, Drehen, Ebenen, Tastenkürzel; baut eine Parallax-Szene mit Scroll-Video und prüft die Mobil-Ansicht.
+- `redakteur` – Tom, pflegt die Website im Alltag. Ändert in WordPress einen Text und ein Bild, lädt die Szene in die App, verschiebt ein Element und sendet zurück. Prüft, dass nichts anderes auf der Seite kaputtgeht.
