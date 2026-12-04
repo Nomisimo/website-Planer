@@ -222,6 +222,7 @@ const br=s=>esc(s).replace(/\n/g,'<br>');
 const r3=v=>Math.round(v*1000)/1000;
 const svgURI=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
 const isText=e=>e.type==='h'||e.type==='p';
+const wrapDeg=a=>{a=Math.round(a);return a===180?180:((a+180)%360+360)%360-180};/* Drehung auf −180…180 ° (FA-04) */
 
 let doc,sel=null,selK=null,bp='d',P=0,z=1,drag=null,editing=null,playing=0,hist=[],fut=[],last='';
 const stage=$('#stage'),sizer=$('#sizer'),canvas=$('#canvas'),side=$('#side'),tlg=$('#tlg');
@@ -446,7 +447,7 @@ function renderPanel(){
   h+=`<div class="r2">${F('X','g.x',Math.round(g.x))}${F('Y','g.y',Math.round(g.y))}${F('Breite','g.w',Math.round(g.w),'number','min="8"')}${isText(e)?`<label class="f"><span>Höhe</span><input value="${hOf(e,bp)} auto" disabled></label>`:F('Höhe','g.h',Math.round(g.h),'number','min="8"')}</div></div><div class="sec"><h3>Stil</h3>`;
   if(fnt)h+=`<div class="r2">${F('Schriftgröße','g.fs',g.fs,'number','min="6"')}${S('Stärke','st.fw',st.fw,[[400,'Normal'],[500,'Medium'],[600,'Halbfett'],[700,'Fett'],[800,'Extrafett']])}</div>${S('Schrift','st.ff',st.ff,Object.entries(FONTS).map(([k,v])=>[k,v[0]]))}`;
   if(isText(e))h+=`<div class="seg" role="group" aria-label="Ausrichtung">${[['left','Links'],['center','Mitte'],['right','Rechts']].map(([v,t])=>`<button data-al="${v}" aria-pressed="${st.al===v}">${t}</button>`).join('')}</div>`;
-  h+=`<div class="r2">${fnt?F('Textfarbe','st.color',st.color,'color'):''}${e.type!=='img'&&e.type!=='vid'?F(isText(e)?'Hintergrund':'Farbe','st.bg',st.bg||'#ffffff','color'):''}${!isText(e)?F('Eckenradius','st.rad',st.rad,'number','min="0"'):''}${F('Drehung °','st.rot',st.rot||0,'number','step="1"')}</div>`;
+  h+=`<div class="r2">${fnt?F('Textfarbe','st.color',st.color,'color'):''}${e.type!=='img'&&e.type!=='vid'?F(isText(e)?'Hintergrund':'Farbe','st.bg',st.bg||'#ffffff','color'):''}${!isText(e)?F('Eckenradius','st.rad',st.rad,'number','min="0"'):''}${F('Drehung °','st.rot',st.rot||0,'number','step="1" min="-180" max="180"')}</div>`;
   if(isText(e))h+=`<label class="chk"><input type="checkbox" data-k="nobg" ${st.bg?'':'checked'}>Ohne Hintergrund</label>`;
   h+=`</div><div class="sec" id="kfSec"></div>`;
   side.innerHTML=h;renderPanelKF();
@@ -471,7 +472,7 @@ function setKey(k,t){
   if(a==='doc'){doc[b]=b==='h'?Math.max(400,v):v;return}
   if(!e)return;
   if(a==='g'){if(bp==='m')e.mAuto=false;e[bp][b]=b==='w'||b==='h'?Math.max(8,v):b==='fs'?Math.max(6,v):v;if(b==='fs'&&bp==='d')mcache.clear();return}
-  if(a==='st'){e.st[b]=b==='fw'||b==='rad'||b==='rot'?+v:v;return}
+  if(a==='st'){e.st[b]=b==='rot'?wrapDeg(+v):b==='fw'||b==='rad'?+v:v;return}
   if(a==='vmode'){e.vmode=v;if(v!=='scroll')e.kf.forEach(k=>delete k.v);return}
   if(a==='mAuto'){e.mAuto=v;return}
   if(a==='nobg'){e.st.bg=v?'':'#ffffff';return}
