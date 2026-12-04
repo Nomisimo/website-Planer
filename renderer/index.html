@@ -31,7 +31,8 @@ button:hover{border-color:var(--mute)}
 button:disabled{opacity:.4;cursor:default}
 button.pri{background:var(--sel);border-color:var(--sel);color:#fff}
 button.ic{width:36px;padding:0;justify-content:center}
-button.dz{color:#d3311b}
+button.dz{color:light-dark(#d3311b,#ff7a66)}
+.r3>button,.r2>button{white-space:normal;justify-content:center;text-align:center;line-height:1.15;padding:4px 6px;min-width:0}
 :focus-visible{outline:2px solid var(--sel);outline-offset:1px}
 svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .seg{display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px}
@@ -108,7 +109,7 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .mbd p{margin:0;max-width:70ch}
 textarea.code{width:100%;height:240px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical}
 .msg{font-size:14px;color:var(--mute)}
-.msg.bad{color:#d3311b}
+.msg.bad{color:light-dark(#d3311b,#ff7a66)}
 .pvs{height:100%;width:100%;overflow:auto;background:#fff;color:#111}
 .pvs.m{width:390px;max-width:100%;box-shadow:0 0 0 1px #0002}
 @media (max-width:859.98px){
@@ -124,7 +125,7 @@ body{overflow:auto}
 <body>
 <div class="app">
 <header class="top">
-  <div class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="6" fill="#15171c"/><path d="M6 18h14" stroke="#fff" stroke-width="1.6"/><path d="M9 14.5l3.5 3.5L9 21.5 5.5 18z" fill="#ff5b2e"/><path d="M18 4.5l3 3-3 3-3-3z" fill="#2f5bff"/></svg><input id="docName" aria-label="Projektname" value="Scrollplaner"></div>
+  <div class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="6" fill="#15171c" stroke="var(--line)" stroke-width="1"/><path d="M6 18h14" stroke="#fff" stroke-width="1.6"/><path d="M9 14.5l3.5 3.5L9 21.5 5.5 18z" fill="#ff5b2e"/><path d="M18 4.5l3 3-3 3-3-3z" fill="#2f5bff"/></svg><input id="docName" aria-label="Projektname" value="Scrollplaner"></div>
   <div class="grp" id="adds">
     <button data-add="h" title="Überschrift hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M5 6h14M12 6v13"/></svg>Überschrift</button>
     <button data-add="p" title="Text hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Text</button>
@@ -433,8 +434,9 @@ function addKF(){
 /* ---------- Eigenschaften ---------- */
 const F=(lab,k,v,type='number',x='')=>`<label class="f"><span>${lab}</span><input data-k="${k}" type="${type}" value="${esc(v)}" ${x}></label>`;
 const S=(lab,k,v,opts)=>`<label class="f"><span>${lab}</span><select data-k="${k}">${opts.map(([val,t])=>`<option value="${val}"${String(val)===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+let panelSel;
 function renderPanel(){
-  const e=sel&&byId(sel);
+  const e=sel&&byId(sel);if(panelSel!==sel){panelSel=sel;side.scrollTop=0}
   if(!e){side.innerHTML=`<div class="sec"><h2>Seite</h2><p class="tip">Nichts ausgewählt. Klicke ein Element auf der Fläche oder in der Timeline an.</p></div>
   <div class="sec"><div class="r2">${F('Hintergrund','doc.bg',doc.bg,'color')}${F('Höhe Desktop (px)','doc.h',doc.h,'number','min="400" step="40"')}</div>
   <p class="tip">${doc.els.length?`Mobil-Höhe ergibt sich automatisch: ${doc.mh} px.`:'Die Mobil-Höhe ergibt sich automatisch, sobald Elemente da sind.'} Umschaltpunkt: unter ${BP} px Breite gilt die Mobil-Ansicht.</p></div>
@@ -450,7 +452,7 @@ function renderPanel(){
   if(e.type==='box')h+=`<p class="tip">Farbfläche. Liegt sie hinter anderen Elementen, wird sie auf Mobil zum Abschnitts-Hintergrund.</p>`;
   h+=`</div><div class="sec"><h3>Position ${bp==='d'?'Desktop':'Mobil'}</h3>`;
   if(bp==='m')h+=`<label class="chk"><input type="checkbox" data-k="mAuto" ${e.mAuto?'checked':''}>Automatisch platzieren</label>${e.mAuto?'':'<p class="tip">Von Hand platziert. Häkchen setzen, damit das Programm die Position wieder rät.</p>'}`;
-  h+=`<div class="r2">${F('X','g.x',Math.round(g.x))}${F('Y','g.y',Math.round(g.y))}${F('Breite','g.w',Math.round(g.w),'number','min="8"')}${isText(e)?`<label class="f"><span>Höhe</span><input value="${hOf(e,bp)} auto" disabled></label>`:F('Höhe','g.h',Math.round(g.h),'number','min="8"')}</div></div><div class="sec"><h3>Stil</h3>`;
+  h+=`<div class="r2">${F('X','g.x',Math.round(g.x))}${F('Y','g.y',Math.round(g.y))}${F('Breite','g.w',Math.round(g.w),'number','min="8"')}${isText(e)?`<label class="f"><span>Höhe (automatisch)</span><input value="${hOf(e,bp)}" disabled title="Ergibt sich aus Text und Breite"></label>`:F('Höhe','g.h',Math.round(g.h),'number','min="8"')}</div></div><div class="sec"><h3>Stil</h3>`;
   if(fnt)h+=`<div class="r2">${F('Schriftgröße','g.fs',g.fs,'number','min="6"')}${S('Stärke','st.fw',st.fw,[[400,'Normal'],[500,'Medium'],[600,'Halbfett'],[700,'Fett'],[800,'Extrafett']])}</div>${S('Schrift','st.ff',st.ff,Object.entries(FONTS).map(([k,v])=>[k,v[0]]))}`;
   if(isText(e))h+=`<div class="seg" role="group" aria-label="Ausrichtung">${[['left','Links'],['center','Mitte'],['right','Rechts']].map(([v,t])=>`<button data-al="${v}" aria-pressed="${st.al===v}">${t}</button>`).join('')}</div>`;
   h+=`<div class="r2">${fnt?F('Textfarbe','st.color',st.color,'color'):''}${e.type!=='img'&&e.type!=='vid'?F(isText(e)?'Hintergrund':'Farbe','st.bg',st.bg||'#ffffff','color'):''}${!isText(e)?F('Eckenradius','st.rad',st.rad,'number','min="0"'):''}${F('Drehung °','st.rot',st.rot||0,'number','step="1" min="-180" max="180"')}</div>`;

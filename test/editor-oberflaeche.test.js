@@ -47,6 +47,9 @@ test('UI-02 Ab 860 px dreigeteilt, darunter gestapelt, nie waagerechtes Scrollen
       assert.ok(r.tl.top >= r.st.bottom - 1 && r.sd.top >= r.tl.bottom - 1, `${w} px: Fläche, Timeline, Eigenschaften untereinander ${JSON.stringify([r.st.bottom, r.tl.top, r.tl.bottom, r.sd.top])}`);
       assert.ok(r.sd.width >= w - 2, `${w} px: Eigenschaften volle Breite`);
     }
+    await p.click('.el.t-h');
+    const zuBreit = await p.evaluate(() => [...document.querySelectorAll('#side button')].filter((b) => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > document.querySelector('#side').getBoundingClientRect().right + 1).map((b) => b.textContent));
+    assert.deepStrictEqual(zuBreit, [], `${w} px: Knöpfe im Eigenschaften-Bereich passen`);
     await p.screenshot({ path: path.join(ART, `ui-breite-${w}.png`), fullPage: w < 860 });
   }
   await p.setViewportSize({ width: 1440, height: 900 });
