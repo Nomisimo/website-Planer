@@ -34,7 +34,7 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] Eigenständiges HTML / Website-Ordner mit `media/` (FA-45), keine externen Quellen im Export (NFA-03), reduced motion (NFA-04) · 04.12.2026, test/editor-standalone.test.js, test/e2e/app.test.js; Fix: gleiche Mediendatei nur einmal kopieren
 
 ## Phase 3 – App und WordPress absichern
-- [ ] Speichern/Öffnen/Speichern unter, Titel-Punkt, Schließen-Nachfrage, Menü, Datei-Doppelklick, Video als Dateipfad (FA-50, FA-51, FA-52, FA-53, FA-54)
+- [x] Speichern/Öffnen/Speichern unter, Titel-Punkt, Schließen-Nachfrage, Menü, Datei-Doppelklick, Video als Dateipfad (FA-50 bis FA-54) · 04.12.2026, test/e2e/datei.test.js, test/e2e/app.test.js
 - [ ] WordPress in der App: Laden/Verknüpfen, Passwort verschlüsselt, Trennen (WP-04, WP-08), Electron-Sicherheit (NFA-01)
 - [ ] Oberfläche: Deutsch, Breiten 860/700/400 px, Hell/Dunkel, Screenshots an `ui-pruefer` (UI-01, UI-02, UI-03)
 - [ ] `aria-label` für Symbolknöpfe, Fokus überall sichtbar (UI-04)
