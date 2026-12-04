@@ -41,9 +41,9 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] Hinweis/Messung Scroll-Video-Leistung (NFA-06) · 04.12.2026, test/editor-video.test.js: Vorschau 60 fps (Chromium headless); Handy-Messung bleibt für Momo (BERICHT)
 
 ## Phase 4 – Ausbau Bedienung
-- [ ] Mehrfachauswahl (FA-60)
-- [ ] Ausrichtungshilfen (FA-61)
-- [ ] Größe ändern an gedrehten Elementen (FA-62)
+- [x] Mehrfachauswahl (FA-60) · 04.12.2026, test/editor-ausbau.test.js
+- [x] Ausrichtungshilfen (FA-61) · 04.12.2026, test/editor-ausbau.test.js
+- [x] Größe ändern an gedrehten Elementen (FA-62) · 04.12.2026, test/editor-ausbau.test.js
 - [ ] Portable Projekte mit Medienordner (FA-63)
 - [ ] Beiträge zusätzlich zu Seiten (WP-09)
 

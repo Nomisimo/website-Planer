@@ -47,6 +47,10 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .el img,.el video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 .t-btn .bt{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0 1em;text-align:center}
 .noimg{display:grid;place-items:center;text-align:center;padding:12px;width:100%;height:100%;background:repeating-linear-gradient(45deg,#0000 0 12px,#00000010 12px 24px),#d9d6cf;color:#4a4c52;font-size:calc(14px/var(--z))}
+.msel{position:absolute;transform-origin:50% 50%;outline:calc(2px/var(--z)) solid var(--sel);pointer-events:none;z-index:99998}
+.mgrp{position:absolute;outline:calc(1px/var(--z)) dashed var(--sel);pointer-events:none;z-index:99998}.mgrp span{position:absolute;left:0;top:0;transform:translateY(-100%);background:var(--sel);color:#fff;font-size:calc(12px/var(--z));padding:calc(2px/var(--z)) calc(7px/var(--z));border-radius:calc(4px/var(--z))}
+.band{position:absolute;background:color-mix(in srgb,var(--sel) 12%,transparent);outline:calc(1px/var(--z)) solid var(--sel);pointer-events:none;z-index:99999}
+.guide{position:absolute;pointer-events:none;z-index:99999;background:var(--key)}.guide.v{top:-100000px;bottom:-100000px;width:calc(1px/var(--z))}.guide.h{left:-100000px;right:-100000px;height:calc(1px/var(--z))}
 .selbox{position:absolute;transform-origin:50% 50%;outline:calc(2px/var(--z)) solid var(--sel);pointer-events:none;z-index:99998}
 .selbox i{position:absolute;width:calc(11px/var(--z));height:calc(11px/var(--z));margin:calc(-5.5px/var(--z));background:#fff;border:calc(1.5px/var(--z)) solid var(--sel);pointer-events:auto;border-radius:2px}
 .selbox i.rot{top:calc(-30px/var(--z));left:50%;border-radius:50%;cursor:grab;background:var(--sel)}
@@ -226,6 +230,10 @@ const isText=e=>e.type==='h'||e.type==='p';
 const wrapDeg=a=>{a=Math.round(a);return a===180?180:((a+180)%360+360)%360-180};/* Drehung auf −180…180 ° (FA-04) */
 
 let doc,sel=null,selK=null,bp='d',P=0,z=1,drag=null,editing=null,playing=0,hist=[],fut=[],last='';
+/* Mehrfachauswahl (FA-60): gilt nur, solange sel darin liegt und es mind. zwei sind */
+let multi=[],guides=[];
+const selIds=()=>multi.length>1&&multi.includes(sel)?multi.filter(id=>byId(id)):(sel&&byId(sel)?[sel]:[]);
+const isMulti=()=>selIds().length>1;
 const stage=$('#stage'),sizer=$('#sizer'),canvas=$('#canvas'),side=$('#side'),tlg=$('#tlg');
 const meas=document.createElement('div');meas.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden';document.body.appendChild(meas);
 const mcache=new Map();
@@ -363,12 +371,18 @@ function renderCanvas(){
   sizer.style.width=w*z+'px';sizer.style.height=h*z+'px';
   let html=doc.els.map(elHTML).join('');
   const e=sel&&byId(sel);
-  if(e){const g=e[bp],hh=hOf(e,bp),dirs=isText(e)?['w','e']:['nw','n','ne','e','se','s','sw','w'];
+  if(isMulti()){const ids=selIds(),bx=ids.map(id=>{const x=byId(id),g=x[bp];return{x:g.x,y:g.y,r:g.x+g.w,b:g.y+hOf(x,bp),rot:x.st.rot,w:g.w,h:hOf(x,bp)}});
+    html+=bx.map(b=>`<div class="msel" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;${b.rot?`rotate:${b.rot}deg`:''}"></div>`).join('');
+    const L=Math.min(...bx.map(b=>b.x)),T=Math.min(...bx.map(b=>b.y)),R=Math.max(...bx.map(b=>b.r)),B=Math.max(...bx.map(b=>b.b));
+    html+=`<div class="mgrp" style="left:${L}px;top:${T}px;width:${R-L}px;height:${B-T}px"><span>${ids.length} Elemente</span></div>`}
+  else if(e){const g=e[bp],hh=hOf(e,bp),dirs=isText(e)?['w','e']:['nw','n','ne','e','se','s','sw','w'];
     const posd={nw:'0 0',n:'50% 0',ne:'100% 0',e:'100% 50%',se:'100% 100%',s:'50% 100%',sw:'0 100%',w:'0 50%'};
     const cur={nw:'nwse',se:'nwse',ne:'nesw',sw:'nesw',n:'ns',s:'ns',e:'ew',w:'ew'};
     html+=`<div class="selbox" style="left:${g.x}px;top:${g.y}px;width:${g.w}px;height:${hh}px;${e.st.rot?`rotate:${e.st.rot}deg`:''}"><b></b><i data-h="rot" class="rot" title="Drehen (Umschalt: 15°-Schritte)"></i>${dirs.map(d=>{const[l,t]=posd[d].split(' ');return `<i data-h="${d}" style="left:${l};top:${t};cursor:${cur[d]}-resize"></i>`}).join('')}</div>`}
   if($('#showAnim').checked){const vh=Math.min(VH[bp],h),top=P*(h-vh);
     html+=`<div class="vpf" style="top:${top}px;height:${vh}px"><span>Bildschirm bei ${Math.round(P*100)} % Scroll</span></div>`}
+  html+=guides.map(g=>g.x!=null?`<div class="guide v" style="left:${g.x}px"></div>`:`<div class="guide h" style="top:${g.y}px"></div>`).join('');
+  if(drag&&drag.mode==='band'&&drag.moved){const b=drag.box;html+=`<div class="band" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px"></div>`}
   canvas.innerHTML=html;
   canvas.querySelectorAll('.vslot').forEach(sl=>{const e=byId(sl.dataset.v),v=vidNode(e);sl.replaceWith(v);const a=animAt(e),t=a&&a.v!=null?a.v:0;if(v.readyState>=1&&Math.abs(v.currentTime-t)>.03)v.currentTime=Math.min(t,(v.duration||1e9)-.05);else v._want=t});
   canvas.querySelectorAll('img').forEach(im=>im.onerror=()=>{im.replaceWith(Object.assign(document.createElement('span'),{className:'noimg',textContent:'Bild aus WordPress: wird erst auf der Website angezeigt'}))});
@@ -388,7 +402,7 @@ const tpos=t=>`calc(8px + ${t} * (100% - 16px))`;
 function renderTL(){
   const ticks=[0,10,20,30,40,50,60,70,80,90,100].map(v=>`<b style="left:${tpos(v/100)}">${v%20===0?`<span>${v} %</span>`:''}</b>`).join('');
   const rows=doc.els.slice().reverse().map(e=>{
-    const ks=kfsFor(e,bp),on=e.id===sel?' on':'';
+    const ks=kfsFor(e,bp),on=selIds().includes(e.id)?' on':'';
     const span=ks.length>1?`<b class="span" style="left:${tpos(ks[0].t)};width:calc(${r3(ks[ks.length-1].t-ks[0].t)} * (100% - 16px))"></b>`:'';
     const dots=ks.map((k,i)=>`<i class="kf${e.id===sel&&e.kf[i]===selK?' on':''}" data-id="${e.id}" data-i="${i}" style="left:${tpos(k.t)}" title="${Math.round(k.t*100)} %"></i>`).join('');
     return `<div class="tn${on}" data-id="${e.id}"><svg class="i" viewBox="0 0 24 24">${ICON[e.type]}</svg><span>${esc(label(e))}</span></div><div class="tt${on}" data-id="${e.id}">${span}${dots}</div>`}).join('');
@@ -401,7 +415,7 @@ function setP(p){P=clamp(p,0,1);phPos();renderCanvas();if(sel&&!selK)renderPanel
 const tFromX=(x,el)=>{const r=el.getBoundingClientRect();return clamp((x-r.left-8)/(r.width-16),0,1)};
 
 /* Auswahl in der Timeline markieren, ohne sie neu aufzubauen (sonst gehen Ziehen und Doppelklick ins Leere) */
-function markTL(){tlg.querySelectorAll('.tn,.tt').forEach(n=>n.classList.toggle('on',n.dataset.id===sel));tlg.querySelectorAll('.kf.on').forEach(n=>n.classList.remove('on'))}
+function markTL(){const ids=selIds();tlg.querySelectorAll('.tn,.tt').forEach(n=>n.classList.toggle('on',ids.includes(n.dataset.id)));tlg.querySelectorAll('.kf.on').forEach(n=>n.classList.remove('on'))}
 tlg.addEventListener('pointerdown',ev=>{
   const kf=ev.target.closest('.kf'),row=ev.target.closest('.tt,.tn'),ru=ev.target.closest('.ruler');
   if(kf){const e=byId(kf.dataset.id),k=e.kf[+kf.dataset.i];sel=e.id;selK=k;const sh=shift(e);setP(clamp(k.t+sh,0,1));renderAll();
@@ -437,6 +451,7 @@ const S=(lab,k,v,opts)=>`<label class="f"><span>${lab}</span><select data-k="${k
 let panelSel;
 function renderPanel(){
   const e=sel&&byId(sel);if(panelSel!==sel){panelSel=sel;side.scrollTop=0}
+  if(isMulti()){side.innerHTML=`<div class="sec"><h2>${selIds().length} Elemente ausgewählt</h2><div class="r2"><button data-act="dup" title="Strg+D">Duplizieren</button><button data-act="del" class="dz">Löschen</button></div><p class="tip">Ziehen verschiebt alle gemeinsam, Pfeiltasten auch. Umschalt+Klick nimmt ein Element dazu oder heraus, Esc hebt die Auswahl auf.</p></div>`;return}
   if(!e){side.innerHTML=`<div class="sec"><h2>Seite</h2><p class="tip">Nichts ausgewählt. Klicke ein Element auf der Fläche oder in der Timeline an.</p></div>
   <div class="sec"><div class="r2">${F('Hintergrund','doc.bg',doc.bg,'color')}${F('Höhe Desktop (px)','doc.h',doc.h,'number','min="400" step="40"')}</div>
   <p class="tip">${doc.els.length?`Mobil-Höhe ergibt sich automatisch: ${doc.mh} px.`:'Die Mobil-Höhe ergibt sich automatisch, sobald Elemente da sind.'} Umschaltpunkt: unter ${BP} px Breite gilt die Mobil-Ansicht.</p></div>
@@ -506,20 +521,42 @@ side.addEventListener('click',ev=>{
   if(a==='sample'){sel=null;sample();commit();renderAll();flash('Beispielinhalt: Keramik-Werkstatt. Doppelklick bearbeitet Text, Alt-Taste schaltet das Raster aus.')}
   if(a==='blank'){sel=null;blank();commit();renderAll();flash('Leere Szene. Oben eine Überschrift, einen Text oder ein Bild hinzufügen. Doppelklick bearbeitet Text.')}
 });
-function dup(){const e=byId(sel);if(!e)return;const c=JSON.parse(JSON.stringify(e));c.id=uid();c.d.x+=24;c.d.y+=24;if(c.m){c.m.x+=24;c.m.y+=24}doc.els.push(c);sel=c.id;selK=null;commit();renderAll()}
-function del(){doc.els=doc.els.filter(x=>x.id!==sel);sel=null;selK=null;commit();renderAll()}
+function dup(){const ids=selIds();if(!ids.length)return;const neu=ids.map(id=>{const c=JSON.parse(JSON.stringify(byId(id)));c.id=uid();c.d.x+=24;c.d.y+=24;if(c.m){c.m.x+=24;c.m.y+=24}doc.els.push(c);return c.id});
+  multi=neu.length>1?neu:[];sel=neu[neu.length-1];selK=null;commit();renderAll()}
+function del(){const ids=selIds();doc.els=doc.els.filter(x=>!ids.includes(x.id));sel=null;multi=[];selK=null;commit();renderAll()}
 function renderAll(){renderCanvas();renderTL();renderPanel();$('#docName').value=doc.name}
 
 /* ---------- Ziehen und Größe ändern ---------- */
 stage.addEventListener('pointerdown',ev=>{
   if(editing||ev.button>0)return;
   const hd=ev.target.closest('.selbox i'),el=ev.target.closest('.el');
-  if(!hd&&!el){if(ev.target===stage||ev.target===sizer||ev.target===canvas||ev.target.closest('.note')){sel=null;selK=null;renderAll()}return}
-  const id=hd?sel:el.dataset.id;if(id!==sel){sel=id;selK=null;renderAll()}
-  const e=byId(id);drag={mode:hd?hd.dataset.h:'move',sx:ev.clientX,sy:ev.clientY,g0:{...e[bp]},e,moved:false};
+  if(!hd&&!el){if(ev.target===stage||ev.target===sizer||ev.target===canvas||ev.target.closest('.note')||ev.target.closest('.vpf')){
+      sel=null;multi=[];selK=null;renderAll();
+      /* Rahmen aufziehen (FA-60) */
+      const r=canvas.getBoundingClientRect(),o={x:(ev.clientX-r.left)/z,y:(ev.clientY-r.top)/z};
+      drag={mode:'band',sx:ev.clientX,sy:ev.clientY,o,box:{x:o.x,y:o.y,w:0,h:0},moved:false,pid:ev.pointerId};ev.preventDefault()}
+    return}
+  const id=hd?sel:el.dataset.id;
+  /* Umschalt+Klick: zur Auswahl hinzufügen oder entfernen (FA-60) */
+  if(!hd&&ev.shiftKey){const ids=selIds(),i=ids.indexOf(id);if(i>=0)ids.splice(i,1);else ids.push(id);
+    multi=ids.length>1?ids:[];sel=i>=0?(ids[ids.length-1]||null):id;selK=null;renderAll();ev.preventDefault();return}
+  const inGroup=!hd&&isMulti()&&selIds().includes(id);
+  if(!inGroup){if(id!==sel||multi.length){sel=id;multi=[];selK=null;renderAll()}}
+  else if(id!==sel){sel=id;renderPanel()}
+  const e=byId(id);drag={mode:hd?hd.dataset.h:'move',sx:ev.clientX,sy:ev.clientY,g0:{...e[bp]},h0:hOf(e,bp),e,moved:false};
+  if(drag.mode==='move')drag.group=selIds().map(x=>{const o=byId(x);return{e:o,g0:{...o[bp]}}});
   if(drag.mode==='rot'){const r=canvas.querySelector('.selbox').getBoundingClientRect();drag.c={x:r.left+r.width/2,y:r.top+r.height/2}}
   drag.pid=ev.pointerId;ev.preventDefault();
 });
+/* Magnetische Hilfslinien (FA-61): Kanten und Mitten anderer Elemente und der Fläche, Fangbereich 6 Bildschirm-px */
+function snapLines(moving,box){
+  const others=doc.els.filter(o=>!moving.includes(o.id)),tol=6/z,W0=W[bp],H0=HH(bp);
+  const xs=[0,W0/2,W0],ys=[0,H0/2,H0];
+  others.forEach(o=>{const g=o[bp],h=hOf(o,bp);xs.push(g.x,g.x+g.w/2,g.x+g.w);ys.push(g.y,g.y+h/2,g.y+h)});
+  const best=(cands,vals)=>{let b=null;for(const v of vals)for(const c of cands){const d=c-v;if(Math.abs(d)<=tol&&(!b||Math.abs(d)<Math.abs(b.d)))b={d,c}}return b};
+  const bx=best(xs,[box.x,box.x+box.w/2,box.x+box.w]),by=best(ys,[box.y,box.y+box.h/2,box.y+box.h]);
+  return{dx:bx?bx.d:null,dy:by?by.d:null,lines:[...(bx?[{x:bx.c}]:[]),...(by?[{y:by.c}]:[])]};
+}
 stage.addEventListener('pointermove',ev=>{
   if(!drag||drag.tl)return;
   const{e,g0,mode}=drag,dx=(ev.clientX-drag.sx)/z,dy=(ev.clientY-drag.sy)/z;
@@ -527,23 +564,43 @@ stage.addEventListener('pointermove',ev=>{
   /* Zeiger erst beim Ziehen einfangen, sonst landet ein Doppelklick auf der Bühne statt auf dem Element (FA-05) */
   if(!drag.moved){try{stage.setPointerCapture(drag.pid)}catch(_){}}
   drag.moved=true;
+  if(mode==='band'){const o=drag.o;drag.box={x:Math.min(o.x,o.x+dx),y:Math.min(o.y,o.y+dy),w:Math.abs(dx),h:Math.abs(dy)};return renderCanvas()}
   if(mode==='rot'){let a=Math.atan2(ev.clientY-drag.c.y,ev.clientX-drag.c.x)*180/Math.PI+90;a=ev.shiftKey?Math.round(a/15)*15:Math.round(a);e.st.rot=((a+180)%360+360)%360-180;
     renderCanvas();const ri=side.querySelector('[data-k="st.rot"]');if(ri)ri.value=e.st.rot;return}
-  if(bp==='m')e.mAuto=false;
+  if(bp==='m')drag.group?drag.group.forEach(x=>x.e.mAuto=false):e.mAuto=false;
   const sn=v=>ev.altKey?Math.round(v):Math.round(v/8)*8,g=e[bp];
-  if(mode==='move'){g.x=sn(g0.x+dx);g.y=sn(g0.y+dy)}
+  if(mode==='move'){
+    let nx=sn(g0.x+dx),ny=sn(g0.y+dy);guides=[];
+    if(!ev.altKey){const L=Math.min(...drag.group.map(x=>x.g0.x))+(nx-g0.x),T=Math.min(...drag.group.map(x=>x.g0.y))+(ny-g0.y);
+      const R=Math.max(...drag.group.map(x=>x.g0.x+x.g0.w))+(nx-g0.x),B=Math.max(...drag.group.map(x=>x.g0.y+(isText(x.e)?hOf(x.e,bp):x.g0.h)))+(ny-g0.y);
+      const sl=snapLines(drag.group.map(x=>x.e.id),{x:L,y:T,w:R-L,h:B-T});
+      if(sl.dx!=null)nx=Math.round(nx+sl.dx);if(sl.dy!=null)ny=Math.round(ny+sl.dy);guides=sl.lines}
+    const ddx=nx-g0.x,ddy=ny-g0.y;drag.group.forEach(x=>{x.e[bp].x=x.g0.x+ddx;x.e[bp].y=x.g0.y+ddy})}
   else{
-    if(mode.includes('e'))g.w=Math.max(16,sn(g0.w+dx));
-    if(mode.includes('w')){const nx=Math.min(sn(g0.x+dx),g0.x+g0.w-16);g.w=g0.w+g0.x-nx;g.x=nx}
-    if(!isText(e)){
-      if(mode.includes('s'))g.h=Math.max(16,sn(g0.h+dy));
-      if(mode.includes('n')){const ny=Math.min(sn(g0.y+dy),g0.y+g0.h-16);g.h=g0.h+g0.y-ny;g.y=ny}
-      if((e.type==='img'||e.type==='vid')&&ev.shiftKey&&mode.length===2)g.h=Math.round(g.w*g0.h/g0.w)}}
+    const rot=(e.st.rot||0)*Math.PI/180,txt=isText(e);
+    /* gedrehte Elemente: Ziehen im gedrehten Koordinatensystem, Gegenseite bleibt stehen (FA-62) */
+    const ldx=rot?dx*Math.cos(rot)+dy*Math.sin(rot):dx,ldy=rot?-dx*Math.sin(rot)+dy*Math.cos(rot):dy,s2=rot?(v=>Math.round(v)):sn;
+    let x=g0.x,y=g0.y,w=g0.w,h=txt?drag.h0:g0.h;
+    if(mode.includes('e'))w=Math.max(16,s2(g0.w+ldx));
+    if(mode.includes('w')){const nx=Math.min(s2(g0.x+ldx),g0.x+g0.w-16);w=g0.w+g0.x-nx;x=nx}
+    if(!txt){
+      if(mode.includes('s'))h=Math.max(16,s2(g0.h+ldy));
+      if(mode.includes('n')){const ny=Math.min(s2(g0.y+ldy),g0.y+g0.h-16);h=g0.h+g0.y-ny;y=ny}
+      if((e.type==='img'||e.type==='vid')&&ev.shiftKey&&mode.length===2){const nh=Math.round(w*g0.h/g0.w);if(mode.includes('n'))y=g0.y+g0.h-nh;h=nh}}
+    else h=textH(e,w,g.fs);
+    if(rot){const h0=txt?drag.h0:g0.h,cx=x+w/2-(g0.x+g0.w/2),cy=y+h/2-(g0.y+h0/2);
+      const wx=g0.x+g0.w/2+cx*Math.cos(rot)-cy*Math.sin(rot),wy=g0.y+h0/2+cx*Math.sin(rot)+cy*Math.cos(rot);
+      x=Math.round(wx-w/2);y=Math.round(wy-h/2)}
+    g.x=x;g.y=y;g.w=w;if(!txt)g.h=h}
   renderCanvas();
-  side.querySelectorAll('[data-k^="g."]').forEach(i=>{const k=i.dataset.k.slice(2);if(document.activeElement!==i)i.value=Math.round(g[k])});
+  side.querySelectorAll('[data-k^="g."]').forEach(i=>{const k=i.dataset.k.slice(2);if(document.activeElement!==i&&g[k]!=null)i.value=Math.round(g[k])});
   const a=side.querySelector('[data-k="mAuto"]');if(a)a.checked=false;
 });
-stage.addEventListener('pointerup',()=>{if(drag&&!drag.tl){if(drag.moved){commit();renderTL()}drag=null}});
+stage.addEventListener('pointerup',()=>{if(!drag||drag.tl)return;
+  if(drag.mode==='band'){const b=drag.box,moved=drag.moved;drag=null;if(!moved)return;
+    const ids=doc.els.filter(o=>{const g=o[bp],h=hOf(o,bp);return g.x<b.x+b.w&&g.x+g.w>b.x&&g.y<b.y+b.h&&g.y+h>b.y}).map(o=>o.id);
+    multi=ids.length>1?ids:[];sel=ids[ids.length-1]||null;selK=null;return renderAll()}
+  const m=drag.moved;drag=null;guides=[];if(m){commit();renderAll()}});
 stage.addEventListener('dblclick',ev=>{
   const el=ev.target.closest('.el');if(!el)return;const e=byId(el.dataset.id);if(isText(e)||e.type==='btn'){
     const n=e.type==='btn'?el.querySelector('.bt'):el;
@@ -621,10 +678,11 @@ addEventListener('keydown',ev=>{
   if(mod&&k==='y'){ev.preventDefault();return redo()}
   const e=sel&&byId(sel);if(!e)return;
   if(mod&&k==='d'){ev.preventDefault();return dup()}
-  if(k==='delete'||k==='backspace'){ev.preventDefault();return selK?(e.kf=e.kf.filter(x=>x!==selK),selK=null,commit(),renderAll()):del()}
+  if(k==='delete'||k==='backspace'){ev.preventDefault();return selK&&!isMulti()?(e.kf=e.kf.filter(x=>x!==selK),selK=null,commit(),renderAll()):del()}
   if(k==='k')return addKF();
   const st=ev.shiftKey?10:1,mv={arrowleft:[-st,0],arrowright:[st,0],arrowup:[0,-st],arrowdown:[0,st]}[k];
-  if(mv){ev.preventDefault();if(bp==='m')e.mAuto=false;e[bp].x+=mv[0];e[bp].y+=mv[1];commit();renderAll()}
+  if(mv){ev.preventDefault();selIds().forEach(id=>{const o=byId(id);if(bp==='m')o.mAuto=false;o[bp].x+=mv[0];o[bp].y+=mv[1]});commit();renderAll()}
+  if(k==='escape'&&(sel||multi.length)){sel=null;multi=[];selK=null;renderAll()}
 });
 new ResizeObserver(()=>renderCanvas()).observe(stage);
 
