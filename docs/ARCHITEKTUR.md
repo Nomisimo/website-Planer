@@ -110,11 +110,10 @@ wp.{config, connect, disconnect, pages, pull, push, upload}`. Menü → IPC `men
 | Browser-Version | dieselbe `renderer/index.html` als claude.ai-Artifact (`NB === null`) |
 
 ## 6. Tests
-- `npm test`: `node --test "test/**/*.test.js"`, heute `test/wp.test.js` (WP-01…07) gegen `test/mockwp.js` (Benutzer `anna`, App-Passwort `abcd abcd abcd abcd`, Seite #7).
-- `xvfb-run -a npm run test:e2e`: `test/e2e.js` startet die echte App über Playwright `_electron` (`require('electron')`),
-  dreht ein Bild, fügt ein Testvideo ein (ffmpeg erzeugt es), prüft Video-Spulen in der Vorschau, verbindet mit Mock-WP,
-  sendet (inkl. Upload), lädt zurück und speichert. Ausgaben mit „•“, Screenshots im genannten Temp-Ordner.
-  **Noch kein `test()` mit IDs**: beim Ausbau in `test/e2e/*.test.js` mit IDs aufteilen (PROGRESS Phase 1).
+- `npm test`: `node --test "test/*.test.js"`: `wp.test.js` (WP-xx gegen `test/mockwp.js`, Benutzer `anna`, App-Passwort `abcd abcd abcd abcd`, Seite #7)
+  und `editor.test.js` (Editor per Playwright-Chromium über `file://`, Zustand/Funktionen über `window.__sp`, Hilfe `test/hilfe.js`).
+- `xvfb-run -a npm run test:e2e`: `test/e2e/*.test.js` nacheinander; `test/e2e/app.js` startet die echte App über Playwright `_electron`
+  (eigener Konfig-Ordner) und auf Wunsch Mock-WP; `testVideo()` erzeugt per ffmpeg ein Testvideo. Screenshots nach `e2e/artefakte/` (ignoriert).
 - Editor-Logik im Browser: Playwright `chromium` mit `file://`; Playwright und Chromium sind in der Cloud-VM vorinstalliert (global, `NODE_PATH=$(npm root -g)`).
 - Menü-Tastenkürzel kommen unter xvfb nicht an → Menübefehle im Test per `webContents.send('menu', 'save')` auslösen. Native Dialoge im Test über `app.evaluate(({dialog}) => …)` ersetzen.
 

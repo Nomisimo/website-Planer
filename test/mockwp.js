@@ -7,6 +7,9 @@ function start({ port = 0, pretty = true } = {}) {
   const srv = http.createServer((req, res) => {
     const chunks = []; req.on('data', (c) => chunks.push(c)); req.on('end', () => {
       const body = Buffer.concat(chunks), url = new URL(req.url, 'http://x');
+      // Hochgeladene Medien ausliefern, damit die App sie nach dem Upload anzeigen kann
+      const up = /^\/wp-content\/uploads\/(.+)$/.exec(url.pathname);
+      if (up && req.method === 'GET') { const m = media.find((x) => x.name === decodeURIComponent(up[1])); res.writeHead(m ? 200 : 404, { 'content-type': m ? m.type : 'text/plain' }); return res.end(m ? m.body : ''); }
       // Ohne „schöne“ Permalinks gibt es /wp-json nicht, nur /?rest_route=…
       const rr = url.searchParams.get('rest_route');
       if (rr) { url.pathname = '/wp-json' + rr; url.searchParams.delete('rest_route'); }
@@ -20,7 +23,7 @@ function start({ port = 0, pretty = true } = {}) {
       if (p === '/pages' && req.method === 'POST') { const d = JSON.parse(body); const id = next++; pages[id] = { id, title: { raw: d.title }, status: d.status, link: `http://wp.test/?page_id=${id}`, content: { raw: d.content } }; return j(201, pages[id]); }
       const m = p.match(/^\/pages\/(\d+)$/);
       if (m && pages[m[1]]) { if (req.method === 'POST') pages[m[1]].content.raw = JSON.parse(body).content; return j(200, pages[m[1]]); }
-      if (p === '/media' && req.method === 'POST') { const id = next++; const name = /filename="([^"]+)"/.exec(req.headers['content-disposition'])[1]; media.push({ id, name, type: req.headers['content-type'], size: body.length }); return j(201, { id, source_url: `http://wp.test/wp-content/uploads/${name}` }); }
+      if (p === '/media' && req.method === 'POST') { const id = next++; const name = /filename="([^"]+)"/.exec(req.headers['content-disposition'])[1]; media.push({ id, name, type: req.headers['content-type'], size: body.length, body }); return j(201, { id, source_url: `http://${req.headers.host}/wp-content/uploads/${name}` }); }
       j(404, { code: 'rest_no_route', message: 'Keine Route' });
     });
   });
