@@ -12,7 +12,7 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] Projekt-Grundgerüst: Electron-App, `npm test` (node --test) grün · 04.12.2026, test/wp.test.js
 - [x] `scripts/spec-abdeckung.js` mit Präfixen FA, WP, NFA, UI, ZUS · 04.12.2026
 - [x] WordPress-Unit-Tests mit IDs (WP-01, 02, 03, 05, 06, 07) · 04.12.2026, test/wp.test.js
-- [ ] Editor-Testgerüst: `test/editor.test.js` lädt `renderer/index.html` per Playwright-Chromium (`file://`), Hilfsfunktion zum Lesen von `buildBlocks()`/Zustand; 1 Rauchtest (NFA-05: lädt ohne Konsolenfehler, ohne `window.planer`)
+- [x] Editor-Testgerüst (`test/hilfe.js`, Testzugang `window.__sp`), Rauchtest NFA-05 · 04.12.2026, test/editor.test.js
 - [ ] App-Testgerüst: `test/e2e.js` in `test/e2e/*.test.js` mit `test()` und IDs aufteilen (gemeinsamer Start von App + Mock-WP), `npm run test:e2e` unter xvfb
 - [ ] GitHub-Actions CI: `npm ci`, `npm test`, `npm run spec:abdeckung` (nur Ausgabe, nicht rot), E2E unter `xvfb-run` auf ubuntu-latest
 

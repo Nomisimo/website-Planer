@@ -816,6 +816,10 @@ if(!doc)sample();
 last=JSON.stringify(doc);ubtn();setDirty(false);
 const startSel=doc.els.find(e=>e.type==='h'&&e.kf.length)||null;if(startSel){sel=startSel.id;selK=startSel.kf[0]}
 P=.06;renderAll();
+
+/* ---------- Testzugang (nur lesen/aufrufen, keine eigene Logik) ---------- */
+window.__sp={get doc(){return doc},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},
+  guess,kfsFor,entr,applyPreset,buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP};
 }
 </script>
 </body>

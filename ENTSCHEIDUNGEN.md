@@ -31,3 +31,6 @@ Momo prüft diese Liste. Claude ändert getroffene Einträge von Momo nie, sonde
 - D-20 | 04.12.2026 | Medien | SVG vor Upload zu PNG; Videos bleiben Dateipfade bis zum Upload | WP lehnt SVG ab; Projektdatei klein | WP-07, FA-54 | Claude
 - D-21 | 04.12.2026 | Rechte | Kunde braucht Administrator (Script im `wp:html` erfordert `unfiltered_html`) | WordPress-Standard | FA-40, FA-64 | Claude
 - D-22 | 04.12.2026 | Repo | Prototyp-Stand (Branch `claude/scrollplaner-app`) mit der Projekt-Vorlage (PR 1) zusammengeführt; ausführliche Technik in docs/ARCHITEKTUR.md | Vorlage verlangt kurze CLAUDE.md | – | Claude
+- D-23 | 04.12.2026 | Tests | Editor stellt `window.__sp` bereit (Getter auf Zustand + vorhandene Funktionen, keine eigene Logik), damit Tests Modell und Export prüfen können, ohne die Datei aufzuteilen | D-12 bleibt (eine Datei) | NFA-05 | Claude
+- D-24 | 04.12.2026 | Umgebung | `npm ci` hat in der Cloud-Session das Electron-Binary nicht geladen (`node_modules/electron/dist` fehlte); `node node_modules/electron/install.js` holt es nach. Setup-Script macht das jetzt als Rückfall | Umgebung | – | Claude
+- D-25 | 04.12.2026 | Tests | Playwright wird über `test/hilfe.js` lokal oder global (`npm root -g`) gefunden; kein Paket im Repo. In der CI wird es global installiert | „nichts nachinstallieren“ lokal, CI braucht es | NFA-05 | Claude

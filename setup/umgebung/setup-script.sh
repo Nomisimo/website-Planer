@@ -24,7 +24,7 @@ apt_install() {
 # 2) Node-Abhängigkeiten (lädt Electron, ~110 MB). Das Script startet im Ordner mit den Repo-Checkouts.
 npm_install() {
   for d in website-planer website-Planer; do
-    if [ -f "$d/package-lock.json" ]; then (cd "$d" && npm ci --no-audit --no-fund >/dev/null && echo "npm ci fertig ($d)") || echo "WARNUNG: npm ci in $d fehlgeschlagen"; return; fi
+    if [ -f "$d/package-lock.json" ]; then (cd "$d" && npm ci --no-audit --no-fund >/dev/null && { [ -d node_modules/electron/dist ] || node node_modules/electron/install.js; } && echo "npm ci fertig ($d)") || echo "WARNUNG: npm ci in $d fehlgeschlagen"; return; fi
   done
   echo "Repo nicht gefunden, npm ci übersprungen"
 }
