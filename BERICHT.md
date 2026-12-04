@@ -6,6 +6,12 @@ Ehrlicher Stand nach jeder Phase (neuester Eintrag oben). Je Eintrag:
 - **Nicht geprüft:** was Claude in der Cloud nicht testen konnte (z. B. echte Hardware, Mac-/Windows-Builds, Zahlungsanbieter).
 - **Spec-Abdeckung:** Ausgabe von `npm run spec:abdeckung`.
 
+## 04.12.2026 – Phase 0 (Gerüst)
+- **Fertig:** Editor-Testgerüst (`test/hilfe.js`, `test/editor.test.js`, Testzugang `window.__sp`), App-Tests in `test/e2e/*.test.js` mit IDs (NFA-01, FA-37, FA-50, FA-54, WP-04), Mock-WP liefert hochgeladene Medien aus, GitHub-Actions-CI (Unit, E2E unter xvfb, Spec-Abdeckung als Ausgabe) grün. Electron-Binary wird im Setup-Script notfalls nachgeladen.
+- **Offen:** Phase 1–5, X laut PROGRESS.md.
+- **Nicht geprüft:** wie oben (echtes WordPress, Mac/Windows, Handys).
+- **Spec-Abdeckung:** `16/67 IDs haben mindestens einen Test` (inkl. FA-01 bis FA-04 aus Phase 1).
+
 ## 04.12.2026 – Prototyp-Phase und Einrichtung aus der Vorlage
 - **Fertig:**
   - Editor `renderer/index.html` mit allen ✅-Punkten der Spec (Arbeitsfläche, Drehen, Video, Desktop/Mobil mit Raten, Timeline, Vorschau, Export/Import). Auch als Browser-Version (claude.ai-Artifact „Scrollplaner“) veröffentlicht.
