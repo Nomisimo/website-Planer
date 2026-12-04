@@ -26,7 +26,7 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 
 ## Phase 2 – Timeline, Video, Export/Import absichern
 - [x] Timeline, Keyframes setzen/ziehen/löschen, Werte und Übergänge, Interpolation (FA-30, FA-31, FA-32) · 04.12.2026, test/editor-timeline.test.js; Fix: Spur-Ziehen, Rauten-Ziehen und Doppelklick in die Spur gingen ins Leere
-- [ ] Vorlagen inkl. Ausblenden bei sichtbaren Elementen, Abspielen, Mobil-Zeitverschiebung (FA-33, FA-34, FA-35)
+- [x] Vorlagen inkl. Ausblenden bei sichtbaren Elementen, Abspielen, Mobil-Zeitverschiebung (FA-33, FA-34, FA-35) · 04.12.2026, test/editor-vorlagen.test.js
 - [ ] Video-Modi und Videozeit, Vorschau mit echtem Scrollen (FA-36, FA-37) – Testvideo per ffmpeg
 - [ ] Export-Aufbau, Laufzeit ES5/mehrere Szenen, Kopieren-Knopf (FA-40, FA-42, FA-46)
 - [ ] Import Gutenberg-Code (geänderter Text, gelöschtes und neues Element) und Projektdatei, reiner Text (FA-43, FA-44, FA-47, NFA-02)
