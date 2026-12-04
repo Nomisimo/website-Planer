@@ -6,6 +6,12 @@ Ehrlicher Stand nach jeder Phase (neuester Eintrag oben). Je Eintrag:
 - **Nicht geprüft:** was Claude in der Cloud nicht testen konnte (z. B. echte Hardware, Mac-/Windows-Builds, Zahlungsanbieter).
 - **Spec-Abdeckung:** Ausgabe von `npm run spec:abdeckung`.
 
+## 04.12.2026 – Phase 3 (App und WordPress)
+- **Fertig:** App-Tests FA-50 bis FA-54, WP-04, WP-08, NFA-01 (`test/e2e/datei.test.js`, `wordpress.test.js`, `app.test.js`), Oberfläche UI-01 bis UI-04 und NFA-06 (`test/editor-oberflaeche.test.js`, `editor-video.test.js`). Behoben: bei genau 860 px war die Oberfläche schon gestapelt; Symbolknöpfe ohne `aria-label`; Projektname-Feld ohne sichtbaren Fokus; abgeschnittene Knöpfe im Eigenschaften-Bereich; zu schwaches Rot im Dunkelmodus; ohne Schlüsselbund lag das WordPress-Passwort nur base64-kodiert auf der Platte (jetzt nur im Speicher, mit Hinweis, D-34).
+- **Offen:** nichts aus Phase 3. Kosmetik aus der UI-Prüfung in D-33.
+- **Nicht geprüft:** Bildrate auf einem Mittelklasse-Handy (NFA-06, gemessen nur Chromium headless: 60 fps); Schlüsselbund auf macOS/Windows (unter Linux/xvfb gibt es keinen); macOS `open-file`.
+- **Spec-Abdeckung:** `57/67 IDs haben mindestens einen Test`. `npm test` 49/49, E2E 12/12.
+
 ## 04.12.2026 – Phase 2 (Timeline, Video, Export/Import)
 - **Fertig:** Tests mit IDs für FA-30 bis FA-37, FA-40 bis FA-47, NFA-02 bis NFA-04 (Browser-Tests, Block-Validierung, App-Test Website-Ordner). Behoben: Rauten und Abspielkopf ließen sich in der Timeline nicht ziehen, Doppelklick in die Spur setzte keinen Keyframe (Timeline wurde beim Drücken neu aufgebaut); Video „Mit Steuerleiste“ war ein ungültiger Gutenberg-Block (`preload="metadata"`); Feld „Videozeit s“ erschien auch ohne Scroll-Steuerung; Website-Ordner kopierte dasselbe Video mehrfach. Spec-Abnahme: 20 OK, 4 Lücken, drei davon mit Tests geschlossen.
 - **Offen:** FA-41 nur mit dem Validator aus `@wordpress/blocks` geprüft (gleicher Code wie im Block-Editor), nicht in echtem WordPress: wordpress.org und Playground sind in der Cloud gesperrt (D-30).

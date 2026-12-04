@@ -5,6 +5,7 @@ const { fileURLToPath } = require('url');
 const wp = require('./wp');
 
 let win = null, dirty = false, forceClose = false, pendingOpen = null;
+let memPass = ''; // ohne Schlüsselbund: Passwort nur im Speicher bis zum Beenden (WP-08)
 const isMac = process.platform === 'darwin';
 const cfgFile = () => path.join(app.getPath('userData'), 'wordpress.json');
 const send = (cmd) => win && win.webContents.send('menu', cmd);
@@ -66,13 +67,13 @@ function buildMenu() {
 function readCfg() { try { return JSON.parse(fs.readFileSync(cfgFile(), 'utf8')); } catch { return {}; } }
 function writeCfg(c) { fs.mkdirSync(path.dirname(cfgFile()), { recursive: true }); fs.writeFileSync(cfgFile(), JSON.stringify(c, null, 1), { mode: 0o600 }); }
 function getPass(c) {
-  if (!c.pass) return '';
+  if (!c.pass) return memPass;
   if (c.enc) { try { return safeStorage.decryptString(Buffer.from(c.pass, 'base64')); } catch { return ''; } }
   return Buffer.from(c.pass, 'base64').toString('utf8');
 }
 function wpClient() {
   const c = readCfg();
-  if (!c.url || !c.user || !c.pass) throw new Error('Noch nicht mit WordPress verbunden.');
+  if (!c.url || !c.user || !(c.pass || memPass)) throw new Error('Noch nicht mit WordPress verbunden.');
   return wp.client({ url: c.url, user: c.user, pass: getPass(c) });
 }
 
@@ -131,15 +132,17 @@ ipcMain.on('state:title', (_e, t) => { if (win) win.setTitle(String(t)); });
 ipcMain.on('app:closeNow', () => { forceClose = true; if (win) win.close(); });
 ipcMain.on('shell:open', (_e, url) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url); });
 
-ipcMain.handle('wp:config', () => { const c = readCfg(); return { url: c.url || '', user: c.user || '', name: c.name || '', connected: !!(c.url && c.user && c.pass) }; });
+ipcMain.handle('wp:config', () => { const c = readCfg(); return { url: c.url || '', user: c.user || '', name: c.name || '', connected: !!(c.url && c.user && (c.pass || memPass)), keyring: !!c.enc }; });
 ipcMain.handle('wp:connect', async (_e, { url, user, pass }) => {
   const cl = wp.client({ url, user, pass });
   const me = await cl.me();
   const enc = safeStorage.isEncryptionAvailable();
-  writeCfg({ url: cl.site, user, name: me.name || user, enc, pass: enc ? safeStorage.encryptString(pass).toString('base64') : Buffer.from(pass).toString('base64') });
+  // Passwort nur verschlüsselt auf die Platte; ohne Schlüsselbund bleibt es im Speicher (strengere Lesart von WP-08, D-34)
+  memPass = enc ? '' : pass;
+  writeCfg(enc ? { url: cl.site, user, name: me.name || user, enc, pass: safeStorage.encryptString(pass).toString('base64') } : { url: cl.site, user, name: me.name || user, enc: false });
   return { name: me.name };
 });
-ipcMain.handle('wp:disconnect', () => { const c = readCfg(); writeCfg({ url: c.url, user: c.user }); return true; });
+ipcMain.handle('wp:disconnect', () => { const c = readCfg(); memPass = ''; writeCfg({ url: c.url, user: c.user }); return true; });
 ipcMain.handle('wp:pages', () => wpClient().pages());
 ipcMain.handle('wp:pull', (_e, id) => wpClient().pull(id));
 ipcMain.handle('wp:push', (_e, data) => wpClient().push(data));

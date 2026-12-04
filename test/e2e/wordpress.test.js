@@ -48,8 +48,15 @@ test('WP-08 Passwort verschlüsselt gespeichert, „Trennen“ löscht es, Adres
   assert.strictEqual(c.enc, enc);
   assert.ok(!fs.readFileSync(datei, 'utf8').includes('abcd'), 'nicht im Klartext');
   if (enc) assert.notStrictEqual(c.pass, Buffer.from('abcd abcd abcd abcd').toString('base64'), 'verschlüsselt, nicht nur base64');
+  else {
+    // ohne Schlüsselbund (z. B. Linux ohne Keyring, CI): Passwort gar nicht auf der Platte, Hinweis im Dialog
+    assert.strictEqual(c.pass, undefined, 'kein Passwort ohne Verschlüsselung');
+    await w.click('#openWp'); await w.waitForSelector('#wpOut');
+    assert.match(await w.textContent('#wpBody'), /keinen Schlüsselbund\. Das Passwort wird deshalb nicht gespeichert und gilt nur, bis du die App schließt\./);
+    await w.click('#mClose');
+  }
   assert.strictEqual((fs.statSync(datei).mode & 0o777).toString(8), '600');
-  await w.click('#openWp').catch(() => {}); await w.waitForSelector('#wpOut');
+  await w.click('#openWp'); await w.waitForSelector('#wpOut');
   await w.click('#wpOut'); await w.waitForSelector('#wpGo');
   assert.deepStrictEqual([await w.inputValue('#wpUrl'), await w.inputValue('#wpUser'), await w.inputValue('#wpPass')], [wp.url, 'anna', '']);
   const n = JSON.parse(fs.readFileSync(datei, 'utf8'));

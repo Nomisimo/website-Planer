@@ -9,4 +9,4 @@
 - **UI-01** [P1] ✅ Oberfläche komplett Deutsch, Satzschreibweise, ohne Emojis. Zahlen mit Leerzeichen vor % („35 %“).
 - **UI-02** [P1] ✅ Editor ab 860 px Breite dreigeteilt (Fläche, Eigenschaften, Timeline unten), darunter gestapelt, ohne waagerechtes Scrollen der Seite.
 - **UI-03** [P1] ✅ Hell- und Dunkelmodus nach System-Einstellung.
-- **UI-04** [P1] 🔲 Alle Symbolknöpfe (Rückgängig, Wiederholen, Abspielen) haben ein `aria-label`, Fokus ist überall sichtbar.
+- **UI-04** [P1] ✅ Alle Symbolknöpfe (Rückgängig, Wiederholen, Abspielen) haben ein `aria-label`, Fokus ist überall sichtbar.

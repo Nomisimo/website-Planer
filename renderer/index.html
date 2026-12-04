@@ -787,7 +787,7 @@ async function openWp(){
     $('#wpGo').onclick=async()=>{wpMsg('Verbinde …');try{await NB.wp.connect({url:$('#wpUrl').value.trim(),user:$('#wpUser').value.trim(),pass:$('#wpPass').value});openWp()}catch(err){wpMsg(errMsg(err),true)}};
     return}
   const linked=doc.wp&&doc.wp.page;
-  $('#wpBody').innerHTML=`<p>Verbunden mit <b>${esc(cfg.url)}</b> als <b>${esc(cfg.name||cfg.user)}</b>. <button id="wpOut">Trennen</button></p>
+  $('#wpBody').innerHTML=`<p>Verbunden mit <b>${esc(cfg.url)}</b> als <b>${esc(cfg.name||cfg.user)}</b>. <button id="wpOut">Trennen</button></p>${cfg.keyring?'':'<p class="msg">Auf diesem Rechner gibt es keinen Schlüsselbund. Das Passwort wird deshalb nicht gespeichert und gilt nur, bis du die App schließt.</p>'}
   <p>Diese Szene ist ${linked?`mit der Seite <b>${esc(doc.wp.title||'#'+doc.wp.page)}</b> verknüpft.`:'noch mit keiner Seite verknüpft.'} Beim Senden werden Bilder und Videos in die Mediathek geladen und nur die Szene auf der Seite ersetzt. Andere Blöcke der Seite bleiben unangetastet.</p>
   <div class="grp">${linked?'<button class="pri" id="wpPush">Nach WordPress senden</button>':''}<button id="wpNew"${linked?'':' class="pri"'}>Als neuen Entwurf anlegen</button>${linked&&doc.wp.link?'<button id="wpView">Seite im Browser öffnen</button>':''}<span class="msg" id="wpMsg"></span></div>
   <h3 style="margin:8px 0 0;font-size:14px">Seiten auf der Website</h3><div class="wpl" id="wpList"><p class="msg">Lade Seiten …</p></div>`;

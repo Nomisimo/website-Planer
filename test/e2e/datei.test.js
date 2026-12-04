@@ -34,11 +34,11 @@ test('FA-50 Öffnen, Speichern, Speichern unter (.scrollplaner), Öffnen nimmt a
   await A.menu('saveAs'); await A.w.waitForFunction(() => /zwei\.scrollplaner/.test(document.title));
   assert.deepStrictEqual(Object.keys(JSON.parse(fs.readFileSync(f2, 'utf8'))), ['app', 'v', 'doc']);
   // Gutenberg-Code-Datei öffnen
-  const code = await A.w.evaluate(() => window.__sp.buildBlocks());
+  const code = await A.w.evaluate(() => { const S = window.__sp, alt = JSON.stringify(S.doc); S.doc.name = 'Aus Code'; S.doc.els.push(S.mk('h', 10, 900)); const b = S.buildBlocks(); S.doc = JSON.parse(alt); return b; });
   const f3 = path.join(tmp, 'seite.html'); fs.writeFileSync(f3, code);
   await A.app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, f3);
-  await A.menu('open'); await A.w.waitForTimeout(400);
-  assert.strictEqual(await docName(A.w), 'Eins geändert');
+  await A.menu('open'); await A.w.waitForFunction(() => window.__sp.doc.name === 'Aus Code');
+  assert.strictEqual(await A.w.evaluate(() => window.__sp.doc.els.length), 3);
   assert.ok(!/\.html/.test(await A.w.title()), 'Code-Datei wird nicht zur Projektdatei');
   assert.deepStrictEqual(A.fehler, []);
 });
@@ -57,6 +57,11 @@ test('FA-51 Punkt im Titel bei ungesicherten Änderungen, Nachfrage beim Schlie�
   assert.strictEqual(o.message, 'Änderungen an der Szene speichern?');
   assert.deepStrictEqual(o.buttons, ['Speichern', 'Nicht speichern', 'Abbrechen']);
   assert.strictEqual(await A.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length), 1);
+  // Speichern, aber Dialog abgebrochen: Fenster bleibt offen
+  await A.app.evaluate(({ dialog }) => { dialog.showMessageBoxSync = () => 0; dialog.showSaveDialog = async () => ({ canceled: true }); });
+  await A.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+  await A.w.waitForTimeout(500);
+  assert.strictEqual(await A.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length), 1, 'Speichern abgebrochen: bleibt offen');
   // Speichern: speichert und schließt
   const f = path.join(tmp, 'beim-schliessen.scrollplaner');
   await A.app.evaluate(({ dialog }, p) => { dialog.showMessageBoxSync = () => 0; dialog.showSaveDialog = async () => ({ canceled: false, filePath: p }); }, f);
@@ -64,6 +69,16 @@ test('FA-51 Punkt im Titel bei ungesicherten Änderungen, Nachfrage beim Schlie�
   await A.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
   await Promise.race([zu, new Promise((r) => setTimeout(r, 5000))]);
   assert.strictEqual(JSON.parse(fs.readFileSync(f, 'utf8')).doc.name, 'Titeltest');
+});
+
+test('FA-51 „Nicht speichern“ schließt ohne Speichern', async () => {
+  const A = await start();
+  await A.w.evaluate(() => { const S = window.__sp; S.doc.name = 'Weg damit'; S.commit(); });
+  await A.app.evaluate(({ dialog }) => { dialog.showMessageBoxSync = () => 1; dialog.showSaveDialog = async () => { throw new Error('darf nicht speichern'); }; });
+  const zu = A.app.waitForEvent('close').catch(() => {});
+  await A.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+  await Promise.race([zu, new Promise((r) => setTimeout(r, 5000))]);
+  assert.strictEqual(fs.readdirSync(tmp).filter((f) => /weg/i.test(f)).length, 0);
 });
 
 test('FA-52 Deutsches Menü mit üblichen Tastenkürzeln', async () => {
