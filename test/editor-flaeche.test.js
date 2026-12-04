@@ -59,6 +59,23 @@ test('FA-03 Größe über 8 Griffe, Text nur Breite, Mindestgröße 16 px, Umsch
   g = (await el(page, b.id)).d;
   assert.ok(g.w >= 112 && g.w <= 120 && g.h === 16, `Breite ${g.w}`);
 
+  // übrige Griffe: nw verschiebt die linke obere Ecke, n/s/w ändern nur ihre Seite
+  let g0 = (await el(page, b.id)).d;
+  hb = await page.locator('.selbox i[data-h="s"]').boundingBox();
+  await ziehe(page, ...mitte(hb), 0, 80);
+  g = (await el(page, b.id)).d;
+  assert.ok(g.h >= 88 && g.h <= 104 && g.w === g0.w && g.y === g0.y, `s: ${g.w}×${g.h}`);
+  g0 = g;
+  for (const [h, dx, dy] of [['nw', -40, -40], ['n', 0, -40], ['w', -40, 0], ['ne', 40, -40], ['sw', -40, 40]]) {
+    hb = await page.locator(`.selbox i[data-h="${h}"]`).boundingBox();
+    await ziehe(page, ...mitte(hb), dx, dy);
+    g = (await el(page, b.id)).d;
+    const rechts = g.x + g.w, unten = g.y + g.h, r0 = g0.x + g0.w, u0 = g0.y + g0.h;
+    if (h.includes('n')) assert.ok(g.y < g0.y && unten === u0, `${h}: oben`); else if (h.includes('s')) assert.ok(unten > u0 && g.y === g0.y, `${h}: unten`); else assert.strictEqual(g.h, g0.h, `${h}: Höhe gleich`);
+    if (h.includes('w')) assert.ok(g.x < g0.x && rechts === r0, `${h}: links`); else if (h.includes('e')) assert.ok(rechts > r0 && g.x === g0.x, `${h}: rechts`); else assert.strictEqual(g.w, g0.w, `${h}: Breite gleich`);
+    g0 = g;
+  }
+
   const t = await neu(page, 'p');
   const griffe = await page.locator('.selbox i[data-h]:not(.rot)').evaluateAll((l) => l.map((i) => i.dataset.h).sort());
   assert.deepStrictEqual(griffe, ['e', 'w'], 'Text nur Breiten-Griffe');
@@ -94,4 +111,9 @@ test('FA-04 Drehen per Griff in 15°-Schritten mit Umschalt, Feld „Drehung °�
   }
   assert.match(await page.locator(`.el[data-id="${b.id}"]`).getAttribute('style'), /rotate:\s*-45deg/);
   assert.deepStrictEqual(E.fehler, []);
+});
+
+test('FA-01 Neue Elemente landen nicht genau übereinander', async () => {
+  const a = await neu(page, 'h'), b = await neu(page, 'p'), c = await neu(page, 'box');
+  assert.deepStrictEqual([b.d.x - a.d.x, b.d.y - a.d.y, c.d.x - b.d.x], [24, 24, 24]);
 });

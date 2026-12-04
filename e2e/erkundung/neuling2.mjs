@@ -1,0 +1,13 @@
+import {createRequire} from 'module';import {execSync} from 'child_process';
+const require=createRequire(import.meta.url);
+const {chromium}=require(execSync('npm root -g').toString().trim()+'/playwright');
+const b=await chromium.launch();const p=await b.newPage({viewport:{width:1400,height:850}});
+p.setDefaultTimeout(5000);
+await p.goto('file:///home/claude/website-Planer/renderer/index.html');await p.waitForTimeout(500);
+await p.click('[data-add="h"]');await p.click('[data-add="p"]');
+console.log(JSON.stringify(await p.$$eval('#canvas .el',e=>e.map(x=>[x.className,x.textContent.slice(0,20),x.getBoundingClientRect().toJSON()]))));
+const h=await p.$('#canvas .el:not(.sel)');
+const r=await h.boundingBox();console.log(r);
+await p.mouse.move(r.x+r.width/2,r.y+5);await p.mouse.down();await p.mouse.move(r.x+200,r.y+120,{steps:8});await p.mouse.up();
+await p.screenshot({path:'/home/claude/website-Planer/e2e/artefakte/erkundung-neuling-13-move.png'});
+await b.close();

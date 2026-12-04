@@ -55,6 +55,14 @@ test('FA-06 Eigenschaften wirken auf Fläche und Export', async () => {
   let out = await blocks();
   assert.match(out, /<h3 class="wp-block-heading pl-el pl-e\w+">Unsere Werkstatt<\/h3>/);
   for (const s of ['font-weight:800', 'text-align:center', 'color:#123456', 'background:#abcdef', 'rotate:10deg', 'ui-monospace']) assert.ok(out.includes(s), `Export: ${s}`);
+  // alle Schriften und Stärken
+  for (const [ff, css] of [['theme', null], ['sans', 'system-ui'], ['serif', 'Georgia'], ['mono', 'ui-monospace']]) {
+    await waehle('st.ff', ff);
+    const fam = await page.locator(`.el[data-id="${h.id}"]`).evaluate((n) => n.style.fontFamily);
+    if (css) assert.ok(fam.includes(css), `${ff}: ${fam}`); else assert.strictEqual(fam, 'inherit', 'Schrift des Themes');
+  }
+  assert.deepStrictEqual(await page.locator('#side [data-k="st.ff"] option').allTextContents(), ['Schrift des Themes', 'Sans (System)', 'Serif', 'Mono']);
+  assert.deepStrictEqual(await page.locator('#side [data-k="st.fw"] option').evaluateAll((o) => o.map((x) => +x.value)), [400, 500, 600, 700, 800]);
   await page.check('#side [data-k="nobg"]');
   assert.strictEqual((await el(page, h.id)).st.bg, '', 'Hintergrund abschaltbar');
 
@@ -75,6 +83,8 @@ test('FA-06 Eigenschaften wirken auf Fläche und Export', async () => {
 });
 
 test('FA-12 Seiten-Einstellungen ohne Auswahl: Hintergrund, Desktop-Höhe mind. 400 px, Mobil-Höhe angezeigt', async () => {
+  assert.match(await page.textContent('#side'), /Die Mobil-Höhe ergibt sich automatisch, sobald Elemente da sind\./, 'leere Szene');
+  await neu(page, 'p');
   await page.click('#stage', { position: { x: 5, y: 5 } });
   await setze('doc.bg', '#ff0000');
   await setze('doc.h', 120);

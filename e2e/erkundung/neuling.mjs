@@ -1,0 +1,28 @@
+import {createRequire} from 'module';
+import {execSync} from 'child_process';
+const require=createRequire(import.meta.url);
+const {chromium}=require(execSync('npm root -g').toString().trim()+'/playwright');
+const A='/home/claude/website-Planer/e2e/artefakte/erkundung-neuling-';
+const b=await chromium.launch();const p=await b.newPage({viewport:{width:1400,height:850}});
+const errs=[];p.on('console',m=>{if(m.type()==='error')errs.push('console: '+m.text())});p.on('pageerror',e=>errs.push('pageerror: '+e.message));p.on('dialog',d=>{errs.push('dialog: '+d.message());d.dismiss()});
+p.setDefaultTimeout(5000);
+async function s(n,f){try{await f();}catch(e){errs.push(n+': '+e.message.split('\n')[0])}}
+const shot=n=>p.screenshot({path:A+n+'.png'});
+await p.goto('file:///home/claude/website-Planer/renderer/index.html');
+await s('start',async()=>{await p.waitForTimeout(800);await shot('01-start')});
+await s('play',async()=>{await p.click('#play');await p.waitForTimeout(1200);await shot('02-play');await p.click('#play')});
+await s('blank',async()=>{await p.click('#stage',{position:{x:5,y:5}});const r=await p.$('[data-act="blank"]');if(!r)errs.push('Leere Szene Knopf nicht sichtbar ohne Auswahl');else await r.click();await p.waitForTimeout(300);await shot('03-blank')});
+await s('addh',async()=>{await p.click('[data-add="h"]');await p.waitForTimeout(300);await shot('04-h')});
+await s('addp',async()=>{await p.click('[data-add="p"]');await p.waitForTimeout(300);await shot('05-p')});
+const els=await p.$$eval('#canvas .el',e=>e.map(x=>({id:x.id||x.dataset.id,t:x.textContent,r:x.getBoundingClientRect().toJSON()})));
+console.log(JSON.stringify(els));
+await s('edit',async()=>{const el=(await p.$$('#canvas .el')).pop();await el.dblclick();await p.waitForTimeout(200);await p.keyboard.press('Control+A');await p.keyboard.type('Frisch gebacken jeden Morgen');await p.mouse.click(700,800);await p.waitForTimeout(300);await shot('06-edit')});
+await s('move',async()=>{const el=(await p.$$('#canvas .el'))[0];const r=await el.boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await p.mouse.move(r.x+r.width/2+120,r.y+r.height/2+80,{steps:8});await p.mouse.up();await p.waitForTimeout(300);const r2=await el.boundingBox();if(Math.abs(r2.x-r.x)<20)errs.push('Verschieben: Element bewegt sich nicht');await shot('07-move')});
+await s('mobil',async()=>{await p.click('#bpM');await p.waitForTimeout(400);await shot('08-mobil')});
+await s('mobmove',async()=>{const el=(await p.$$('#canvas .el'))[1];const r=await el.boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await p.mouse.move(r.x+r.width/2+30,r.y+r.height/2+60,{steps:8});await p.mouse.up();await p.waitForTimeout(300);await shot('09-mobmove')});
+await s('undo',async()=>{await p.click('#undo');await p.waitForTimeout(300);await shot('10-undo');await p.click('#bpD');await p.waitForTimeout(300);await shot('11-desktop')});
+await s('keyundo',async()=>{await p.keyboard.press('Control+Z');await p.waitForTimeout(300);await shot('12-keyundo')});
+console.log('side:',(await p.$eval('#side',e=>e.innerText)).slice(0,600));
+console.log('note:',await p.$eval('#note',e=>e.innerText).catch(()=>''));
+console.log('ERRS',JSON.stringify(errs,null,1));
+await b.close();

@@ -431,8 +431,8 @@ function renderPanel(){
   const e=sel&&byId(sel);
   if(!e){side.innerHTML=`<div class="sec"><h2>Seite</h2><p class="tip">Nichts ausgewählt. Klicke ein Element auf der Fläche oder in der Timeline an.</p></div>
   <div class="sec"><div class="r2">${F('Hintergrund','doc.bg',doc.bg,'color')}${F('Höhe Desktop (px)','doc.h',doc.h,'number','min="400" step="40"')}</div>
-  <p class="tip">Mobil-Höhe ergibt sich automatisch: ${doc.mh} px. Umschaltpunkt: unter ${BP} px Breite gilt die Mobil-Ansicht.</p></div>
-  <div class="sec"><h3>Mobil-Ansicht</h3><p class="tip">${doc.els.filter(x=>!x.mAuto).length} von ${doc.els.length} Elementen sind von Hand platziert, der Rest wird geraten.</p><button data-act="reguess">Alles neu raten lassen</button></div>
+  <p class="tip">${doc.els.length?`Mobil-Höhe ergibt sich automatisch: ${doc.mh} px.`:'Die Mobil-Höhe ergibt sich automatisch, sobald Elemente da sind.'} Umschaltpunkt: unter ${BP} px Breite gilt die Mobil-Ansicht.</p></div>
+  <div class="sec"><h3>Mobil-Ansicht</h3><p class="tip">${doc.els.length?`${doc.els.filter(x=>!x.mAuto).length} von ${doc.els.length} Elementen sind von Hand platziert, der Rest wird geraten.`:'Die Mobil-Anordnung wird automatisch geraten. Verschiebst du ein Element in der Mobil-Ansicht, bleibt es dort, wo du es hinlegst.'}</p><button data-act="reguess">Alles neu raten lassen</button></div>
   <div class="sec"><h3>Projekt</h3><div class="r2"><button data-act="sample">Beispiel laden</button><button data-act="blank">Leere Szene</button></div><p class="tip">Wird automatisch in diesem Browser gespeichert.</p></div>`;return}
   const g=e[bp],st=e.st,txt=e.type!=='box'&&e.type!=='img'&&e.type!=='vid',fnt=txt;
   let h=`<div class="sec"><h2>${TYPES[e.type]}</h2><div class="r3"><button data-act="dup" title="Strg+D">Duplizieren</button><button data-act="fwd">Nach vorn</button><button data-act="back">Nach hinten</button></div><button data-act="del" class="dz">Element löschen</button></div><div class="sec"><h3>Inhalt</h3>`;
@@ -443,7 +443,7 @@ function renderPanel(){
   if(e.type==='vid')h+=`<button data-act="vid">Video wählen …</button>${F('Beschreibung','alt',e.alt,'text')}${S('Wiedergabe','vmode',e.vmode,VMODE)}<p class="tip">Länge: ${e.dur?e.dur.toFixed(1).replace('.',',')+' s':'unbekannt'}.${e.vmode==='scroll'?' Die Videozeit stellst du in den Keyframes ein (Feld „Videozeit s“).':''}</p>${e.vmode==='scroll'?`<button data-act="scrub">Video über den Scroll-Weg abspielen</button><p class="tip">Für flüssiges Spulen das Video mit vielen Schlüsselbildern speichern, z.&nbsp;B. <code>ffmpeg -i in.mp4 -g 5 -an out.mp4</code></p>`:''}`;
   if(e.type==='box')h+=`<p class="tip">Farbfläche. Liegt sie hinter anderen Elementen, wird sie auf Mobil zum Abschnitts-Hintergrund.</p>`;
   h+=`</div><div class="sec"><h3>Position ${bp==='d'?'Desktop':'Mobil'}</h3>`;
-  if(bp==='m')h+=`<label class="chk"><input type="checkbox" data-k="mAuto" ${e.mAuto?'checked':''}>Automatisch platzieren</label>`;
+  if(bp==='m')h+=`<label class="chk"><input type="checkbox" data-k="mAuto" ${e.mAuto?'checked':''}>Automatisch platzieren</label>${e.mAuto?'':'<p class="tip">Von Hand platziert. Häkchen setzen, damit das Programm die Position wieder rät.</p>'}`;
   h+=`<div class="r2">${F('X','g.x',Math.round(g.x))}${F('Y','g.y',Math.round(g.y))}${F('Breite','g.w',Math.round(g.w),'number','min="8"')}${isText(e)?`<label class="f"><span>Höhe</span><input value="${hOf(e,bp)} auto" disabled></label>`:F('Höhe','g.h',Math.round(g.h),'number','min="8"')}</div></div><div class="sec"><h3>Stil</h3>`;
   if(fnt)h+=`<div class="r2">${F('Schriftgröße','g.fs',g.fs,'number','min="6"')}${S('Stärke','st.fw',st.fw,[[400,'Normal'],[500,'Medium'],[600,'Halbfett'],[700,'Fett'],[800,'Extrafett']])}</div>${S('Schrift','st.ff',st.ff,Object.entries(FONTS).map(([k,v])=>[k,v[0]]))}`;
   if(isText(e))h+=`<div class="seg" role="group" aria-label="Ausrichtung">${[['left','Links'],['center','Mitte'],['right','Rechts']].map(([v,t])=>`<button data-al="${v}" aria-pressed="${st.al===v}">${t}</button>`).join('')}</div>`;
@@ -495,8 +495,8 @@ side.addEventListener('click',ev=>{
   if(a==='kfdel'){e.kf=e.kf.filter(k=>k!==selK);selK=null;commit();renderAll()}
   if(a==='kfclear'){e.kf=[];selK=null;commit();renderAll()}
   if(a==='reguess'){doc.els.forEach(x=>x.mAuto=true);commit();renderAll()}
-  if(a==='sample'){sel=null;sample();commit();renderAll()}
-  if(a==='blank'){sel=null;blank();commit();renderAll()}
+  if(a==='sample'){sel=null;sample();commit();renderAll();flash('Beispielinhalt: Keramik-Werkstatt. Doppelklick bearbeitet Text, Alt-Taste schaltet das Raster aus.')}
+  if(a==='blank'){sel=null;blank();commit();renderAll();flash('Leere Szene. Oben eine Überschrift, einen Text oder ein Bild hinzufügen. Doppelklick bearbeitet Text.')}
 });
 function dup(){const e=byId(sel);if(!e)return;const c=JSON.parse(JSON.stringify(e));c.id=uid();c.d.x+=24;c.d.y+=24;if(c.m){c.m.x+=24;c.m.y+=24}doc.els.push(c);sel=c.id;selK=null;commit();renderAll()}
 function del(){doc.els=doc.els.filter(x=>x.id!==sel);sel=null;selK=null;commit();renderAll()}
@@ -581,7 +581,10 @@ $('#adds').addEventListener('click',ev=>{
   const b=ev.target.closest('[data-add]');if(!b)return;const t=b.dataset.add;
   if(t==='img'){imgTarget='new';return $('#imgFile').click()}
   if(t==='vid'){vidTarget='new';return $('#vidFile').click()}
-  const x=bp==='d'?160:20,y=Math.round(stage.scrollTop/z)+120,e=mk(t,x,y);
+  let x=bp==='d'?160:20,y=Math.round(stage.scrollTop/z)+120;
+  /* nicht exakt auf ein vorhandenes Element legen: je 24 px versetzen */
+  while(doc.els.some(o=>Math.abs(o[bp]?.x-x)<4&&Math.abs(o[bp]?.y-y)<4)){x+=24;y+=24}
+  const e=mk(t,x,y);
   if(bp==='m'){e.m={x:20,y,w:Math.min(e.d.w,350),h:e.d.h,fs:Math.min(e.d.fs,36)};e.mAuto=false;e.d.y=Math.round(y*doc.h/Math.max(doc.mh,1))}
   doc.els.push(e);sel=e.id;selK=null;commit();renderAll();
 });
