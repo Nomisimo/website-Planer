@@ -148,6 +148,7 @@ ipcMain.handle('wp:disconnect', () => { const c = readCfg(); memPass = ''; write
 ipcMain.handle('wp:pages', (_e, type) => wpClient().pages(type === 'post' ? 'post' : 'page'));
 ipcMain.handle('wp:pull', (_e, id, type) => wpClient().pull(id, type === 'post' ? 'post' : 'page'));
 ipcMain.handle('wp:push', (_e, data) => wpClient().push(data));
+ipcMain.handle('wp:hasPlugin', () => wpClient().hasPlugin());
 ipcMain.handle('wp:upload', (_e, data) => wpClient().upload(data));
 
 /* ---------- Start ---------- */

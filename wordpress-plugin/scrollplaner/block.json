@@ -1,0 +1,17 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "scrollplaner/szene",
+	"title": "Scrollplaner-Szene",
+	"category": "design",
+	"description": "Frei gestalteter, scroll-animierter Abschnitt aus Scrollplaner. Texte, Bilder und Buttons bearbeitest du hier, Layout und Animation in Scrollplaner.",
+	"textdomain": "scrollplaner",
+	"attributes": {
+		"sceneId": { "type": "string", "default": "" },
+		"css": { "type": "string", "default": "" },
+		"data": { "type": "object" },
+		"align": { "type": "string", "default": "full" }
+	},
+	"supports": { "align": [ "full" ], "html": false, "reusable": false },
+	"editorScript": "scrollplaner-editor"
+}

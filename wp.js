@@ -43,12 +43,16 @@ function client({ url, user, pass }, fetchImpl = fetch) {
       const r = route(type), out = [];
       for (let page = 1; page <= 5; page++) {
         const list = await req(`/${r}?per_page=100&page=${page}&context=edit&status=publish,draft,private,pending,future&orderby=modified&order=desc&_fields=id,title,status,link,modified,content`);
-        list.forEach((p) => out.push({ id: p.id, type, title: p.title?.raw ?? p.title?.rendered ?? '', status: p.status, link: p.link, modified: p.modified, hasScene: /class="pl-data"/.test(p.content?.raw || '') }));
+        list.forEach((p) => out.push({ id: p.id, type, title: p.title?.raw ?? p.title?.rendered ?? '', status: p.status, link: p.link, modified: p.modified, hasScene: hatSzene(p.content?.raw || '') }));
         if (list.length < 100) break;
       }
       return out;
     },
     posts() { return this.pages('post'); },
+    // Ist das Scrollplaner-Plugin aktiv? (Block-Typ scrollplaner/szene registriert, FA-64)
+    async hasPlugin() {
+      try { const b = await req('/block-types/scrollplaner/szene'); return !!(b && b.name === 'scrollplaner/szene'); } catch (_) { return false; }
+    },
     async pull(id, type = 'page') {
       const p = await req(`/${route(type)}/${id}?context=edit`);
       return { raw: p.content?.raw || '', title: p.title?.raw || '', link: p.link, type };
@@ -73,6 +77,7 @@ function client({ url, user, pass }, fetchImpl = fetch) {
 }
 
 const route = (type) => (type === 'post' ? 'posts' : 'pages');
+const hatSzene = (raw) => /class="pl-data"|<!-- wp:scrollplaner\/szene /.test(raw);
 
 function slug(s) {
   return String(s || 'medium').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase().slice(0, 60) || 'medium';
@@ -95,6 +100,13 @@ function readMedia(src, name) {
 
 // Ersetzt genau die Szene (äußerer wp:group-Block mit Klasse pl-s<ID>) und lässt den Rest der Seite stehen.
 function replaceScene(content, sceneId, block) {
+  // Plugin-Block (FA-64): <!-- wp:scrollplaner/szene {"sceneId":"<ID>",…} --> … <!-- /wp:scrollplaner/szene -->
+  const pm = new RegExp(`<!-- wp:scrollplaner/szene \\{[^\\n]*?"sceneId":"${sceneId}"[^\\n]*?-->`).exec(content);
+  if (pm) {
+    const end = content.indexOf('<!-- /wp:scrollplaner/szene -->', pm.index);
+    if (end < 0) throw new Error('Die Szene auf der Seite ist unvollständig (schließender Block fehlt).');
+    return content.slice(0, pm.index) + block + content.slice(end + '<!-- /wp:scrollplaner/szene -->'.length);
+  }
   const open = new RegExp(`<!-- wp:group \\{[^\\n]*?"className":"[^"]*\\bpl-s${sceneId}\\b[^"]*"[^\\n]*?-->`);
   const m = open.exec(content);
   if (!m) return (content.trim() ? content.replace(/\s+$/, '') + '\n\n' : '') + block;
@@ -108,4 +120,4 @@ function replaceScene(content, sceneId, block) {
   throw new Error('Die Szene auf der Seite ist unvollständig (schließender Block fehlt).');
 }
 
-module.exports = { client, replaceScene, readMedia, slug };
+module.exports = { client, replaceScene, readMedia, slug, hatSzene };

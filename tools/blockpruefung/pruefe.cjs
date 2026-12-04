@@ -12,6 +12,15 @@ globalThis.matchMedia = globalThis.window.matchMedia;
 const stumm = () => {}; console.warn = stumm; console.info = stumm; const log = console.log; console.error = stumm;
 const blocks = require('@wordpress/blocks');
 require('@wordpress/block-library').registerCoreBlocks();
+// optional: Block des Scrollplaner-Plugins registrieren (node pruefe.cjs <datei> --plugin <ordner>)
+const pi = process.argv.indexOf('--plugin');
+if (pi > 0) {
+  const dir = process.argv[pi + 1], fs = require('fs'), path = require('path');
+  const meta = JSON.parse(fs.readFileSync(path.join(dir, 'block.json'), 'utf8'));
+  const orig = blocks.registerBlockType;
+  globalThis.window.wp = { blocks: { ...blocks, registerBlockType: (name, s) => orig(name, { ...meta, ...s }) }, element: require('@wordpress/element'), blockEditor: require('@wordpress/block-editor'), i18n: require('@wordpress/i18n') };
+  new Function('window', fs.readFileSync(path.join(dir, 'editor.js'), 'utf8'))(globalThis.window);
+}
 const src = require('fs').readFileSync(process.argv[2], 'utf8');
 const flach = (bs, out = []) => { for (const b of bs) { out.push(b); flach(b.innerBlocks, out); } return out; };
 const erg = flach(blocks.parse(src)).filter((b) => b.name).map((b) => ({

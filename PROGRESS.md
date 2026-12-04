@@ -49,7 +49,7 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 
 ## Phase 5 – Ausbau WordPress und Familie
 - [~] Planer-Familien-Optik (UI-10): Vorgabe von Momo fehlt (Farben, Schrift, Logo-Stil der Planer-Familie). Bis dahin gilt docs/UI-STIL.md (D-41)
-- [ ] WordPress-Plugin mit eigenem Block und Live-Vorschau im Editor (FA-64)
+- [x] WordPress-Plugin mit eigenem Block und Live-Vorschau im Editor (FA-64) · 04.12.2026, wordpress-plugin/scrollplaner, test/plugin.test.js, test/e2e/plugin.test.js; Live-Vorschau im echten Block-Editor ungeprüft (kein WordPress in der Cloud)
 - [ ] Mehrere Szenen pro Projekt (FA-65)
 
 ## Phase X – Abschluss

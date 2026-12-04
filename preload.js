@@ -31,6 +31,7 @@ contextBridge.exposeInMainWorld('planer', {
     pages: (type) => ipcRenderer.invoke('wp:pages', type),
     pull: (id, type) => ipcRenderer.invoke('wp:pull', id, type),
     push: (d) => ipcRenderer.invoke('wp:push', d),
+    hasPlugin: () => ipcRenderer.invoke('wp:hasPlugin'),
     upload: (d) => ipcRenderer.invoke('wp:upload', d),
   },
 });

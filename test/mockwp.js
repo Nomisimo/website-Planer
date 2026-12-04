@@ -1,6 +1,6 @@
 // Kleiner Nachbau der WordPress-REST-API für Tests
 const http = require('http');
-function start({ port = 0, pretty = true } = {}) {
+function start({ port = 0, pretty = true, plugin = false } = {}) {
   const pages = { 7: { id: 7, title: { raw: 'Startseite' }, status: 'publish', link: 'http://wp.test/start/', content: { raw: '<!-- wp:paragraph -->\n<p>Intro bleibt</p>\n<!-- /wp:paragraph -->' } } };
   const posts = { 9: { id: 9, title: { raw: 'Neuigkeiten' }, status: 'draft', link: 'http://wp.test/?p=9', content: { raw: '<!-- wp:paragraph -->\n<p>Beitrag bleibt</p>\n<!-- /wp:paragraph -->' } } };
   const media = []; let next = 100;
@@ -20,6 +20,7 @@ function start({ port = 0, pretty = true } = {}) {
       if (req.headers.authorization !== auth) return j(401, { code: 'rest_not_logged_in', message: 'Sie sind nicht angemeldet.' });
       const p = url.pathname.slice('/wp-json/wp/v2'.length);
       if (p === '/users/me') return j(200, { id: 1, name: 'Anna Beispiel' });
+      if (p === '/block-types/scrollplaner/szene') return plugin ? j(200, { name: 'scrollplaner/szene', title: 'Scrollplaner-Szene' }) : j(404, { code: 'block_invalid', message: 'Ungültiger Blocktyp.' });
       const coll = /^\/(pages|posts)(?:\/(\d+))?$/.exec(p), C = coll && (coll[1] === 'pages' ? pages : posts);
       if (coll && !coll[2] && req.method === 'GET') return j(200, Object.values(C));
       if (coll && !coll[2] && req.method === 'POST') { const d = JSON.parse(body); const id = next++; C[id] = { id, title: { raw: d.title }, status: d.status, link: `http://wp.test/?${coll[1] === 'pages' ? 'page_id' : 'p'}=${id}`, content: { raw: d.content } }; return j(201, C[id]); }

@@ -83,6 +83,17 @@ Videos auf der Fläche kommen aus `vcache` (`vidNode()`), damit sie beim Ziehen 
 - Import (`importText`): `DOMParser` (Scripts laufen nicht), `script.pl-data` suchen (passende Szenen-ID bevorzugt).
   Inhalte aus Markup, Layout/Animation aus JSON, fehlende `.pl-e<ID>` fallen weg, neue h/p/figure unten anfügen.
 
+### 4.3a Plugin-Format (FA-64, `buildBlocks(true)`)
+```
+<!-- wp:scrollplaner/szene {"sceneId":"<ID>","css":"…","data":{pack()},"align":"full"} -->
+<div class="wp-block-scrollplaner-szene alignfull pl-scene pl-s<ID>"> … dieselben Core-Blöcke … </div>
+<!-- /wp:scrollplaner/szene -->
+```
+- Plugin in `wordpress-plugin/scrollplaner/`: `block.json`, `editor.js` (edit = Live-Vorschau mit `--u`/`.pl-m` wie die Laufzeit, save = Wrapper + `InnerBlocks.Content`, ohne Build über `wp.*`),
+  `scrollplaner.php` (`render_callback` hängt `<style>` (bereinigt) und `pl-data` (`wp_json_encode` mit HEX-Flags) an und lädt `laufzeit.js`), `laufzeit.js` wird per `node scripts/plugin-laufzeit.js` aus dem Editor erzeugt.
+- Attribute werden wie `serializeAttributes()` kodiert (`--`, `<`, `>`, `&`, `\"` als `\u…`), sonst zerbricht der Block-Kommentar.
+- App: `wp.hasPlugin()` fragt `/wp/v2/block-types/scrollplaner/szene`; ist es da, sendet sie das Plugin-Format. `replaceScene()` findet beide Formate. Import liest die Daten aus dem Block-Kommentar.
+
 ### 4.4 Electron-Brücke `window.planer`
 `openProject, saveProject, saveText, exportSite, ask, setDirty, setTitle, closeNow, openExternal, fileURL, onMenu,
 wp.{config, connect, disconnect, pages, pull, push, upload}`. Menü → IPC `menu` → `cmd(c)`:

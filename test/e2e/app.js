@@ -19,9 +19,9 @@ function testVideo() {
 }
 
 // Startet App (eigener Konfig-Ordner, leerer Zwischenspeicher) und optional Mock-WordPress.
-async function startApp({ wordpress = false, args = [] } = {}) {
+async function startApp({ wordpress = false, wpOptionen = {}, args = [] } = {}) {
   const { _electron } = playwright();
-  const wp = wordpress ? await startWp() : null;
+  const wp = wordpress ? await startWp(wpOptionen) : null;
   const cfg = fs.mkdtempSync(path.join(os.tmpdir(), 'spcfg-'));
   const app = await _electron.launch({ executablePath: require('electron'), args: [ROOT, '--no-sandbox', ...args], env: { ...process.env, XDG_CONFIG_HOME: cfg } });
   const fehler = [];
