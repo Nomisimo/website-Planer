@@ -102,3 +102,25 @@ test('FA-62 Größe ändern an gedrehten Elementen folgt der Drehung, Gegenseite
   assert.ok(Math.abs(c1.y - c0.y) < 3, 'obere Spitze (Gegenecke nw) bleibt');
   assert.deepStrictEqual(E.fehler, []);
 });
+
+test('FA-61 Gruppe rastet mit ihrer Gesamt-Box, Ränder der Fläche fangen', async () => {
+  await boxen([['a', 100, 300, 100, 100], ['b', 260, 300, 100, 100]]);
+  await page.click('.el[data-id="a"]'); await page.click('.el[data-id="b"]', { modifiers: ['Shift'] });
+  // Gruppe 100…360 nach links an den Rand 0 (−103 → fängt bei −100)
+  await ziehe(page, ...mitte(await bb('a')), -103, 0);
+  let a = await el(page, 'a'), b = await el(page, 'b');
+  assert.deepStrictEqual([a.d.x, b.d.x], [0, 160], 'linke Kante der Gruppe am Rand der Fläche');
+  // rechte Kante der Gruppe (260) an rechten Rand 1280
+  await ziehe(page, ...mitte(await bb('a')), 1280 - 260 - 3, 0);
+  a = await el(page, 'a'); b = await el(page, 'b');
+  assert.strictEqual(b.d.x + 100, 1280);
+});
+
+test('FA-62 Gedrehter Text: Breite folgt der Drehung, Höhe bleibt automatisch', async () => {
+  await page.evaluate(() => { const S = window.__sp, e = S.mk('p', 300, 300); e.id = 't'; e.text = 'Ein Absatz mit etwas Text, der umbricht.'; e.d.w = 300; e.st.rot = 90; S.doc.els = [e]; S.sel = 't'; S.commit(); S.renderAll(); });
+  const g = await page.locator('.selbox i[data-h="e"]').boundingBox();
+  await ziehe(page, ...mitte(g), 0, 80);
+  const t = await el(page, 't');
+  assert.ok(Math.abs(t.d.w - 380) <= 1, `Breite ${t.d.w}`);
+  assert.strictEqual(await page.locator('.selbox i[data-h]:not(.rot)').count(), 2, 'Text weiter nur Breiten-Griffe');
+});

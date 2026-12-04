@@ -47,3 +47,25 @@ test('FA-63 Speichern kopiert Medien nach <name>-medien/ und verlinkt relativ, �
   const boese = JSON.parse(aufloesen(JSON.stringify({ doc: { els: [{ src: '../../etc/passwd' }] } }), proj2));
   assert.strictEqual(boese.doc.els[0].src, '../../etc/passwd');
 });
+
+test('FA-63 Gleiche Namen überschreiben nie, gleicher Inhalt wird wiederverwendet, unbekannte Formate bleiben stehen', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-kol-'));
+  const proj = path.join(dir, 'p.scrollplaner'), med = path.join(dir, 'p-medien');
+  fs.mkdirSync(med); fs.writeFileSync(path.join(med, 'bild.png'), 'ANDERES BILD');
+  const q1 = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sp-q1-')), 'foto.jpg'), q2 = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sp-q2-')), 'foto.jpg');
+  fs.writeFileSync(q1, 'EINS'); fs.writeFileSync(q2, 'ZWEI');
+  const JPG = 'data:image/jpeg;base64,' + Buffer.from('JPEG').toString('base64');
+  const doc = { els: [
+    { id: 'a', type: 'img', src: PNG, alt: 'bild' }, { id: 'b', type: 'img', src: pathToFileURL(q1).href }, { id: 'c', type: 'img', src: pathToFileURL(q2).href },
+    { id: 'd', type: 'img', src: JPG, alt: 'Foto groß' }, { id: 'e', type: 'img', src: 'data:image/x-unbekannt;base64,AAAA' },
+  ] };
+  const speichern = () => Object.fromEntries(JSON.parse(portabel(JSON.stringify({ doc }), proj)).doc.els.map((e) => [e.id, e.src]));
+  const r = speichern();
+  assert.deepStrictEqual(r, { a: 'p-medien/bild-1.png', b: 'p-medien/foto.jpg', c: 'p-medien/foto-1.jpg', d: 'p-medien/Foto-gross.jpg', e: 'data:image/x-unbekannt;base64,AAAA' });
+  assert.strictEqual(fs.readFileSync(path.join(med, 'bild.png'), 'utf8'), 'ANDERES BILD', 'vorhandene Datei bleibt');
+  assert.deepStrictEqual([fs.readFileSync(path.join(med, 'foto.jpg'), 'utf8'), fs.readFileSync(path.join(med, 'foto-1.jpg'), 'utf8')], ['EINS', 'ZWEI']);
+  // nochmal speichern (Editor hat weiter data:/file:): keine neuen Kopien
+  const n = fs.readdirSync(med).length;
+  assert.deepStrictEqual(speichern(), r);
+  assert.strictEqual(fs.readdirSync(med).length, n);
+});

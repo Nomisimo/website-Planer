@@ -6,6 +6,12 @@ Ehrlicher Stand nach jeder Phase (neuester Eintrag oben). Je Eintrag:
 - **Nicht geprüft:** was Claude in der Cloud nicht testen konnte (z. B. echte Hardware, Mac-/Windows-Builds, Zahlungsanbieter).
 - **Spec-Abdeckung:** Ausgabe von `npm run spec:abdeckung`.
 
+## 04.12.2026 – Phase 4 (Ausbau Bedienung)
+- **Fertig:** Mehrfachauswahl per Umschalt+Klick und Rahmen, gemeinsam verschieben/duplizieren/löschen (FA-60); magnetische Hilfslinien an Kanten und Mitten (FA-61); Größe ändern an gedrehten Elementen im gedrehten System (FA-62); portable Projekte mit `<name>-medien/` (FA-63, `projekt.js`); Beiträge zusätzlich zu Seiten (WP-09). Spec-Abnahme ohne Fehler, Lücken mit Tests geschlossen; Nutzertest „profi“ ohne Fehler.
+- **Offen:** Wünsche aus dem Nutzertest, die über die Spec hinausgehen (Gruppe drehen/skalieren, Ausrichten-Knöpfe), D-40.
+- **Nicht geprüft:** Medienordner auf Windows-Pfaden (nur Linux getestet).
+- **Spec-Abdeckung:** `62/67 IDs haben mindestens einen Test`.
+
 ## 04.12.2026 – Phase 3 (App und WordPress)
 - **Fertig:** App-Tests FA-50 bis FA-54, WP-04, WP-08, NFA-01 (`test/e2e/datei.test.js`, `wordpress.test.js`, `app.test.js`), Oberfläche UI-01 bis UI-04 und NFA-06 (`test/editor-oberflaeche.test.js`, `editor-video.test.js`). Behoben: bei genau 860 px war die Oberfläche schon gestapelt; Symbolknöpfe ohne `aria-label`; Projektname-Feld ohne sichtbaren Fokus; abgeschnittene Knöpfe im Eigenschaften-Bereich; zu schwaches Rot im Dunkelmodus; ohne Schlüsselbund lag das WordPress-Passwort nur base64-kodiert auf der Platte (jetzt nur im Speicher, mit Hinweis, D-34).
 - **Offen:** nichts aus Phase 3. Kosmetik aus der UI-Prüfung in D-33.

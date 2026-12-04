@@ -451,7 +451,7 @@ const S=(lab,k,v,opts)=>`<label class="f"><span>${lab}</span><select data-k="${k
 let panelSel;
 function renderPanel(){
   const e=sel&&byId(sel);if(panelSel!==sel){panelSel=sel;side.scrollTop=0}
-  if(isMulti()){side.innerHTML=`<div class="sec"><h2>${selIds().length} Elemente ausgewählt</h2><div class="r2"><button data-act="dup" title="Strg+D">Duplizieren</button><button data-act="del" class="dz">Löschen</button></div><p class="tip">Ziehen verschiebt alle gemeinsam, Pfeiltasten auch. Umschalt+Klick nimmt ein Element dazu oder heraus, Esc hebt die Auswahl auf.</p></div>`;return}
+  if(isMulti()){side.innerHTML=`<div class="sec"><h2>${selIds().length} Elemente ausgewählt</h2><div class="r2"><button data-act="dup" title="Strg+D">Duplizieren</button><button data-act="del" class="dz">Löschen</button></div><p class="tip">Ziehen verschiebt alle gemeinsam und rastet an Kanten und Mitten anderer Elemente ein (Alt: frei), Pfeiltasten verschieben auch. Umschalt+Klick nimmt ein Element dazu oder heraus, Esc hebt die Auswahl auf.</p></div>`;return}
   if(!e){side.innerHTML=`<div class="sec"><h2>Seite</h2><p class="tip">Nichts ausgewählt. Klicke ein Element auf der Fläche oder in der Timeline an.</p></div>
   <div class="sec"><div class="r2">${F('Hintergrund','doc.bg',doc.bg,'color')}${F('Höhe Desktop (px)','doc.h',doc.h,'number','min="400" step="40"')}</div>
   <p class="tip">${doc.els.length?`Mobil-Höhe ergibt sich automatisch: ${doc.mh} px.`:'Die Mobil-Höhe ergibt sich automatisch, sobald Elemente da sind.'} Umschaltpunkt: unter ${BP} px Breite gilt die Mobil-Ansicht.</p></div>

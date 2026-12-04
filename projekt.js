@@ -7,7 +7,7 @@ const { fileURLToPath, pathToFileURL } = require('url');
 
 const ENDUNG = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif', 'image/svg+xml': '.svg' };
 const ordnerName = (projPfad) => path.basename(projPfad).replace(/\.[^.]+$/, '') + '-medien';
-const sauber = (s) => String(s || 'medium').normalize('NFKD').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'medium';
+const sauber = (s) => String(s || 'medium').replace(/ß/g, 'ss').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'medium';
 
 // text: Projekt-JSON ({app, v, doc}); liefert neues JSON mit relativen Medienpfaden
 function portabel(text, projPfad) {
@@ -15,7 +15,15 @@ function portabel(text, projPfad) {
   const dir = path.dirname(projPfad), name = ordnerName(projPfad), ziel = path.join(dir, name);
   const vergeben = new Map(); // Quelle → relativer Pfad
   const belegt = new Set();
-  const frei = (basis, endung) => { let n = 0, f; do { f = basis + (n ? '-' + n : '') + endung; n++; } while (belegt.has(f)); belegt.add(f); return f; };
+  // freier Dateiname: vorhandene Datei mit gleichem Inhalt wird wiederverwendet, eine andere nie überschrieben
+  const frei = (basis, endung, inhalt) => {
+    for (let n = 0; ; n++) {
+      const f = basis + (n ? '-' + n : '') + endung, voll = path.join(ziel, f);
+      if (belegt.has(f)) continue;
+      if (fs.existsSync(voll)) { if (fs.readFileSync(voll).equals(inhalt)) { belegt.add(f); return { f, da: true }; } continue; }
+      belegt.add(f); return { f, da: false };
+    }
+  };
   for (const e of doc.els || []) {
     const src = typeof e.src === 'string' ? e.src : '';
     if (!src || /^https?:/i.test(src)) continue;
@@ -26,15 +34,17 @@ function portabel(text, projPfad) {
         const quelle = fileURLToPath(src);
         if (path.dirname(quelle) === ziel) { rel = name + '/' + path.basename(quelle); belegt.add(path.basename(quelle)); }
         else {
-          const p = path.parse(quelle), f = frei(sauber(p.name), p.ext.toLowerCase());
-          fs.mkdirSync(ziel, { recursive: true }); fs.copyFileSync(quelle, path.join(ziel, f)); rel = name + '/' + f;
+          const p = path.parse(quelle), { f, da } = frei(sauber(p.name), p.ext.toLowerCase(), fs.readFileSync(quelle));
+          if (!da) { fs.mkdirSync(ziel, { recursive: true }); fs.copyFileSync(quelle, path.join(ziel, f)); }
+          rel = name + '/' + f;
         }
       } else if (src.startsWith('data:')) {
         const m = /^data:([^;,]+)(?:;(?!base64)[^;,]*)*(;base64)?,(.*)$/s.exec(src);
         if (m && ENDUNG[m[1]]) {
-          const f = frei(sauber(e.alt || (e.type === 'img' ? 'bild' : 'medium')), ENDUNG[m[1]]);
           const inhalt = m[2] ? Buffer.from(m[3], 'base64') : Buffer.from(decodeURIComponent(m[3]), 'utf8');
-          fs.mkdirSync(ziel, { recursive: true }); fs.writeFileSync(path.join(ziel, f), inhalt); rel = name + '/' + f;
+          const { f, da } = frei(sauber(e.alt || (e.type === 'img' ? 'bild' : 'medium')), ENDUNG[m[1]], inhalt);
+          if (!da) { fs.mkdirSync(ziel, { recursive: true }); fs.writeFileSync(path.join(ziel, f), inhalt); }
+          rel = name + '/' + f;
         }
       }
     } catch (_) { rel = null; } // fehlende Datei: Adresse bleibt, wie sie ist
