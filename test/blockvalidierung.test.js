@@ -42,3 +42,14 @@ test('FA-41 Exportierte Blöcke sind im Block-Editor gültig (keine Meldung „u
   const schlecht = r.filter((b) => !b.valid || b.migrated);
   assert.deepStrictEqual(schlecht, [], JSON.stringify(schlecht).slice(0, 800));
 });
+
+test('FA-65 Alle Szenen untereinander sind gültige Blöcke (Gutenberg und Plugin)', { skip }, async () => {
+  const [wp, pl] = await E.page.evaluate(() => {
+    const S = window.__sp; S.scenes = null; S.sample(); S.commit(); S.addScene(); S.sample(); S.commit();
+    return [S.buildAll(), S.buildAll(true)];
+  });
+  const r = pruefe(wp);
+  assert.strictEqual(r.filter((b) => b.name === 'core/html').length, 2, 'ein Laufzeit-Block je Szene');
+  assert.deepStrictEqual(r.filter((b) => !b.valid || b.migrated), []);
+  assert.strictEqual((pl.match(/<!-- wp:scrollplaner\/szene /g) || []).length, 2);
+});

@@ -27,12 +27,12 @@ test('FA-50 Öffnen, Speichern, Speichern unter (.scrollplaner), Öffnen nimmt a
   await A.w.evaluate(() => { const S = window.__sp; S.doc.name = 'Eins geändert'; S.commit(); });
   await A.app.evaluate(({ dialog }) => { dialog.showSaveDialog = async () => { throw new Error('kein Dialog erwartet'); }; });
   await A.menu('save'); await A.w.waitForFunction(() => !window.__sp.dirty);
-  assert.strictEqual(JSON.parse(fs.readFileSync(f1, 'utf8')).doc.name, 'Eins geändert');
+  assert.strictEqual(JSON.parse(fs.readFileSync(f1, 'utf8')).scenes[0].name, 'Eins geändert');
   // Speichern unter
   const f2 = path.join(tmp, 'zwei.scrollplaner');
   await A.app.evaluate(({ dialog }, p) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: p }); }, f2);
   await A.menu('saveAs'); await A.w.waitForFunction(() => /zwei\.scrollplaner/.test(document.title));
-  assert.deepStrictEqual(Object.keys(JSON.parse(fs.readFileSync(f2, 'utf8'))), ['app', 'v', 'doc']);
+  assert.deepStrictEqual(Object.keys(JSON.parse(fs.readFileSync(f2, 'utf8'))), ['app', 'v', 'cur', 'scenes']);
   // Gutenberg-Code-Datei öffnen
   const code = await A.w.evaluate(() => { const S = window.__sp, alt = JSON.stringify(S.doc); S.doc.name = 'Aus Code'; S.doc.els.push(S.mk('h', 10, 900)); const b = S.buildBlocks(); S.doc = JSON.parse(alt); return b; });
   const f3 = path.join(tmp, 'seite.html'); fs.writeFileSync(f3, code);
@@ -68,7 +68,7 @@ test('FA-51 Punkt im Titel bei ungesicherten Änderungen, Nachfrage beim Schlie�
   const zu = A.app.waitForEvent('close').catch(() => {});
   await A.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
   await Promise.race([zu, new Promise((r) => setTimeout(r, 5000))]);
-  assert.strictEqual(JSON.parse(fs.readFileSync(f, 'utf8')).doc.name, 'Titeltest');
+  assert.strictEqual(JSON.parse(fs.readFileSync(f, 'utf8')).scenes[0].name, 'Titeltest');
 });
 
 test('FA-51 „Nicht speichern“ schließt ohne Speichern', async () => {
@@ -116,7 +116,7 @@ test('FA-63 Portables Projekt: Speichern legt <name>-medien/ an, Öffnen zeigt B
   await A.app.evaluate(({ dialog }, p) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: p }); }, f);
   await A.menu('saveAs'); await A.w.waitForFunction(() => !window.__sp.dirty);
   const gespeichert = JSON.parse(fs.readFileSync(f, 'utf8'));
-  const srcs = gespeichert.doc.els.filter((e) => e.src).map((e) => e.src);
+  const srcs = gespeichert.scenes[0].els.filter((e) => e.src).map((e) => e.src);
   assert.ok(srcs.every((s) => s.startsWith('portabel-medien/')), srcs.join(', '));
   assert.ok(fs.statSync(f).size < 20000, 'Projektdatei ohne eingebettete Bilder');
   const dateien = fs.readdirSync(path.join(ordner, 'portabel-medien'));
@@ -131,4 +131,24 @@ test('FA-63 Portables Projekt: Speichern legt <name>-medien/ an, Öffnen zeigt B
   const ok = await A.w.evaluate(() => [...document.querySelectorAll('.el.t-img img')].every((i) => i.complete && i.naturalWidth > 0));
   assert.ok(ok, 'Bilder aus dem Medienordner geladen');
   assert.deepStrictEqual(A.fehler, []);
+});
+
+test('FA-65 Projekt mit mehreren Szenen speichern und wieder öffnen (Electron)', async () => {
+  const A = await start();
+  const f = path.join(tmp, 'szenen.scrollplaner'); fs.writeFileSync(f, projekt('Start', 1));
+  await A.app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, f);
+  await A.menu('open'); await A.w.waitForFunction(() => window.__sp.doc.name === 'Start');
+  await A.w.click('#scAdd');
+  await A.w.evaluate(() => { const S = window.__sp; S.doc.name = 'Zweite'; S.doc.els.push(S.mk('h', 100, 100)); S.commit(); });
+  await A.menu('save'); await A.w.waitForFunction(() => !window.__sp.dirty);
+  const j = JSON.parse(fs.readFileSync(f, 'utf8'));
+  assert.deepStrictEqual([j.v, j.cur, j.scenes.map((d) => d.name), j.scenes.map((d) => d.els.length)], [2, 1, ['Start', 'Zweite'], [1, 1]]);
+  // neues Projekt, dann wieder öffnen
+  await A.app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 1 }); dialog.showMessageBoxSync = () => 1; });
+  await A.menu('new'); await A.w.waitForFunction(() => window.__sp.scenes.length === 1 && window.__sp.doc.els.length === 0);
+  await A.menu('open'); await A.w.waitForFunction(() => window.__sp.scenes.length === 2);
+  assert.deepStrictEqual(await A.w.evaluate(() => [window.__sp.cur, window.__sp.doc.name]), [1, 'Zweite']);
+  assert.ok(await A.w.locator('#scSel').isVisible());
+  await A.w.selectOption('#scSel', '0');
+  assert.strictEqual(await A.w.evaluate(() => window.__sp.doc.name), 'Start');
 });

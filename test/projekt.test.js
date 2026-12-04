@@ -69,3 +69,17 @@ test('FA-63 Gleiche Namen überschreiben nie, gleicher Inhalt wird wiederverwend
   assert.deepStrictEqual(speichern(), r);
   assert.strictEqual(fs.readdirSync(med).length, n);
 });
+
+test('FA-65 Speichern und Öffnen verarbeiten die Medien aller Szenen', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-sz-'));
+  const proj = path.join(dir, 'Zwei.scrollplaner');
+  const daten = { app: 'scrollplaner', v: 2, cur: 1, scenes: [
+    { id: 's1', name: 'Eins', els: [{ id: 'a', type: 'img', src: PNG, alt: 'Erstes' }] },
+    { id: 's2', name: 'Zwei', els: [{ id: 'b', type: 'img', src: PNG, alt: 'Gleich' }, { id: 'c', type: 'img', src: SVG, alt: 'Zweites' }] },
+  ] };
+  const out = JSON.parse(portabel(JSON.stringify(daten), proj));
+  assert.deepStrictEqual(out.scenes.map((d) => d.els.map((e) => e.src)), [['Zwei-medien/Erstes.png'], ['Zwei-medien/Erstes.png', 'Zwei-medien/Zweites.svg']]);
+  assert.strictEqual(out.cur, 1);
+  const auf = JSON.parse(aufloesen(JSON.stringify(out), proj));
+  for (const d of auf.scenes) for (const e of d.els) assert.ok(e.src.startsWith('file://') && fs.existsSync(require('url').fileURLToPath(e.src)), e.src);
+});

@@ -50,7 +50,7 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 ## Phase 5 – Ausbau WordPress und Familie
 - [~] Planer-Familien-Optik (UI-10): Vorgabe von Momo fehlt (Farben, Schrift, Logo-Stil der Planer-Familie). Bis dahin gilt docs/UI-STIL.md (D-41)
 - [x] WordPress-Plugin mit eigenem Block und Live-Vorschau im Editor (FA-64) · 04.12.2026, wordpress-plugin/scrollplaner, test/plugin.test.js, test/e2e/plugin.test.js; Live-Vorschau im echten Block-Editor ungeprüft (kein WordPress in der Cloud)
-- [ ] Mehrere Szenen pro Projekt (FA-65)
+- [x] Mehrere Szenen pro Projekt (FA-65) · 04.12.2026, renderer/index.html, projekt.js, test/editor-szenen.test.js, test/projekt.test.js, test/blockvalidierung.test.js, test/e2e/datei.test.js
 
 ## Phase X – Abschluss
 - [ ] Build-Workflow GitHub Actions: macOS dmg/zip, Windows nsis/portable, Linux AppImage als Artefakte (FA-55)

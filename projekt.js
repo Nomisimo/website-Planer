@@ -9,9 +9,12 @@ const ENDUNG = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp
 const ordnerName = (projPfad) => path.basename(projPfad).replace(/\.[^.]+$/, '') + '-medien';
 const sauber = (s) => String(s || 'medium').replace(/ß/g, 'ss').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'medium';
 
+// alle Szenen eines Projekts (FA-65: {scenes:[…]}, älter: {doc} oder das Dokument selbst)
+const szenen = (daten) => (Array.isArray(daten.scenes) ? daten.scenes : [daten.doc || daten]);
+
 // text: Projekt-JSON ({app, v, doc}); liefert neues JSON mit relativen Medienpfaden
 function portabel(text, projPfad) {
-  const daten = JSON.parse(text), doc = daten.doc || daten;
+  const daten = JSON.parse(text), docs = szenen(daten);
   const dir = path.dirname(projPfad), name = ordnerName(projPfad), ziel = path.join(dir, name);
   const vergeben = new Map(); // Quelle → relativer Pfad
   const belegt = new Set();
@@ -24,7 +27,7 @@ function portabel(text, projPfad) {
       belegt.add(f); return { f, da: false };
     }
   };
-  for (const e of doc.els || []) {
+  for (const e of docs.flatMap((d) => d.els || [])) {
     const src = typeof e.src === 'string' ? e.src : '';
     if (!src || /^https?:/i.test(src)) continue;
     if (vergeben.has(src)) { e.src = vergeben.get(src); continue; }
@@ -56,10 +59,10 @@ function portabel(text, projPfad) {
 // relative Medienpfade (ohne Schema) neben der Projektdatei zu file://-Adressen
 function aufloesen(text, projPfad) {
   let daten; try { daten = JSON.parse(text); } catch (_) { return text; }
-  const doc = daten && (daten.doc || daten);
-  if (!doc || !Array.isArray(doc.els)) return text;
+  const els = daten ? szenen(daten).flatMap((d) => (d && Array.isArray(d.els) ? d.els : [])) : [];
+  if (!els.length) return text;
   const dir = path.dirname(projPfad);
-  for (const e of doc.els) {
+  for (const e of els) {
     if (typeof e.src !== 'string' || !e.src || /^[a-z][a-z0-9+.-]*:/i.test(e.src) || e.src.startsWith('/')) continue;
     const abs = path.resolve(dir, e.src);
     if (!abs.startsWith(dir + path.sep)) continue; // nichts außerhalb des Projektordners

@@ -53,7 +53,7 @@ Element = {
 ```
 - `els`-Reihenfolge = Stapelreihenfolge. Texthöhe immer automatisch (`textH()` misst, Cache `mcache`; `hOf(e,bp)`).
 - Konstanten: `W={d:1280,m:390}`, `VH={d:800,m:760}` (angenommene Fensterhöhe), `BP=768`.
-- Projektdatei `.scrollplaner` = `{app:'scrollplaner', v:1, doc}`. Alles Fremde läuft durch `cleanDoc()`.
+- Projektdatei `.scrollplaner` = `{app:'scrollplaner', v:2, cur, scenes:[doc, …]}` (FA-65; `v:1` mit `{doc}` wird weiter gelesen, `loadProject()`). Alles Fremde läuft durch `cleanDoc()`. Im Editor ist `doc` immer die aktive Szene `scenes[cur]`; `buildAll()` hängt alle Szenen untereinander (jede eine eigene `.pl-scene`, die Laufzeit startet jede einmal über `data-pl-on`).
 - In der App kopiert Speichern lokale Medien (`file:`, `data:`-Bilder) nach `<Projektname>-medien/` neben der Datei, `src` ist dann relativ. Öffnen macht daraus wieder `file://` (nur innerhalb des Projektordners). Im Editor bleibt `src` absolut.
 - Verlauf: `commit()` → JSON-Snapshot in `hist`/`fut`, `localStorage['scrollplaner-v1']`, `setDirty(true)`.
 

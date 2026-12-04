@@ -48,8 +48,8 @@ test('FA-50 Speichern schreibt eine .scrollplaner-Datei, Titel ohne Punkt', asyn
   await A.w.waitForFunction(() => !window.__sp.dirty);
   const saved = JSON.parse(fs.readFileSync(save, 'utf8'));
   assert.strictEqual(saved.app, 'scrollplaner');
-  assert.strictEqual(saved.v, 1);
-  assert.ok(saved.doc.els.length > 0);
+  assert.strictEqual(saved.v, 2);
+  assert.ok(saved.scenes[0].els.length > 0);
   assert.ok(!(await A.w.title()).startsWith('•'));
 });
 

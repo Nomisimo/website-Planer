@@ -75,6 +75,7 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .f input[type=color]{padding:2px;height:36px;cursor:pointer}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px}
 .chk input{width:18px;height:18px;accent-color:var(--sel)}
+#scGrp.one #scSel{display:none}
 .tip{font-size:13px;color:var(--mute);margin:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-height:30px;font-variant-numeric:tabular-nums}
@@ -138,6 +139,7 @@ body{overflow:auto}
     <button data-add="vid" title="Video hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Video</button>
     <button data-add="btn" title="Button hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="5"/></svg>Button</button>
   </div>
+  <div class="grp" id="scGrp"><select id="scSel" aria-label="Szene"></select><button class="ic" id="scAdd" title="Szene hinzufügen" aria-label="Szene hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
   <div class="seg" role="group" aria-label="Ansicht">
     <button id="bpD" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>Desktop</button>
     <button id="bpM" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg>Mobil</button>
@@ -232,6 +234,10 @@ const wrapDeg=a=>{a=Math.round(a);return a===180?180:((a+180)%360+360)%360-180};
 let doc,sel=null,selK=null,bp='d',P=0,z=1,drag=null,editing=null,playing=0,hist=[],fut=[],last='';
 /* Mehrfachauswahl (FA-60): gilt nur, solange sel darin liegt und es mind. zwei sind */
 let multi=[],guides=[];
+/* Mehrere Szenen (FA-65): scenes[cur] ist immer doc */
+let scenes=null,cur=0;
+function syncScene(){if(!scenes||!scenes.length)scenes=[doc],cur=0;scenes[cur]=doc}
+const projData=()=>{syncScene();return{app:'scrollplaner',v:2,cur,scenes}};
 const selIds=()=>multi.length>1&&multi.includes(sel)?multi.filter(id=>byId(id)):(sel&&byId(sel)?[sel]:[]);
 const isMulti=()=>selIds().length>1;
 const stage=$('#stage'),sizer=$('#sizer'),canvas=$('#canvas'),side=$('#side'),tlg=$('#tlg');
@@ -342,7 +348,7 @@ function blank(){doc={id:uid(),name:'Neue Szene',bg:'#ffffff',h:1800,mh:900,els:
 
 /* ---------- Verlauf und Speichern ---------- */
 function commit(){const s=JSON.stringify(doc);if(s===last)return;if(last){hist.push(last);if(hist.length>60)hist.shift()}fut=[];last=s;save();ubtn();setDirty(true)}
-function save(){try{localStorage.setItem(KEY,last)}catch(_){}}
+function save(){syncScene();try{localStorage.setItem(KEY,JSON.stringify({v:2,cur,scenes}))}catch(_){}renderScenes()}
 function restore(s){doc=JSON.parse(s);last=s;if(sel&&!byId(sel))sel=null;selK=null;save();ubtn();setDirty(true);renderAll()}
 function undo(){if(!hist.length)return;fut.push(last);restore(hist.pop())}
 function redo(){if(!fut.length)return;hist.push(last);restore(fut.pop())}
@@ -456,6 +462,7 @@ function renderPanel(){
   <div class="sec"><div class="r2">${F('Hintergrund','doc.bg',doc.bg,'color')}${F('Höhe Desktop (px)','doc.h',doc.h,'number','min="400" step="40"')}</div>
   <p class="tip">${doc.els.length?`Mobil-Höhe ergibt sich automatisch: ${doc.mh} px.`:'Die Mobil-Höhe ergibt sich automatisch, sobald Elemente da sind.'} Umschaltpunkt: unter ${BP} px Breite gilt die Mobil-Ansicht.</p></div>
   <div class="sec"><h3>Mobil-Ansicht</h3><p class="tip">${doc.els.length?`${doc.els.filter(x=>!x.mAuto).length} von ${doc.els.length} Elementen sind von Hand platziert, der Rest wird geraten.`:'Die Mobil-Anordnung wird automatisch geraten. Verschiebst du ein Element in der Mobil-Ansicht, bleibt es dort, wo du es hinlegst.'}</p><button data-act="reguess">Alles neu raten lassen</button></div>
+  <div class="sec"><h3>Szenen</h3><p class="tip">Szene ${cur+1} von ${scenes?scenes.length:1}. Alle Szenen eines Projekts stehen auf der Website untereinander, jede wird einzeln gesendet.</p><div class="r3"><button data-act="scUp"${cur?'':' disabled'}>Nach oben</button><button data-act="scDown"${scenes&&cur<scenes.length-1?'':' disabled'}>Nach unten</button><button data-act="scDel" class="dz"${scenes&&scenes.length>1?'':' disabled'}>Szene löschen</button></div></div>
   <div class="sec"><h3>Projekt</h3><div class="r2"><button data-act="sample">Beispiel laden</button><button data-act="blank">Leere Szene</button></div><p class="tip">Wird automatisch in diesem Browser gespeichert.</p></div>`;return}
   const g=e[bp],st=e.st,txt=e.type!=='box'&&e.type!=='img'&&e.type!=='vid',fnt=txt;
   let h=`<div class="sec"><h2>${TYPES[e.type]}</h2><div class="r3"><button data-act="dup" title="Strg+D">Duplizieren</button><button data-act="fwd">Nach vorn</button><button data-act="back">Nach hinten</button></div><button data-act="del" class="dz">Element löschen</button></div><div class="sec"><h3>Inhalt</h3>`;
@@ -518,13 +525,22 @@ side.addEventListener('click',ev=>{
   if(a==='kfdel'){e.kf=e.kf.filter(k=>k!==selK);selK=null;commit();renderAll()}
   if(a==='kfclear'){e.kf=[];selK=null;commit();renderAll()}
   if(a==='reguess'){doc.els.forEach(x=>x.mAuto=true);commit();renderAll()}
+  if(a==='scUp')moveScene(-1);if(a==='scDown')moveScene(1);
+  if(a==='scDel'){if(b.dataset.sure){delScene()}else{b.dataset.sure='1';b.textContent='Wirklich löschen?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Szene löschen'}},4000)}return}
   if(a==='sample'){sel=null;sample();commit();renderAll();flash('Beispielinhalt: Keramik-Werkstatt. Doppelklick bearbeitet Text, Alt-Taste schaltet das Raster aus.')}
   if(a==='blank'){sel=null;blank();commit();renderAll();flash('Leere Szene. Oben eine Überschrift, einen Text oder ein Bild hinzufügen. Doppelklick bearbeitet Text.')}
 });
 function dup(){const ids=selIds();if(!ids.length)return;const neu=ids.map(id=>{const c=JSON.parse(JSON.stringify(byId(id)));c.id=uid();c.d.x+=24;c.d.y+=24;if(c.m){c.m.x+=24;c.m.y+=24}doc.els.push(c);return c.id});
   multi=neu.length>1?neu:[];sel=neu[neu.length-1];selK=null;commit();renderAll()}
 function del(){const ids=selIds();doc.els=doc.els.filter(x=>!ids.includes(x.id));sel=null;multi=[];selK=null;commit();renderAll()}
-function renderAll(){renderCanvas();renderTL();renderPanel();$('#docName').value=doc.name}
+function renderAll(){renderCanvas();renderTL();renderPanel();$('#docName').value=doc.name;renderScenes()}
+function renderScenes(){const s=$('#scSel');if(!s||!scenes)return;s.innerHTML=scenes.map((d,i)=>`<option value="${i}"${i===cur?' selected':''}>${i+1}. ${esc(i===cur?doc.name:d.name)}</option>`).join('');$('#scGrp').classList.toggle('one',scenes.length<2)}
+function goScene(i){syncScene();if(i===cur||!scenes[i])return;cur=i;doc=scenes[i];sel=null;multi=[];selK=null;mcache.clear();guess();hist=[];fut=[];last=JSON.stringify(doc);ubtn();save();renderAll();flash(`Szene ${i+1} von ${scenes.length}: ${doc.name}`)}
+function addScene(){syncScene();blank();doc.name='Szene '+(scenes.length+1);scenes.push(doc);cur=scenes.length-1;sel=null;multi=[];selK=null;hist=[];fut=[];last='';commit();renderAll();flash(`Neue Szene ${cur+1} angelegt. Sie steht auf der Website unter der vorherigen.`)}
+function delScene(){if(!scenes||scenes.length<2)return;scenes.splice(cur,1);cur=Math.min(cur,scenes.length-1);doc=scenes[cur];sel=null;multi=[];selK=null;hist=[];fut=[];last=JSON.stringify(doc);ubtn();save();setDirty(true);renderAll();flash('Szene gelöscht.')}
+function moveScene(d){syncScene();const j=cur+d;if(j<0||j>=scenes.length)return;[scenes[cur],scenes[j]]=[scenes[j],scenes[cur]];cur=j;save();setDirty(true);renderAll()}
+/* alle Szenen untereinander (eine Seite) */
+function buildAll(plugin){syncScene();const keep=doc,out=scenes.map(d=>{doc=d;return buildBlocks(plugin)}).join('\n\n');doc=keep;guess();return out}
 
 /* ---------- Ziehen und Größe ändern ---------- */
 stage.addEventListener('pointerdown',ev=>{
@@ -654,6 +670,7 @@ $('#adds').addEventListener('click',ev=>{
   doc.els.push(e);sel=e.id;selK=null;commit();renderAll();
 });
 function setBp(b){bp=b;$('#bpD').setAttribute('aria-pressed',b==='d');$('#bpM').setAttribute('aria-pressed',b==='m');stage.scrollTop=0;renderAll()}
+$('#scSel').onchange=ev=>goScene(+ev.target.value);$('#scAdd').onclick=addScene;
 $('#bpD').onclick=()=>setBp('d');$('#bpM').onclick=()=>setBp('m');
 $('#undo').onclick=undo;$('#redo').onclick=redo;
 $('#docName').addEventListener('change',ev=>{doc.name=ev.target.value.trim()||'Szene';commit()});
@@ -734,7 +751,7 @@ function buildBlocks(plugin){
   parts.push(blk('html',null,`<style>\n${css}</style>\n<script type="application/json" class="pl-data">${data}<\/script>\n<script>${run}<\/script>`));
   return blk('group',{align:'full',className:sc,layout:{type:'default'}},`<div class="wp-block-group alignfull ${sc}">\n${parts.join('\n\n')}\n</div>`);
 }
-const standalone=()=>`<!DOCTYPE html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>${esc(doc.name)}</title>\n<style>body{margin:0;font-family:system-ui,sans-serif}</style>\n</head>\n<body>\n${buildBlocks()}\n</body>\n</html>`;
+const standalone=all=>`<!DOCTYPE html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>${esc(doc.name)}</title>\n<style>body{margin:0;font-family:system-ui,sans-serif}</style>\n</head>\n<body>\n${all?buildAll():buildBlocks()}\n</body>\n</html>`;
 
 /* ---------- Dialoge ---------- */
 let pvStop=null;
@@ -744,20 +761,27 @@ $('#modal').addEventListener('pointerdown',ev=>{if(ev.target.id==='modal')closeM
 async function copy(ta,msg){ta.select();try{await navigator.clipboard.writeText(ta.value);msg.textContent='Kopiert.'}catch(_){msg.textContent='Text ist markiert. Mit Strg+C (Mac: Cmd+C) kopieren.'}}
 $('#openEx').onclick=()=>{
   const tabs=[['wp','WordPress (Gutenberg)'],['plugin','WordPress mit Plugin'],['html','Eigenständiges HTML'],['json','Projektdatei']];
-  openModal('Export',`<div class="seg" id="exTabs">${tabs.map(([k,t],i)=>`<button data-t="${k}" aria-pressed="${!i}">${t}</button>`).join('')}</div>`,'<div id="exBody"></div>');
-  const show=k=>{
+  openModal('Export',`<div class="seg" id="exTabs">${tabs.map(([k,t],i)=>`<button data-t="${k}" aria-pressed="${!i}">${t}</button>`).join('')}</div>${scenes&&scenes.length>1?'<label class="chk"><input type="checkbox" id="exAll">Alle Szenen untereinander</label>':''}`,'<div id="exBody"></div>');
+  let tab='wp';const show=k=>{tab=k;
     $('#exTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===k));
-    const txt=k==='wp'?buildBlocks():k==='plugin'?buildBlocks(true):k==='html'?standalone():JSON.stringify(doc,null,1);
+    const all=scenes&&scenes.length>1&&$('#exAll')&&$('#exAll').checked;
+    const txt=k==='wp'?(all?buildAll():buildBlocks()):k==='plugin'?(all?buildAll(true):buildBlocks(true)):k==='html'?standalone(all):JSON.stringify(projData(),null,1);
     const info={wp:`<ol><li>In WordPress die Seite öffnen, oben rechts ⋮ und dann <b>Code-Editor</b> (Strg+Umschalt+Alt+M).</li><li>Den Code unten einfügen und zurück zum visuellen Editor wechseln.</li><li>Texte, Überschriften, Bilder und Buttons sind normale Gutenberg-Blöcke: im Alltag einfach dort bearbeiten. Bilder am besten über „Ersetzen“ aus der Mediathek tauschen.</li><li>Position, Farben und Animation stecken im HTML-Block am Ende der Gruppe. Den nicht anfassen.</li><li>Zum Umgestalten: Seiteninhalt im Code-Editor kopieren, hier unter <b>Import</b> einfügen, ändern, neu exportieren. Änderungen aus WordPress bleiben erhalten.</li></ol><p class="msg">Der HTML-Block enthält ein Script. Das dürfen in WordPress nur Administratoren speichern. Keine externen Schriften oder Dienste: datenschutzfreundlich.</p>`,plugin:`<p>Für WordPress mit dem Plugin <b>Scrollplaner</b> (Ordner <code>wordpress-plugin/scrollplaner</code>): ein eigener Block mit Live-Vorschau im Block-Editor. Dafür brauchst du kein Administrator-Recht für HTML. Einfügen wie oben im Code-Editor.</p>`,html:`<p>Eine fertige Einzelseite mit derselben Struktur, zum Testen im Browser oder für andere Systeme.</p>`,json:`<p>Das komplette Projekt inklusive eingebetteter Bilder. Über <b>Import</b> wieder einlesbar.</p>`}[k];
     $('#exBody').innerHTML=`${info}<textarea class="code" readonly id="exTa"></textarea><div class="grp"><button class="pri" id="exCopy">Kopieren</button><span class="msg" id="exMsg">${(txt.length/1024).toFixed(0)} KB</span></div>`;
     $('#exTa').value=txt;$('#exCopy').onclick=()=>copy($('#exTa'),$('#exMsg'))};
-  $('#exTabs').onclick=ev=>{const b=ev.target.closest('button');if(b)show(b.dataset.t)};show('wp');
+  $('#exTabs').onclick=ev=>{const b=ev.target.closest('button');if(b)show(b.dataset.t)};if($('#exAll'))$('#exAll').onchange=()=>show(tab);show('wp');
 };
 $('#openIm').onclick=()=>{
   openModal('Import','',`<p>Füge den Code aus dem Gutenberg-Code-Editor ein (die ganze Seite geht auch) oder eine Projektdatei. Texte, Bilder und Links, die in WordPress geändert wurden, werden übernommen. Neue Absätze, Überschriften und Bilder in der Szene landen unten auf der Fläche.</p><textarea class="code" id="imTa" placeholder="&lt;!-- wp:group {&quot;align&quot;:&quot;full&quot;,&quot;className&quot;:&quot;pl-scene …"></textarea><div class="grp"><button class="pri" id="imGo">Importieren</button><label class="chk"><input type="file" id="imFile" accept=".html,.htm,.json,.txt">oder Datei</label></div><p class="msg" id="imMsg"></p>`);
   $('#imFile').onchange=ev=>{const f=ev.target.files[0];if(f)f.text().then(t=>$('#imTa').value=t)};
   $('#imGo').onclick=()=>{try{const n=importText($('#imTa').value);sel=null;selK=null;commit();renderAll();$('#imMsg').className='msg';$('#imMsg').textContent=n}catch(err){$('#imMsg').className='msg bad';$('#imMsg').textContent=String(err.message||err)}};
 };
+/* Projekt einlesen: {app,v:2,cur,scenes} oder alt {app,v:1,doc} bzw. nur doc */
+function loadProject(j){
+  const list=Array.isArray(j.scenes)&&j.scenes.length?j.scenes:[j.doc||j],seen=new Set();
+  scenes=list.map(d=>{const c=cleanDoc(d);if(seen.has(c.id))c.id=uid();seen.add(c.id);return c});
+  cur=clamp(Math.round(+j.cur||0),0,scenes.length-1);doc=scenes[cur];mcache.clear();guess();
+}
 function cleanDoc(d){
   const col=(v,f)=>/^#[0-9a-f]{3,8}$/i.test(v||'')?v:f,num=(v,f)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:f,id=v=>String(v||'').replace(/[^a-z0-9]/gi,'').slice(0,12)||uid();
   const geo=g=>g?{x:num(g.x,0),y:num(g.y,0),w:Math.max(8,num(g.w,100)),h:Math.max(8,num(g.h,100)),fs:clamp(num(g.fs,18),6,400)}:null;
@@ -770,7 +794,7 @@ function cleanDoc(d){
 }
 function importText(txt,prefer){
   txt=txt.trim();if(!txt)throw new Error('Das Feld ist leer.');
-  if(txt[0]==='{'){const j=JSON.parse(txt);doc=cleanDoc(j.doc||j);mcache.clear();guess();return `Projekt „${doc.name}“ mit ${doc.els.length} Elementen geladen.`}
+  if(txt[0]==='{'){const j=JSON.parse(txt);loadProject(j);return `Projekt „${doc.name}“ mit ${doc.els.length} Elementen geladen.`+(scenes.length>1?` ${scenes.length} Szenen.`:'')}
   const dom=new DOMParser().parseFromString(txt,'text/html'),all=[...dom.querySelectorAll('script.pl-data')];
   const want=[prefer,doc&&doc.id].filter(Boolean);
   const dn=all.find(n=>want.some(w=>n.closest('.pl-s'+w)))||all[0];
@@ -814,7 +838,7 @@ let curPath=null,dirty=false;
 function setDirty(b){dirty=b;if(!NB)return;NB.setDirty(b);document.title=((b?'• ':'')+(doc?doc.name:'Szene')+(curPath?'  ·  '+curPath.split(/[\\/]/).pop():'')+' – Scrollplaner');NB.setTitle(document.title)}
 function resetHistory(){hist=[];fut=[];last=JSON.stringify(doc);save();ubtn()}
 async function saveProject(as){
-  const p=await NB.saveProject(JSON.stringify({app:'scrollplaner',v:1,doc},null,1),as?null:curPath,doc.name);
+  const p=await NB.saveProject(JSON.stringify(projData(),null,1),as?null:curPath,scenes[0].name);
   if(p){curPath=p;try{localStorage.setItem(KEY+'-path',p)}catch(_){}setDirty(false);flash('Gespeichert: '+p)}
   return p;
 }
@@ -825,13 +849,13 @@ async function cmd(c,f){
     if(c==='undo')return typing?document.execCommand('undo'):undo();
     if(c==='redo')return typing?document.execCommand('redo'):redo();
     if((c==='new'||c==='open'||c==='openFile')&&dirty&&!(await NB.ask('Ungesicherte Änderungen verwerfen?')))return;
-    if(c==='new'){sel=null;selK=null;blank();curPath=null;resetHistory();setDirty(false);return renderAll()}
+    if(c==='new'){sel=null;selK=null;blank();scenes=[doc];cur=0;curPath=null;resetHistory();setDirty(false);return renderAll()}
     if(c==='open'){const r=await NB.openProject();if(!r)return;sel=null;selK=null;importText(r.text);curPath=r.path;try{localStorage.setItem(KEY+'-path',r.path)}catch(_){}resetHistory();setDirty(false);return renderAll()}
     if(c==='openFile'){sel=null;selK=null;importText(f.text);curPath=/\.scrollplaner$/i.test(f.path)?f.path:null;resetHistory();setDirty(false);return renderAll()}
     if(c==='save'||c==='saveAs')return saveProject(c==='saveAs');
     if(c==='saveThenClose'){if(await saveProject(false))NB.closeNow();return}
     if(c==='exportWP'){const p=await NB.saveText(doc.name+' (Gutenberg).html',buildBlocks());if(p)flash('Exportiert: '+p);return}
-    if(c==='exportHTML'){const p=await NB.exportSite(standalone(),doc.name);if(p)flash('Website-Ordner erstellt: '+p);return}
+    if(c==='exportHTML'){const p=await NB.exportSite(standalone(!!(scenes&&scenes.length>1)),doc.name);if(p)flash('Website-Ordner erstellt: '+p);return}
     if(!$('#modal').hidden)closeModal();
     if(c==='wp')return openWp();
     if(c==='preview')return $('#openPv').click();
@@ -900,14 +924,14 @@ async function wpPush(asNew){
 if(NB){NB.onMenu(cmd);$('#openWp').onclick=openWp;try{curPath=localStorage.getItem(KEY+'-path')||null}catch(_){}}
 
 /* ---------- Start ---------- */
-try{const s=localStorage.getItem(KEY);if(s){doc=cleanDoc(JSON.parse(s));guess();$('#note').textContent='Dein letzter Stand wurde geladen. Doppelklick bearbeitet Text, Alt-Taste schaltet das Raster aus.'}}catch(_){doc=null}
+try{const s=localStorage.getItem(KEY);if(s){loadProject(JSON.parse(s));$('#note').textContent='Dein letzter Stand wurde geladen. Doppelklick bearbeitet Text, Alt-Taste schaltet das Raster aus.'}}catch(_){doc=null}
 if(!doc)sample();
 last=JSON.stringify(doc);ubtn();setDirty(false);
 const startSel=doc.els.find(e=>e.type==='h'&&e.kf.length)||null;if(startSel){sel=startSel.id;selK=startSel.kf[0]}
 P=.06;renderAll();
 
 /* ---------- Testzugang (nur lesen/aufrufen, keine eigene Logik) ---------- */
-window.__sp={get doc(){return doc},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},
+window.__sp={get doc(){return doc},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
   mk,guess,kfsFor,entr,applyPreset,buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP};
 }
 </script>
