@@ -19,7 +19,7 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 ## Phase 1 – Editor absichern (Tests nachholen)
 - [x] Elemente, Verschieben, Raster, Pfeiltasten, Größe, Mindestgröße (IDs: FA-01, FA-02, FA-03) · 04.12.2026, test/editor-flaeche.test.js
 - [x] Drehen per Griff und Feld, 15°-Schritte (FA-04) · 04.12.2026, test/editor-flaeche.test.js; Feld begrenzt jetzt auf −180…180
-- [ ] Text direkt bearbeiten, Eigenschaften-Felder wirken auf Fläche und Export (FA-05, FA-06, FA-12)
+- [x] Text direkt bearbeiten, Eigenschaften-Felder wirken auf Fläche und Export (FA-05, FA-06, FA-12) · 04.12.2026, test/editor-eigenschaften.test.js; Fix: Doppelklick ging wegen Pointer-Capture ins Leere
 - [ ] Ebenen, Duplizieren, Löschen, Rückgängig/Wiederholen 60 Schritte, Zwischenspeicher (FA-07, FA-08, FA-09)
 - [ ] Bilder verkleinern > 1600 px, Beispiel/Leere Szene (FA-10, FA-11)
 - [ ] Desktop/Mobil, Mobil raten inkl. Rechenbeispiele, von Hand platzieren, Hintergründe, Umschaltbreite (FA-20, FA-21, FA-22, FA-23, FA-24, FA-25)

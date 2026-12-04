@@ -510,12 +510,14 @@ stage.addEventListener('pointerdown',ev=>{
   const id=hd?sel:el.dataset.id;if(id!==sel){sel=id;selK=null;renderAll()}
   const e=byId(id);drag={mode:hd?hd.dataset.h:'move',sx:ev.clientX,sy:ev.clientY,g0:{...e[bp]},e,moved:false};
   if(drag.mode==='rot'){const r=canvas.querySelector('.selbox').getBoundingClientRect();drag.c={x:r.left+r.width/2,y:r.top+r.height/2}}
-  stage.setPointerCapture(ev.pointerId);ev.preventDefault();
+  drag.pid=ev.pointerId;ev.preventDefault();
 });
 stage.addEventListener('pointermove',ev=>{
   if(!drag||drag.tl)return;
   const{e,g0,mode}=drag,dx=(ev.clientX-drag.sx)/z,dy=(ev.clientY-drag.sy)/z;
   if(!drag.moved&&Math.abs(dx)+Math.abs(dy)<3/z)return;
+  /* Zeiger erst beim Ziehen einfangen, sonst landet ein Doppelklick auf der Bühne statt auf dem Element (FA-05) */
+  if(!drag.moved){try{stage.setPointerCapture(drag.pid)}catch(_){}}
   drag.moved=true;
   if(mode==='rot'){let a=Math.atan2(ev.clientY-drag.c.y,ev.clientX-drag.c.x)*180/Math.PI+90;a=ev.shiftKey?Math.round(a/15)*15:Math.round(a);e.st.rot=((a+180)%360+360)%360-180;
     renderCanvas();const ri=side.querySelector('[data-k="st.rot"]');if(ri)ri.value=e.st.rot;return}
