@@ -2,6 +2,7 @@
 'use strict';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
+const fs = require('fs'), path = require('path');
 const { startApp } = require('./app');
 
 let A;
@@ -27,8 +28,46 @@ test('WP-04 Verbinden, Seite ohne Szene verknüpfen, Senden, in WordPress geänd
 
   const h = await w.evaluate(() => window.__sp.doc.els.find((e) => e.type === 'h').text);
   wp.pages[7].content.raw = raw.replace(h, 'In WordPress geändert');
+  // ungesicherte Änderungen: Nachfrage, „Abbrechen“ lässt alles, wie es ist
+  await w.evaluate(() => { const S = window.__sp; S.doc.name = 'Ungesichert'; S.commit(); });
+  await app.evaluate(({ dialog }) => { global.__frage = null; dialog.showMessageBox = async (_w, o) => { global.__frage = o.message; return { response: 1 }; }; });
+  await w.click('#wpList [data-pull="7"]'); await w.waitForTimeout(500);
+  assert.strictEqual(await app.evaluate(() => global.__frage), 'Ungesicherte Änderungen verwerfen und die Szene aus WordPress laden?');
+  assert.strictEqual(await w.evaluate(() => window.__sp.doc.name), 'Ungesichert');
   await app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 0 }); });
   await w.click('#wpList [data-pull="7"]');
   await w.waitForFunction(() => window.__sp.doc.els.some((e) => e.text === 'In WordPress geändert'), null, { timeout: 10000 });
   assert.deepStrictEqual(A.fehler, []);
+});
+
+test('WP-08 Passwort verschlüsselt gespeichert, „Trennen“ löscht es, Adresse und Benutzer bleiben vorausgefüllt', async () => {
+  const { w, app, cfg, wp } = A;
+  const datei = path.join(cfg, 'Scrollplaner', 'wordpress.json');
+  const c = JSON.parse(fs.readFileSync(datei, 'utf8'));
+  const enc = await app.evaluate(({ safeStorage }) => safeStorage.isEncryptionAvailable());
+  assert.strictEqual(c.enc, enc);
+  assert.ok(!fs.readFileSync(datei, 'utf8').includes('abcd'), 'nicht im Klartext');
+  if (enc) assert.notStrictEqual(c.pass, Buffer.from('abcd abcd abcd abcd').toString('base64'), 'verschlüsselt, nicht nur base64');
+  assert.strictEqual((fs.statSync(datei).mode & 0o777).toString(8), '600');
+  await w.click('#openWp').catch(() => {}); await w.waitForSelector('#wpOut');
+  await w.click('#wpOut'); await w.waitForSelector('#wpGo');
+  assert.deepStrictEqual([await w.inputValue('#wpUrl'), await w.inputValue('#wpUser'), await w.inputValue('#wpPass')], [wp.url, 'anna', '']);
+  const n = JSON.parse(fs.readFileSync(datei, 'utf8'));
+  assert.deepStrictEqual(Object.keys(n).sort(), ['url', 'user']);
+  await w.click('#mClose');
+});
+
+test('NFA-01 Navigation im Fenster gesperrt, externe Links öffnen im Browser', async () => {
+  const { w, app } = A;
+  await app.evaluate(({ shell }) => { global.__extern = []; shell.openExternal = async (u) => { global.__extern.push(u); }; });
+  const vorher = w.url();
+  await w.evaluate(() => { location.href = 'https://example.org/weg'; });
+  await w.waitForTimeout(400);
+  await w.evaluate(() => { window.open('https://example.org/neu'); });
+  await w.waitForTimeout(400);
+  assert.strictEqual(w.url(), vorher, 'Fenster bleibt beim Editor');
+  assert.strictEqual(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length), 1, 'kein neues Fenster');
+  assert.deepStrictEqual(await app.evaluate(() => global.__extern), ['https://example.org/weg', 'https://example.org/neu']);
+  await w.evaluate(() => { location.href = 'file:///etc/passwd'; }); await w.waitForTimeout(300);
+  assert.strictEqual(w.url(), vorher, 'auch keine lokalen Dateien');
 });

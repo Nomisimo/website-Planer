@@ -35,7 +35,7 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 
 ## Phase 3 – App und WordPress absichern
 - [x] Speichern/Öffnen/Speichern unter, Titel-Punkt, Schließen-Nachfrage, Menü, Datei-Doppelklick, Video als Dateipfad (FA-50 bis FA-54) · 04.12.2026, test/e2e/datei.test.js, test/e2e/app.test.js
-- [ ] WordPress in der App: Laden/Verknüpfen, Passwort verschlüsselt, Trennen (WP-04, WP-08), Electron-Sicherheit (NFA-01)
+- [x] WordPress in der App: Laden/Verknüpfen, Passwort verschlüsselt, Trennen (WP-04, WP-08), Electron-Sicherheit (NFA-01) · 04.12.2026, test/e2e/wordpress.test.js
 - [ ] Oberfläche: Deutsch, Breiten 860/700/400 px, Hell/Dunkel, Screenshots an `ui-pruefer` (UI-01, UI-02, UI-03)
 - [ ] `aria-label` für Symbolknöpfe, Fokus überall sichtbar (UI-04)
 - [ ] Hinweis/Messung Scroll-Video-Leistung (NFA-06): Bildrate in der Vorschau messen; Handy-Messung `[~]` für Momo
