@@ -20,7 +20,7 @@ const rest = async (p, opt = {}) => {
   const j = await r.json(); if (!r.ok) throw new Error(`${p}: ${r.status} ${j.message}`); return j;
 };
 
-let A, B, ctx;
+let A, B, ctx, editorZugang = false;
 const START = new Date(Date.now() - 60000).toISOString().slice(0, 19), seiten = [];
 before(async () => {
   if (skip) return;
@@ -34,6 +34,13 @@ before(async () => {
     await p.fill('#user_login', WP_USER); await p.fill('#user_pass', WP_PASSWORD);
     await Promise.all([p.waitForURL(/wp-admin/), p.click('#wp-submit')]);
     await p.close();
+    editorZugang = true;
+  } else {
+    // Ohne Passwort: vielleicht meldet ein Proxy/SSO den Browser schon an (Testserver mit Bearer-Token)
+    const p = await ctx.newPage();
+    await p.goto(`${site}/wp-admin/`);
+    editorZugang = /\/wp-admin\//.test(p.url()) && !/wp-login\.php/.test(p.url());
+    await p.close();
   }
 });
 // Aufräumen: angelegte Seiten und in dieser Zeit hochgeladene Medien endgültig löschen
@@ -45,7 +52,7 @@ after(async () => {
   if (!me) return;
   const medien = await rest(`/media?author=${me.id}&after=${START}&per_page=100&context=edit`).catch(() => []);
   for (const m of medien) await rest(`/media/${m.id}?force=true`, { method: 'DELETE' }).catch(() => {}); // nur eigene, seit Teststart
-  if (WP_PLUGIN_DIR) await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'inactive' }) }).catch(() => {});
+  await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'inactive' }) }).catch(() => {});
 });
 
 // App: verbinden, neue Szene als Entwurf senden; liefert die Seiten-ID
@@ -82,6 +89,7 @@ async function editorPruefen(id) {
     const doc = document.querySelector('iframe[name="editor-canvas"]')?.contentDocument || document;
     return { alle, warnungen: doc.querySelectorAll('.block-editor-warning').length, version: window.wp?.editor ? 1 : 0 };
   });
+  console.log('# Block-Editor:', r.alle.map((b) => b.name + (b.valid ? '' : ' UNGÜLTIG')).join(', '), '| Warnungen', r.warnungen);
   return { p, r, fehler };
 }
 
@@ -102,11 +110,12 @@ async function vorschauPruefen(id) {
 }
 
 test('FA-41 WP-04 Echtes WordPress: Szene senden, Block-Editor ohne ungültige Blöcke, Animation in der Vorschau, Rückladen', { skip }, async () => {
-  if (WP_PLUGIN_DIR) await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'inactive' }) }).catch(() => {});
+  // Plugin aus (falls installiert), damit die App das Format ohne Plugin sendet
+  await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'inactive' }) }).catch(() => {});
   const id = await senden('Scrollplaner-Test Gutenberg ' + new Date().toISOString().slice(0, 16), false);
   const raw = (await rest(`/pages/${id}?context=edit`)).content.raw;
   assert.ok(raw.includes('pl-data') && !/src="data:|file:\/\//.test(raw), 'Szene gesendet, Medien hochgeladen');
-  if (WP_PASSWORD) {
+  if (editorZugang) {
     const { p, r, fehler } = await editorPruefen(id);
     const schlecht = r.alle.filter((b) => !b.valid);
     assert.deepStrictEqual(schlecht, [], JSON.stringify(schlecht));
@@ -139,14 +148,15 @@ test('FA-41 WP-04 Echtes WordPress: Szene senden, Block-Editor ohne ungültige B
 test('FA-64 Echtes WordPress mit Plugin: eigener Block gültig, Vorschau im Editor, Animation auf der Seite', { skip }, async () => {
   if (WP_PLUGIN_DIR) {
     fs.cpSync(path.join(ROOT, 'wordpress-plugin', 'scrollplaner'), path.join(WP_PLUGIN_DIR, 'scrollplaner'), { recursive: true });
-    await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'active' }) });
   }
+  // installiert (Ordner oder vorher hochgeladen): einschalten
+  await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'active' }) }).catch(() => {});
   const aktiv = await rest('/block-types/scrollplaner/szene').then(() => true, () => false);
   if (!aktiv) return test.skip?.('Plugin nicht aktiv');
   const id = await senden('Scrollplaner-Test Plugin ' + new Date().toISOString().slice(0, 16), true);
   const raw = (await rest(`/pages/${id}?context=edit`)).content.raw;
   assert.ok(raw.includes('<!-- wp:scrollplaner/szene {') && !raw.includes('<script'));
-  if (WP_PASSWORD) {
+  if (editorZugang) {
     const { p, r, fehler } = await editorPruefen(id);
     assert.deepStrictEqual(r.alle.filter((b) => !b.valid), []);
     assert.ok(r.alle.some((b) => b.name === 'scrollplaner/szene'));
