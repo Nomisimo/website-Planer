@@ -44,7 +44,7 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] Mehrfachauswahl (FA-60) · 04.12.2026, test/editor-ausbau.test.js
 - [x] Ausrichtungshilfen (FA-61) · 04.12.2026, test/editor-ausbau.test.js
 - [x] Größe ändern an gedrehten Elementen (FA-62) · 04.12.2026, test/editor-ausbau.test.js
-- [ ] Portable Projekte mit Medienordner (FA-63)
+- [x] Portable Projekte mit Medienordner (FA-63) · 04.12.2026, projekt.js, test/projekt.test.js, test/e2e/datei.test.js
 - [ ] Beiträge zusätzlich zu Seiten (WP-09)
 
 ## Phase 5 – Ausbau WordPress und Familie

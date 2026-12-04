@@ -103,3 +103,30 @@ test('FA-53 Datei per Doppelklick öffnen: beim Start und bei laufender App', as
   await Promise.race([ende, new Promise((r) => setTimeout(r, 5000))]);
   assert.notStrictEqual(p.exitCode, null, 'zweite Instanz beendet sich');
 });
+
+test('FA-63 Portables Projekt: Speichern legt <name>-medien/ an, Öffnen zeigt Bilder und Videos von dort', async () => {
+  const A = await start();
+  const { testVideo } = require('./app');
+  A.w.once('filechooser', (fc) => fc.setFiles(testVideo()));
+  await A.w.click('[data-add="vid"]');
+  await A.w.waitForFunction(() => window.__sp.doc.els.some((e) => e.type === 'vid' && e.src));
+  const ordner = fs.mkdtempSync(path.join(tmp, 'port-'));
+  const f = path.join(ordner, 'portabel.scrollplaner');
+  await A.app.evaluate(({ dialog }, p) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: p }); }, f);
+  await A.menu('saveAs'); await A.w.waitForFunction(() => !window.__sp.dirty);
+  const gespeichert = JSON.parse(fs.readFileSync(f, 'utf8'));
+  const srcs = gespeichert.doc.els.filter((e) => e.src).map((e) => e.src);
+  assert.ok(srcs.every((s) => s.startsWith('portabel-medien/')), srcs.join(', '));
+  assert.ok(fs.statSync(f).size < 20000, 'Projektdatei ohne eingebettete Bilder');
+  const dateien = fs.readdirSync(path.join(ordner, 'portabel-medien'));
+  assert.ok(dateien.includes('testvideo.mp4') && dateien.some((d) => /\.svg$/.test(d)), dateien.join(', '));
+  // ganzen Ordner verschieben und dort öffnen
+  const neu = ordner + '-verschoben'; fs.renameSync(ordner, neu);
+  await A.app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, path.join(neu, 'portabel.scrollplaner'));
+  await A.menu('open');
+  await A.w.waitForFunction((n) => window.__sp.doc.els.some((e) => e.src && e.src.includes(n)), path.basename(neu));
+  await A.w.waitForFunction(() => { const v = document.querySelector('.el.t-vid video'); return v && v.readyState >= 1; }, null, { timeout: 10000 });
+  const ok = await A.w.evaluate(() => [...document.querySelectorAll('.el.t-img img')].every((i) => i.complete && i.naturalWidth > 0));
+  assert.ok(ok, 'Bilder aus dem Medienordner geladen');
+  assert.deepStrictEqual(A.fehler, []);
+});

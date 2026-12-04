@@ -3,6 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const { fileURLToPath } = require('url');
 const wp = require('./wp');
+const projekt = require('./projekt');
 
 let win = null, dirty = false, forceClose = false, pendingOpen = null;
 let memPass = ''; // ohne Schlüsselbund: Passwort nur im Speicher bis zum Beenden (WP-08)
@@ -31,7 +32,7 @@ function createWindow() {
 }
 
 function openPath(p) {
-  try { win.webContents.send('open-file', { path: p, text: fs.readFileSync(p, 'utf8') }); }
+  try { win.webContents.send('open-file', { path: p, text: projekt.aufloesen(fs.readFileSync(p, 'utf8'), p) }); }
   catch (e) { dialog.showErrorBox('Datei konnte nicht geöffnet werden', String(e.message)); }
 }
 
@@ -83,7 +84,8 @@ ipcMain.handle('project:open', async () => {
   const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [...filters, { name: 'Gutenberg-Code', extensions: ['html', 'htm', 'txt'] }] });
   if (r.canceled || !r.filePaths[0]) return null;
   const p = r.filePaths[0];
-  return { path: /\.(scrollplaner|json)$/i.test(p) ? p : null, text: fs.readFileSync(p, 'utf8') };
+  const istProjekt = /\.(scrollplaner|json)$/i.test(p), text = fs.readFileSync(p, 'utf8');
+  return { path: istProjekt ? p : null, text: istProjekt ? projekt.aufloesen(text, p) : text };
 });
 ipcMain.handle('project:save', async (_e, text, p, name) => {
   if (!p) {
@@ -91,7 +93,7 @@ ipcMain.handle('project:save', async (_e, text, p, name) => {
     if (r.canceled || !r.filePath) return null;
     p = r.filePath;
   }
-  fs.writeFileSync(p, text, 'utf8');
+  fs.writeFileSync(p, projekt.portabel(text, p), 'utf8'); // Medien nach <name>-medien/ (FA-63)
   app.addRecentDocument(p);
   return p;
 });

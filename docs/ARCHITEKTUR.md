@@ -21,6 +21,7 @@ Layout und Animation stecken im `wp:html`-Block. Beim Laden aus WordPress kommen
 renderer/index.html   Editor komplett (HTML+CSS+JS, ~75 KB). Oben <script> mit der Laufzeit, darunter der Editor in { … }
 main.js               Electron-Hauptprozess: Fenster, Menü, Dialoge, Projektdateien, Website-Export, Zugangsdaten, IPC
 preload.js            contextBridge → window.planer (einzige Brücke Renderer ↔ Hauptprozess)
+projekt.js            Portable Projekte (FA-63): portabel() beim Speichern, aufloesen() beim Öffnen. Reines Node
 wp.js                 WordPress-REST-Client: client(), replaceScene(), readMedia(), slug(). Reines Node, gut testbar
 test/                 *.test.js (node --test), mockwp.js (nachgebaute REST-API), e2e.js (echte App + Mock-WP)
 build/icon.png        App-Icon 1024 px
@@ -53,6 +54,7 @@ Element = {
 - `els`-Reihenfolge = Stapelreihenfolge. Texthöhe immer automatisch (`textH()` misst, Cache `mcache`; `hOf(e,bp)`).
 - Konstanten: `W={d:1280,m:390}`, `VH={d:800,m:760}` (angenommene Fensterhöhe), `BP=768`.
 - Projektdatei `.scrollplaner` = `{app:'scrollplaner', v:1, doc}`. Alles Fremde läuft durch `cleanDoc()`.
+- In der App kopiert Speichern lokale Medien (`file:`, `data:`-Bilder) nach `<Projektname>-medien/` neben der Datei, `src` ist dann relativ. Öffnen macht daraus wieder `file://` (nur innerhalb des Projektordners). Im Editor bleibt `src` absolut.
 - Verlauf: `commit()` → JSON-Snapshot in `hist`/`fut`, `localStorage['scrollplaner-v1']`, `setDirty(true)`.
 
 ### 4.2 Wichtige Editor-Funktionen
