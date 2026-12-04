@@ -37,7 +37,7 @@ test('FA-33 Vorlagen: Liste, Einblenden startet beim Hereinkommen, sichtbare Ele
 
 test('FA-34 Abspielen fährt den Abspielkopf in 7 s bis 100 % und scrollt die Fläche mit', async () => {
   await box(100, 1200);
-  await page.evaluate(() => window.__sp.setP(0.8));
+  await page.evaluate(() => { window.__sp.setP(0.8); document.querySelector('#stage').scrollTop = 0; });
   const t0 = Date.now();
   await page.click('#play');
   await page.waitForTimeout(700);
@@ -45,7 +45,9 @@ test('FA-34 Abspielen fährt den Abspielkopf in 7 s bis 100 % und scrollt die Fl
   const soll = 0.8 + (Date.now() - t0) / 7000;
   assert.ok(p1 > 0.85 && p1 <= soll + 0.02, `Tempo: ${p1}`);
   await page.waitForFunction(() => window.__sp.P >= 1, null, { timeout: 3000 });
-  assert.ok(await page.evaluate(() => document.querySelector('#stage').scrollTop) > 0 || await page.evaluate(() => document.querySelector('#stage').scrollHeight <= document.querySelector('#stage').clientHeight), 'Fläche scrollt mit');
+  const st = await page.evaluate(() => { const s = document.querySelector('#stage'); return { top: s.scrollTop, hoch: s.scrollHeight > s.clientHeight }; });
+  assert.ok(st.hoch, 'Szene höher als die Bühne');
+  assert.ok(st.top > 0, `Fläche scrollt mit (scrollTop ${st.top})`);
   // erneut: startet bei 100 % von vorn, zweiter Klick hält an
   await page.click('#play'); await page.waitForTimeout(200); await page.click('#play');
   const p2 = await page.evaluate(() => window.__sp.P); await page.waitForTimeout(300);

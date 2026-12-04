@@ -53,6 +53,12 @@ test('FA-31 Keyframe per Knopf, Taste K, Doppelklick; vorhandener (±0,6 %) wird
   e = await el(page, a.id);
   assert.strictEqual(e.kf.length, 3, 'kein doppelter Keyframe');
   assert.ok(Math.abs((await page.evaluate(() => window.__sp.selK.t)) - 0.5) < 0.01, 'vorhandener ausgewählt');
+  // Grenze ±0,6 %: 0,5 % daneben wählt aus, 0,7 % daneben legt neu an
+  await page.evaluate(() => window.__sp.setP(0.505)); await page.click('#kfAdd');
+  assert.strictEqual((await el(page, a.id)).kf.length, 3, '0,5 % daneben: vorhandener');
+  await page.evaluate(() => window.__sp.setP(0.807)); await page.click('#kfAdd');
+  assert.strictEqual((await el(page, a.id)).kf.length, 4, '0,7 % daneben: neuer Keyframe');
+  await page.click('#side [data-act="kfdel"]');
   // Raute ziehen
   const raute = page.locator(`${spur} .kf[data-i="1"]`);
   const rb = await raute.boundingBox(), tb = await page.locator(spur).boundingBox();

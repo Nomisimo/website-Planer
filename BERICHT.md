@@ -6,6 +6,12 @@ Ehrlicher Stand nach jeder Phase (neuester Eintrag oben). Je Eintrag:
 - **Nicht geprüft:** was Claude in der Cloud nicht testen konnte (z. B. echte Hardware, Mac-/Windows-Builds, Zahlungsanbieter).
 - **Spec-Abdeckung:** Ausgabe von `npm run spec:abdeckung`.
 
+## 04.12.2026 – Phase 2 (Timeline, Video, Export/Import)
+- **Fertig:** Tests mit IDs für FA-30 bis FA-37, FA-40 bis FA-47, NFA-02 bis NFA-04 (Browser-Tests, Block-Validierung, App-Test Website-Ordner). Behoben: Rauten und Abspielkopf ließen sich in der Timeline nicht ziehen, Doppelklick in die Spur setzte keinen Keyframe (Timeline wurde beim Drücken neu aufgebaut); Video „Mit Steuerleiste“ war ein ungültiger Gutenberg-Block (`preload="metadata"`); Feld „Videozeit s“ erschien auch ohne Scroll-Steuerung; Website-Ordner kopierte dasselbe Video mehrfach. Spec-Abnahme: 20 OK, 4 Lücken, drei davon mit Tests geschlossen.
+- **Offen:** FA-41 nur mit dem Validator aus `@wordpress/blocks` geprüft (gleicher Code wie im Block-Editor), nicht in echtem WordPress: wordpress.org und Playground sind in der Cloud gesperrt (D-30).
+- **Nicht geprüft:** Export einmal in echtem WordPress einfügen und im Block-Editor öffnen (Momo). Editor lädt Instrument Sans von Google Fonts (nur Oberfläche, D-32).
+- **Spec-Abdeckung:** `48/67 IDs haben mindestens einen Test`. `npm test` 44/44, E2E 5/5.
+
 ## 04.12.2026 – Phase 1 (Editor absichern)
 - **Fertig:** Tests mit IDs für FA-01 bis FA-12 und FA-20 bis FA-25 (`test/editor-*.test.js`, Maus/Tastatur über die echte Oberfläche in Chromium). Behoben: Doppelklick auf Text ging ins Leere (Pointer-Capture, FA-05), Drehungsfeld ohne Grenzen (FA-04), neue Elemente lagen genau übereinander, unklare Texte in leerer Szene (Nutzertest). Spec-Abnahme: 13 OK, 5 Testlücken, davon FA-03/FA-06 ergänzt, FA-21-Details als D-27 festgehalten.
 - **Offen:** JPEG-Qualität 85 % (FA-10) nur im Code geprüft. Nutzertest-Funde für später: Mobil-Text kann über den Rahmen ragen, Knopfreihe im Seitenbereich bei schmalem Fenster eng (→ UI-02 in Phase 3).

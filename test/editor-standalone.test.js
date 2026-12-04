@@ -31,6 +31,10 @@ test('NFA-03 Export lädt keine externen Dienste oder Schriften', async () => {
     assert.ok(!/<link\b|@import|@font-face|fonts\.googleapis|fonts\.gstatic|<iframe|<script[^>]+src=/i.test(s), 'keine Fremdquellen');
     assert.deepStrictEqual(s.match(/https?:\/\/[^\s"'<>)]+/g) || [], [], 'keine externen Adressen im Beispiel');
   }
+  // alle Schriftarten und ein Bild mit eigener Adresse: einzige Adresse im Export ist die des Nutzers
+  const mit = await page.evaluate(() => { const S = window.__sp, alt = JSON.stringify(S.doc); ['theme', 'sans', 'serif', 'mono'].forEach((ff, i) => { S.doc.els[i].st.ff = ff; }); const im = S.mk('img', 10, 10); im.src = 'https://example.org/eigen.jpg'; S.doc.els.push(im); const b = S.buildBlocks(); S.doc = JSON.parse(alt); return b; });
+  assert.ok(!/<link\b|@import|@font-face|fonts\.googleapis|fonts\.gstatic/i.test(mit), 'Schriften nur aus dem System bzw. Theme');
+  assert.deepStrictEqual([...new Set(mit.match(/https?:\/\/[^\s"'<>)]+/g))], ['https://example.org/eigen.jpg']);
   // tatsächlich keine Netzanfragen beim Anzeigen
   const p = await E.ctx.newPage(); const req = [];
   p.on('request', (r) => { if (!/^(data|blob|about):/.test(r.url())) req.push(r.url()); });
