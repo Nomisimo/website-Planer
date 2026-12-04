@@ -399,18 +399,24 @@ const label=e=>e.type==='img'||e.type==='vid'?(e.alt||TYPES[e.type]):e.type==='b
 function setP(p){P=clamp(p,0,1);phPos();renderCanvas();if(sel&&!selK)renderPanelKF()}
 const tFromX=(x,el)=>{const r=el.getBoundingClientRect();return clamp((x-r.left-8)/(r.width-16),0,1)};
 
+/* Auswahl in der Timeline markieren, ohne sie neu aufzubauen (sonst gehen Ziehen und Doppelklick ins Leere) */
+function markTL(){tlg.querySelectorAll('.tn,.tt').forEach(n=>n.classList.toggle('on',n.dataset.id===sel));tlg.querySelectorAll('.kf.on').forEach(n=>n.classList.remove('on'))}
 tlg.addEventListener('pointerdown',ev=>{
   const kf=ev.target.closest('.kf'),row=ev.target.closest('.tt,.tn'),ru=ev.target.closest('.ruler');
   if(kf){const e=byId(kf.dataset.id),k=e.kf[+kf.dataset.i];sel=e.id;selK=k;const sh=shift(e);setP(clamp(k.t+sh,0,1));renderAll();
-    const track=tlg.querySelector(`.tt[data-id="${e.id}"]`);tlg.setPointerCapture(ev.pointerId);
-    drag={tl:'kf',e,k,track,sh,moved:false};ev.preventDefault();return}
-  if(ru||row&&row.classList.contains('tt')){const ref=ru||row;if(row){sel=row.dataset.id;selK=null}setP(tFromX(ev.clientX,ref));renderAll();
-    tlg.setPointerCapture(ev.pointerId);drag={tl:'scrub',ref};return}
+    const track=tlg.querySelector(`.tt[data-id="${e.id}"]`);
+    drag={tl:'kf',e,k,track,sh,moved:false,pid:ev.pointerId};ev.preventDefault();return}
+  if(ru||row&&row.classList.contains('tt')){const ref=ru||row;if(row){sel=row.dataset.id;selK=null}setP(tFromX(ev.clientX,ref));renderCanvas();renderPanel();markTL();
+    drag={tl:'scrub',ref,pid:ev.pointerId};return}
   if(row){sel=row.dataset.id;selK=null;renderAll()}
 });
 tlg.addEventListener('pointermove',ev=>{
   if(!drag||!drag.tl)return;
+  /* erst beim Ziehen einfangen, damit Doppelklick in die Spur ankommt (FA-31) */
+  if(!drag.cap){drag.cap=1;try{tlg.setPointerCapture(drag.pid)}catch(_){}}
   if(drag.tl==='scrub')return setP(tFromX(ev.clientX,drag.ref));
+  /* renderTL baut die Spur neu: jedes Mal frisch holen (FA-31) */
+  drag.track=tlg.querySelector(`.tt[data-id="${drag.e.id}"]`)||drag.track;
   const t=tFromX(ev.clientX,drag.track);drag.moved=true;drag.k.t=r3(clamp(t-drag.sh,0,1));
   drag.e.kf.sort((a,b)=>a.t-b.t);P=t;renderTL();phPos();renderCanvas();renderPanelKF();
 });
