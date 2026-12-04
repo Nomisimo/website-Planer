@@ -6,3 +6,5 @@ e2e/artefakte/
 *.log
 .DS_Store
 lokal/
+*.AppImage
+Thumbs.db

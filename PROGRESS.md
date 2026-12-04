@@ -1,27 +1,59 @@
-# PROGRESS – {{PROJEKT}}
+# PROGRESS – Scrollplaner
 
 Legende: `[ ]` offen · `[x]` fertig (Tests grün, committet) · `[~]` blockiert (Grund in ENTSCHEIDUNGEN.md)
-Reihenfolge = Abhängigkeiten zuerst (Gerüst → Daten → Logik → Oberfläche → Betrieb). Immer den **ersten offenen** Punkt nehmen.
-Hinter `[x]` kurz notieren: Datum, Repo(s), Testdatei(en). Max. 1 Zeile.
+Reihenfolge = Abhängigkeiten zuerst. Immer den **ersten offenen** Punkt nehmen.
+Hinter `[x]` kurz notieren: Datum, Testdatei(en). Max. 1 Zeile.
 
-<!-- VORLAGE: Phasen und Punkte aus der eigenen Spec ableiten. Jeder Punkt nennt die Spec-IDs, die er erfüllt.
-     Ein Punkt = in einer Arbeitssitzung baubar und testbar (lieber kleiner). Claude kann diese Liste mit
-     setup/prompts/0-PROJEKT-SETUP.md selbst aus der Spec erzeugen. -->
+**Ausgangslage:** Der Prototyp (Editor, Electron-App, WordPress-Anbindung) ist gebaut und von Hand bzw. per `test/e2e.js` geprüft
+(siehe BERICHT.md). Viele Spec-IDs sind deshalb schon umgesetzt (✅ in der Spec), haben aber noch **keinen Test mit ID**.
+Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben. Erst danach kommt neuer Funktionsumfang (Phase 4+).
 
 ## Phase 0 – Gerüst
-- [ ] Projekt-Grundgerüst (TODO: Paketmanager, Build, Ordner laut ARCHITEKTUR.md), `npm test` grün mit 1 Dummy-Test
-- [ ] `scripts/spec-abdeckung.js` an die ID-Präfixe der Spec anpassen + `npm run spec:abdeckung`
-- [ ] E2E-Rauchtest: Anwendung startet, ein Screenshot
-- [ ] GitHub-Actions CI (Tests bei jedem Push)
+- [x] Projekt-Grundgerüst: Electron-App, `npm test` (node --test) grün · 04.12.2026, test/wp.test.js
+- [x] `scripts/spec-abdeckung.js` mit Präfixen FA, WP, NFA, UI, ZUS · 04.12.2026
+- [x] WordPress-Unit-Tests mit IDs (WP-01, 02, 03, 05, 06, 07) · 04.12.2026, test/wp.test.js
+- [ ] Editor-Testgerüst: `test/editor.test.js` lädt `renderer/index.html` per Playwright-Chromium (`file://`), Hilfsfunktion zum Lesen von `buildBlocks()`/Zustand; 1 Rauchtest (NFA-05: lädt ohne Konsolenfehler, ohne `window.planer`)
+- [ ] App-Testgerüst: `test/e2e.js` in `test/e2e/*.test.js` mit `test()` und IDs aufteilen (gemeinsamer Start von App + Mock-WP), `npm run test:e2e` unter xvfb
+- [ ] GitHub-Actions CI: `npm ci`, `npm test`, `npm run spec:abdeckung` (nur Ausgabe, nicht rot), E2E unter `xvfb-run` auf ubuntu-latest
 
-## Phase 1 – TODO: Name
-- [ ] TODO: Punkt (IDs: …)
-- [ ] TODO: Punkt (IDs: …)
+## Phase 1 – Editor absichern (Tests nachholen)
+- [ ] Elemente, Verschieben, Raster, Pfeiltasten, Größe, Mindestgröße (IDs: FA-01, FA-02, FA-03)
+- [ ] Drehen per Griff und Feld, 15°-Schritte (FA-04)
+- [ ] Text direkt bearbeiten, Eigenschaften-Felder wirken auf Fläche und Export (FA-05, FA-06, FA-12)
+- [ ] Ebenen, Duplizieren, Löschen, Rückgängig/Wiederholen 60 Schritte, Zwischenspeicher (FA-07, FA-08, FA-09)
+- [ ] Bilder verkleinern > 1600 px, Beispiel/Leere Szene (FA-10, FA-11)
+- [ ] Desktop/Mobil, Mobil raten inkl. Rechenbeispiele, von Hand platzieren, Hintergründe, Umschaltbreite (FA-20, FA-21, FA-22, FA-23, FA-24, FA-25)
 
-## Phase 2 – TODO: Name
-- [ ] TODO
+## Phase 2 – Timeline, Video, Export/Import absichern
+- [ ] Timeline, Keyframes setzen/ziehen/löschen, Werte und Übergänge, Interpolation (FA-30, FA-31, FA-32)
+- [ ] Vorlagen inkl. Ausblenden bei sichtbaren Elementen, Abspielen, Mobil-Zeitverschiebung (FA-33, FA-34, FA-35)
+- [ ] Video-Modi und Videozeit, Vorschau mit echtem Scrollen (FA-36, FA-37) – Testvideo per ffmpeg
+- [ ] Export-Aufbau, Laufzeit ES5/mehrere Szenen, Kopieren-Knopf (FA-40, FA-42, FA-46)
+- [ ] Import Gutenberg-Code (geänderter Text, gelöschtes und neues Element) und Projektdatei, reiner Text (FA-43, FA-44, FA-47, NFA-02)
+- [ ] Block-Validierung in echtem WordPress, z. B. `@wp-playground/cli` headless: Export einfügen, Editor öffnen, keine „ungültiger Inhalt“-Meldung (FA-41). Geht das in der Cloud nicht: `[~]`, Momo testet einmal von Hand.
+- [ ] Eigenständiges HTML / Website-Ordner mit `media/` (FA-45), keine externen Quellen im Export (NFA-03), reduced motion (NFA-04)
+
+## Phase 3 – App und WordPress absichern
+- [ ] Speichern/Öffnen/Speichern unter, Titel-Punkt, Schließen-Nachfrage, Menü, Datei-Doppelklick, Video als Dateipfad (FA-50, FA-51, FA-52, FA-53, FA-54)
+- [ ] WordPress in der App: Laden/Verknüpfen, Passwort verschlüsselt, Trennen (WP-04, WP-08), Electron-Sicherheit (NFA-01)
+- [ ] Oberfläche: Deutsch, Breiten 860/700/400 px, Hell/Dunkel, Screenshots an `ui-pruefer` (UI-01, UI-02, UI-03)
+- [ ] `aria-label` für Symbolknöpfe, Fokus überall sichtbar (UI-04)
+- [ ] Hinweis/Messung Scroll-Video-Leistung (NFA-06): Bildrate in der Vorschau messen; Handy-Messung `[~]` für Momo
+
+## Phase 4 – Ausbau Bedienung
+- [ ] Mehrfachauswahl (FA-60)
+- [ ] Ausrichtungshilfen (FA-61)
+- [ ] Größe ändern an gedrehten Elementen (FA-62)
+- [ ] Portable Projekte mit Medienordner (FA-63)
+- [ ] Beiträge zusätzlich zu Seiten (WP-09)
+
+## Phase 5 – Ausbau WordPress und Familie
+- [ ] Planer-Familien-Optik (UI-10): Vorgabe bei Momo erfragen, bis dahin `[~]`
+- [ ] WordPress-Plugin mit eigenem Block und Live-Vorschau im Editor (FA-64)
+- [ ] Mehrere Szenen pro Projekt (FA-65)
 
 ## Phase X – Abschluss
+- [ ] Build-Workflow GitHub Actions: macOS dmg/zip, Windows nsis/portable, Linux AppImage als Artefakte (FA-55)
 - [ ] Alle Suiten grün (Subagent `tester`), Endabnahme (Subagent `spec-pruefer` über alle IDs)
-- [ ] README vollständig (Installation, Bedienung, Betrieb), BERICHT.md final
-- [ ] Release / Veröffentlichung (TODO: wie und wohin)
+- [ ] README und LIESMICH.md vollständig, BERICHT.md final, Browser-Version (Artifact) aktualisiert
+- [ ] Signierte Builds und Auto-Update (NFA-10): braucht Zertifikate von Momo, sonst `[~]`

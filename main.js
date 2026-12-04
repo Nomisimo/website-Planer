@@ -1,0 +1,160 @@
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell, safeStorage } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const { fileURLToPath } = require('url');
+const wp = require('./wp');
+
+let win = null, dirty = false, forceClose = false, pendingOpen = null;
+const isMac = process.platform === 'darwin';
+const cfgFile = () => path.join(app.getPath('userData'), 'wordpress.json');
+const send = (cmd) => win && win.webContents.send('menu', cmd);
+
+/* ---------- Fenster ---------- */
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1480, height: 940, minWidth: 960, minHeight: 620, title: 'Scrollplaner', backgroundColor: '#e3e1dc', show: false,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true },
+  });
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  win.once('ready-to-show', () => { win.show(); if (pendingOpen) { openPath(pendingOpen); pendingOpen = null; } });
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e, url) => { e.preventDefault(); if (/^https?:/i.test(url)) shell.openExternal(url); });
+  win.on('close', (e) => {
+    if (!dirty || forceClose) return;
+    const r = dialog.showMessageBoxSync(win, { type: 'question', buttons: ['Speichern', 'Nicht speichern', 'Abbrechen'], defaultId: 0, cancelId: 2,
+      message: 'Änderungen an der Szene speichern?', detail: 'Ohne Speichern gehen die Änderungen seit dem letzten Sichern verloren.' });
+    if (r === 2) return e.preventDefault();
+    if (r === 0) { e.preventDefault(); send('saveThenClose'); }
+  });
+  win.on('closed', () => { win = null; });
+}
+
+function openPath(p) {
+  try { win.webContents.send('open-file', { path: p, text: fs.readFileSync(p, 'utf8') }); }
+  catch (e) { dialog.showErrorBox('Datei konnte nicht geöffnet werden', String(e.message)); }
+}
+
+/* ---------- Menü ---------- */
+function buildMenu() {
+  const item = (label, cmd, accelerator) => ({ label, accelerator, click: () => send(cmd) });
+  const tpl = [
+    ...(isMac ? [{ label: app.name, submenu: [{ role: 'about', label: 'Über Scrollplaner' }, { type: 'separator' }, { role: 'hide', label: 'Ausblenden' }, { role: 'hideOthers', label: 'Andere ausblenden' }, { type: 'separator' }, { role: 'quit', label: 'Beenden' }] }] : []),
+    { label: 'Datei', submenu: [
+      item('Neue Szene', 'new', 'CmdOrCtrl+N'), item('Öffnen …', 'open', 'CmdOrCtrl+O'), { type: 'separator' },
+      item('Speichern', 'save', 'CmdOrCtrl+S'), item('Speichern unter …', 'saveAs', 'CmdOrCtrl+Shift+S'), { type: 'separator' },
+      item('Gutenberg-Code als Datei exportieren …', 'exportWP', 'CmdOrCtrl+E'), item('Als Website-Ordner exportieren …', 'exportHTML', 'CmdOrCtrl+Shift+E'),
+      item('Code einfügen (Import) …', 'import', 'CmdOrCtrl+I'),
+      ...(isMac ? [] : [{ type: 'separator' }, { role: 'quit', label: 'Beenden' }]),
+    ] },
+    { label: 'Bearbeiten', submenu: [
+      item('Rückgängig', 'undo', 'CmdOrCtrl+Z'), item('Wiederholen', 'redo', isMac ? 'Cmd+Shift+Z' : 'Ctrl+Y'), { type: 'separator' },
+      { role: 'cut', label: 'Ausschneiden' }, { role: 'copy', label: 'Kopieren' }, { role: 'paste', label: 'Einfügen' }, { role: 'selectAll', label: 'Alles auswählen' },
+    ] },
+    { label: 'WordPress', submenu: [item('Verbindung und Seiten …', 'wp', 'CmdOrCtrl+Shift+W'), item('Code-Export anzeigen …', 'export')] },
+    { label: 'Ansicht', submenu: [
+      item('Vorschau', 'preview', 'CmdOrCtrl+P'), { type: 'separator' },
+      { role: 'resetZoom', label: 'Originalgröße' }, { role: 'zoomIn', label: 'Vergrößern' }, { role: 'zoomOut', label: 'Verkleinern' }, { type: 'separator' },
+      { role: 'togglefullscreen', label: 'Vollbild' }, { role: 'toggleDevTools', label: 'Entwicklerwerkzeuge' },
+    ] },
+    { role: 'windowMenu', label: 'Fenster' },
+    { label: 'Hilfe', submenu: [{ label: 'Anwendungspasswörter in WordPress', click: () => shell.openExternal('https://wordpress.org/documentation/article/application-passwords/') }] },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
+}
+
+/* ---------- Zugangsdaten ---------- */
+function readCfg() { try { return JSON.parse(fs.readFileSync(cfgFile(), 'utf8')); } catch { return {}; } }
+function writeCfg(c) { fs.mkdirSync(path.dirname(cfgFile()), { recursive: true }); fs.writeFileSync(cfgFile(), JSON.stringify(c, null, 1), { mode: 0o600 }); }
+function getPass(c) {
+  if (!c.pass) return '';
+  if (c.enc) { try { return safeStorage.decryptString(Buffer.from(c.pass, 'base64')); } catch { return ''; } }
+  return Buffer.from(c.pass, 'base64').toString('utf8');
+}
+function wpClient() {
+  const c = readCfg();
+  if (!c.url || !c.user || !c.pass) throw new Error('Noch nicht mit WordPress verbunden.');
+  return wp.client({ url: c.url, user: c.user, pass: getPass(c) });
+}
+
+/* ---------- IPC ---------- */
+const filters = [{ name: 'Scrollplaner-Projekt', extensions: ['scrollplaner'] }, { name: 'JSON', extensions: ['json'] }];
+ipcMain.handle('project:open', async () => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [...filters, { name: 'Gutenberg-Code', extensions: ['html', 'htm', 'txt'] }] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const p = r.filePaths[0];
+  return { path: /\.(scrollplaner|json)$/i.test(p) ? p : null, text: fs.readFileSync(p, 'utf8') };
+});
+ipcMain.handle('project:save', async (_e, text, p, name) => {
+  if (!p) {
+    const r = await dialog.showSaveDialog(win, { defaultPath: `${name || 'Szene'}.scrollplaner`, filters });
+    if (r.canceled || !r.filePath) return null;
+    p = r.filePath;
+  }
+  fs.writeFileSync(p, text, 'utf8');
+  app.addRecentDocument(p);
+  return p;
+});
+ipcMain.handle('file:saveText', async (_e, name, text) => {
+  const r = await dialog.showSaveDialog(win, { defaultPath: name, filters: [{ name: 'HTML', extensions: ['html'] }, { name: 'Text', extensions: ['txt'] }] });
+  if (r.canceled || !r.filePath) return null;
+  fs.writeFileSync(r.filePath, text, 'utf8');
+  return r.filePath;
+});
+ipcMain.handle('site:export', async (_e, html, name) => {
+  const r = await dialog.showOpenDialog(win, { title: 'Zielordner wählen', properties: ['openDirectory', 'createDirectory'] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const dir = path.join(r.filePaths[0], wp.slug(name) || 'szene');
+  fs.mkdirSync(path.join(dir, 'media'), { recursive: true });
+  const used = new Set();
+  html = html.replace(/file:\/\/[^"'\s)<>]+/g, (u) => {
+    try {
+      const src = fileURLToPath(u);
+      let base = path.basename(src), n = 1;
+      while (used.has(base)) base = `${path.parse(src).name}-${n++}${path.extname(src)}`;
+      used.add(base);
+      fs.copyFileSync(src, path.join(dir, 'media', base));
+      return 'media/' + encodeURIComponent(base);
+    } catch { return u; }
+  });
+  fs.writeFileSync(path.join(dir, 'index.html'), html, 'utf8');
+  shell.showItemInFolder(path.join(dir, 'index.html'));
+  return dir;
+});
+ipcMain.handle('dlg:ask', async (_e, message) => {
+  const r = await dialog.showMessageBox(win, { type: 'question', buttons: ['Ja', 'Abbrechen'], defaultId: 0, cancelId: 1, message });
+  return r.response === 0;
+});
+ipcMain.on('state:dirty', (_e, b) => { dirty = !!b; if (win) win.setDocumentEdited(dirty); });
+ipcMain.on('state:title', (_e, t) => { if (win) win.setTitle(String(t)); });
+ipcMain.on('app:closeNow', () => { forceClose = true; if (win) win.close(); });
+ipcMain.on('shell:open', (_e, url) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url); });
+
+ipcMain.handle('wp:config', () => { const c = readCfg(); return { url: c.url || '', user: c.user || '', name: c.name || '', connected: !!(c.url && c.user && c.pass) }; });
+ipcMain.handle('wp:connect', async (_e, { url, user, pass }) => {
+  const cl = wp.client({ url, user, pass });
+  const me = await cl.me();
+  const enc = safeStorage.isEncryptionAvailable();
+  writeCfg({ url: cl.site, user, name: me.name || user, enc, pass: enc ? safeStorage.encryptString(pass).toString('base64') : Buffer.from(pass).toString('base64') });
+  return { name: me.name };
+});
+ipcMain.handle('wp:disconnect', () => { const c = readCfg(); writeCfg({ url: c.url, user: c.user }); return true; });
+ipcMain.handle('wp:pages', () => wpClient().pages());
+ipcMain.handle('wp:pull', (_e, id) => wpClient().pull(id));
+ipcMain.handle('wp:push', (_e, data) => wpClient().push(data));
+ipcMain.handle('wp:upload', (_e, data) => wpClient().upload(data));
+
+/* ---------- Start ---------- */
+app.setName('Scrollplaner');
+app.on('open-file', (e, p) => { e.preventDefault(); if (win && win.isVisible()) openPath(p); else pendingOpen = p; }); // macOS: Doppelklick auf .scrollplaner
+const argFile = process.argv.slice(1).find((a) => /\.scrollplaner$/i.test(a));
+if (argFile) pendingOpen = argFile;
+
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance', (_e, argv) => {
+    const f = argv.find((a) => /\.scrollplaner$/i.test(a));
+    if (win) { if (win.isMinimized()) win.restore(); win.focus(); if (f) openPath(f); }
+  });
+  app.whenReady().then(() => { buildMenu(); createWindow(); app.on('activate', () => { if (!win) createWindow(); }); });
+  app.on('window-all-closed', () => { if (!isMac) app.quit(); });
+}

@@ -1,17 +1,33 @@
 # ENTSCHEIDUNGEN
 
 Jede Annahme, Abweichung von der Spec oder offene Frage. Format:
-`D-xx | Datum | Thema | Entscheidung | Grund | betroffene IDs | von ({{AUFTRAGGEBER}}/Claude)`
-{{AUFTRAGGEBER}} prüft diese Liste. Claude ändert getroffene Einträge von {{AUFTRAGGEBER}} nie, sondern ergänzt neue.
+`D-xx | Datum | Thema | Entscheidung | Grund | betroffene IDs | von (Momo/Claude)`
+Momo prüft diese Liste. Claude ändert getroffene Einträge von Momo nie, sondern ergänzt neue.
 
-## Vom Auftraggeber festgelegt (Setup TODO: Datum)
-<!-- VORLAGE: Hier die festen Wünsche eintragen, die von der Spec abweichen oder sie präzisieren. Beispiele: -->
-- D-01 | TODO | Betrieb | TODO: z. B. „Website läuft statisch auf …“ | Wunsch {{AUFTRAGGEBER}} | – | {{AUFTRAGGEBER}}
-- D-02 | TODO | Umfang | TODO: z. B. „Alles inkl. P3“ oder „nur P1“ | Wunsch {{AUFTRAGGEBER}} | alle | {{AUFTRAGGEBER}}
-- D-03 | TODO | Autonomie | Bei Unklarheit Spec-Standard nehmen, hier eintragen, weiterarbeiten. | Wunsch {{AUFTRAGGEBER}} | – | {{AUFTRAGGEBER}}
+## Vom Auftraggeber festgelegt (Setup 04.12.2026, aus dem Chat mit Momo)
+- D-01 | 04.12.2026 | Produkt | Website-Editor mit freiem Verschieben wie Illustrator/InDesign („nicht so komplex“): Texte, Farbblöcke, Bilder | Wunsch Momo | FA-01…12 | Momo
+- D-02 | 04.12.2026 | Animation | Timeline für Scroll-Animationseffekte mit Keyframes | Wunsch Momo | FA-30…37 | Momo
+- D-03 | 04.12.2026 | Responsive | Zwei Breiten (PC und Mobil); das Programm rät, wie verschoben werden soll | Wunsch Momo | FA-20…25 | Momo
+- D-04 | 04.12.2026 | WordPress | Ergebnis ist HTML/CSS, das in Gutenberg funktioniert; Texte, Bilder usw. werden im **nativen** WordPress-Editor bearbeitet; Import und Export zwischen App und WordPress, tägliches Anpassen in WordPress | Wunsch Momo | FA-40…47, WP-* | Momo
+- D-05 | 04.12.2026 | Plattform | Electron-App, Teil der „Planer Family“ | Wunsch Momo | FA-50…55, UI-10 | Momo
+- D-06 | 04.12.2026 | Funktionen | Drehen mit der Maus für Bilder usw.; Videos mit Zeitstempel, gesteuert durch Scrollen | Wunsch Momo | FA-04, FA-36 | Momo
+- D-07 | 04.12.2026 | Offline | Muss offline als Datei laufen | Wunsch Momo | NFA-05 | Momo
+- D-08 | 04.12.2026 | Autonomie | Bei Unklarheit Spec-Standard nehmen, hier eintragen, weiterarbeiten | Vorlage | – | Momo
+- D-09 | 04.12.2026 | Kosten | Möglichst kostenlos: keine kostenpflichtigen Plugins oder Bibliotheken nötig | abgeleitet aus Momos Frage „Ist die fertige Version kostenlos?“ | FA-42 | Momo
 
-## Offene Punkte der Spec – Standard bis {{AUFTRAGGEBER}} entscheidet
-<!-- Claude trägt hier ein, wie es offene Fragen der Spec vorläufig löst. -->
+## Offene Punkte der Spec – Standard bis Momo entscheidet
+- D-10 | 04.12.2026 | Planer-Familie | Gemeinsame Optik unbekannt → eigener Stil laut docs/UI-STIL.md | keine Vorgabe | UI-10 | Claude
+- D-11 | 04.12.2026 | Build-Plattform | Momo nutzt vermutlich macOS → Mac-Build zuerst prüfen; alle drei Systeme per CI | Annahme | FA-55 | Claude
 
-## Während der Umsetzung
-<!-- Claude ergänzt hier laufend (D-10, D-11, …). -->
+## Während der Umsetzung (Prototyp-Phase)
+- D-12 | 04.12.2026 | Editor-Form | Editor als **eine HTML-Datei ohne Abhängigkeiten**, damit er auch als claude.ai-Artifact und offline läuft | D-07, Browser-Version | NFA-05 | Claude
+- D-13 | 04.12.2026 | Export | Inhalte als Core-Blöcke nur mit `className`; Layout/Animation in `wp:html` (CSS + JSON + Laufzeit) | Block-Validierung, native Bearbeitung (D-04) | FA-40, FA-41 | Claude
+- D-14 | 04.12.2026 | Laufzeit | Eigene kleine Laufzeit statt GSAP | kostenlos (D-09), DSGVO, keine Ladefragen | FA-42, NFA-03 | Claude
+- D-15 | 04.12.2026 | Maße | Desktop 1280, Mobil 390, Umschalten unter 768 px, Fensterhöhe angenommen 800/760 | gängige Breiten | FA-20, FA-25 | Claude
+- D-16 | 04.12.2026 | Zeitachse | Timeline = Scroll-Fortschritt der ganzen Szene (0 = Oberkante oben, 100 = Unterkante unten), nicht je Element | einfach verständlich, eine Achse für alles | FA-30 | Claude
+- D-17 | 04.12.2026 | Mobil-Zeit | Mobil werden Keyframe-Zeiten automatisch verschoben und Bewegungen auf 60 % verkleinert, gespeichert wird nur Desktop | „Programm rät“ (D-03) auch für Animation | FA-35 | Claude
+- D-18 | 04.12.2026 | Import | Texte nur als reiner Text (Formatierung aus WP geht verloren) | Sicherheit gegen eingeschleustes HTML | FA-47, NFA-02 | Claude
+- D-19 | 04.12.2026 | WordPress-Zugang | REST-API mit Anwendungspasswort statt eigenem Plugin | in WP eingebaut, kein Plugin nötig | WP-01 | Claude
+- D-20 | 04.12.2026 | Medien | SVG vor Upload zu PNG; Videos bleiben Dateipfade bis zum Upload | WP lehnt SVG ab; Projektdatei klein | WP-07, FA-54 | Claude
+- D-21 | 04.12.2026 | Rechte | Kunde braucht Administrator (Script im `wp:html` erfordert `unfiltered_html`) | WordPress-Standard | FA-40, FA-64 | Claude
+- D-22 | 04.12.2026 | Repo | Prototyp-Stand (Branch `claude/scrollplaner-app`) mit der Projekt-Vorlage (PR 1) zusammengeführt; ausführliche Technik in docs/ARCHITEKTUR.md | Vorlage verlangt kurze CLAUDE.md | – | Claude

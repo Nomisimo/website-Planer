@@ -1,25 +1,125 @@
-# Architektur {{PROJEKT}}
+# Architektur Scrollplaner
 
-<!-- VORLAGE: Diese Datei beschreibt das WIE (die Spec beschreibt das WAS). Claude liest sie einmal je Session.
-     Jede TODO-Zeile ersetzen. Abschnitte, die nicht passen, löschen. Lieber knapp und eindeutig als vollständig. -->
+Das WIE (die Spec in `docs/spec/` beschreibt das WAS). Einmal je Session lesen, vor Export/Import-Änderungen Abschnitt 4.
 
 ## 1. Überblick
-TODO: Ein Absatz + ggf. ASCII-Skizze: Welche Teile gibt es (z. B. Website, Server, Datenbank, App), wie reden sie miteinander?
 
-## 2. Repos und Ordner
-TODO: Ordnerbaum je Repo mit einer Zeile je Ordner. Wo liegt Fachlogik, wo Oberfläche, wo Tests?
+```
+┌──────────────── Electron-App ─────────────────┐          ┌──────── WordPress ────────┐
+│ renderer/index.html  (Editor, auch Browser)   │          │ Seite: Core-Blöcke        │
+│   window.planer  ◄── preload.js (Brücke)      │          │  + wp:html (CSS/JSON/JS)  │
+│ main.js (Fenster, Menü, Dateien, Zugangsdaten)│─ REST ──►│ /wp-json/wp/v2/pages      │
+│ wp.js   (REST-Client, Szene ersetzen, Upload) │  Basic   │ /wp-json/wp/v2/media      │
+└───────────────────────────────────────────────┘  (App-PW)└───────────────────────────┘
+```
+Der Editor erzeugt aus einer Szene (`doc`) Gutenberg-Markup. Inhalte sind Core-Blöcke (im WP-Editor pflegbar),
+Layout und Animation stecken im `wp:html`-Block. Beim Laden aus WordPress kommen Inhalte aus dem Markup, Layout aus dem JSON.
+
+## 2. Repo und Ordner
+
+```
+renderer/index.html   Editor komplett (HTML+CSS+JS, ~75 KB). Oben <script> mit der Laufzeit, darunter der Editor in { … }
+main.js               Electron-Hauptprozess: Fenster, Menü, Dialoge, Projektdateien, Website-Export, Zugangsdaten, IPC
+preload.js            contextBridge → window.planer (einzige Brücke Renderer ↔ Hauptprozess)
+wp.js                 WordPress-REST-Client: client(), replaceScene(), readMedia(), slug(). Reines Node, gut testbar
+test/                 *.test.js (node --test), mockwp.js (nachgebaute REST-API), e2e.js (echte App + Mock-WP)
+build/icon.png        App-Icon 1024 px
+scripts/              spec-abdeckung.js
+docs/, setup/, .claude/   Spec, Anleitung, Skills und Subagents (Projekt-Vorlage)
+```
+Fachlogik ohne DOM (Mobil-Raten, Keyframes, Export/Import) liegt heute im Editor-Script. Für Unit-Tests: im Browser mit
+Playwright laden (`file://…/renderer/index.html`) und Funktionen über die Oberfläche bzw. Export prüfen, oder sie in ein
+eigenes Modul auslagern, das die HTML-Datei per `<script src>` lädt (dann aber auch die Artifact-Veröffentlichung anpassen, siehe D-12).
 
 ## 3. Stack
-TODO: Laufzeit, Framework, Build-Werkzeug, Datenbank, Hosting. Warum so (1 Satz je Punkt).
+- **Electron 45** (fest gepinnt): eine Codebasis für macOS/Windows/Linux, Node-Zugriff für Dateien und REST ohne CORS.
+- **Kein Framework, kein Build**: der Editor muss als einzelne Datei auch im Browser/Artifact laufen.
+- **electron-builder 26**: dmg/zip (Mac), nsis/portable (Win), AppImage (Linux). `build.publish: null`, unsigniert.
+- **WordPress-REST-API + Anwendungspasswörter**: in WordPress ab 5.6 eingebaut, kein Plugin nötig.
+- **Eigene Laufzeit statt GSAP**: wenige Zeilen, keine Lizenz-/Ladefragen, DSGVO-freundlich (D-07).
 
-## 4. Schnittstellen
-TODO: APIs, Datenformate, Authentifizierung, externe Dienste.
+## 4. Schnittstellen und Formate
 
-## 5. Begriffe der Spec → dieses System
-TODO: Tabelle, falls die Spec andere Namen/Technik nennt als die Umsetzung.
+### 4.1 Datenmodell `doc`
+```js
+doc = { id:'bx560', name, bg:'#f5efe6', h:2400 /*Desktop*/, mh /*Mobil, berechnet*/, wp:{page,link,title}|null, els:[Element] }
+Element = {
+  id, type:'h'|'p'|'box'|'img'|'vid'|'btn', text, lvl(1–3), href, src, alt, vmode:'scroll'|'loop'|'controls', dur,
+  d:{x,y,w,h,fs},  m:{x,y,w,h,fs}|null,  mAuto:true,      // Desktop / Mobil in Design-px, mAuto → guess() überschreibt m
+  st:{color,bg,ff:'theme'|'sans'|'serif'|'mono',fw,al,rad,rot},
+  kf:[{t:0..1,o,x,y,s,r,e:0|1|2,v?}]                      // nach t sortiert; e = Übergang zum nächsten; v = Videozeit s
+}
+```
+- `els`-Reihenfolge = Stapelreihenfolge. Texthöhe immer automatisch (`textH()` misst, Cache `mcache`; `hOf(e,bp)`).
+- Konstanten: `W={d:1280,m:390}`, `VH={d:800,m:760}` (angenommene Fensterhöhe), `BP=768`.
+- Projektdatei `.scrollplaner` = `{app:'scrollplaner', v:1, doc}`. Alles Fremde läuft durch `cleanDoc()`.
+- Verlauf: `commit()` → JSON-Snapshot in `hist`/`fut`, `localStorage['scrollplaner-v1']`, `setDirty(true)`.
+
+### 4.2 Wichtige Editor-Funktionen
+`renderAll()` (= `renderCanvas` + `renderTL` + `renderPanel`), `guess()` (Mobil raten, FA-21), `kfsFor(e,bp)` / `entr()` / `shift()`
+(Mobil-Zeitverschiebung, FA-35), `applyPreset()`, `videoScrub()`, `buildCSS()`, `pack()`, `buildBlocks()`, `standalone()`,
+`importText()`, `cleanDoc()`, `cmd()` (Menübefehle), `openWp()` / `wpPull()` / `wpPush()`, `rasterize()` (SVG→PNG).
+Videos auf der Fläche kommen aus `vcache` (`vidNode()`), damit sie beim Ziehen nicht neu laden.
+
+### 4.3 Export-Format (`buildBlocks()`), das Herzstück
+```
+<!-- wp:group {"align":"full","className":"pl-scene pl-s<ID>","layout":{"type":"default"}} -->
+<div class="wp-block-group alignfull pl-scene pl-s<ID>">
+  core/heading|paragraph|image|video|group|buttons>button   je mit className "pl-el pl-e<elementId>", sonst nichts
+  <!-- wp:html -->  <style>buildCSS()</style>
+                    <script type="application/json" class="pl-data">pack()</script>   {v,bp,d:{w,h},m:{w,h},a:{id:{d:[kf],m:[kf]}},doc(ohne src/text)}
+                    <script>(function(){var plInterp=…;var plRun=…;…})()</script>
+  <!-- /wp:html -->
+</div><!-- /wp:group -->
+```
+- **Block-Validierung:** Markup jedes Core-Blocks = exakt das, was dessen `save()` erzeugt. Neue Attribute nur, wenn das klar ist (FA-41 prüft in echtem WP).
+- CSS: `calc(var(--u)*N)`, links `calc(var(--ox) + var(--u)*N)`. `--u`, `--ox`, Höhe und Klasse `.pl-m` setzt die Laufzeit.
+  Mobile Regeln: `.pl-s<ID>.pl-m .pl-e<ID>`. Fast alles `!important` gegen Theme-CSS. Volle Breite → `left:0;width:100%`.
+- Drehung in CSS `rotate` (addiert sich mit dem `transform` der Laufzeit).
+- Laufzeit `plRun(scene, scroller?)`: Fortschritt p = −top/(Höhe−Fensterhöhe), 0…1. Setzt `opacity`, `transform`, bei Video
+  `currentTime` (pausiert). `prefers-reduced-motion` → nichts. Die Vorschau ruft sie mit eigenem Scroll-Container auf.
+- Import (`importText`): `DOMParser` (Scripts laufen nicht), `script.pl-data` suchen (passende Szenen-ID bevorzugt).
+  Inhalte aus Markup, Layout/Animation aus JSON, fehlende `.pl-e<ID>` fallen weg, neue h/p/figure unten anfügen.
+
+### 4.4 Electron-Brücke `window.planer`
+`openProject, saveProject, saveText, exportSite, ask, setDirty, setTitle, closeNow, openExternal, fileURL, onMenu,
+wp.{config, connect, disconnect, pages, pull, push, upload}`. Menü → IPC `menu` → `cmd(c)`:
+`new, open, openFile, save, saveAs, saveThenClose, exportWP, exportHTML, import, export, preview, wp, undo, redo`.
+- Sicherheit: `contextIsolation`, `sandbox`, kein `nodeIntegration`; Navigation gesperrt, Links → `shell.openExternal`.
+- **Falle:** Preload in der Sandbox hat **kein `require('url')`** → `toFileURL()` selbst gebaut; Pfade via `webUtils.getPathForFile`.
+- Schließen mit ungesicherten Änderungen → Dialog → `saveThenClose` → `app:closeNow`.
+- `.scrollplaner` registriert (`open-file` auf macOS, `argv`/`second-instance` sonst).
+- Website-Export kopiert `file://`-Medien nach `media/`.
+
+### 4.5 WordPress (`wp.js`)
+- Basic Auth mit Anwendungspasswort (Leerzeichen entfernt). Basis `/wp-json/wp/v2`, Rückfall `?rest_route=`.
+- Zugangsdaten: `userData/wordpress.json`, Passwort per `safeStorage` (sonst base64).
+- `pages()` bis 500 Seiten, alle Status, `hasScene`. `push()`: mit `pageId` → Inhalt holen, `replaceScene()` (zählt
+  verschachtelte `wp:group`-Kommentare) bzw. anfügen; ohne → neuer Entwurf. `upload()` für `data:`/`file:`.
+- SVG lehnt WordPress ab → Renderer rastert vorher zu PNG. Nach Upload `e.src` = Mediathek-URL.
+- Voraussetzungen beim Kunden: WP ≥ 5.6, HTTPS, Administrator (`wp:html` mit Script braucht `unfiltered_html`).
+
+## 5. Begriffe → System
+| Begriff | Im Code |
+|---|---|
+| Szene | `doc`, CSS `.pl-scene.pl-s<id>` |
+| Element / Ebene | `doc.els[i]`, CSS `.pl-el.pl-e<id>` |
+| Desktop / Mobil | `bp = 'd' / 'm'`, `e.d` / `e.m` |
+| Keyframe | `e.kf[i]` |
+| Laufzeit | `plInterp`, `plRun` |
+| Browser-Version | dieselbe `renderer/index.html` als claude.ai-Artifact (`NB === null`) |
 
 ## 6. Tests
-TODO: Welche Ebenen (Unit, API, E2E), wo liegen sie, wie startet man sie, was braucht man dafür (Datenbank, Browser)?
+- `npm test`: `node --test "test/**/*.test.js"`, heute `test/wp.test.js` (WP-01…07) gegen `test/mockwp.js` (Benutzer `anna`, App-Passwort `abcd abcd abcd abcd`, Seite #7).
+- `xvfb-run -a npm run test:e2e`: `test/e2e.js` startet die echte App über Playwright `_electron` (`require('electron')`),
+  dreht ein Bild, fügt ein Testvideo ein (ffmpeg erzeugt es), prüft Video-Spulen in der Vorschau, verbindet mit Mock-WP,
+  sendet (inkl. Upload), lädt zurück und speichert. Ausgaben mit „•“, Screenshots im genannten Temp-Ordner.
+  **Noch kein `test()` mit IDs**: beim Ausbau in `test/e2e/*.test.js` mit IDs aufteilen (PROGRESS Phase 1).
+- Editor-Logik im Browser: Playwright `chromium` mit `file://`; Playwright und Chromium sind in der Cloud-VM vorinstalliert (global, `NODE_PATH=$(npm root -g)`).
+- Menü-Tastenkürzel kommen unter xvfb nicht an → Menübefehle im Test per `webContents.send('menu', 'save')` auslösen. Native Dialoge im Test über `app.evaluate(({dialog}) => …)` ersetzen.
 
 ## 7. Build, Release, Betrieb
-TODO: Wie wird gebaut und veröffentlicht (CI, Deploy, Domains, Secrets – nur Namen, nie Werte).
+- Builds nur auf dem jeweiligen System: geplant per GitHub Actions (macos-latest, windows-latest, ubuntu-latest) → Artefakte am Workflow-Lauf. Tag-Pushes gehen aus der Cloud nicht, Releases legt ein Workflow an.
+- Unsigniert: Mac → Rechtsklick › Öffnen bzw. `xattr -cr`. Signierung = NFA-10.
+- Browser-Version: claude.ai-Artifact „Scrollplaner“ (gehört Momo), wird aus `renderer/index.html` veröffentlicht.
+- Keine Secrets im Repo. WordPress-Zugang speichert nur die App lokal.

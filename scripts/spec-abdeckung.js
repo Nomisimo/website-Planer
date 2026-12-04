@@ -2,7 +2,7 @@
 // Vergleicht die IDs der Spec (docs/spec/INDEX.md + docs/spec/ZUSATZ.md) mit den IDs in Testnamen.
 // Aufruf: node scripts/spec-abdeckung.js [--json]
 // Weitere Repos (Geschwister-Ordner) einbeziehen: SPEC_REPOS="../RepoA:../RepoB"
-// ID-Präfixe anpassen: unten ID_PRAEFIXE (oder SPEC_PRAEFIXE="R,FA,NFA,UI,T,ZUS").
+// ID-Präfixe anpassen: unten ID_PRAEFIXE (oder SPEC_PRAEFIXE="FA,WP,NFA,UI,ZUS").
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -12,8 +12,8 @@ const repos = (process.env.SPEC_REPOS || "")
   .split(":").filter(Boolean).map((r) => path.resolve(HAUPT, r)).filter((r) => fs.existsSync(r));
 repos.unshift(HAUPT);
 
-// TODO: Präfixe der eigenen Spec. Regeln mit Buchstaben-Zusatz (z. B. R-11a) werden mitgezählt.
-const ID_PRAEFIXE = (process.env.SPEC_PRAEFIXE || "R,FA,NFA,UI,T,ZUS").split(",").map((p) => p.trim()).filter(Boolean);
+// Präfixe der Scrollplaner-Spec: FA Funktion, WP WordPress, NFA nicht-funktional, UI Oberfläche, ZUS Zusatz. Regeln mit Buchstaben-Zusatz (z. B. R-11a) werden mitgezählt.
+const ID_PRAEFIXE = (process.env.SPEC_PRAEFIXE || "FA,WP,NFA,UI,ZUS").split(",").map((p) => p.trim()).filter(Boolean);
 const ID_RE = new RegExp(`\\b(?:${ID_PRAEFIXE.join("|")})-\\d+[a-z]?\\b`, "g");
 
 const lies = (datei) => (fs.existsSync(datei) ? fs.readFileSync(datei, "utf8") : "");
