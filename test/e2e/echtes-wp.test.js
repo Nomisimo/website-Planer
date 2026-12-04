@@ -48,14 +48,15 @@ before(async () => {
 // Aufräumen: angelegte Seiten und in dieser Zeit hochgeladene Medien endgültig löschen
 after(async () => {
   if (A) await A.close(); if (B) await B.close();
-  if (skip || process.env.WP_BEHALTEN === '1') return; // WP_BEHALTEN=1: Testseiten und Plugin zum Ansehen stehen lassen
-  for (const id of seiten) await rest(`/pages/${id}?force=true`, { method: 'DELETE' }).catch(() => {});
+  if (skip) return;
   const me = await rest('/users/me').catch(() => null);
-  if (!me) return;
+  // Angriffs-Beiträge und Test-Mitarbeiter (mit Anwendungspasswort) immer löschen, auch mit WP_BEHALTEN
+  for (const id of beitraege) await rest(`/posts/${id}?force=true`, { method: 'DELETE' }).catch(() => {});
+  if (me) for (const id of nutzer) await rest(`/users/${id}?force=true&reassign=${me.id}`, { method: 'DELETE' }).catch(() => {});
+  if (process.env.WP_BEHALTEN === '1' || !me) return; // WP_BEHALTEN=1: Testseiten, Medien und Plugin zum Ansehen stehen lassen
+  for (const id of seiten) await rest(`/pages/${id}?force=true`, { method: 'DELETE' }).catch(() => {});
   const medien = await rest(`/media?author=${me.id}&after=${START}&per_page=100&context=edit`).catch(() => []);
   for (const m of medien) await rest(`/media/${m.id}?force=true`, { method: 'DELETE' }).catch(() => {}); // nur eigene, seit Teststart
-  for (const id of beitraege) await rest(`/posts/${id}?force=true`, { method: 'DELETE' }).catch(() => {});
-  for (const id of nutzer) await rest(`/users/${id}?force=true&reassign=${me.id}`, { method: 'DELETE' }).catch(() => {});
   await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'inactive' }) }).catch(() => {});
 });
 
