@@ -1,0 +1,57 @@
+name: Build
+# Installierbare Builds je System (FA-55). Ohne Zertifikate unsigniert (NFA-10 offen).
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            ziel: mac
+            muster: |
+              dist/*.dmg
+              dist/*.zip
+          - os: windows-latest
+            ziel: win
+            muster: dist/*.exe
+          - os: ubuntu-latest
+            ziel: linux
+            muster: dist/*.AppImage
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Abhängigkeiten
+        run: npm ci --no-audit --no-fund
+      - name: Plugin-Laufzeit aktuell?
+        run: node scripts/plugin-laufzeit.js --pruefen
+      - name: Bauen
+        run: npx electron-builder --${{ matrix.ziel }} --publish never
+      - name: Gebaute App starten (Linux)
+        if: matrix.ziel == 'linux'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
+          npm install -g playwright@1.63.0
+          NODE_PATH=$(npm root -g) xvfb-run -a node --test test/e2e/build.test.js
+      - name: Artefakte
+        uses: actions/upload-artifact@v4
+        with:
+          name: scrollplaner-${{ matrix.ziel }}
+          path: ${{ matrix.muster }}
+          if-no-files-found: error
+          retention-days: 14

@@ -53,7 +53,7 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] Mehrere Szenen pro Projekt (FA-65) · 04.12.2026, renderer/index.html, projekt.js, test/editor-szenen.test.js, test/projekt.test.js, test/blockvalidierung.test.js, test/e2e/datei.test.js
 
 ## Phase X – Abschluss
-- [ ] Build-Workflow GitHub Actions: macOS dmg/zip, Windows nsis/portable, Linux AppImage als Artefakte (FA-55)
+- [x] Build-Workflow GitHub Actions: macOS dmg/zip, Windows nsis/portable, Linux AppImage als Artefakte (FA-55) · 04.12.2026, .github/workflows/build.yml, test/build.test.js, test/e2e/build.test.js (gebaute Linux-App gestartet); macOS/Windows nur in CI gebaut, nicht von Hand gestartet
 - [ ] Alle Suiten grün (Subagent `tester`), Endabnahme (Subagent `spec-pruefer` über alle IDs)
 - [ ] README und LIESMICH.md vollständig, BERICHT.md final, Browser-Version (Artifact) aktualisiert
 - [ ] Signierte Builds und Auto-Update (NFA-10): braucht Zertifikate von Momo, sonst `[~]`
