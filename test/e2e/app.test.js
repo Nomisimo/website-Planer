@@ -52,3 +52,18 @@ test('FA-50 Speichern schreibt eine .scrollplaner-Datei, Titel ohne Punkt', asyn
   assert.ok(saved.doc.els.length > 0);
   assert.ok(!(await A.w.title()).startsWith('•'));
 });
+
+test('FA-45 Als Website-Ordner exportieren: index.html, lokale Medien nach media/ kopiert (gleiche Datei einmal)', async () => {
+  const ziel = path.join(A.cfg, 'export');
+  fs.mkdirSync(ziel, { recursive: true });
+  // zweites Element mit demselben Video
+  await A.w.evaluate(() => { const S = window.__sp, v = S.doc.els.find((e) => e.type === 'vid'); S.sel = v.id; S.dup(); });
+  await A.app.evaluate(({ dialog, shell }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); shell.showItemInFolder = () => {}; }, ziel);
+  await A.menu('exportHTML');
+  await A.w.waitForFunction(() => /Website-Ordner erstellt/.test(document.querySelector('#note').textContent), null, { timeout: 10000 });
+  const dir = path.join(ziel, fs.readdirSync(ziel)[0]);
+  const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+  assert.ok(!html.includes('file://'), 'keine file://-Adressen');
+  assert.deepStrictEqual(fs.readdirSync(path.join(dir, 'media')), ['testvideo.mp4']);
+  assert.strictEqual((html.match(/src="media\/testvideo\.mp4"/g) || []).length, 2);
+});

@@ -105,15 +105,17 @@ ipcMain.handle('site:export', async (_e, html, name) => {
   if (r.canceled || !r.filePaths[0]) return null;
   const dir = path.join(r.filePaths[0], wp.slug(name) || 'szene');
   fs.mkdirSync(path.join(dir, 'media'), { recursive: true });
-  const used = new Set();
+  const used = new Set(), done = new Map();
   html = html.replace(/file:\/\/[^"'\s)<>]+/g, (u) => {
+    if (done.has(u)) return done.get(u); // dieselbe Datei nur einmal kopieren
     try {
       const src = fileURLToPath(u);
       let base = path.basename(src), n = 1;
       while (used.has(base)) base = `${path.parse(src).name}-${n++}${path.extname(src)}`;
       used.add(base);
       fs.copyFileSync(src, path.join(dir, 'media', base));
-      return 'media/' + encodeURIComponent(base);
+      done.set(u, 'media/' + encodeURIComponent(base));
+      return done.get(u);
     } catch { return u; }
   });
   fs.writeFileSync(path.join(dir, 'index.html'), html, 'utf8');

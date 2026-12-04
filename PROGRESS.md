@@ -31,7 +31,7 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] Export-Aufbau, Laufzeit ES5/mehrere Szenen, Kopieren-Knopf (FA-40, FA-42, FA-46) · 04.12.2026, test/editor-export.test.js
 - [x] Import Gutenberg-Code (geänderter Text, gelöschtes und neues Element) und Projektdatei, reiner Text (FA-43, FA-44, FA-47, NFA-02) · 04.12.2026, test/editor-import.test.js
 - [x] Block-Validierung (FA-41) · 04.12.2026, test/blockvalidierung.test.js mit der Validierung aus `@wordpress/blocks` + Core-Blöcken (tools/blockpruefung). Fix: Video „Mit Steuerleiste“ war ungültig (`preload="metadata"`). Playground/wordpress.org in der Cloud gesperrt → Gegenprobe in echtem WP durch Momo offen (BERICHT)
-- [ ] Eigenständiges HTML / Website-Ordner mit `media/` (FA-45), keine externen Quellen im Export (NFA-03), reduced motion (NFA-04)
+- [x] Eigenständiges HTML / Website-Ordner mit `media/` (FA-45), keine externen Quellen im Export (NFA-03), reduced motion (NFA-04) · 04.12.2026, test/editor-standalone.test.js, test/e2e/app.test.js; Fix: gleiche Mediendatei nur einmal kopieren
 
 ## Phase 3 – App und WordPress absichern
 - [ ] Speichern/Öffnen/Speichern unter, Titel-Punkt, Schließen-Nachfrage, Menü, Datei-Doppelklick, Video als Dateipfad (FA-50, FA-51, FA-52, FA-53, FA-54)
