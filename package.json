@@ -1,0 +1,10 @@
+{
+  "name": "projekt-vorlage",
+  "version": "0.0.0",
+  "private": true,
+  "description": "TODO: Projektbeschreibung",
+  "scripts": {
+    "test": "node --test",
+    "spec:abdeckung": "node scripts/spec-abdeckung.js"
+  }
+}

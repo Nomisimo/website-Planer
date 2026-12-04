@@ -1,0 +1,1 @@
+Weiter mit Skill `umsetzen`. Lies PROGRESS.md und den letzten Eintrag in BERICHT.md, prüfe `git status` in allen Repos der Session, mach die Umgebung bereit und mach beim ersten offenen Punkt weiter. Nicht fragen, Annahmen in ENTSCHEIDUNGEN.md.
