@@ -1,0 +1,36 @@
+// Sichere Brücke zwischen Editor (Renderer) und Hauptprozess
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
+// Im Sandbox-Modus gibt es kein Node-„url“-Modul, daher selbst gebaut (funktioniert für macOS, Linux und Windows-Pfade)
+const toFileURL = (p) => {
+  let s = String(p).replace(/\\/g, '/');
+  if (!s.startsWith('/')) s = '/' + s;
+  return 'file://' + s.split('/').map((seg) => encodeURIComponent(seg).replace(/^([A-Za-z])%3A$/, '$1:')).join('/');
+};
+
+contextBridge.exposeInMainWorld('planer', {
+  isApp: true,
+  platform: process.platform,
+  openProject: () => ipcRenderer.invoke('project:open'),
+  saveProject: (text, p, name) => ipcRenderer.invoke('project:save', text, p, name),
+  saveText: (name, text) => ipcRenderer.invoke('file:saveText', name, text),
+  exportSite: (html, name) => ipcRenderer.invoke('site:export', html, name),
+  ask: (message) => ipcRenderer.invoke('dlg:ask', message),
+  setDirty: (b) => ipcRenderer.send('state:dirty', b),
+  setTitle: (t) => ipcRenderer.send('state:title', t),
+  closeNow: () => ipcRenderer.send('app:closeNow'),
+  openExternal: (url) => ipcRenderer.send('shell:open', url),
+  fileURL: (file) => toFileURL(webUtils.getPathForFile(file)),
+  onMenu: (cb) => {
+    ipcRenderer.on('menu', (_e, cmd) => cb(cmd));
+    ipcRenderer.on('open-file', (_e, f) => cb('openFile', f));
+  },
+  wp: {
+    config: () => ipcRenderer.invoke('wp:config'),
+    connect: (c) => ipcRenderer.invoke('wp:connect', c),
+    disconnect: () => ipcRenderer.invoke('wp:disconnect'),
+    pages: () => ipcRenderer.invoke('wp:pages'),
+    pull: (id) => ipcRenderer.invoke('wp:pull', id),
+    push: (d) => ipcRenderer.invoke('wp:push', d),
+    upload: (d) => ipcRenderer.invoke('wp:upload', d),
+  },
+});
