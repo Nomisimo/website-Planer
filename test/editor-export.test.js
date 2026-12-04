@@ -82,3 +82,16 @@ test('FA-46 Kopieren-Knopf im Export, ohne Zwischenablage: Text markiert mit Hin
   await page.click('#mClose');
   assert.deepStrictEqual(E.fehler, []);
 });
+
+test('FA-41 HTML-Block übersteht die WordPress-Inhaltsfilter: kein „&“ in Bereichen, die wptexturize für Tags hält', async () => {
+  // wp_html_split: alles von „<“ bis zum nächsten „>“ gilt als Tag; dort wird „&“ zu „&#038;“ (zerstört && in der Laufzeit).
+  const html = /<!-- wp:html -->\n([\s\S]*?)\n<!-- \/wp:html -->/.exec(out)[1];
+  const teile = html.split(/(<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<[^>]*>?)/);
+  const tags = teile.filter((t, i) => i % 2 === 1 && !t.startsWith('<!--'));
+  for (const t of tags) assert.ok(!t.includes('&'), 'Tag-Bereich mit &: ' + t.slice(0, 120));
+  for (const t of tags) assert.match(t, /^<\/?(style|script)\b[^>]*>$/, 'nur echte Tags: ' + t.slice(0, 120));
+  // auch Texte mit < und & in den Daten bleiben unschädlich
+  const mitZeichen = await page.evaluate(() => { const S = window.__sp, alt = JSON.stringify(S.doc); S.doc.name = 'A < B & C'; const b = S.buildBlocks(); S.doc = JSON.parse(alt); return b; });
+  const h2 = /<!-- wp:html -->\n([\s\S]*?)\n<!-- \/wp:html -->/.exec(mitZeichen)[1];
+  assert.ok(h2.split(/(<[^>]*>?)/).filter((t, i) => i % 2).every((t) => !t.includes('&')));
+});
