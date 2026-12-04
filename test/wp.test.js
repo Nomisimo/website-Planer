@@ -75,3 +75,11 @@ test('WP-09 Beiträge zusätzlich zu Seiten: auflisten, laden, Szene ersetzen, n
   assert.ok(n.created && wp.posts[n.id] && wp.posts[n.id].status === 'draft');
   assert.ok(!wp.pages[n.id], 'nicht als Seite angelegt');
 });
+
+test('WP-01 ZUS-03 Anwendungspasswort nie über http (außer localhost)', () => {
+  assert.throws(() => client({ url: 'http://seite.de', user: 'a', pass: 'b' }), /kein HTTPS/);
+  assert.throws(() => client({ url: 'http://localhost.evil.example', user: 'a', pass: 'b' }), /kein HTTPS/);
+  assert.doesNotThrow(() => client({ url: 'http://127.0.0.1:8080', user: 'a', pass: 'b' }));
+  assert.doesNotThrow(() => client({ url: 'http://localhost', user: 'a', pass: 'b' }));
+  assert.doesNotThrow(() => client({ url: 'https://seite.de', user: 'a', pass: 'b' }));
+});

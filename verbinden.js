@@ -81,7 +81,7 @@ function rueckmeldung(link, offen, jetzt = Date.now()) {
   let a, b;
   try { a = new URL(site); b = new URL(offen.site); } catch (_) { throw new Error('Die Rückmeldung von WordPress ist unvollständig. Bitte erneut verbinden.'); }
   const pa = ohneSchluss(a.pathname), pb = ohneSchluss(b.pathname); // home_url und Website-Adresse dürfen sich im Unterordner unterscheiden
-  const pfadOk = pa === pb || pb.startsWith(pa + '/') || pa.startsWith(pb + '/');
+  const pfadOk = pa === pb || pb.startsWith(pa + '/'); // home_url darf übergeordnet sein (WordPress im Unterordner)
   if (a.host !== b.host || a.protocol !== b.protocol || !pfadOk) {
     throw new Error('Die Rückmeldung stammt von einer anderen Website als angefragt und wurde ignoriert.');
   }

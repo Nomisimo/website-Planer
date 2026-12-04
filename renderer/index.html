@@ -195,7 +195,7 @@ function plInterp(ks,p){
 function plRun(sc,scroller){
   var D=JSON.parse(sc.querySelector('.pl-data').textContent),A=D.a,mode='d',u=1,raf=0,els={};
   var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  for(var k in A){var n=sc.querySelector('.pl-e'+k);if(n){els[k]=n;n._v=n.tagName=='VIDEO'?n:n.querySelector('video')}}
+  for(var k in A){if(!/^[a-z0-9]+$/i.test(k))continue;var n=sc.querySelector('.pl-e'+k);if(n){els[k]=n;n._v=n.tagName=='VIDEO'?n:n.querySelector('video')}}
   function size(){var w=sc.clientWidth;mode=D.bp>w?'m':'d';var L=D[mode];u=(mode=='d'?Math.min(w,L.w):w)/L.w;
     sc.classList.toggle('pl-m',mode=='m');sc.style.setProperty('--u',u+'px');
     sc.style.setProperty('--ox',Math.max(0,(w-L.w*u)/2)+'px');sc.style.height=(L.h*u)+'px';tick()}
@@ -738,7 +738,7 @@ const blk=(n,at,html)=>`<!-- wp:${n}${at&&Object.keys(at).length?' '+attrJSON(at
 /* plugin=true: eigener Block scrollplaner/szene (FA-64), CSS und Daten als Block-Attribute, Laufzeit liefert das Plugin */
 function buildBlocks(plugin){
   const css=buildCSS(),data=JSON.stringify(pack()).replace(/</g,'\\u003c').replace(/&/g,'\\u0026');
-  const run=`(function(){var plInterp=${plInterp.toString()};var plRun=${plRun.toString()};document.querySelectorAll('.pl-scene').forEach(function(s){if(!s.getAttribute('data-pl-on')){s.setAttribute('data-pl-on','1');plRun(s)}})})();`;
+  const run=`(function(){var plInterp=${plInterp.toString()};var plRun=${plRun.toString()};document.querySelectorAll('.pl-scene').forEach(function(s){if(!s.getAttribute('data-pl-on')){s.setAttribute('data-pl-on','1');try{plRun(s)}catch(e){}}})})();`;
   const parts=doc.els.map(e=>{
     const cn=`pl-el pl-e${e.id}`;
     if(e.type==='h')return blk('heading',e.lvl!==2?{level:e.lvl,className:cn}:{className:cn},`<h${e.lvl} class="wp-block-heading ${cn}">${br(e.text)}</h${e.lvl}>`);

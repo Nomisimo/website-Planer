@@ -203,12 +203,15 @@ test('ZUS-05 Mitarbeiter ohne Admin-Rechte kann über Plugin-Block kein Script u
   nutzer.push(u.id);
   const ap = await rest(`/users/${u.id}/application-passwords`, { method: 'POST', body: JSON.stringify({ name: 'scrollplaner-test' }) });
   const autor = 'Basic ' + Buffer.from(`${name}:${ap.password}`).toString('base64');
-  const attrs = { sceneId: 'evil1', css: '.pl-sevil1{color:red}body{display:none}@import url(https://evil.example/x.css);.pl-sevil1 .x{background:url(https://evil.example/p.png)}</style><script>window.__xss=1</script>', data: { v: 1, bp: 768, d: { w: 1280, h: 800 }, m: { w: 390, h: 800 }, a: {}, t: '</script><script>window.__xss=2</script>' } };
+  const attrs = { sceneId: 'evil1', css: '.pl-sevil1{color:red;position:fixed;inset:0;z-index:2147483647}body{display:none}@import url(https://evil.example/x.css);.pl-sevil1 .x{background:url(https://evil.example/p.png)}</style><script>window.__xss=1</script>', data: { v: 1, bp: 768, d: { w: 1280, h: 800 }, m: { w: 390, h: 800 }, a: {}, t: '</script><script>window.__xss=2</script>' } };
   const inhalt = `<!-- wp:scrollplaner/szene ${JSON.stringify(attrs).replace(/--/g, '\\u002d\\u002d').replace(/</g, '\\u003c').replace(/>/g, '\\u003e')} -->\n<div class="wp-block-scrollplaner-szene alignfull pl-scene pl-sevil1"><!-- wp:paragraph -->\n<p>Harmlos</p>\n<!-- /wp:paragraph --></div>\n<!-- /wp:scrollplaner/szene -->\n\n<!-- wp:html -->\n<script>window.__xss=3</script><img src=x onerror="window.__xss=4">\n<!-- /wp:html -->`;
   const r = await fetch(`${site}/?rest_route=/wp/v2/posts`, { method: 'POST', headers: { Authorization: autor, 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'Scrollplaner-Test Angriff', content: inhalt, status: 'pending' }) });
   const post = await r.json();
   assert.strictEqual(r.status, 201, JSON.stringify(post).slice(0, 300));
   beitraege.push(post.id);
+  // WordPress selbst entfernt Script aus dem HTML-Block eines Mitarbeiters (kein unfiltered_html)
+  const roh = (await rest(`/posts/${post.id}?context=edit`)).content.raw;
+  assert.ok(!/<script>window.__xss=3|onerror/.test(roh), 'wp:html ohne Script gespeichert');
   // Admin sieht die Vorschau und den Block-Editor: nichts wird ausgeführt, nichts Fremdes geladen, Seite bleibt sichtbar
   for (const url of [`${site}/?p=${post.id}&preview=true`, `${site}/wp-admin/post.php?post=${post.id}&action=edit`]) {
     const p = await ctx.newPage(), fremd = [];
@@ -217,9 +220,10 @@ test('ZUS-05 Mitarbeiter ohne Admin-Rechte kann über Plugin-Block kein Script u
     await p.goto(url); await p.waitForTimeout(3000);
     const st = await p.evaluate(() => {
       const docs = [document, ...[...document.querySelectorAll('iframe')].map((f) => { try { return f.contentDocument; } catch (_) { return null; } }).filter(Boolean)];
-      return { xss: [window.__xss, ...docs.map((d) => d.defaultView && d.defaultView.__xss)].filter((x) => x !== undefined), versteckt: docs.some((d) => d.body && getComputedStyle(d.body).display === 'none') };
+      const szenen = docs.flatMap((d) => [...d.querySelectorAll('.pl-sevil1')]);
+      return { xss: [window.__xss, ...docs.map((d) => d.defaultView && d.defaultView.__xss)].filter((x) => x !== undefined), versteckt: docs.some((d) => d.body && getComputedStyle(d.body).display === 'none'), ueberdeckt: szenen.some((n) => getComputedStyle(n).position === 'fixed') };
     });
-    assert.deepStrictEqual(st, { xss: [], versteckt: false }, url);
+    assert.deepStrictEqual(st, { xss: [], versteckt: false, ueberdeckt: false }, url);
     assert.deepStrictEqual(fremd, [], url);
     await p.close();
   }

@@ -122,6 +122,10 @@ const ANGRIFFE = [
   '.pl-sID{color:javascript:alert(1)}',
   '.pl-sID{color:red;}}}}body{display:none}',
   '.pl-sID{--x:1}@namespace x url(http://evil.example);',
+  '.pl-sID{position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483647}',
+  '.pl-sID.pl-sID.pl-sID .pl-eX{position:sticky!important;top:0}',
+  '.pl-sID{overflow:visible!important;contain:none;isolation:auto}',
+  '.pl-sID .pl-eX{z-index:99999}',
 ];
 function cssPhp(css, sid) {
   const f = path.join(tmp, 'c.php');
@@ -141,13 +145,14 @@ test('ZUS-04 CSS-Attribut: Angriffe fallen weg, in PHP und im Block-Editor gleic
   const php = cssPhp(faelle, sid), js = cssJs(faelle, sid);
   assert.deepStrictEqual(js, php, 'PHP und editor.js filtern gleich');
   for (const [i, o] of php.entries()) {
-    assert.ok(!/evil|url\(|expression|import|font-face|namespace|binding|behavior|javascript|<|>|\\|body|wp-admin|image-set/i.test(o), `Fall ${i}: ${faelle[i]} → ${o}`);
+    assert.ok(!/evil|url\(|expression|@import|font-face|namespace|binding|behavior|javascript|<|>|\\|body|wp-admin|image-set|fixed|sticky|visible|contain:none|isolation:auto|99999|2147483647/i.test(o), `Fall ${i}: ${faelle[i]} → ${o}`);
+    assert.ok(o.endsWith(`.pl-s${sid}{position:relative!important;overflow:clip!important;contain:paint!important;isolation:isolate!important}`), 'Szene bleibt abgeschlossen');
     for (const regel of o.split('\n').filter(Boolean)) assert.match(regel, new RegExp(`^\\.pl-s${sid}(?![\\w-])[^{]*\\{[^{}]*\\}$`), `nur eigene Szene: ${regel}`);
   }
   // echtes Szenen-CSS bleibt (bis auf Leerraum und letzte Semikolons) gleich
   const a = attrsVon(out), norm = (c) => c.replace(/\s+/g, '').replace(/;}/g, '}');
   const [p] = cssPhp([a.css], a.sceneId), [j] = cssJs([a.css], a.sceneId);
-  assert.strictEqual(norm(p), norm(a.css)); assert.strictEqual(j, p);
+  assert.strictEqual(norm(p.slice(0, p.lastIndexOf('\n'))), norm(a.css)); assert.strictEqual(j, p);
   // ohne gültige ID: nichts
   assert.deepStrictEqual(cssPhp(['.pl-s{color:red}'], '"><'), ['']);
 });
@@ -155,6 +160,7 @@ test('ZUS-04 CSS-Attribut: Angriffe fallen weg, in PHP und im Block-Editor gleic
 test('ZUS-04 Block-Daten und Szenen-ID können kein Script einschleusen (Website)', { skip: phpDa || process.env.CI ? false : 'php fehlt' }, async () => {
   const r = render({ sceneId: 'q1"><img src=x onerror=alert(1)>', css: '.pl-sq1imgsrcx{color:red}', data: { v: 1, d: { w: 100, h: 100 }, a: { '"><script>alert(3)</script>': { d: [] } }, t: "</script><script>window.__xss=1</script><!--" } }, '<div class="wp-block-scrollplaner-szene"><p>Hallo</p></div>');
   assert.ok(!/<img|onerror|<script>alert|<script>window|<!--/.test(r.html), r.html);
+  assert.ok(!r.html.includes('alert(3)'), 'ungültige Animationsschlüssel entfernt');
   const p = await E.ctx.newPage();
   await p.setContent(`<!doctype html><body>${r.html}<script>${fs.readFileSync(path.join(PLUGIN, 'laufzeit.js'), 'utf8')}</script></body>`);
   await p.waitForTimeout(150);

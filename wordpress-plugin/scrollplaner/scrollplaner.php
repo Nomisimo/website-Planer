@@ -68,6 +68,8 @@ function scrollplaner_css( $css, $id = '' ) {
 			$out[] = $sel . '{' . implode( ';', $decl ) . '}';
 		}
 	}
+	// zuletzt und unveränderbar: Szene bleibt ein abgeschlossener Bereich, nichts ragt heraus
+	$out[] = '.pl-s' . $id . '{position:relative!important;overflow:clip!important;contain:paint!important;isolation:isolate!important}';
 	return implode( "\n", $out );
 }
 
@@ -89,7 +91,18 @@ function scrollplaner_deklaration_ok( $d ) {
 	}
 	$prop = strtolower( $m[1] );
 	$wert = $m[2];
-	if ( in_array( $prop, array( 'behavior', '-moz-binding', 'binding' ), true ) || preg_match( '/[@{}]|javascript|expression/i', $wert ) ) {
+	if ( in_array( $prop, array( 'behavior', '-moz-binding', 'binding', 'contain', 'isolation' ), true ) || preg_match( '/[@{}]|javascript|expression/i', $wert ) ) {
+		return false;
+	}
+	// Szene darf die Seite nicht überdecken (z. B. position:fixed; inset:0; z-index:2147483647)
+	$kern = strtolower( trim( preg_replace( '/!\s*important\s*$/i', '', $wert ) ) );
+	if ( 'position' === $prop && ! in_array( $kern, array( 'relative', 'absolute', 'static' ), true ) ) {
+		return false;
+	}
+	if ( 0 === strpos( $prop, 'overflow' ) && ! in_array( $kern, array( 'clip', 'hidden' ), true ) ) {
+		return false;
+	}
+	if ( 'z-index' === $prop && ! preg_match( '/^-?\d{1,4}$/', $kern ) ) {
 		return false;
 	}
 	preg_match_all( '/([a-z-]*)\s*\(/i', $wert, $f );
@@ -119,7 +132,18 @@ function scrollplaner_render( $attributes, $content ) {
 	if ( '' === $id || empty( $data ) ) {
 		return $content;
 	}
-	$json  = wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+	// Animationsschlüssel sind Element-IDs (werden Teil eines CSS-Selektors in der Laufzeit)
+	if ( isset( $data['a'] ) && is_array( $data['a'] ) ) {
+		foreach ( array_keys( $data['a'] ) as $k ) {
+			if ( ! preg_match( '/^[a-z0-9]{1,12}$/i', (string) $k ) ) {
+				unset( $data['a'][ $k ] );
+			}
+		}
+	}
+	$json = wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+	if ( ! is_string( $json ) || strlen( $json ) > 2000000 ) {
+		return $content;
+	}
 	$extra = '<style id="pl-style-' . $id . '">' . $css . '</style>'
 		. '<script type="application/json" class="pl-data">' . $json . '</script>';
 	wp_enqueue_script( 'scrollplaner-laufzeit' );

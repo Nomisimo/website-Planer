@@ -56,7 +56,9 @@ test('ZUS-03 Rückmeldung nur mit passendem Einmal-Code, nicht abgelaufen, von d
   assert.throws(() => v.rueckmeldung(link(), null, 1000), /keine Verbindungsanfrage/);
   assert.throws(() => v.rueckmeldung(link({ q: { state: 'X'.repeat(32) } }), offen, 1000), /nicht zur aktuellen Anfrage/);
   assert.throws(() => v.rueckmeldung(link({ q: { state: null } }), offen, 1000), /nicht zur aktuellen Anfrage/);
-  assert.throws(() => v.rueckmeldung(link(), offen, 6000), /abgelaufen/);
+  assert.ok(v.rueckmeldung(link(), offen, 5000), 'genau an der Frist noch gültig');
+  assert.throws(() => v.rueckmeldung(link(), offen, 5001), /abgelaufen/);
+  assert.throws(() => v.rueckmeldung(link({ q: { site_url: 'https://seite.de/wordpress/unterordner' } }), offen, 1000), /anderen Website/);
   assert.throws(() => v.rueckmeldung(link({ host: 'abgelehnt', q: { password: null } }), offen, 1000), /abgelehnt/);
   assert.throws(() => v.rueckmeldung(link({ q: { site_url: 'https://evil.example/wordpress' } }), offen, 1000), /anderen Website/);
   assert.throws(() => v.rueckmeldung(link({ q: { site_url: 'http://seite.de/wordpress' } }), offen, 1000), /anderen Website/);

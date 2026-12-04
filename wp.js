@@ -10,6 +10,8 @@ const EXT = Object.fromEntries(Object.entries(MIME).map(([e, m]) => [m, e]));
 function client({ url, user, pass }, fetchImpl = fetch) {
   const site = String(url || '').trim().replace(/\/+$/, '');
   if (!/^https?:\/\//i.test(site)) throw new Error('Bitte die vollständige Adresse mit https:// angeben.');
+  // Anwendungspasswort nie unverschlüsselt übertragen (nur lokale Testumgebungen ohne HTTPS)
+  if (/^http:/i.test(site) && !/^http:\/\/(localhost|127\.\d+\.\d+\.\d+|\[::1\])(:\d+)?(\/|$)/i.test(site)) throw new Error('Die Website nutzt kein HTTPS. Verbinden geht nur verschlüsselt: beim Hoster ein Zertifikat aktivieren und die Adresse mit https:// eingeben.');
   const auth = 'Basic ' + Buffer.from(`${user}:${String(pass || '').replace(/\s+/g, '')}`).toString('base64');
   let pretty = true; // /wp-json/… oder ?rest_route=… (bei „einfachen“ Permalinks)
 

@@ -11,7 +11,7 @@ if (!m) { console.error('Laufzeit im Editor nicht gefunden.'); process.exit(1); 
 const code = `/* Scrollplaner-Laufzeit für den Block scrollplaner/szene. Erzeugt aus renderer/index.html, nicht von Hand ändern. */
 (function () {
 ${m[1].trim()}
-function plStart() { var l = document.querySelectorAll('.pl-scene'); for (var i = 0; l.length > i; i++) { var s = l[i]; if (!s.getAttribute('data-pl-on') && s.querySelector('.pl-data')) { s.setAttribute('data-pl-on', '1'); plRun(s); } } }
+function plStart() { var l = document.querySelectorAll('.pl-scene'); for (var i = 0; l.length > i; i++) { var s = l[i]; if (!s.getAttribute('data-pl-on') && s.querySelector('.pl-data')) { s.setAttribute('data-pl-on', '1'); try { plRun(s); } catch (e) {} } } }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', plStart); else plStart();
 })();
 `;
