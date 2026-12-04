@@ -152,13 +152,19 @@ test('FA-41 WP-04 Echtes WordPress: Szene senden, Block-Editor ohne ungültige B
 test('ZUS-01 Plugin als ZIP über „Plugin hochladen“ installieren, aktivieren, Einstellungsseite zeigt Status', { skip }, async (t) => {
   if (!editorZugang) return t.skip('keine Anmeldung im Browser (WP_PASSWORD oder Proxy)');
   execFileSync('bash', [path.join(ROOT, 'scripts', 'plugin-zip.sh')], { stdio: 'ignore' });
+  // Ältere Version vorher entfernen: WordPress bietet „Ersetzen“ nicht immer an („Der Zielordner existiert bereits“)
+  const alt = await rest('/plugins/scrollplaner/scrollplaner').catch(() => null);
+  if (alt && alt.version !== '1.0.0') {
+    await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'inactive' }) });
+    await rest('/plugins/scrollplaner/scrollplaner', { method: 'DELETE' });
+  }
   const p = await ctx.newPage();
   await p.goto(`${site}/wp-admin/plugin-install.php?tab=upload`);
   await p.setInputFiles('#pluginzip', path.join(ROOT, 'dist', 'scrollplaner-wordpress-plugin.zip'));
   await Promise.all([p.waitForLoadState('load'), p.click('#install-plugin-submit')]);
   const ersetzen = p.locator('a.update-from-upload-overwrite');
   if (await ersetzen.count()) await Promise.all([p.waitForNavigation(), ersetzen.click()]);
-  assert.match(await p.textContent('#wpbody-content'), /Plugin (installed|updated) successfully|Plugin erfolgreich (installiert|aktualisiert)/);
+  assert.match(await p.textContent('#wpbody-content'), /Plugin (installed|updated) successfully|Plugin (wurde )?erfolgreich (installiert|aktualisiert)/);
   await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'active' }) });
   const plug = await rest('/plugins/scrollplaner/scrollplaner');
   assert.strictEqual(plug.version, '1.0.0');
@@ -204,6 +210,9 @@ test('ZUS-05 Mitarbeiter ohne Admin-Rechte kann über Plugin-Block kein Script u
   nutzer.push(u.id);
   const ap = await rest(`/users/${u.id}/application-passwords`, { method: 'POST', body: JSON.stringify({ name: 'scrollplaner-test' }) });
   const autor = 'Basic ' + Buffer.from(`${name}:${ap.password}`).toString('base64');
+  // Ein Proxy, der selbst anmeldet (Testserver mit Bearer-Token), ersetzt den Authorization-Header: dann ist kein Mitarbeiter-Test möglich
+  const wer = await (await fetch(`${site}/?rest_route=/wp/v2/users/me`, { headers: { Authorization: autor } })).json();
+  if (wer.id !== u.id) return t.skip('Anmeldung als Mitarbeiter nicht möglich (Proxy ersetzt den Authorization-Header)');
   const attrs = { sceneId: 'evil1', css: '.pl-sevil1{color:red;position:fixed;inset:0;z-index:2147483647}body{display:none}@import url(https://evil.example/x.css);.pl-sevil1 .x{background:url(https://evil.example/p.png)}</style><script>window.__xss=1</script>', data: { v: 1, bp: 768, d: { w: 1280, h: 800 }, m: { w: 390, h: 800 }, a: {}, t: '</script><script>window.__xss=2</script>' } };
   const inhalt = `<!-- wp:scrollplaner/szene ${JSON.stringify(attrs).replace(/--/g, '\\u002d\\u002d').replace(/</g, '\\u003c').replace(/>/g, '\\u003e')} -->\n<div class="wp-block-scrollplaner-szene alignfull pl-scene pl-sevil1"><!-- wp:paragraph -->\n<p>Harmlos</p>\n<!-- /wp:paragraph --></div>\n<!-- /wp:scrollplaner/szene -->\n\n<!-- wp:html -->\n<script>window.__xss=3</script><img src=x onerror="window.__xss=4">\n<!-- /wp:html -->`;
   const r = await fetch(`${site}/?rest_route=/wp/v2/posts`, { method: 'POST', headers: { Authorization: autor, 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'Scrollplaner-Test Angriff', content: inhalt, status: 'pending' }) });
