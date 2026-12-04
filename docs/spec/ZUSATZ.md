@@ -14,3 +14,4 @@ Format: Abschnitt je Phase, darunter je Anforderung eine Zeile mit ID (eigenes P
 - ZUS-03 Die Rückmeldung aus dem Browser wird nur angenommen, wenn sie zur gerade gestarteten Anfrage gehört (Einmal-Code, höchstens 10 Minuten alt) und von der angefragten Website stammt. Ohne HTTPS nur für localhost.
 - ZUS-04 Plugin sicher gegen Autoren ohne Admin-Rechte: Block-Attribute können kein Script, keine externen Quellen und kein CSS außerhalb der eigenen Szene einschleusen (Website und Block-Editor). Einstellungsseite nur mit Recht manage_options.
 - ZUS-05 Sicherheit ist getestet: Unit-Tests mit Angriffsmustern und ein Ende-zu-Ende-Test gegen echtes WordPress mit einem Mitarbeiter-Konto (contributor).
+- ZUS-06 Dark Mode in der App: Umschalter „Erscheinungsbild“ (wie System, Hell, Dunkel) in der Werkzeugleiste und im Menü Ansicht. Die Wahl bleibt nach dem Neustart erhalten; in der App folgen auch Menüs und Dialoge.

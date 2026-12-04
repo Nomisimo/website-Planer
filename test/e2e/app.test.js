@@ -67,3 +67,21 @@ test('FA-45 Als Website-Ordner exportieren: index.html, lokale Medien nach media
   assert.deepStrictEqual(fs.readdirSync(path.join(dir, 'media')), ['testvideo.mp4']);
   assert.strictEqual((html.match(/src="media\/testvideo\.mp4"/g) || []).length, 2);
 });
+
+test('ZUS-06 Dark Mode in der App: Menü Ansicht → Erscheinungsbild, Fenster und Menüs folgen, Wahl bleibt beim Neustart', async () => {
+  const { w, app, menu } = A;
+  const menuePunkte = () => app.evaluate(({ Menu }) => { const a = Menu.getApplicationMenu().items.find((i) => i.label === 'Ansicht'); const e = a.submenu.items.find((i) => i.label === 'Erscheinungsbild'); return e.submenu.items.map((i) => [i.label, i.checked]); });
+  assert.deepStrictEqual((await menuePunkte()).map((x) => x[0]), ['Wie System', 'Hell', 'Dunkel']);
+  await menu('themeDark');
+  await w.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+  await app.evaluate(async ({ nativeTheme }) => { for (let i = 0; i < 20 && nativeTheme.themeSource !== 'dark'; i++) await new Promise((r) => setTimeout(r, 50)); });
+  assert.strictEqual(await app.evaluate(({ nativeTheme }) => nativeTheme.themeSource), 'dark');
+  assert.deepStrictEqual(await menuePunkte(), [['Wie System', false], ['Hell', false], ['Dunkel', true]]);
+  await A.shot('app-dunkel');
+  await w.reload(); await w.waitForFunction(() => window.__sp);
+  assert.strictEqual(await w.evaluate(() => document.documentElement.dataset.theme), 'dark', 'bleibt nach Neustart');
+  await w.click('#theme');
+  await app.evaluate(async ({ nativeTheme }) => { for (let i = 0; i < 20 && nativeTheme.themeSource !== 'system'; i++) await new Promise((r) => setTimeout(r, 50)); });
+  assert.strictEqual(await app.evaluate(({ nativeTheme }) => nativeTheme.themeSource), 'system');
+  assert.deepStrictEqual(A.fehler, []);
+});

@@ -66,6 +66,8 @@ Schlüsselbund-Verschlüsselung des Systems gespeichert; ohne Schlüsselbund nur
 
 ## Bedienung in Kürze
 
+- **Dunkel oder hell:** Symbol neben Rückgängig/Wiederholen oder Menü **Ansicht → Erscheinungsbild** (wie System, Hell, Dunkel).
+
 - **Verschieben/Größe:** ziehen, Griffe an den Ecken. Raster 8 px, **Alt** = frei. **Umschalt** bei Bildern/Videos = Seitenverhältnis.
 - **Drehen:** runder Griff über dem Element, **Umschalt** = 15°-Schritte.
 - **Text:** Doppelklick. **Pfeiltasten** schieben (mit Umschalt 10 px).

@@ -57,6 +57,7 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] App verbindet sich direkt über die WordPress-Freigabe (ZUS-02, ZUS-03) · 04.12.2026, verbinden.js, test/verbinden.test.js, test/e2e/echtes-wp.test.js
 - [x] Strenger CSS-Filter, Schutz gegen Autoren ohne Admin-Rechte (ZUS-04) · 04.12.2026, test/plugin.test.js
 - [x] Sicherheit gegen echtes WordPress getestet, Mitarbeiter-Konto (ZUS-05) · 04.12.2026, scripts/wp-lokal.sh, CI-Job `wordpress`
+- [x] Dark Mode: Erscheinungsbild wie System / Hell / Dunkel, Werkzeugleiste und Menü Ansicht (ZUS-06) · 04.12.2026, test/editor-darkmode.test.js, test/e2e/app.test.js
 - [~] Test auf Momos Testserver (aktuelle WordPress-Version): Netz aus dieser Sitzung gesperrt (D-45)
 
 ## Phase X – Abschluss

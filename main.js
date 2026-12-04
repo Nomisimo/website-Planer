@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, Menu, shell, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell, safeStorage, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { fileURLToPath } = require('url');
@@ -16,7 +16,7 @@ const send = (cmd) => win && win.webContents.send('menu', cmd);
 /* ---------- Fenster ---------- */
 function createWindow() {
   win = new BrowserWindow({
-    width: 1480, height: 940, minWidth: 960, minHeight: 620, title: 'Scrollplaner', backgroundColor: '#e3e1dc', show: false,
+    width: 1480, height: 940, minWidth: 960, minHeight: 620, title: 'Scrollplaner', backgroundColor: nativeTheme.shouldUseDarkColors ? '#0d0e10' : '#e3e1dc', show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true },
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
@@ -57,6 +57,8 @@ function buildMenu() {
     { label: 'WordPress', submenu: [item('Verbindung und Seiten …', 'wp', 'CmdOrCtrl+Shift+W'), item('Code-Export anzeigen …', 'export')] },
     { label: 'Ansicht', submenu: [
       item('Vorschau', 'preview', 'CmdOrCtrl+P'), { type: 'separator' },
+      { label: 'Erscheinungsbild', submenu: [['themeSystem', 'Wie System', 'system'], ['themeLight', 'Hell', 'light'], ['themeDark', 'Dunkel', 'dark']].map(([c, l, t]) => ({ label: l, type: 'radio', checked: nativeTheme.themeSource === t, click: () => send(c) })) },
+      { type: 'separator' },
       { role: 'resetZoom', label: 'Originalgröße' }, { role: 'zoomIn', label: 'Vergrößern' }, { role: 'zoomOut', label: 'Verkleinern' }, { type: 'separator' },
       { role: 'togglefullscreen', label: 'Vollbild' }, { role: 'toggleDevTools', label: 'Entwicklerwerkzeuge' },
     ] },
@@ -134,6 +136,8 @@ ipcMain.handle('dlg:ask', async (_e, message) => {
 ipcMain.on('state:dirty', (_e, b) => { dirty = !!b; if (win) win.setDocumentEdited(dirty); });
 ipcMain.on('state:title', (_e, t) => { if (win) win.setTitle(String(t)); });
 ipcMain.on('app:closeNow', () => { forceClose = true; if (win) win.close(); });
+// Erscheinungsbild (ZUS-06): Fenster, Menüs und Dialoge folgen der Wahl im Editor
+ipcMain.on('theme:set', (_e, t) => { if (['system', 'light', 'dark'].includes(t) && nativeTheme.themeSource !== t) { nativeTheme.themeSource = t; buildMenu(); } });
 ipcMain.on('shell:open', (_e, url) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url); });
 
 ipcMain.handle('wp:config', () => { const c = readCfg(); return { url: c.url || '', user: c.user || '', name: c.name || '', connected: !!(c.url && c.user && (c.pass || memPass)), keyring: !!c.enc }; });

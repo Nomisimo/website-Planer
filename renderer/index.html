@@ -148,6 +148,7 @@ body{overflow:auto}
   <div class="grp">
     <button class="ic" id="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button>
     <button class="ic" id="redo" title="Wiederholen (Strg+Umschalt+Z)" aria-label="Wiederholen"><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/></svg></button>
+    <button class="ic" id="theme" title="Erscheinungsbild: wie System" aria-label="Erscheinungsbild: wie System"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 000 16z" fill="currentColor"/></svg></button>
   </div>
   <div class="sp"></div>
   <div class="grp">
@@ -216,6 +217,13 @@ function plRun(sc,scroller){
 {
 const $=s=>document.querySelector(s);
 const W={d:1280,m:390},VH={d:800,m:760},BP=768,KEY='scrollplaner-v1';
+/* Erscheinungsbild (ZUS-06): wie System, Hell oder Dunkel; gemerkt im Browser-Speicher, in der App auch für Menüs und Dialoge */
+const THEMES={system:'wie System',light:'Hell',dark:'Dunkel'},TKEY='scrollplaner-theme';
+function setTheme(t,merken=true){if(!THEMES[t])t='system';const r=document.documentElement;if(t==='system')delete r.dataset.theme;else r.dataset.theme=t;
+  if(merken)try{localStorage.setItem(TKEY,t)}catch(_){}
+  const b=document.getElementById('theme');if(b){const l='Erscheinungsbild: '+THEMES[t];b.title=l+' (klicken zum Wechseln)';b.setAttribute('aria-label',l);b.dataset.t=t}
+  if(window.planer&&window.planer.setTheme)window.planer.setTheme(t)}
+function nextTheme(){const k=Object.keys(THEMES),t=($('#theme')&&$('#theme').dataset.t)||'system',n=k[(k.indexOf(t)+1)%k.length];setTheme(n);flash('Erscheinungsbild: '+THEMES[n]+'.')}
 const FONTS={theme:['Schrift des Themes','inherit'],sans:['Sans (System)',"system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"],serif:['Serif',"Georgia,'Times New Roman',serif"],mono:['Mono','ui-monospace,Menlo,Consolas,monospace']};
 const TYPES={h:'Überschrift',p:'Text',box:'Fläche',img:'Bild',vid:'Video',btn:'Button'};
 const NB=window.planer||null;if(NB)document.documentElement.classList.add('is-app');
@@ -674,7 +682,7 @@ $('#adds').addEventListener('click',ev=>{
 function setBp(b){bp=b;$('#bpD').setAttribute('aria-pressed',b==='d');$('#bpM').setAttribute('aria-pressed',b==='m');stage.scrollTop=0;renderAll()}
 $('#scSel').onchange=ev=>goScene(+ev.target.value);$('#scAdd').onclick=addScene;
 $('#bpD').onclick=()=>setBp('d');$('#bpM').onclick=()=>setBp('m');
-$('#undo').onclick=undo;$('#redo').onclick=redo;
+$('#undo').onclick=undo;$('#redo').onclick=redo;$('#theme').onclick=nextTheme;{let t='system';try{t=localStorage.getItem(TKEY)||'system'}catch(_){}setTheme(t,false)}
 $('#docName').addEventListener('change',ev=>{doc.name=ev.target.value.trim()||'Szene';commit()});
 $('#showAnim').addEventListener('change',renderCanvas);
 $('#kfAdd').onclick=addKF;
@@ -862,6 +870,7 @@ async function cmd(c,f){
     if(!$('#modal').hidden)closeModal();
     if(c==='wp')return openWp();
     if(c==='preview')return $('#openPv').click();
+    if(c==='themeSystem'||c==='themeLight'||c==='themeDark')return setTheme(c.slice(5).toLowerCase());
     if(c==='export')return $('#openEx').click();
     if(c==='import')return $('#openIm').click();
   }catch(err){flash('Fehler: '+errMsg(err))}
