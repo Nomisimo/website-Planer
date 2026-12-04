@@ -2,6 +2,7 @@
 //   WP_URL, WP_USER, WP_APP_PASSWORD   (REST, wie in der App)
 //   WP_PASSWORD                        (Anmeldepasswort für den Block-Editor; ohne: nur wenn der Browser schon angemeldet ist, z. B. per Proxy)
 // Am Testserver mit Proxy-Anmeldung: NODE_USE_ENV_PROXY=1 WP_APP_PASSWORD=dummy …
+// WP_BEHALTEN=1: nichts aufräumen (Seiten, Medien, Plugin bleiben zum Ansehen)
 // Legt nur Entwürfe mit dem Titel „Scrollplaner-Test …“ an und fasst nichts anderes an.
 'use strict';
 const { test, before, after } = require('node:test');
@@ -47,7 +48,7 @@ before(async () => {
 // Aufräumen: angelegte Seiten und in dieser Zeit hochgeladene Medien endgültig löschen
 after(async () => {
   if (A) await A.close(); if (B) await B.close();
-  if (skip) return;
+  if (skip || process.env.WP_BEHALTEN === '1') return; // WP_BEHALTEN=1: Testseiten und Plugin zum Ansehen stehen lassen
   for (const id of seiten) await rest(`/pages/${id}?force=true`, { method: 'DELETE' }).catch(() => {});
   const me = await rest('/users/me').catch(() => null);
   if (!me) return;
