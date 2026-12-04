@@ -68,3 +68,20 @@ test('FA-37 Vorschau zum echten Durchscrollen, Desktop/Mobil umschaltbar, diesel
   await page.click('#mClose');
   assert.deepStrictEqual(E.fehler, []);
 });
+
+test('NFA-06 Hinweis auf Videos mit vielen Schlüsselbildern, Bildrate der Vorschau beim Scrollen gemessen', async () => {
+  const v = await page.evaluate(() => window.__sp.doc.els.find((e) => e.type === 'vid').id);
+  await page.evaluate((id) => { const S = window.__sp; S.sel = id; S.renderAll(); }, v);
+  await page.selectOption('#side [data-k="vmode"]', 'scroll');
+  assert.match(await page.textContent('#side'), /ffmpeg -i in\.mp4 -g 5 -an out\.mp4/);
+  await page.click('#openPv'); await page.waitForSelector('#pvs .pl-scene');
+  // 2 s gleichmäßig scrollen, Bilder per requestAnimationFrame zählen
+  const fps = await page.evaluate(() => new Promise((ok) => {
+    const s = document.querySelector('#pvs'), max = s.scrollHeight - s.clientHeight, t0 = performance.now(); let n = 0;
+    const f = (t) => { n++; const p = (t - t0) / 2000; s.scrollTop = Math.min(1, p) * max; if (p < 1) requestAnimationFrame(f); else ok(n / ((t - t0) / 1000)); };
+    requestAnimationFrame(f);
+  }));
+  console.log(`# NFA-06 Vorschau-Bildrate beim Scrollen (Chromium, headless): ${fps.toFixed(1)} fps`);
+  await page.click('#mClose');
+  assert.ok(fps >= 20, `Bildrate ${fps.toFixed(1)} fps`);
+});
