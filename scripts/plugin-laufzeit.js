@@ -4,7 +4,8 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
-const html = fs.readFileSync(path.join(ROOT, 'renderer', 'index.html'), 'utf8');
+const lf = (t) => t.replace(/\r\n/g, '\n'); // Windows-Checkout mit CRLF
+const html = lf(fs.readFileSync(path.join(ROOT, 'renderer', 'index.html'), 'utf8'));
 const m = /<script>\n\/\* Laufzeit[^\n]*\n([\s\S]*?)<\/script>/.exec(html);
 if (!m) { console.error('Laufzeit im Editor nicht gefunden.'); process.exit(1); }
 const code = `/* Scrollplaner-Laufzeit für den Block scrollplaner/szene. Erzeugt aus renderer/index.html, nicht von Hand ändern. */
@@ -16,6 +17,6 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 `;
 const ziel = path.join(ROOT, 'wordpress-plugin', 'scrollplaner', 'laufzeit.js');
 if (process.argv.includes('--pruefen')) {
-  if (!fs.existsSync(ziel) || fs.readFileSync(ziel, 'utf8') !== code) { console.error('laufzeit.js ist veraltet: node scripts/plugin-laufzeit.js'); process.exit(1); }
+  if (!fs.existsSync(ziel) || lf(fs.readFileSync(ziel, 'utf8')) !== code) { console.error('laufzeit.js ist veraltet: node scripts/plugin-laufzeit.js'); process.exit(1); }
   console.log('laufzeit.js aktuell');
 } else { fs.writeFileSync(ziel, code); console.log('geschrieben:', path.relative(ROOT, ziel)); }
