@@ -29,6 +29,7 @@
       "preload.js",
       "wp.js",
       "projekt.js",
+      "verbinden.js",
       "renderer/**/*",
       "build/icon.png"
     ],
@@ -36,6 +37,14 @@
       "output": "dist",
       "buildResources": "build"
     },
+    "protocols": [
+      {
+        "name": "Scrollplaner-Verbindung",
+        "schemes": [
+          "scrollplaner"
+        ]
+      }
+    ],
     "fileAssociations": [
       {
         "ext": "scrollplaner",

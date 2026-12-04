@@ -4,9 +4,11 @@ const fs = require('fs');
 const { fileURLToPath } = require('url');
 const wp = require('./wp');
 const projekt = require('./projekt');
+const verbinden = require('./verbinden');
 
 let win = null, dirty = false, forceClose = false, pendingOpen = null;
-let memPass = ''; // ohne Schlüsselbund: Passwort nur im Speicher bis zum Beenden (WP-08)
+let memPass = '';
+let offen = null; // laufende Verbindungsanfrage im Browser (ZUS-02): {site, state, bis} // ohne Schlüsselbund: Passwort nur im Speicher bis zum Beenden (WP-08)
 const isMac = process.platform === 'darwin';
 const cfgFile = () => path.join(app.getPath('userData'), 'wordpress.json');
 const send = (cmd) => win && win.webContents.send('menu', cmd);
@@ -135,7 +137,8 @@ ipcMain.on('app:closeNow', () => { forceClose = true; if (win) win.close(); });
 ipcMain.on('shell:open', (_e, url) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url); });
 
 ipcMain.handle('wp:config', () => { const c = readCfg(); return { url: c.url || '', user: c.user || '', name: c.name || '', connected: !!(c.url && c.user && (c.pass || memPass)), keyring: !!c.enc }; });
-ipcMain.handle('wp:connect', async (_e, { url, user, pass }) => {
+ipcMain.handle('wp:connect', (_e, { url, user, pass }) => speichern({ url, user, pass }));
+async function speichern({ url, user, pass }) {
   const cl = wp.client({ url, user, pass });
   const me = await cl.me();
   const enc = safeStorage.isEncryptionAvailable();
@@ -143,7 +146,30 @@ ipcMain.handle('wp:connect', async (_e, { url, user, pass }) => {
   memPass = enc ? '' : pass;
   writeCfg(enc ? { url: cl.site, user, name: me.name || user, enc, pass: safeStorage.encryptString(pass).toString('base64') } : { url: cl.site, user, name: me.name || user, enc: false });
   return { name: me.name };
+}
+// Direkt verbinden (ZUS-02): Freigabe-Seite der Website im Browser öffnen
+ipcMain.handle('wp:authStart', async (_e, url) => {
+  const { site, auth } = await verbinden.finden(url);
+  const a = verbinden.anfrage(site, auth, Date.now(), require('os').hostname());
+  offen = a.offen;
+  await shell.openExternal(a.url);
+  return { site };
 });
+ipcMain.handle('wp:authCancel', () => { offen = null; return true; });
+// Rückmeldung scrollplaner://… aus dem Browser (ZUS-03). Zugangsdaten nie protokollieren.
+async function rueckmeldung(link) {
+  if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+  let r;
+  try { r = verbinden.rueckmeldung(link, offen); } catch (e) {
+    // fremde oder alte Rückmeldungen ändern die laufende Anfrage nicht; Ablehnen/Ablauf beendet sie
+    if (offen && /abgelehnt|abgelaufen/.test(e.message)) offen = null;
+    if (win) win.webContents.send('wp-auth', { error: e.message });
+    return;
+  }
+  offen = null;
+  try { const me = await speichern({ url: r.site, user: r.user, pass: r.pass }); if (win) win.webContents.send('wp-auth', { ok: true, name: me.name || r.user }); }
+  catch (e) { if (win) win.webContents.send('wp-auth', { error: e.message }); }
+}
 ipcMain.handle('wp:disconnect', () => { const c = readCfg(); memPass = ''; writeCfg({ url: c.url, user: c.user }); return true; });
 ipcMain.handle('wp:pages', (_e, type) => wpClient().pages(type === 'post' ? 'post' : 'page'));
 ipcMain.handle('wp:pull', (_e, id, type) => wpClient().pull(id, type === 'post' ? 'post' : 'page'));
@@ -153,6 +179,7 @@ ipcMain.handle('wp:upload', (_e, data) => wpClient().upload(data));
 
 /* ---------- Start ---------- */
 app.setName('Scrollplaner');
+app.on('open-url', (e, link) => { e.preventDefault(); if (app.isReady() && win) rueckmeldung(link); else app.once('browser-window-created', () => setTimeout(() => rueckmeldung(link), 500)); }); // macOS
 app.on('open-file', (e, p) => { e.preventDefault(); if (win && win.isVisible()) openPath(p); else pendingOpen = p; }); // macOS: Doppelklick auf .scrollplaner
 const argFile = process.argv.slice(1).find((a) => /\.scrollplaner$/i.test(a));
 if (argFile) pendingOpen = argFile;
@@ -160,9 +187,12 @@ if (argFile) pendingOpen = argFile;
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', (_e, argv) => {
-    const f = argv.find((a) => /\.scrollplaner$/i.test(a));
+    const f = argv.find((a) => /\.scrollplaner$/i.test(a)), link = verbinden.ausArgs(argv);
     if (win) { if (win.isMinimized()) win.restore(); win.focus(); if (f) openPath(f); }
+    if (link) rueckmeldung(link); // Windows/Linux: Link startet eine zweite Instanz
   });
+  // scrollplaner:// als Link-Schema anmelden (nur in der installierten App; Entwicklung braucht es nicht)
+  if (app.isPackaged) app.setAsDefaultProtocolClient(verbinden.SCHEMA);
   app.whenReady().then(() => { buildMenu(); createWindow(); app.on('activate', () => { if (!win) createWindow(); }); });
   app.on('window-all-closed', () => { if (!isMac) app.quit(); });
 }

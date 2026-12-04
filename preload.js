@@ -33,5 +33,8 @@ contextBridge.exposeInMainWorld('planer', {
     push: (d) => ipcRenderer.invoke('wp:push', d),
     hasPlugin: () => ipcRenderer.invoke('wp:hasPlugin'),
     upload: (d) => ipcRenderer.invoke('wp:upload', d),
+    authStart: (url) => ipcRenderer.invoke('wp:authStart', url),
+    authCancel: () => ipcRenderer.invoke('wp:authCancel'),
+    onAuth: (cb) => ipcRenderer.on('wp-auth', (_e, r) => cb(r)),
   },
 });

@@ -52,6 +52,13 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] WordPress-Plugin mit eigenem Block und Live-Vorschau im Editor (FA-64) · 04.12.2026, wordpress-plugin/scrollplaner, test/plugin.test.js, test/e2e/plugin.test.js; Live-Vorschau im echten Block-Editor ungeprüft (kein WordPress in der Cloud)
 - [x] Mehrere Szenen pro Projekt (FA-65) · 04.12.2026, renderer/index.html, projekt.js, test/editor-szenen.test.js, test/projekt.test.js, test/blockvalidierung.test.js, test/e2e/datei.test.js
 
+## Phase 6 – Vollständiges Plugin, direkte Verbindung, Sicherheit (Momo, ZUSATZ.md)
+- [x] Plugin 1.0.0 als ZIP, Einstellungsseite, uninstall.php (ZUS-01) · 04.12.2026, test/e2e/echtes-wp.test.js (Upload über „Plugin hochladen“ in echtem WordPress)
+- [x] App verbindet sich direkt über die WordPress-Freigabe (ZUS-02, ZUS-03) · 04.12.2026, verbinden.js, test/verbinden.test.js, test/e2e/echtes-wp.test.js
+- [x] Strenger CSS-Filter, Schutz gegen Autoren ohne Admin-Rechte (ZUS-04) · 04.12.2026, test/plugin.test.js
+- [x] Sicherheit gegen echtes WordPress getestet, Mitarbeiter-Konto (ZUS-05) · 04.12.2026, scripts/wp-lokal.sh, CI-Job `wordpress`
+- [~] Test auf Momos Testserver (aktuelle WordPress-Version): Netz aus dieser Sitzung gesperrt (D-45)
+
 ## Phase X – Abschluss
 - [x] Build-Workflow GitHub Actions: macOS dmg/zip, Windows nsis/portable, Linux AppImage als Artefakte (FA-55) · 04.12.2026, .github/workflows/build.yml, test/build.test.js, test/e2e/build.test.js (gebaute Linux-App gestartet); macOS/Windows nur in CI gebaut, nicht von Hand gestartet
 - [ ] Alle Suiten grün (Subagent `tester`), Endabnahme (Subagent `spec-pruefer` über alle IDs)

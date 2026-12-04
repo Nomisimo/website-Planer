@@ -222,3 +222,62 @@ test('ZUS-05 Mitarbeiter ohne Admin-Rechte kann über Plugin-Block kein Script u
   assert.ok(antw.status() >= 400 || !(await p2.locator('#scrollplaner-seite').count()), 'Mitarbeiter sieht die Einstellungsseite nicht');
   await c2.close();
 });
+
+// Freigabe-Seite im angemeldeten Browser öffnen, Knopf drücken, den scrollplaner://-Link abfangen
+async function freigeben(url, knopf) {
+  const p = await ctx.newPage(), cdp = await ctx.newCDPSession(p);
+  await cdp.send('Page.enable');
+  const link = new Promise((ok) => cdp.on('Page.frameRequestedNavigation', (e) => { if (e.url.startsWith('scrollplaner://')) ok(e.url); }));
+  await p.goto(url);
+  assert.match(await p.textContent('#wpbody-content'), /Scrollplaner/);
+  await p.click(knopf);
+  const l = await Promise.race([link, new Promise((_, nein) => setTimeout(async () => nein(new Error('kein Rücksprung: ' + (await p.textContent('#wpbody-content').catch(() => '')).replace(/\s+/g, ' ').slice(0, 600))), 20000))]);
+  await p.close();
+  return l;
+}
+
+test('ZUS-02 ZUS-03 App verbindet sich direkt: Im Browser genehmigen, Rücksprung in die App, Einmal-Code, Ablehnen', { skip: ohneLogin }, async () => {
+  const C = await startApp();
+  try {
+    const { w, app } = C;
+    await app.evaluate(({ shell }) => { global.__extern = []; shell.openExternal = async (u) => { global.__extern.push(u); }; });
+    await w.click('#openWp');
+    await w.fill('#wpUrl', site + '/');
+    await w.click('#wpAuth');
+    await w.waitForFunction(() => /genehmigen/.test(document.querySelector('#wpMsg')?.textContent || ''), null, { timeout: 20000 });
+    const url = (await app.evaluate(() => global.__extern)).at(-1);
+    assert.ok(url.startsWith(site + '/wp-admin/authorize-application.php?'), url);
+    // gefälschte Rückmeldung (falscher Code) während der Anfrage: ignoriert, Anfrage läuft weiter
+    await app.evaluate(({ app }) => app.emit('second-instance', {}, ['/x', 'scrollplaner://verbunden?state=falsch&site_url=https%3A%2F%2Fevil.example&user_login=a&password=b']));
+    await w.waitForFunction(() => /nicht zur aktuellen Anfrage/.test(document.querySelector('#wpMsg')?.textContent || ''));
+    // echte Genehmigung in WordPress
+    const link = await freigeben(url, '#approve');
+    assert.match(link, /^scrollplaner:\/\/verbunden\?state=[\w-]{32,}&site_url=.+&user_login=.+&password=.+/);
+    await app.evaluate(({ app }, l) => app.emit('second-instance', {}, ['/x', '--', l]), link);
+    await w.waitForSelector('#wpList [data-pull]', { timeout: 20000 });
+    assert.match(await w.textContent('#wpBody'), new RegExp('Verbunden mit ' + site.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    // Zugangsdaten nicht im Klartext auf der Platte
+    const pw = decodeURIComponent(new URL(link).searchParams.get('password'));
+    const datei = path.join(C.cfg, 'Scrollplaner', 'wordpress.json');
+    assert.ok(!fs.existsSync(datei) || !fs.readFileSync(datei, 'utf8').includes(pw.replace(/\s/g, '').slice(0, 8)), 'kein Klartext-Passwort');
+    // WordPress kennt die App mit fester App-ID und Namen
+    const liste = await rest('/users/me/application-passwords');
+    const eintrag = liste.find((x) => x.app_id === require('../../verbinden').APP_ID);
+    assert.ok(eintrag && /^Scrollplaner \(/.test(eintrag.name), JSON.stringify(liste.map((x) => x.name)));
+    // Wiederholen derselben Rückmeldung: wirkungslos
+    await app.evaluate(({ app }, l) => app.emit('open-url', { preventDefault() {} }, l), link);
+    await w.waitForFunction(() => /keine Verbindungsanfrage/.test(document.querySelector('#wpMsg')?.textContent || ''));
+    // Ablehnen
+    await w.click('#wpOut'); await w.waitForSelector('#wpAuth');
+    await w.click('#wpAuth');
+    await w.waitForFunction(() => /genehmigen/.test(document.querySelector('#wpMsg')?.textContent || ''), null, { timeout: 20000 });
+    const nein = await freigeben((await app.evaluate(() => global.__extern)).at(-1), '#reject');
+    assert.match(nein, /^scrollplaner:\/\/abgelehnt\?state=/);
+    await app.evaluate(({ app }, l) => app.emit('open-url', { preventDefault() {} }, l), nein);
+    await w.waitForFunction(() => /abgelehnt/.test(document.querySelector('#wpMsg')?.textContent || ''));
+    assert.strictEqual(await w.locator('#wpList').count(), 0, 'nicht verbunden');
+    // Zugang wieder entfernen (Aufräumen)
+    await rest(`/users/me/application-passwords/${eintrag.uuid}`, { method: 'DELETE' });
+    assert.deepStrictEqual(C.fehler, []);
+  } finally { await C.close(); }
+});
