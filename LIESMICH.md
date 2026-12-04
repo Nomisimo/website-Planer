@@ -15,22 +15,44 @@ Gutenberg-Blöcke direkt nach WordPress schicken. Teil der Planer-Familie.
 
 ## Als richtige App bauen
 
+Am einfachsten: GitHub baut alle drei Versionen. Unter **Actions → Build** den neuesten Lauf öffnen und unten bei
+„Artifacts“ herunterladen: `scrollplaner-mac` (dmg und zip), `scrollplaner-win` (Installer und Portable-Version),
+`scrollplaner-linux` (AppImage) und `scrollplaner-wordpress-plugin` (Plugin-ZIP). Der Lauf startet bei jedem PR gegen main,
+bei Tags `v…` und von Hand („Run workflow“).
+
+Selbst bauen geht auch, jeweils auf dem eigenen System:
+
 | System  | Befehl              | Ergebnis im Ordner `dist/`              |
 |---------|---------------------|-----------------------------------------|
 | macOS   | `npm run dist:mac`  | `Scrollplaner-0.2.0.dmg` und `.zip`     |
 | Windows | `npm run dist:win`  | Installer (`Setup.exe`) und Portable-Version |
 | Linux   | `npm run dist:linux`| `Scrollplaner-0.2.0.AppImage`           |
+| Plugin  | `npm run plugin:zip`| `scrollplaner-wordpress-plugin.zip`     |
 
-Jede Plattform auf ihrem eigenen System bauen (Mac-App auf dem Mac, Windows-App unter Windows).
 Die App ist nicht signiert: Auf dem Mac beim ersten Start **Rechtsklick → Öffnen**. Meldet macOS
-„beschädigt“, einmal im Terminal `xattr -cr /Applications/Scrollplaner.app` ausführen.
+„beschädigt“, einmal im Terminal `xattr -cr /Applications/Scrollplaner.app` ausführen. Windows zeigt
+„Der Computer wurde durch Windows geschützt“: **Weitere Informationen → Trotzdem ausführen**.
+
+## WordPress-Plugin (empfohlen)
+
+1. In WordPress **Plugins → Installieren → Plugin hochladen**, `scrollplaner-wordpress-plugin.zip` wählen, installieren, aktivieren.
+2. Unter **Einstellungen → Scrollplaner** prüfen: HTTPS und Anwendungspasswörter sollten grün sein.
+
+Mit Plugin sendet die App die Szene als eigenen Block „Scrollplaner-Szene“ mit Live-Vorschau im Block-Editor.
+Dann reicht ein Redakteurs-Konto, Administrator-Rechte braucht es nicht. Das Plugin speichert nichts und lädt nichts
+von fremden Servern. Stil und Animation einer Szene werden streng gefiltert und wirken nur auf die eigene Szene.
 
 ## WordPress verbinden
 
-1. In WordPress: **Benutzer → Profil → Anwendungspasswörter**, Name „Scrollplaner“, hinzufügen.
-2. In der App: **WordPress** → Adresse, Benutzername und das Anwendungspasswort eintragen.
+1. In der App auf **WordPress** klicken, die Website-Adresse eintragen (`https://…`).
+2. **Im Browser verbinden**: WordPress öffnet sich, anmelden und **Ja, ich genehmige diese Verbindung** klicken.
+   Der Browser springt zurück in die App, fertig. Die App bekommt ein eigenes Anwendungspasswort, dein Anmeldepasswort sieht sie nie.
+   Widerrufen geht jederzeit in WordPress unter **Benutzer → Profil → Anwendungspasswörter**.
 3. Seite **Laden** (enthält schon eine Szene) oder **Verknüpfen** (Seite ohne Szene), dann **Nach WordPress senden**.
    Oder **Als neuen Entwurf anlegen**.
+
+Klappt der Rücksprung nicht (z. B. Linux-AppImage ohne Desktop-Integration), geht es von Hand: In WordPress unter
+**Benutzer → Profil → Anwendungspasswörter** eines anlegen und in der App unten bei „Oder von Hand“ eintragen.
 
 Beim Senden passiert:
 - Bilder und Videos werden in die **Mediathek** hochgeladen (SVG wird dabei zu PNG).
@@ -38,9 +60,9 @@ Beim Senden passiert:
 - Texte, Bilder, Videos und Buttons sind normale Gutenberg-Blöcke: im Alltag einfach in WordPress bearbeiten.
   Beim nächsten **Laden** kommen diese Änderungen in die App zurück.
 
-Voraussetzungen: WordPress ab 5.6, HTTPS (Anwendungspasswörter brauchen HTTPS), ein Konto mit
-**Administrator**-Rolle (der HTML-Block mit dem Animations-Script braucht das Recht „unfiltered_html“).
-Das Passwort wird mit der Schlüsselbund-Verschlüsselung des Systems gespeichert.
+Voraussetzungen: WordPress ab 5.6 und HTTPS. Ohne Plugin braucht das Konto die **Administrator**-Rolle
+(der HTML-Block mit dem Animations-Script braucht das Recht „unfiltered_html“). Das Passwort wird mit der
+Schlüsselbund-Verschlüsselung des Systems gespeichert; ohne Schlüsselbund nur bis zum Beenden der App.
 
 ## Bedienung in Kürze
 

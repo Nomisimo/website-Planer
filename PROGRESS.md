@@ -61,6 +61,6 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 
 ## Phase X – Abschluss
 - [x] Build-Workflow GitHub Actions: macOS dmg/zip, Windows nsis/portable, Linux AppImage als Artefakte (FA-55) · 04.12.2026, .github/workflows/build.yml, test/build.test.js, test/e2e/build.test.js (gebaute Linux-App gestartet); macOS/Windows nur in CI gebaut, nicht von Hand gestartet
-- [ ] Alle Suiten grün (Subagent `tester`), Endabnahme (Subagent `spec-pruefer` über alle IDs)
-- [ ] README und LIESMICH.md vollständig, BERICHT.md final, Browser-Version (Artifact) aktualisiert
-- [ ] Signierte Builds und Auto-Update (NFA-10): braucht Zertifikate von Momo, sonst `[~]`
+- [x] Alle Suiten grün, Endabnahme (`spec-pruefer` über die neuen IDs, Befunde behoben, D-48) · 04.12.2026
+- [x] README und LIESMICH.md vollständig, BERICHT.md final · 04.12.2026; Browser-Version (Artifact): Momo gefragt
+- [~] Signierte Builds und Auto-Update (NFA-10): braucht Zertifikate (Apple Developer ID, Windows-Codesignatur) von Momo
