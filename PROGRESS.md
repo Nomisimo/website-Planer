@@ -14,7 +14,7 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] WordPress-Unit-Tests mit IDs (WP-01, 02, 03, 05, 06, 07) · 04.12.2026, test/wp.test.js
 - [x] Editor-Testgerüst (`test/hilfe.js`, Testzugang `window.__sp`), Rauchtest NFA-05 · 04.12.2026, test/editor.test.js
 - [x] App-Testgerüst `test/e2e/app.js` + `*.test.js` mit IDs (NFA-01, FA-37, FA-50, FA-54, WP-04), `npm run test:e2e` · 04.12.2026, test/e2e/
-- [ ] GitHub-Actions CI: `npm ci`, `npm test`, `npm run spec:abdeckung` (nur Ausgabe, nicht rot), E2E unter `xvfb-run` auf ubuntu-latest
+- [x] GitHub-Actions CI (`.github/workflows/ci.yml`): Unit, Spec-Abdeckung (nur Ausgabe), E2E unter xvfb · 04.12.2026
 
 ## Phase 1 – Editor absichern (Tests nachholen)
 - [ ] Elemente, Verschieben, Raster, Pfeiltasten, Größe, Mindestgröße (IDs: FA-01, FA-02, FA-03)
