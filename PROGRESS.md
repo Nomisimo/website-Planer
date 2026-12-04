@@ -48,7 +48,7 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] Beiträge zusätzlich zu Seiten (WP-09) · 04.12.2026, test/wp.test.js, test/e2e/wordpress.test.js
 
 ## Phase 5 – Ausbau WordPress und Familie
-- [ ] Planer-Familien-Optik (UI-10): Vorgabe bei Momo erfragen, bis dahin `[~]`
+- [~] Planer-Familien-Optik (UI-10): Vorgabe von Momo fehlt (Farben, Schrift, Logo-Stil der Planer-Familie). Bis dahin gilt docs/UI-STIL.md (D-41)
 - [ ] WordPress-Plugin mit eigenem Block und Live-Vorschau im Editor (FA-64)
 - [ ] Mehrere Szenen pro Projekt (FA-65)
 
