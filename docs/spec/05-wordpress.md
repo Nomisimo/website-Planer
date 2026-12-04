@@ -10,4 +10,4 @@
 - **WP-06** [P1] ✅ „Als neuen Entwurf anlegen“ erstellt eine neue Seite mit Status Entwurf und dem Szenennamen als Titel.
 - **WP-07** [P1] ✅ Vor dem Senden werden lokale Bilder/Videos (`data:`/`file:`) in die Mediathek hochgeladen und durch deren URL ersetzt. Dateiname aus Alternativtext, z. B. „Große Vase“ → `grosse-vase.png`. SVG wird vorher zu PNG umgewandelt (WordPress lehnt SVG ab).
 - **WP-08** [P1] ✅ Das Passwort wird verschlüsselt mit dem Schlüsselbund des Systems gespeichert. „Trennen“ löscht es, Adresse und Benutzer bleiben vorausgefüllt.
-- **WP-09** [P2] 🔲 Beiträge (Posts) zusätzlich zu Seiten auswählbar.
+- **WP-09** [P2] ✅ Beiträge (Posts) zusätzlich zu Seiten auswählbar.

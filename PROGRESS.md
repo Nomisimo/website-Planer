@@ -45,7 +45,7 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] Ausrichtungshilfen (FA-61) · 04.12.2026, test/editor-ausbau.test.js
 - [x] Größe ändern an gedrehten Elementen (FA-62) · 04.12.2026, test/editor-ausbau.test.js
 - [x] Portable Projekte mit Medienordner (FA-63) · 04.12.2026, projekt.js, test/projekt.test.js, test/e2e/datei.test.js
-- [ ] Beiträge zusätzlich zu Seiten (WP-09)
+- [x] Beiträge zusätzlich zu Seiten (WP-09) · 04.12.2026, test/wp.test.js, test/e2e/wordpress.test.js
 
 ## Phase 5 – Ausbau WordPress und Familie
 - [ ] Planer-Familien-Optik (UI-10): Vorgabe bei Momo erfragen, bis dahin `[~]`

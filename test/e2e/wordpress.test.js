@@ -40,6 +40,23 @@ test('WP-04 Verbinden, Seite ohne Szene verknüpfen, Senden, in WordPress geänd
   assert.deepStrictEqual(A.fehler, []);
 });
 
+test('WP-09 Beiträge in der App: umschalten, verknüpfen, senden', async () => {
+  const { w, wp } = A;
+  await w.click('#openWp'); await w.waitForSelector('#wpKind');
+  await w.click('#wpKind [data-k="post"]');
+  await w.waitForSelector('#wpList [data-pull="9"][data-type="post"]');
+  assert.match(await w.textContent('#wpList'), /Neuigkeiten.*Entwurf/s);
+  await w.click('#wpList [data-pull="9"]');
+  await w.waitForFunction(() => /Beitrag verknüpft/.test(document.querySelector('#wpMsg')?.textContent || ''));
+  assert.match(await w.textContent('#wpBody'), /mit dem Beitrag Neuigkeiten verknüpft/);
+  await w.click('#wpPush');
+  await w.waitForFunction(() => /Gesendet|Fehler/.test(document.querySelector('#wpMsg')?.textContent || ''), null, { timeout: 20000 });
+  assert.match(await w.textContent('#wpMsg'), /^Gesendet: „Neuigkeiten“\.$/);
+  assert.ok(wp.posts[9].content.raw.includes('pl-data') && wp.posts[9].content.raw.includes('Beitrag bleibt'));
+  assert.deepStrictEqual(await w.evaluate(() => window.__sp.doc.wp.type), 'post');
+  await w.click('#mClose');
+});
+
 test('WP-08 Passwort verschlüsselt gespeichert, „Trennen“ löscht es, Adresse und Benutzer bleiben vorausgefüllt', async () => {
   const { w, app, cfg, wp } = A;
   const datei = path.join(cfg, 'Scrollplaner', 'wordpress.json');

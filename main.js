@@ -145,8 +145,8 @@ ipcMain.handle('wp:connect', async (_e, { url, user, pass }) => {
   return { name: me.name };
 });
 ipcMain.handle('wp:disconnect', () => { const c = readCfg(); memPass = ''; writeCfg({ url: c.url, user: c.user }); return true; });
-ipcMain.handle('wp:pages', () => wpClient().pages());
-ipcMain.handle('wp:pull', (_e, id) => wpClient().pull(id));
+ipcMain.handle('wp:pages', (_e, type) => wpClient().pages(type === 'post' ? 'post' : 'page'));
+ipcMain.handle('wp:pull', (_e, id, type) => wpClient().pull(id, type === 'post' ? 'post' : 'page'));
 ipcMain.handle('wp:push', (_e, data) => wpClient().push(data));
 ipcMain.handle('wp:upload', (_e, data) => wpClient().upload(data));
 

@@ -96,7 +96,7 @@ wp.{config, connect, disconnect, pages, pull, push, upload}`. Menü → IPC `men
 ### 4.5 WordPress (`wp.js`)
 - Basic Auth mit Anwendungspasswort (Leerzeichen entfernt). Basis `/wp-json/wp/v2`, Rückfall `?rest_route=`.
 - Zugangsdaten: `userData/wordpress.json` (Rechte 600), Passwort nur per `safeStorage` verschlüsselt. Ohne Schlüsselbund (Linux ohne Keyring) bleibt es nur im Speicher bis zum Beenden, mit Hinweis im Dialog (D-34).
-- `pages()` bis 500 Seiten, alle Status, `hasScene`. `push()`: mit `pageId` → Inhalt holen, `replaceScene()` (zählt
+- `pages(type)` bis 500 Seiten bzw. Beiträge (`type` 'page'|'post', WP-09), alle Status, `hasScene`. `pull(id,type)`, `push({pageId,type,…})`; `doc.wp.type` merkt sich die Art. `push()`: mit `pageId` → Inhalt holen, `replaceScene()` (zählt
   verschachtelte `wp:group`-Kommentare) bzw. anfügen; ohne → neuer Entwurf. `upload()` für `data:`/`file:`.
 - SVG lehnt WordPress ab → Renderer rastert vorher zu PNG. Nach Upload `e.src` = Mediathek-URL.
 - Voraussetzungen beim Kunden: WP ≥ 5.6, HTTPS, Administrator (`wp:html` mit Script braucht `unfiltered_html`).

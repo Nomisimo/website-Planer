@@ -758,7 +758,7 @@ function cleanDoc(d){
   const col=(v,f)=>/^#[0-9a-f]{3,8}$/i.test(v||'')?v:f,num=(v,f)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:f,id=v=>String(v||'').replace(/[^a-z0-9]/gi,'').slice(0,12)||uid();
   const geo=g=>g?{x:num(g.x,0),y:num(g.y,0),w:Math.max(8,num(g.w,100)),h:Math.max(8,num(g.h,100)),fs:clamp(num(g.fs,18),6,400)}:null;
   const seen=new Set();
-  return{id:id(d.id),wp:d.wp&&+d.wp.page?{page:+d.wp.page,link:String(d.wp.link||''),title:String(d.wp.title||'')}:null,name:String(d.name||'Szene').slice(0,80),bg:col(d.bg,'#ffffff'),h:clamp(num(d.h,2000),400,40000),mh:num(d.mh,1000),
+  return{id:id(d.id),wp:d.wp&&+d.wp.page?{page:+d.wp.page,type:d.wp.type==='post'?'post':'page',link:String(d.wp.link||''),title:String(d.wp.title||'')}:null,name:String(d.name||'Szene').slice(0,80),bg:col(d.bg,'#ffffff'),h:clamp(num(d.h,2000),400,40000),mh:num(d.mh,1000),
     els:(d.els||[]).filter(e=>e&&TYPES[e.type]).map(e=>{let i=id(e.id);if(seen.has(i))i=uid();seen.add(i);const s=e.st||{};
       return{id:i,type:e.type,vmode:VMODE.some(x=>x[0]===e.vmode)?e.vmode:'scroll',dur:Math.max(0,num(e.dur,0)),text:String(e.text??''),lvl:[1,2,3].includes(+e.lvl)?+e.lvl:2,href:String(e.href||''),src:typeof e.src==='string'?e.src:'',alt:String(e.alt||''),d:geo(e.d)||geo({}),m:geo(e.m),mAuto:e.mAuto!==false||!e.m,
         st:{color:col(s.color,'#1d1f24'),bg:s.bg?col(s.bg,''):'',ff:FONTS[s.ff]?s.ff:'theme',fw:clamp(Math.round(num(s.fw,400)/100)*100,100,900),al:['left','center','right'].includes(s.al)?s.al:'left',rad:clamp(num(s.rad,0),0,999),rot:clamp(num(s.rot,0),-360,360)},
@@ -844,25 +844,28 @@ async function openWp(){
     <div class="grp"><button class="pri" id="wpGo">Verbinden</button><span class="msg" id="wpMsg"></span></div>`;
     $('#wpGo').onclick=async()=>{wpMsg('Verbinde …');try{await NB.wp.connect({url:$('#wpUrl').value.trim(),user:$('#wpUser').value.trim(),pass:$('#wpPass').value});openWp()}catch(err){wpMsg(errMsg(err),true)}};
     return}
-  const linked=doc.wp&&doc.wp.page;
+  const linked=doc.wp&&doc.wp.page,lt=linked&&doc.wp.type==='post'?'post':'page',art=t=>t==='post'?'Beitrag':'Seite';
+  if(!wpKind)wpKind=lt;
   $('#wpBody').innerHTML=`<p>Verbunden mit <b>${esc(cfg.url)}</b> als <b>${esc(cfg.name||cfg.user)}</b>. <button id="wpOut">Trennen</button></p>${cfg.keyring?'':'<p class="msg">Auf diesem Rechner gibt es keinen Schlüsselbund. Das Passwort wird deshalb nicht gespeichert und gilt nur, bis du die App schließt.</p>'}
-  <p>Diese Szene ist ${linked?`mit der Seite <b>${esc(doc.wp.title||'#'+doc.wp.page)}</b> verknüpft.`:'noch mit keiner Seite verknüpft.'} Beim Senden werden Bilder und Videos in die Mediathek geladen und nur die Szene auf der Seite ersetzt. Andere Blöcke der Seite bleiben unangetastet.</p>
-  <div class="grp">${linked?'<button class="pri" id="wpPush">Nach WordPress senden</button>':''}<button id="wpNew"${linked?'':' class="pri"'}>Als neuen Entwurf anlegen</button>${linked&&doc.wp.link?'<button id="wpView">Seite im Browser öffnen</button>':''}<span class="msg" id="wpMsg"></span></div>
-  <h3 style="margin:8px 0 0;font-size:14px">Seiten auf der Website</h3><div class="wpl" id="wpList"><p class="msg">Lade Seiten …</p></div>`;
+  <p>Diese Szene ist ${linked?`mit ${lt==='post'?'dem Beitrag':'der Seite'} <b>${esc(doc.wp.title||'#'+doc.wp.page)}</b> verknüpft.`:'noch mit keiner Seite verknüpft.'} Beim Senden werden Bilder und Videos in die Mediathek geladen und nur die Szene ersetzt. Andere Blöcke bleiben unangetastet.</p>
+  <div class="grp">${linked?'<button class="pri" id="wpPush">Nach WordPress senden</button>':''}<button id="wpNew"${linked?'':' class="pri"'}>Als neuen Entwurf anlegen</button>${linked&&doc.wp.link?`<button id="wpView">${art(lt)} im Browser öffnen</button>`:''}<span class="msg" id="wpMsg"></span></div>
+  <div class="seg" id="wpKind" role="group" aria-label="Inhaltsart"><button data-k="page" aria-pressed="${wpKind==='page'}">Seiten</button><button data-k="post" aria-pressed="${wpKind==='post'}">Beiträge</button></div><div class="wpl" id="wpList"><p class="msg">Lade …</p></div>`;
+  $('#wpKind').onclick=ev=>{const b=ev.target.closest('[data-k]');if(b&&b.dataset.k!==wpKind){wpKind=b.dataset.k;openWp()}};
   $('#wpOut').onclick=async()=>{await NB.wp.disconnect();openWp()};
   if($('#wpPush'))$('#wpPush').onclick=()=>wpPush(false);
   $('#wpNew').onclick=()=>wpPush(true);
   if($('#wpView'))$('#wpView').onclick=()=>NB.openExternal(doc.wp.link);
-  try{const pages=await NB.wp.pages();const st={publish:'veröffentlicht',draft:'Entwurf',private:'privat',pending:'ausstehend',future:'geplant'};
-    $('#wpList').innerHTML=pages.length?pages.map(p=>`<div class="${linked&&p.id===doc.wp.page?'on':''}"><span><b>${esc(p.title||'(ohne Titel)')}</b><br><small>${esc(st[p.status]||p.status)} · ${p.hasScene?'enthält Scrollplaner-Szene':'ohne Szene'}</small></span><span class="grp"><button data-pull="${p.id}">${p.hasScene?'Laden':'Verknüpfen'}</button></span></div>`).join(''):'<p class="msg">Keine Seiten gefunden.</p>';
-    $('#wpList').onclick=ev=>{const b=ev.target.closest('[data-pull]');if(b)wpPull(+b.dataset.pull)};
+  try{const pages=await NB.wp.pages(wpKind);const st={publish:'veröffentlicht',draft:'Entwurf',private:'privat',pending:'ausstehend',future:'geplant'};
+    $('#wpList').innerHTML=pages.length?pages.map(p=>`<div class="${linked&&p.id===doc.wp.page&&p.type===lt?'on':''}"><span><b>${esc(p.title||'(ohne Titel)')}</b><br><small>${esc(st[p.status]||p.status)} · ${p.hasScene?'enthält Scrollplaner-Szene':'ohne Szene'}</small></span><span class="grp"><button data-pull="${p.id}" data-type="${p.type||'page'}">${p.hasScene?'Laden':'Verknüpfen'}</button></span></div>`).join(''):`<p class="msg">Keine ${wpKind==='post'?'Beiträge':'Seiten'} gefunden.</p>`;
+    $('#wpList').onclick=ev=>{const b=ev.target.closest('[data-pull]');if(b)wpPull(+b.dataset.pull,b.dataset.type)};
   }catch(err){$('#wpList').innerHTML=`<p class="msg bad">${esc(errMsg(err))}</p>`}
 }
-async function wpPull(id){
-  wpMsg('Lade Seite …');
-  try{const r=await NB.wp.pull(id),link={page:id,link:r.link,title:r.title};
+let wpKind=null;
+async function wpPull(id,type='page'){
+  wpMsg('Lade …');
+  try{const r=await NB.wp.pull(id,type),link={page:id,type,link:r.link,title:r.title};
     if(/class="pl-data"/.test(r.raw)){if(dirty&&!(await NB.ask('Ungesicherte Änderungen verwerfen und die Szene aus WordPress laden?')))return wpMsg('');sel=null;selK=null;importText(r.raw);doc.wp=link;commit();renderAll();closeModal();flash('Aus WordPress geladen: '+r.title)}
-    else{doc.wp=link;commit();openWp();setTimeout(()=>wpMsg('Seite verknüpft. Beim Senden wird die Szene unten an die Seite angefügt.'),50)}
+    else{doc.wp=link;commit();openWp();setTimeout(()=>wpMsg(type==='post'?'Beitrag verknüpft. Beim Senden wird die Szene unten an den Beitrag angefügt.':'Seite verknüpft. Beim Senden wird die Szene unten an die Seite angefügt.'),50)}
   }catch(err){wpMsg(errMsg(err),true)}
 }
 async function wpPush(asNew){
@@ -874,9 +877,10 @@ async function wpPush(asNew){
       const src=/^data:image\/svg/.test(e.src)?await rasterize(e.src):e.src;
       const r=await NB.wp.upload({src,name:e.alt||TYPES[e.type]});e.src=r.url;commit();
     }
-    wpMsg('Sende Seite …');
-    const r=await NB.wp.push({pageId:asNew?null:doc.wp&&doc.wp.page,title:doc.name,block:buildBlocks(),sceneId:doc.id});
-    doc.wp={page:r.id,link:r.link,title:r.title};commit();renderCanvas();
+    const type=asNew?(wpKind||'page'):(doc.wp&&doc.wp.type)||'page';
+    wpMsg('Sende …');
+    const r=await NB.wp.push({pageId:asNew?null:doc.wp&&doc.wp.page,type,title:doc.name,block:buildBlocks(),sceneId:doc.id});
+    doc.wp={page:r.id,type,link:r.link,title:r.title};commit();renderCanvas();
     await openWp();wpMsg(`Gesendet${r.created?' als neuer Entwurf':''}: „${r.title}“.`);
   }catch(err){wpMsg(errMsg(err),true)}
 }

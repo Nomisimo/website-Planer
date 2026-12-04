@@ -60,3 +60,18 @@ test('WP-07 Medien-Upload mit lesbarem Dateinamen', async () => {
   assert(up.url.endsWith('/grosse-vase.png'));
   assert.strictEqual(slug('Äpfel & Öl'), 'apfel-ol');
 });
+
+test('WP-09 Beiträge zusätzlich zu Seiten: auflisten, laden, Szene ersetzen, neuen Beitrag anlegen', async () => {
+  const c = client({ url: wp.url, user: 'anna', pass: PASS });
+  const posts = await c.posts();
+  assert.deepStrictEqual(posts.map((p) => [p.id, p.type, p.title, p.status]), [[9, 'post', 'Neuigkeiten', 'draft']]);
+  assert.ok((await c.pages()).every((p) => p.type === 'page'));
+  const r = await c.push({ pageId: 9, type: 'post', title: 'x', block: scene('ab', 'Szene im Beitrag'), sceneId: 'ab' });
+  assert.deepStrictEqual([r.id, r.type, r.created], [9, 'post', false]);
+  const raw = wp.posts[9].content.raw;
+  assert.ok(raw.includes('Beitrag bleibt') && raw.includes('Szene im Beitrag'));
+  assert.strictEqual((await c.pull(9, 'post')).raw, raw);
+  const n = await c.push({ type: 'post', title: 'Neuer Beitrag', block: scene('cd', 'neu'), sceneId: 'cd' });
+  assert.ok(n.created && wp.posts[n.id] && wp.posts[n.id].status === 'draft');
+  assert.ok(!wp.pages[n.id], 'nicht als Seite angelegt');
+});

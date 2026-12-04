@@ -38,28 +38,31 @@ function client({ url, user, pass }, fetchImpl = fetch) {
   return {
     site,
     me: () => req('/users/me?context=edit'),
-    async pages() {
-      const out = [];
+    // Seiten (type 'page') bzw. Beiträge (type 'post', WP-09), je bis 500, alle Status
+    async pages(type = 'page') {
+      const r = route(type), out = [];
       for (let page = 1; page <= 5; page++) {
-        const list = await req(`/pages?per_page=100&page=${page}&context=edit&status=publish,draft,private,pending,future&orderby=modified&order=desc&_fields=id,title,status,link,modified,content`);
-        list.forEach((p) => out.push({ id: p.id, title: p.title?.raw ?? p.title?.rendered ?? '', status: p.status, link: p.link, modified: p.modified, hasScene: /class="pl-data"/.test(p.content?.raw || '') }));
+        const list = await req(`/${r}?per_page=100&page=${page}&context=edit&status=publish,draft,private,pending,future&orderby=modified&order=desc&_fields=id,title,status,link,modified,content`);
+        list.forEach((p) => out.push({ id: p.id, type, title: p.title?.raw ?? p.title?.rendered ?? '', status: p.status, link: p.link, modified: p.modified, hasScene: /class="pl-data"/.test(p.content?.raw || '') }));
         if (list.length < 100) break;
       }
       return out;
     },
-    async pull(id) {
-      const p = await req(`/pages/${id}?context=edit`);
-      return { raw: p.content?.raw || '', title: p.title?.raw || '', link: p.link };
+    posts() { return this.pages('post'); },
+    async pull(id, type = 'page') {
+      const p = await req(`/${route(type)}/${id}?context=edit`);
+      return { raw: p.content?.raw || '', title: p.title?.raw || '', link: p.link, type };
     },
-    async push({ pageId, title, block, sceneId }) {
+    async push({ pageId, type = 'page', title, block, sceneId }) {
+      const r = route(type);
       if (pageId) {
-        const cur = await req(`/pages/${pageId}?context=edit`);
+        const cur = await req(`/${r}/${pageId}?context=edit`);
         const content = replaceScene(cur.content?.raw || '', sceneId, block);
-        const p = await req(`/pages/${pageId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content }) });
-        return { id: p.id, link: p.link, title: p.title?.raw || title, created: false };
+        const p = await req(`/${r}/${pageId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content }) });
+        return { id: p.id, type, link: p.link, title: p.title?.raw || title, created: false };
       }
-      const p = await req('/pages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, content: block, status: 'draft' }) });
-      return { id: p.id, link: p.link, title: p.title?.raw || title, created: true };
+      const p = await req(`/${r}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, content: block, status: 'draft' }) });
+      return { id: p.id, type, link: p.link, title: p.title?.raw || title, created: true };
     },
     async upload({ src, name }) {
       const { buf, mime, file } = readMedia(src, name);
@@ -68,6 +71,8 @@ function client({ url, user, pass }, fetchImpl = fetch) {
     },
   };
 }
+
+const route = (type) => (type === 'post' ? 'posts' : 'pages');
 
 function slug(s) {
   return String(s || 'medium').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase().slice(0, 60) || 'medium';
