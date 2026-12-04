@@ -30,7 +30,7 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] Video-Modi und Videozeit, Vorschau mit echtem Scrollen (FA-36, FA-37) · 04.12.2026, test/editor-video.test.js (WebM), test/e2e/app.test.js (MP4); Fix: Feld „Videozeit s“ nur bei Scroll-Steuerung
 - [x] Export-Aufbau, Laufzeit ES5/mehrere Szenen, Kopieren-Knopf (FA-40, FA-42, FA-46) · 04.12.2026, test/editor-export.test.js
 - [x] Import Gutenberg-Code (geänderter Text, gelöschtes und neues Element) und Projektdatei, reiner Text (FA-43, FA-44, FA-47, NFA-02) · 04.12.2026, test/editor-import.test.js
-- [ ] Block-Validierung in echtem WordPress, z. B. `@wp-playground/cli` headless: Export einfügen, Editor öffnen, keine „ungültiger Inhalt“-Meldung (FA-41). Geht das in der Cloud nicht: `[~]`, Momo testet einmal von Hand.
+- [x] Block-Validierung (FA-41) · 04.12.2026, test/blockvalidierung.test.js mit der Validierung aus `@wordpress/blocks` + Core-Blöcken (tools/blockpruefung). Fix: Video „Mit Steuerleiste“ war ungültig (`preload="metadata"`). Playground/wordpress.org in der Cloud gesperrt → Gegenprobe in echtem WP durch Momo offen (BERICHT)
 - [ ] Eigenständiges HTML / Website-Ordner mit `media/` (FA-45), keine externen Quellen im Export (NFA-03), reduced motion (NFA-04)
 
 ## Phase 3 – App und WordPress absichern

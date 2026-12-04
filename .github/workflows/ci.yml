@@ -24,6 +24,8 @@ jobs:
           npx -y playwright@1.63.0 install --with-deps chromium
       - name: ffmpeg und xvfb
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg xvfb
+      - name: Block-Prüfung (WordPress-Validierung, FA-41)
+        run: npm ci --prefix tools/blockpruefung --no-audit --no-fund
       - name: Unit-Tests
         run: npm test
       - name: Spec-Abdeckung (nur Ausgabe)

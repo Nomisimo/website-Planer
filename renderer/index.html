@@ -662,7 +662,7 @@ function buildBlocks(){
     if(e.type==='h')return blk('heading',e.lvl!==2?{level:e.lvl,className:cn}:{className:cn},`<h${e.lvl} class="wp-block-heading ${cn}">${br(e.text)}</h${e.lvl}>`);
     if(e.type==='p')return blk('paragraph',{className:cn},`<p class="${cn}">${br(e.text)}</p>`);
     if(e.type==='img')return blk('image',{className:cn},`<figure class="wp-block-image ${cn}"><img src="${esc(e.src)}" alt="${esc(e.alt)}"/></figure>`);
-    if(e.type==='vid'){const at=e.vmode==='loop'?'autoplay loop muted playsinline':e.vmode==='controls'?'controls preload="metadata" playsinline':'muted preload="auto" playsinline';
+    if(e.type==='vid'){const at=e.vmode==='loop'?'autoplay loop muted playsinline':e.vmode==='controls'?'controls playsinline':'muted preload="auto" playsinline';
       return blk('video',{className:cn},`<figure class="wp-block-video ${cn}"><video ${at} src="${esc(e.src)}"></video></figure>`)}
     if(e.type==='box')return blk('group',{className:cn,layout:{type:'default'}},`<div class="wp-block-group ${cn}"></div>`);
     return blk('buttons',null,`<div class="wp-block-buttons">${blk('button',{className:cn},`<div class="wp-block-button ${cn}"><a class="wp-block-button__link wp-element-button"${e.href?` href="${esc(e.href)}"`:''}>${esc(e.text)}</a></div>`)}</div>`)});

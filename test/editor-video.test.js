@@ -41,7 +41,7 @@ test('FA-36 Drei Wiedergabe-Arten, Videozeit als Keyframe-Wert, „Video über d
   assert.match(out, /<video autoplay loop muted playsinline src=/);
   await page.selectOption('#side [data-k="vmode"]', 'controls');
   out = await page.evaluate(() => window.__sp.buildBlocks());
-  assert.match(out, /<video controls preload="metadata" playsinline src=/);
+  assert.match(out, /<video controls playsinline src=/);
   await page.selectOption('#side [data-k="vmode"]', 'scroll');
   await page.click('#side [data-act="scrub"]');
 });
