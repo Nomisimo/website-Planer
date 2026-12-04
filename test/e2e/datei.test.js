@@ -109,7 +109,8 @@ test('FA-63 Portables Projekt: Speichern legt <name>-medien/ an, Öffnen zeigt B
   const { testVideo } = require('./app');
   A.w.once('filechooser', (fc) => fc.setFiles(testVideo()));
   await A.w.click('[data-add="vid"]');
-  await A.w.waitForFunction(() => window.__sp.doc.els.some((e) => e.type === 'vid' && e.src));
+  await A.w.waitForFunction(() => window.__sp.doc.els.some((e) => e.type === 'vid' && e.src && e.dur > 0), null, { timeout: 15000 });
+  await A.w.waitForTimeout(300);
   const ordner = fs.mkdtempSync(path.join(tmp, 'port-'));
   const f = path.join(ordner, 'portabel.scrollplaner');
   await A.app.evaluate(({ dialog }, p) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: p }); }, f);
@@ -123,6 +124,7 @@ test('FA-63 Portables Projekt: Speichern legt <name>-medien/ an, Öffnen zeigt B
   // ganzen Ordner verschieben und dort öffnen
   const neu = ordner + '-verschoben'; fs.renameSync(ordner, neu);
   await A.app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, path.join(neu, 'portabel.scrollplaner'));
+  await A.app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 0 }); }); // falls die Videolänge nachträglich als Änderung zählt
   await A.menu('open');
   await A.w.waitForFunction((n) => window.__sp.doc.els.some((e) => e.src && e.src.includes(n)), path.basename(neu));
   await A.w.waitForFunction(() => { const v = document.querySelector('.el.t-vid video'); return v && v.readyState >= 1; }, null, { timeout: 10000 });
