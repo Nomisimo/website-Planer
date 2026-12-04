@@ -29,7 +29,7 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] Vorlagen inkl. Ausblenden bei sichtbaren Elementen, Abspielen, Mobil-Zeitverschiebung (FA-33, FA-34, FA-35) · 04.12.2026, test/editor-vorlagen.test.js
 - [x] Video-Modi und Videozeit, Vorschau mit echtem Scrollen (FA-36, FA-37) · 04.12.2026, test/editor-video.test.js (WebM), test/e2e/app.test.js (MP4); Fix: Feld „Videozeit s“ nur bei Scroll-Steuerung
 - [x] Export-Aufbau, Laufzeit ES5/mehrere Szenen, Kopieren-Knopf (FA-40, FA-42, FA-46) · 04.12.2026, test/editor-export.test.js
-- [ ] Import Gutenberg-Code (geänderter Text, gelöschtes und neues Element) und Projektdatei, reiner Text (FA-43, FA-44, FA-47, NFA-02)
+- [x] Import Gutenberg-Code (geänderter Text, gelöschtes und neues Element) und Projektdatei, reiner Text (FA-43, FA-44, FA-47, NFA-02) · 04.12.2026, test/editor-import.test.js
 - [ ] Block-Validierung in echtem WordPress, z. B. `@wp-playground/cli` headless: Export einfügen, Editor öffnen, keine „ungültiger Inhalt“-Meldung (FA-41). Geht das in der Cloud nicht: `[~]`, Momo testet einmal von Hand.
 - [ ] Eigenständiges HTML / Website-Ordner mit `media/` (FA-45), keine externen Quellen im Export (NFA-03), reduced motion (NFA-04)
 
