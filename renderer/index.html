@@ -23,7 +23,7 @@ body{background:var(--bg);color:var(--ink);font:14px/1.4 "Instrument Sans",syste
 .brand{display:flex;align-items:center;gap:6px;font-weight:700}
 .brand svg{width:26px;height:26px;flex:none}
 .brand input{font:600 15px/1.2 inherit;color:inherit;background:none;border:1px solid transparent;border-radius:7px;padding:6px 8px;width:180px}
-.brand input:hover,.brand input:focus{border-color:var(--line);outline:0}
+.brand input:hover{border-color:var(--line)}.brand input:focus{border-color:var(--sel)}
 .grp{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
 .sp{flex:1}
 button{font:inherit;font-weight:500;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;min-height:36px;padding:0 11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
@@ -111,7 +111,7 @@ textarea.code{width:100%;height:240px;font:13px/1.45 ui-monospace,Menlo,Consolas
 .msg.bad{color:#d3311b}
 .pvs{height:100%;width:100%;overflow:auto;background:#fff;color:#111}
 .pvs.m{width:390px;max-width:100%;box-shadow:0 0 0 1px #0002}
-@media (max-width:860px){
+@media (max-width:859.98px){
 body{overflow:auto}
 .app{height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 62vh 280px auto;grid-template-areas:"top" "stage" "tl" "side"}
 .side{border-left:0}
@@ -138,8 +138,8 @@ body{overflow:auto}
     <button id="bpM" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg>Mobil</button>
   </div>
   <div class="grp">
-    <button class="ic" id="undo" title="Rückgängig (Strg+Z)"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button>
-    <button class="ic" id="redo" title="Wiederholen (Strg+Umschalt+Z)"><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/></svg></button>
+    <button class="ic" id="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button>
+    <button class="ic" id="redo" title="Wiederholen (Strg+Umschalt+Z)" aria-label="Wiederholen"><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/></svg></button>
   </div>
   <div class="sp"></div>
   <div class="grp">
@@ -159,7 +159,7 @@ body{overflow:auto}
 
 <section class="tl" aria-label="Scroll-Timeline">
   <div class="tlbar">
-    <button class="ic" id="play" title="Scroll abspielen"><svg class="i" viewBox="0 0 24 24" id="playIc"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg></button>
+    <button class="ic" id="play" title="Scroll abspielen" aria-label="Abspielen"><svg class="i" viewBox="0 0 24 24" id="playIc"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg></button>
     <output id="pOut">Scroll 0 %</output>
     <button id="kfAdd" title="Keyframe am Abspielkopf setzen (K)"><svg class="i" viewBox="0 0 24 24"><path d="M12 4l8 8-8 8-8-8z"/></svg>Keyframe setzen</button>
     <select id="preset" aria-label="Animations-Vorlage"><option value="">Vorlage anwenden …</option></select>
@@ -610,7 +610,7 @@ $('#play').onclick=()=>{
     if(p<1)playing=requestAnimationFrame(step);else{playing=0;playIc(false)}};
   playing=requestAnimationFrame(step);
 };
-function playIc(on){$('#playIc').innerHTML=on?'<path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor"/>':'<path d="M7 5l12 7-12 7z" fill="currentColor"/>'}
+function playIc(on){$('#play').setAttribute('aria-label',on?'Anhalten':'Abspielen');$('#play').title=on?'Anhalten':'Scroll abspielen';$('#playIc').innerHTML=on?'<path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor"/>':'<path d="M7 5l12 7-12 7z" fill="currentColor"/>'}
 addEventListener('keydown',ev=>{
   const t=ev.target;if(/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable)return;
   if(!$('#modal').hidden){if(ev.key==='Escape')closeModal();return}
