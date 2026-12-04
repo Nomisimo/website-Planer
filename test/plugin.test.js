@@ -96,3 +96,66 @@ test('FA-64 Import und Senden erkennen den Plugin-Block (Szene wird ersetzt, auc
   const wieder = replaceScene(neu, id, out.replace('Atelier', 'Atelier2'));
   assert.strictEqual((wieder.match(/<!-- wp:scrollplaner\/szene /g) || []).length, 1, 'Plugin-Block ersetzt, nicht doppelt');
 });
+
+// Angriffsmuster für das CSS-Attribut (ZUS-04): PHP (Website) und editor.js (Block-Editor) müssen gleich filtern
+const ANGRIFFE = [
+  'x{}</style><script>alert(1)</script>',
+  '@import url(https://evil.example/x.css);',
+  '@import "https://evil.example/x.css";',
+  '.pl-sID{background:url(https://evil.example/p.png)}',
+  '.pl-sID{background:u\\72l(https://evil.example/p.png)}',
+  '.pl-sID{background:image-set("https://evil.example/p.png" 1x)}',
+  '.pl-sID{background:-webkit-image-set(url(//evil.example/a) 1x)}',
+  '.pl-sID{width:expression(alert(1))}',
+  '.pl-sID{behavior:url(x.htc)}',
+  '.pl-sID{-moz-binding:url(x.xml#x)}',
+  '@font-face{font-family:x;src:url(https://evil.example/f.woff)}',
+  '@media all{body{display:none}}',
+  'body{display:none}',
+  '.pl-sID,body{display:none}',
+  '.pl-sIDX{color:red}',
+  '.wp-admin input[value^="a"]{color:red}',
+  '.pl-sID{color:red}/* } body{display:none} */',
+  '.pl-sID{font-family:"x\\"}body{display:none}"}',
+  '.pl-sID{color:javascript:alert(1)}',
+  '.pl-sID{color:red;}}}}body{display:none}',
+  '.pl-sID{--x:1}@namespace x url(http://evil.example);',
+];
+function cssPhp(css, sid) {
+  const f = path.join(tmp, 'c.php');
+  fs.writeFileSync(f, `<?php define('ABSPATH','/'); function add_action(){} require ${JSON.stringify(path.join(PLUGIN, 'scrollplaner.php'))};
+$in = json_decode(file_get_contents('php://stdin'), true); echo json_encode(array_map(function($c) use ($in) { return scrollplaner_css($c, $in['id']); }, $in['css']));`);
+  return JSON.parse(execFileSync('php', [f], { input: JSON.stringify({ css, id: sid }), encoding: 'utf8' }));
+}
+function cssJs(css, sid) {
+  const vm = require('vm'), w = {};
+  const wpStub = new Proxy({}, { get: () => new Proxy(function () {}, { get: () => function () {} }) });
+  vm.runInNewContext(fs.readFileSync(path.join(PLUGIN, 'editor.js'), 'utf8'), { window: Object.assign(w, { wp: wpStub }) });
+  return css.map((c) => w.scrollplanerCss(c, sid));
+}
+
+test('ZUS-04 CSS-Attribut: Angriffe fallen weg, in PHP und im Block-Editor gleich, echtes Szenen-CSS bleibt vollständig', { skip: phpDa || process.env.CI ? false : 'php fehlt' }, () => {
+  const sid = 'abc123', faelle = ANGRIFFE.map((c) => c.replace(/ID/g, sid));
+  const php = cssPhp(faelle, sid), js = cssJs(faelle, sid);
+  assert.deepStrictEqual(js, php, 'PHP und editor.js filtern gleich');
+  for (const [i, o] of php.entries()) {
+    assert.ok(!/evil|url\(|expression|import|font-face|namespace|binding|behavior|javascript|<|>|\\|body|wp-admin|image-set/i.test(o), `Fall ${i}: ${faelle[i]} → ${o}`);
+    for (const regel of o.split('\n').filter(Boolean)) assert.match(regel, new RegExp(`^\\.pl-s${sid}(?![\\w-])[^{]*\\{[^{}]*\\}$`), `nur eigene Szene: ${regel}`);
+  }
+  // echtes Szenen-CSS bleibt (bis auf Leerraum und letzte Semikolons) gleich
+  const a = attrsVon(out), norm = (c) => c.replace(/\s+/g, '').replace(/;}/g, '}');
+  const [p] = cssPhp([a.css], a.sceneId), [j] = cssJs([a.css], a.sceneId);
+  assert.strictEqual(norm(p), norm(a.css)); assert.strictEqual(j, p);
+  // ohne gültige ID: nichts
+  assert.deepStrictEqual(cssPhp(['.pl-s{color:red}'], '"><'), ['']);
+});
+
+test('ZUS-04 Block-Daten und Szenen-ID können kein Script einschleusen (Website)', { skip: phpDa || process.env.CI ? false : 'php fehlt' }, async () => {
+  const r = render({ sceneId: 'q1"><img src=x onerror=alert(1)>', css: '.pl-sq1imgsrcx{color:red}', data: { v: 1, d: { w: 100, h: 100 }, a: { '"><script>alert(3)</script>': { d: [] } }, t: "</script><script>window.__xss=1</script><!--" } }, '<div class="wp-block-scrollplaner-szene"><p>Hallo</p></div>');
+  assert.ok(!/<img|onerror|<script>alert|<script>window|<!--/.test(r.html), r.html);
+  const p = await E.ctx.newPage();
+  await p.setContent(`<!doctype html><body>${r.html}<script>${fs.readFileSync(path.join(PLUGIN, 'laufzeit.js'), 'utf8')}</script></body>`);
+  await p.waitForTimeout(150);
+  assert.deepStrictEqual(await p.evaluate(() => [window.__xss, document.querySelectorAll('script').length, document.querySelector('.pl-data').textContent.includes('__xss')]), [undefined, 2, true]);
+  await p.close();
+});

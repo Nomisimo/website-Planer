@@ -15,15 +15,88 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * CSS aus dem Block-Attribut absichern: keine Tags, kein Ausbruch aus <style>, keine externen Quellen (NFA-03).
+ * CSS aus dem Block-Attribut absichern (NFA-03, Sicherheit). Das Attribut kann jeder Autor setzen, deshalb streng:
+ * - nur einfache Regeln, deren Selektoren alle mit „.pl-s<ID>“ dieser Szene beginnen (wirkt nicht auf den Rest der Seite),
+ * - keine @-Regeln (@import, @font-face, …), keine Kommentare, keine Escapes, kein „<“ oder „>“,
+ * - in Werten nur die Funktionen calc, var, min, max, clamp, rgb(a), hsl(a) (kein url(), expression(), image-set() …).
+ * Dieselbe Regel steht in editor.js (Vorschau im Block-Editor). Was nicht passt, fällt weg.
  */
-function scrollplaner_css( $css ) {
+function scrollplaner_css( $css, $id = '' ) {
+	$id  = scrollplaner_id( $id );
 	$css = (string) $css;
-	$css = str_replace( array( '<', '>' ), '', $css );
-	$css = preg_replace( '/@import[^;]*;?/i', '', $css );
-	$css = preg_replace( '/url\s*\([^)]*\)/i', 'none', $css );
-	$css = preg_replace( '/expression\s*\(/i', '', $css );
-	return $css;
+	if ( '' === $id || strlen( $css ) > 200000 ) {
+		return '';
+	}
+	$css = str_replace( array( '<', '>', '\\' ), '', $css );
+	$css = preg_replace( '#/\*.*?(\*/|$)#s', '', $css );
+	$out = array();
+	$len = strlen( $css );
+	$i   = 0;
+	while ( $i < $len ) {
+		$auf = strpos( $css, '{', $i );
+		if ( false === $auf ) {
+			break;
+		}
+		$sel = trim( substr( $css, $i, $auf - $i ) );
+		// Block bis zur passenden schließenden Klammer überspringen bzw. lesen
+		$tiefe = 0;
+		$j     = $auf;
+		for ( ; $j < $len; $j++ ) {
+			if ( '{' === $css[ $j ] ) {
+				$tiefe++;
+			} elseif ( '}' === $css[ $j ] ) {
+				$tiefe--;
+				if ( 0 === $tiefe ) {
+					break;
+				}
+			}
+		}
+		$body = substr( $css, $auf + 1, $j - $auf - 1 );
+		$i    = $j + 1;
+		if ( false !== strpos( $body, '{' ) || ! scrollplaner_selektor_ok( $sel, $id ) ) {
+			continue; // @-Regeln, verschachtelte Blöcke, fremde Selektoren
+		}
+		$decl = array();
+		foreach ( explode( ';', $body ) as $d ) {
+			if ( scrollplaner_deklaration_ok( $d ) ) {
+				$decl[] = trim( $d );
+			}
+		}
+		if ( $decl ) {
+			$out[] = $sel . '{' . implode( ';', $decl ) . '}';
+		}
+	}
+	return implode( "\n", $out );
+}
+
+function scrollplaner_selektor_ok( $sel, $id ) {
+	if ( '' === $sel || ! preg_match( '/^[\w\s.,:()*-]+$/', $sel ) ) {
+		return false;
+	}
+	foreach ( explode( ',', $sel ) as $teil ) {
+		if ( ! preg_match( '/^\.pl-s' . $id . '(?![\w-])/', trim( $teil ) ) ) {
+			return false;
+		}
+	}
+	return true;
+}
+
+function scrollplaner_deklaration_ok( $d ) {
+	if ( ! preg_match( '/^\s*(--[\w-]+|-?[a-z][a-z-]*)\s*:\s*(\S.*)$/is', $d, $m ) ) {
+		return false;
+	}
+	$prop = strtolower( $m[1] );
+	$wert = $m[2];
+	if ( in_array( $prop, array( 'behavior', '-moz-binding', 'binding' ), true ) || preg_match( '/[@{}]|javascript|expression/i', $wert ) ) {
+		return false;
+	}
+	preg_match_all( '/([a-z-]*)\s*\(/i', $wert, $f );
+	foreach ( $f[1] as $name ) {
+		if ( ! in_array( strtolower( $name ), array( 'calc', 'var', 'min', 'max', 'clamp', 'rgb', 'rgba', 'hsl', 'hsla' ), true ) ) {
+			return false;
+		}
+	}
+	return true;
 }
 
 /**
@@ -39,7 +112,7 @@ function scrollplaner_id( $id ) {
  */
 function scrollplaner_render( $attributes, $content ) {
 	$id   = scrollplaner_id( isset( $attributes['sceneId'] ) ? $attributes['sceneId'] : '' );
-	$css  = scrollplaner_css( isset( $attributes['css'] ) ? $attributes['css'] : '' );
+	$css  = scrollplaner_css( isset( $attributes['css'] ) ? $attributes['css'] : '', $id );
 	$data = isset( $attributes['data'] ) && is_array( $attributes['data'] ) ? $attributes['data'] : array();
 	if ( '' === $id || empty( $data ) ) {
 		return $content;

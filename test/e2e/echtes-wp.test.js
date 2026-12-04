@@ -21,6 +21,7 @@ const rest = async (p, opt = {}) => {
 };
 
 let A, B, ctx;
+const START = new Date(Date.now() - 60000).toISOString().slice(0, 19), seiten = [];
 before(async () => {
   if (skip) return;
   A = await startApp();
@@ -35,7 +36,17 @@ before(async () => {
     await p.close();
   }
 });
-after(async () => { if (A) await A.close(); if (B) await B.close(); });
+// Aufräumen: angelegte Seiten und in dieser Zeit hochgeladene Medien endgültig löschen
+after(async () => {
+  if (A) await A.close(); if (B) await B.close();
+  if (skip) return;
+  for (const id of seiten) await rest(`/pages/${id}?force=true`, { method: 'DELETE' }).catch(() => {});
+  const me = await rest('/users/me').catch(() => null);
+  if (!me) return;
+  const medien = await rest(`/media?author=${me.id}&after=${START}&per_page=100&context=edit`).catch(() => []);
+  for (const m of medien) await rest(`/media/${m.id}?force=true`, { method: 'DELETE' }).catch(() => {}); // nur eigene, seit Teststart
+  if (WP_PLUGIN_DIR) await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'inactive' }) }).catch(() => {});
+});
 
 // App: verbinden, neue Szene als Entwurf senden; liefert die Seiten-ID
 async function senden(titel, plugin) {
@@ -53,7 +64,9 @@ async function senden(titel, plugin) {
   assert.ok(!/Fehler|nicht/i.test(msg), msg);
   if (plugin) assert.match(msg, /Scrollplaner-Block/);
   await w.keyboard.press('Escape');
-  return w.evaluate(() => window.__sp.doc.wp.page);
+  const id = await w.evaluate(() => window.__sp.doc.wp.page);
+  seiten.push(id);
+  return id;
 }
 
 // Block-Editor: alle Blöcke gültig, keine Warnung „unerwarteter oder ungültiger Inhalt“
