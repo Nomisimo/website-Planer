@@ -6,12 +6,14 @@
 'use strict';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const { execFileSync } = require('child_process');
 const { startApp, ROOT } = require('./app');
 const { playwright } = require('../hilfe');
 
-const { WP_URL, WP_USER, WP_APP_PASSWORD, WP_PASSWORD, WP_PLUGIN_DIR } = process.env;
+const { WP_URL, WP_USER, WP_APP_PASSWORD, WP_PASSWORD } = process.env;
 const skip = WP_URL && WP_USER && WP_APP_PASSWORD ? false : 'kein echtes WordPress (WP_URL, WP_USER, WP_APP_PASSWORD)';
+const ohneLogin = skip || (WP_PASSWORD ? false : 'keine Browser-Anmeldung (WP_PASSWORD)');
 const site = (WP_URL || '').replace(/\/+$/, '');
 const auth = 'Basic ' + Buffer.from(`${WP_USER}:${String(WP_APP_PASSWORD || '').replace(/\s+/g, '')}`).toString('base64');
 const rest = async (p, opt = {}) => {
@@ -21,7 +23,7 @@ const rest = async (p, opt = {}) => {
 };
 
 let A, B, ctx;
-const START = new Date(Date.now() - 60000).toISOString().slice(0, 19), seiten = [];
+const START = new Date(Date.now() - 60000).toISOString().slice(0, 19), seiten = [], beitraege = [], nutzer = [];
 before(async () => {
   if (skip) return;
   A = await startApp();
@@ -45,7 +47,9 @@ after(async () => {
   if (!me) return;
   const medien = await rest(`/media?author=${me.id}&after=${START}&per_page=100&context=edit`).catch(() => []);
   for (const m of medien) await rest(`/media/${m.id}?force=true`, { method: 'DELETE' }).catch(() => {}); // nur eigene, seit Teststart
-  if (WP_PLUGIN_DIR) await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'inactive' }) }).catch(() => {});
+  for (const id of beitraege) await rest(`/posts/${id}?force=true`, { method: 'DELETE' }).catch(() => {});
+  for (const id of nutzer) await rest(`/users/${id}?force=true&reassign=${me.id}`, { method: 'DELETE' }).catch(() => {});
+  await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'inactive' }) }).catch(() => {});
 });
 
 // App: verbinden, neue Szene als Entwurf senden; liefert die Seiten-ID
@@ -102,7 +106,7 @@ async function vorschauPruefen(id) {
 }
 
 test('FA-41 WP-04 Echtes WordPress: Szene senden, Block-Editor ohne ungültige Blöcke, Animation in der Vorschau, Rückladen', { skip }, async () => {
-  if (WP_PLUGIN_DIR) await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'inactive' }) }).catch(() => {});
+  await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'inactive' }) }).catch(() => {});
   const id = await senden('Scrollplaner-Test Gutenberg ' + new Date().toISOString().slice(0, 16), false);
   const raw = (await rest(`/pages/${id}?context=edit`)).content.raw;
   assert.ok(raw.includes('pl-data') && !/src="data:|file:\/\//.test(raw), 'Szene gesendet, Medien hochgeladen');
@@ -136,11 +140,30 @@ test('FA-41 WP-04 Echtes WordPress: Szene senden, Block-Editor ohne ungültige B
   assert.deepStrictEqual(A.fehler, []);
 });
 
+test('ZUS-01 Plugin als ZIP über „Plugin hochladen“ installieren, aktivieren, Einstellungsseite zeigt Status', { skip: ohneLogin }, async () => {
+  execFileSync('bash', [path.join(ROOT, 'scripts', 'plugin-zip.sh')], { stdio: 'ignore' });
+  const p = await ctx.newPage();
+  await p.goto(`${site}/wp-admin/plugin-install.php?tab=upload`);
+  await p.setInputFiles('#pluginzip', path.join(ROOT, 'dist', 'scrollplaner-wordpress-plugin.zip'));
+  await Promise.all([p.waitForLoadState('load'), p.click('#install-plugin-submit')]);
+  const ersetzen = p.locator('a.update-from-upload-overwrite');
+  if (await ersetzen.count()) await Promise.all([p.waitForNavigation(), ersetzen.click()]);
+  assert.match(await p.textContent('#wpbody-content'), /Plugin (installed|updated) successfully|Plugin erfolgreich (installiert|aktualisiert)/);
+  await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'active' }) });
+  const plug = await rest('/plugins/scrollplaner/scrollplaner');
+  assert.strictEqual(plug.version, '1.0.0');
+  await p.goto(`${site}/wp-admin/plugins.php`);
+  assert.ok(await p.locator('tr[data-slug="scrollplaner"] a[href*="options-general.php?page=scrollplaner"]').count(), 'Link „Einstellungen“');
+  await p.goto(`${site}/wp-admin/options-general.php?page=scrollplaner`);
+  const t = await p.textContent('#scrollplaner-seite');
+  assert.match(t, /Plugin-Version\s*1\.0\.0/);
+  assert.match(t, /Anwendungspasswörter\s*verfügbar/);
+  assert.match(t, /HTTPS\s*(aktiv|lokale Testumgebung)/);
+  await p.close();
+});
+
 test('FA-64 Echtes WordPress mit Plugin: eigener Block gültig, Vorschau im Editor, Animation auf der Seite', { skip }, async () => {
-  if (WP_PLUGIN_DIR) {
-    fs.cpSync(path.join(ROOT, 'wordpress-plugin', 'scrollplaner'), path.join(WP_PLUGIN_DIR, 'scrollplaner'), { recursive: true });
-    await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'active' }) });
-  }
+  await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'active' }) }).catch(() => {});
   const aktiv = await rest('/block-types/scrollplaner/szene').then(() => true, () => false);
   if (!aktiv) return test.skip?.('Plugin nicht aktiv');
   const id = await senden('Scrollplaner-Test Plugin ' + new Date().toISOString().slice(0, 16), true);
@@ -161,4 +184,41 @@ test('FA-64 Echtes WordPress mit Plugin: eigener Block gültig, Vorschau im Edit
     assert.ok(v.bewegt); assert.deepStrictEqual(v.fremd, []);
   }
   assert.deepStrictEqual(A.fehler, []);
+});
+
+test('ZUS-05 Mitarbeiter ohne Admin-Rechte kann über Plugin-Block kein Script und kein fremdes CSS einschleusen, Einstellungen gesperrt', { skip: ohneLogin }, async () => {
+  await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'active' }) });
+  const name = 'scrollplaner-test-autor-' + Date.now(), pw = crypto.randomBytes(12).toString('base64url') + 'Aa1!';
+  const u = await rest('/users', { method: 'POST', body: JSON.stringify({ username: name, email: name + '@example.org', password: pw, roles: ['contributor'] }) });
+  nutzer.push(u.id);
+  const ap = await rest(`/users/${u.id}/application-passwords`, { method: 'POST', body: JSON.stringify({ name: 'scrollplaner-test' }) });
+  const autor = 'Basic ' + Buffer.from(`${name}:${ap.password}`).toString('base64');
+  const attrs = { sceneId: 'evil1', css: '.pl-sevil1{color:red}body{display:none}@import url(https://evil.example/x.css);.pl-sevil1 .x{background:url(https://evil.example/p.png)}</style><script>window.__xss=1</script>', data: { v: 1, bp: 768, d: { w: 1280, h: 800 }, m: { w: 390, h: 800 }, a: {}, t: '</script><script>window.__xss=2</script>' } };
+  const inhalt = `<!-- wp:scrollplaner/szene ${JSON.stringify(attrs).replace(/--/g, '\\u002d\\u002d').replace(/</g, '\\u003c').replace(/>/g, '\\u003e')} -->\n<div class="wp-block-scrollplaner-szene alignfull pl-scene pl-sevil1"><!-- wp:paragraph -->\n<p>Harmlos</p>\n<!-- /wp:paragraph --></div>\n<!-- /wp:scrollplaner/szene -->\n\n<!-- wp:html -->\n<script>window.__xss=3</script><img src=x onerror="window.__xss=4">\n<!-- /wp:html -->`;
+  const r = await fetch(`${site}/?rest_route=/wp/v2/posts`, { method: 'POST', headers: { Authorization: autor, 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'Scrollplaner-Test Angriff', content: inhalt, status: 'pending' }) });
+  const post = await r.json();
+  assert.strictEqual(r.status, 201, JSON.stringify(post).slice(0, 300));
+  beitraege.push(post.id);
+  // Admin sieht die Vorschau und den Block-Editor: nichts wird ausgeführt, nichts Fremdes geladen, Seite bleibt sichtbar
+  for (const url of [`${site}/?p=${post.id}&preview=true`, `${site}/wp-admin/post.php?post=${post.id}&action=edit`]) {
+    const p = await ctx.newPage(), fremd = [];
+    p.on('request', (q) => { if (q.url().includes('evil.example')) fremd.push(q.url()); });
+    p.on('dialog', (d) => d.dismiss());
+    await p.goto(url); await p.waitForTimeout(3000);
+    const st = await p.evaluate(() => {
+      const docs = [document, ...[...document.querySelectorAll('iframe')].map((f) => { try { return f.contentDocument; } catch (_) { return null; } }).filter(Boolean)];
+      return { xss: [window.__xss, ...docs.map((d) => d.defaultView && d.defaultView.__xss)].filter((x) => x !== undefined), versteckt: docs.some((d) => d.body && getComputedStyle(d.body).display === 'none') };
+    });
+    assert.deepStrictEqual(st, { xss: [], versteckt: false }, url);
+    assert.deepStrictEqual(fremd, [], url);
+    await p.close();
+  }
+  // Einstellungsseite für Mitarbeiter gesperrt
+  const c2 = await B.newContext(), p2 = await c2.newPage();
+  await p2.goto(`${site}/wp-login.php`);
+  await p2.fill('#user_login', name); await p2.fill('#user_pass', pw);
+  await Promise.all([p2.waitForURL(/wp-admin/), p2.click('#wp-submit')]);
+  const antw = await p2.goto(`${site}/wp-admin/options-general.php?page=scrollplaner`);
+  assert.ok(antw.status() >= 400 || !(await p2.locator('#scrollplaner-seite').count()), 'Mitarbeiter sieht die Einstellungsseite nicht');
+  await c2.close();
 });

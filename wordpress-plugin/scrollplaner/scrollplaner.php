@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Scrollplaner
  * Description:       Block „Scrollplaner-Szene“: scroll-animierte Abschnitte aus der Scrollplaner-App mit Live-Vorschau im Block-Editor. Braucht kein Recht unfiltered_html.
- * Version:           0.3.0
+ * Version:           1.0.0
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            Planer-Familie
@@ -13,6 +13,8 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+define( 'SCROLLPLANER_VERSION', '1.0.0' );
 
 /**
  * CSS aus dem Block-Attribut absichern (NFA-03, Sicherheit). Das Attribut kann jeder Autor setzen, deshalb streng:
@@ -129,9 +131,65 @@ function scrollplaner_render( $attributes, $content ) {
 }
 
 function scrollplaner_register() {
-	$v = '0.3.0';
+	$v = SCROLLPLANER_VERSION;
 	wp_register_script( 'scrollplaner-editor', plugins_url( 'editor.js', __FILE__ ), array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-i18n' ), $v, true );
 	wp_register_script( 'scrollplaner-laufzeit', plugins_url( 'laufzeit.js', __FILE__ ), array(), $v, array( 'in_footer' => true, 'strategy' => 'defer' ) );
 	register_block_type( __DIR__ . '/block.json', array( 'render_callback' => 'scrollplaner_render' ) );
 }
 add_action( 'init', 'scrollplaner_register' );
+
+/**
+ * Einstellungen → Scrollplaner (ZUS-01): nur Anzeige von Status und Anleitung.
+ * Das Plugin speichert nichts (keine Optionen, keine Tabellen), deshalb gibt es kein Formular und nichts aufzuräumen.
+ */
+function scrollplaner_menue() {
+	add_options_page( 'Scrollplaner', 'Scrollplaner', 'manage_options', 'scrollplaner', 'scrollplaner_seite' );
+}
+add_action( 'admin_menu', 'scrollplaner_menue' );
+
+function scrollplaner_links( $links ) {
+	if ( current_user_can( 'manage_options' ) ) {
+		array_unshift( $links, '<a href="' . esc_url( admin_url( 'options-general.php?page=scrollplaner' ) ) . '">Einstellungen</a>' );
+	}
+	return $links;
+}
+add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), 'scrollplaner_links' );
+
+function scrollplaner_status() {
+	$https = function_exists( 'wp_is_using_https' ) ? wp_is_using_https() : is_ssl();
+	$lokal = function_exists( 'wp_get_environment_type' ) && 'local' === wp_get_environment_type();
+	return array(
+		'version'    => SCROLLPLANER_VERSION,
+		'wordpress'  => get_bloginfo( 'version' ),
+		'apppw'      => function_exists( 'wp_is_application_passwords_available' ) && wp_is_application_passwords_available(),
+		'https'      => (bool) $https,
+		'lokal'      => $lokal,
+		'adresse'    => home_url( '/' ),
+	);
+}
+
+function scrollplaner_seite() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'Du hast keine Berechtigung für diese Seite.', 'scrollplaner' ), 403 );
+	}
+	$s  = scrollplaner_status();
+	$ja = function ( $ok, $text_ja, $text_nein ) {
+		return '<span style="color:' . ( $ok ? '#1a7f37' : '#b32d2e' ) . '">' . esc_html( $ok ? $text_ja : $text_nein ) . '</span>';
+	};
+	echo '<div class="wrap" id="scrollplaner-seite"><h1>Scrollplaner</h1>';
+	echo '<p>Mit dem Plugin sendet die Scrollplaner-App Szenen als eigenen Block „Scrollplaner-Szene“. Texte, Bilder, Videos und Buttons darin bearbeitest du direkt im Block-Editor, Layout und Animation in der App.</p>';
+	echo '<h2>Status</h2><table class="widefat striped" style="max-width:720px"><tbody>';
+	echo '<tr><th>Plugin-Version</th><td>' . esc_html( $s['version'] ) . '</td></tr>';
+	echo '<tr><th>WordPress</th><td>' . esc_html( $s['wordpress'] ) . '</td></tr>';
+	echo '<tr><th>Website-Adresse für die App</th><td><code>' . esc_html( $s['adresse'] ) . '</code></td></tr>';
+	echo '<tr><th>HTTPS</th><td>' . $ja( $s['https'] || $s['lokal'], $s['https'] ? 'aktiv' : 'lokale Testumgebung', 'aus. Die App verbindet sich nur über HTTPS. Bitte beim Hoster ein Zertifikat aktivieren.' ) . '</td></tr>';
+	echo '<tr><th>Anwendungspasswörter</th><td>' . $ja( $s['apppw'], 'verfügbar', 'nicht verfügbar. Sie brauchen HTTPS und dürfen nicht von einem anderen Plugin abgeschaltet sein.' ) . '</td></tr>';
+	echo '</tbody></table>';
+	echo '<h2>App verbinden</h2><ol>';
+	echo '<li>In der Scrollplaner-App oben auf „WordPress“ klicken und die Website-Adresse eintragen.</li>';
+	echo '<li>„Im Browser verbinden“ wählen. WordPress öffnet sich, du meldest dich an und klickst „Ja, ich genehmige diese Verbindung“.</li>';
+	echo '<li>Die App ist verbunden. Sie bekommt ein eigenes Anwendungspasswort, dein Anmeldepasswort sieht sie nie.</li>';
+	echo '</ol><p>Verbundene Apps siehst und widerrufst du jederzeit unter <a href="' . esc_url( admin_url( 'profile.php#application-passwords-section' ) ) . '">Profil → Anwendungspasswörter</a>.</p>';
+	echo '<h2>Sicherheit</h2><p>Das Plugin speichert keine Daten und lädt nichts von fremden Servern. Stil und Animation einer Szene werden beim Anzeigen streng gefiltert: Sie wirken nur auf die eigene Szene, Scripte und externe Quellen fallen weg. Autoren brauchen deshalb kein Recht für ungefiltertes HTML.</p>';
+	echo '</div>';
+}

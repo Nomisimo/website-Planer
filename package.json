@@ -14,7 +14,8 @@
     "dist": "electron-builder",
     "dist:mac": "electron-builder --mac",
     "dist:win": "electron-builder --win",
-    "dist:linux": "electron-builder --linux"
+    "dist:linux": "electron-builder --linux",
+    "plugin:zip": "bash scripts/plugin-zip.sh"
   },
   "devDependencies": {
     "electron": "45.6.1",

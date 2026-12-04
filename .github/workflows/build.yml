@@ -48,6 +48,17 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
           npm install -g playwright@1.63.0
           NODE_PATH=$(npm root -g) xvfb-run -a node --test test/e2e/build.test.js
+      - name: WordPress-Plugin als ZIP (Linux)
+        if: matrix.ziel == 'linux'
+        run: bash scripts/plugin-zip.sh
+      - name: Plugin-Artefakt
+        if: matrix.ziel == 'linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: scrollplaner-wordpress-plugin
+          path: dist/scrollplaner-wordpress-plugin.zip
+          if-no-files-found: error
+          retention-days: 14
       - name: Artefakte
         uses: actions/upload-artifact@v4
         with:

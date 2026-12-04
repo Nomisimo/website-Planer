@@ -26,6 +26,8 @@ function render(attrs, content) {
 define('ABSPATH', '/');
 $GLOBALS['enq'] = array();
 function add_action() {}
+function add_filter() {}
+function plugin_basename($f) { return basename($f); }
 function wp_json_encode($d, $o = 0) { return json_encode($d, $o); }
 function wp_enqueue_script($h) { $GLOBALS['enq'][] = $h; }
 require ${JSON.stringify(path.join(PLUGIN, 'scrollplaner.php'))};
@@ -123,7 +125,7 @@ const ANGRIFFE = [
 ];
 function cssPhp(css, sid) {
   const f = path.join(tmp, 'c.php');
-  fs.writeFileSync(f, `<?php define('ABSPATH','/'); function add_action(){} require ${JSON.stringify(path.join(PLUGIN, 'scrollplaner.php'))};
+  fs.writeFileSync(f, `<?php define('ABSPATH','/'); function add_action(){} function add_filter(){} function plugin_basename($f){return basename($f);} require ${JSON.stringify(path.join(PLUGIN, 'scrollplaner.php'))};
 $in = json_decode(file_get_contents('php://stdin'), true); echo json_encode(array_map(function($c) use ($in) { return scrollplaner_css($c, $in['id']); }, $in['css']));`);
   return JSON.parse(execFileSync('php', [f], { input: JSON.stringify({ css, id: sid }), encoding: 'utf8' }));
 }
