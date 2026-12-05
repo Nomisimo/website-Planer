@@ -134,6 +134,11 @@ wp.{config, connect, disconnect, pages, pull, push, upload}`. Menü → IPC `men
 - SVG lehnt WordPress ab → Renderer rastert vorher zu PNG. Nach Upload `e.src` = Mediathek-URL.
 - Voraussetzungen beim Kunden: WP ≥ 5.6, HTTPS, Administrator (`wp:html` mit Script braucht `unfiltered_html`).
 
+### 4.5a Mehrere Websites, Status, gleichzeitiges Bearbeiten (ZUS-08 bis ZUS-10)
+- `wordpress.json` im Nutzerordner: `{ aktiv, sites: [{ url, user, name, enc, pass }] }` (Mode 600, Passwort per safeStorage). IPC `wp:use`, `wp:forget`.
+- `doc.wp = { page, type, link, title, site, status, date, mod }`; `mod` = `modified_gmt` beim Laden/Senden.
+- `wp.js`: `setStatus({pageId,type,status,gmt})`, `push({… seit, force})` liefert `{ konflikt: { am, von } }`, `sperre/sperreSetzen/sperreFrei` gegen `scrollplaner/v1/sperre/<id>` (Plugin, `sperre.php`), ohne Plugin `null`.
+
 ### 4.6 Direkt verbinden (`verbinden.js`, ZUS-02/03)
 - „Im Browser verbinden“: `finden(url)` liest aus dem REST-Index `authentication['application-passwords'].endpoints.authorization` (nur gleiche Website, https bzw. localhost),
   `anfrage()` erzeugt Einmal-Code (24 Byte) und öffnet `authorize-application.php?app_name=Scrollplaner (Gerät, Zeit)&app_id=<feste UUID>&success_url=scrollplaner://verbunden?state=…&reject_url=scrollplaner://abgelehnt?state=…`.

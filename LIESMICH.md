@@ -51,6 +51,16 @@ von fremden Servern. Stil und Animation einer Szene werden streng gefiltert und 
 3. Seite **Laden** (enthält schon eine Szene) oder **Verknüpfen** (Seite ohne Szene), dann **Nach WordPress senden**.
    Oder **Als neuen Entwurf anlegen**.
 
+**Mehrere Websites:** oben im WordPress-Fenster die Website wählen oder **Weitere Website verbinden …**. Jede Szene merkt sich,
+zu welcher Website sie gehört; beim Öffnen ist diese Website gewählt. **Trennen** löscht das Passwort, **Website aus der Liste entfernen** auch den Eintrag.
+
+**Status:** Bei einer verknüpften Seite unter **Status** wählen: Entwurf, Veröffentlichen oder Planen (Datum und Uhrzeit in deiner Zeit), dann **Status setzen**.
+Die Liste zeigt bei jeder Seite den Status, geplante mit Datum.
+
+**Gleichzeitig bearbeiten:** Hat jemand die Seite seit dem Laden in WordPress gespeichert, warnt die App vor dem Senden und bietet
+**Trotzdem senden**, **Zuerst neu laden** oder **Abbrechen**. Mit dem Plugin zeigt die App außerdem, wenn gerade jemand die Seite im
+Block-Editor offen hat, und hält selbst die übliche WordPress-Sperre, solange du ungesicherte Änderungen hast.
+
 Klappt der Rücksprung nicht (z. B. Linux-AppImage ohne Desktop-Integration), geht es von Hand: In WordPress unter
 **Benutzer → Profil → Anwendungspasswörter** eines anlegen und in der App unten bei „Oder von Hand“ eintragen.
 
@@ -58,7 +68,10 @@ Beim Senden passiert:
 - Bilder und Videos werden in die **Mediathek** hochgeladen (SVG wird dabei zu PNG).
 - Auf der Seite wird **nur die Szene ersetzt**, andere Blöcke bleiben unverändert.
 - Texte, Bilder, Videos und Buttons sind normale Gutenberg-Blöcke: im Alltag einfach in WordPress bearbeiten.
-  Beim nächsten **Laden** kommen diese Änderungen in die App zurück.
+  Auch die normalen Einstellungen in der Seitenleiste wirken: Textfarbe, Hintergrund, Schriftstärke und Ausrichtung,
+  Button-Farben und -Ecken, Hintergrund und Ecken bei Flächen, Ecken bei Bildern.
+  Beim nächsten **Laden** kommen diese Änderungen in die App zurück. Position, Größe, Schriftgröße und Animation
+  bleiben beim Scrollplaner (die Schrift wächst mit der Breite der Seite).
 
 Voraussetzungen: WordPress ab 5.6 und HTTPS. Ohne Plugin braucht das Konto die **Administrator**-Rolle
 (der HTML-Block mit dem Animations-Script braucht das Recht „unfiltered_html“). Das Passwort wird mit der

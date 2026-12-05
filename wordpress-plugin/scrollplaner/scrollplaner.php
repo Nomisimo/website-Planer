@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Scrollplaner
  * Description:       Blöcke „Scrollplaner-Szene“ (scroll-animierte Abschnitte aus der Scrollplaner-App, Live-Vorschau im Block-Editor) und „Scrollplaner-Slider“. Braucht kein Recht unfiltered_html.
- * Version:           1.1.0
+ * Version:           1.2.0
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            Planer-Familie
@@ -14,7 +14,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SCROLLPLANER_VERSION', '1.1.0' );
+define( 'SCROLLPLANER_VERSION', '1.2.0' );
+
+require_once __DIR__ . '/sperre.php';
 
 /**
  * CSS aus dem Block-Attribut absichern (NFA-03, Sicherheit). Das Attribut kann jeder Autor setzen, deshalb streng:

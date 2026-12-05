@@ -4,6 +4,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs'), path = require('path');
 const { startApp } = require('./app');
+const { start } = require('../mockwp');
 
 let A;
 before(async () => { A = await startApp({ wordpress: true }); });
@@ -60,7 +61,7 @@ test('WP-09 Beiträge in der App: umschalten, verknüpfen, senden', async () => 
 test('WP-08 Passwort verschlüsselt gespeichert, „Trennen“ löscht es, Adresse und Benutzer bleiben vorausgefüllt', async () => {
   const { w, app, cfg, wp } = A;
   const datei = path.join(cfg, 'Scrollplaner', 'wordpress.json');
-  const c = JSON.parse(fs.readFileSync(datei, 'utf8'));
+  const c = JSON.parse(fs.readFileSync(datei, 'utf8')).sites[0];
   const enc = await app.evaluate(({ safeStorage }) => safeStorage.isEncryptionAvailable());
   assert.strictEqual(c.enc, enc);
   assert.ok(!fs.readFileSync(datei, 'utf8').includes('abcd'), 'nicht im Klartext');
@@ -76,9 +77,105 @@ test('WP-08 Passwort verschlüsselt gespeichert, „Trennen“ löscht es, Adres
   await w.click('#openWp'); await w.waitForSelector('#wpOut');
   await w.click('#wpOut'); await w.waitForSelector('#wpGo');
   assert.deepStrictEqual([await w.inputValue('#wpUrl'), await w.inputValue('#wpUser'), await w.inputValue('#wpPass')], [wp.url, 'anna', '']);
-  const n = JSON.parse(fs.readFileSync(datei, 'utf8'));
-  assert.deepStrictEqual(Object.keys(n).sort(), ['url', 'user']);
+  const n = JSON.parse(fs.readFileSync(datei, 'utf8')).sites[0];
+  assert.deepStrictEqual(Object.keys(n).sort(), ['name', 'url', 'user'], 'kein Passwort mehr');
   await w.click('#mClose');
+});
+
+// Mehrere Websites, Status, gleichzeitiges Bearbeiten (ZUS-08 bis ZUS-10). Zweite Website mit Scrollplaner-Plugin.
+let W2;
+after(() => W2 && W2.srv.close());
+const msg = (w, re) => w.waitForFunction((q) => new RegExp(q).test(document.querySelector('#wpMsg')?.textContent || ''), re.source, { timeout: 20000 });
+
+test('ZUS-09 Mehrere Websites verbinden, wählen, verknüpfte Website wird vorausgewählt, entfernen', async () => {
+  const { w, wp, app, cfg } = A;
+  W2 = await start({ plugin: true });
+  await app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 0 }); });
+  await w.click('#openWp'); await w.waitForSelector('#wpGo');
+  assert.match(await w.textContent('#wpSite'), /\(getrennt\)/, 'getrennte Website bleibt in der Liste');
+  await w.fill('#wpPass', 'abcd abcd abcd abcd'); await w.click('#wpGo');
+  await w.waitForSelector('#wpKind'); await w.click('#wpKind [data-k="page"]'); await w.waitForSelector('#wpList [data-pull="7"]');
+  // zweite Website hinzufügen
+  await w.selectOption('#wpSite', ''); await w.waitForSelector('#wpGo');
+  assert.strictEqual(await w.inputValue('#wpUrl'), '', 'neues Formular ist leer');
+  await w.fill('#wpUrl', W2.url); await w.fill('#wpUser', 'anna'); await w.fill('#wpPass', 'abcd abcd abcd abcd');
+  await w.click('#wpGo'); await w.waitForFunction((u) => document.querySelector('#wpBody')?.textContent.includes('Verbunden mit ' + u), W2.url);
+  await w.waitForSelector('#wpList [data-pull="7"]');
+  const datei = path.join(cfg, 'Scrollplaner', 'wordpress.json'), c = JSON.parse(fs.readFileSync(datei, 'utf8'));
+  assert.deepStrictEqual([c.aktiv, c.sites.map((x) => x.url)], [W2.url, [wp.url, W2.url]]);
+  assert.strictEqual(await w.locator('#wpSite option').count(), 3);
+  // Website wechseln und dort eine Seite laden
+  await w.selectOption('#wpSite', wp.url); await w.waitForFunction((u) => document.querySelector('#wpBody').textContent.includes('Verbunden mit ' + u), wp.url);
+  await w.waitForSelector('#wpList [data-pull="7"]'); await w.click('#wpList [data-pull="7"]');
+  await w.waitForFunction(() => window.__sp.doc.wp && window.__sp.doc.wp.mod, null, { timeout: 10000 });
+  assert.strictEqual(await w.evaluate(() => window.__sp.doc.wp.site), wp.url, 'Verknüpfung merkt sich die Website');
+  // andere Website wählen, Dialog schließen: beim nächsten Öffnen ist die Website der Szene gewählt
+  await w.click('#openWp'); await w.waitForSelector('#wpSite');
+  await w.selectOption('#wpSite', W2.url); await w.waitForFunction((u) => document.querySelector('#wpBody').textContent.includes('Verbunden mit ' + u), W2.url);
+  await w.click('#mClose'); await w.click('#openWp');
+  await w.waitForFunction((u) => document.querySelector('#wpBody')?.textContent.includes('Verbunden mit ' + u), wp.url);
+  assert.strictEqual(await w.inputValue('#wpSite'), wp.url);
+  await w.click('#mClose');
+  assert.deepStrictEqual(A.fehler, []);
+});
+
+test('ZUS-08 Status aus der App: planen, veröffentlichen, Entwurf; Zeitpunkt in der Vergangenheit abgelehnt', async () => {
+  const { w, wp } = A;
+  await w.click('#openWp'); await w.waitForSelector('#wpStatus');
+  assert.deepStrictEqual(await w.locator('#wpStatus option').allTextContents(), ['Entwurf', 'Veröffentlichen', 'Planen']);
+  assert.ok(await w.locator('#wpWannF').isHidden(), 'Zeitpunkt nur beim Planen');
+  await w.selectOption('#wpStatus', 'future'); assert.ok(await w.locator('#wpWannF').isVisible());
+  await w.fill('#wpWann', '2020-01-01T10:00'); await w.click('#wpSetStatus');
+  await msg(w, /liegt nicht in der Zukunft/);
+  assert.match(await w.getAttribute('#wpMsg', 'class'), /bad/);
+  const morgen = new Date(Date.now() + 2 * 864e5), lokal = new Date(morgen - morgen.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+  await w.fill('#wpWann', lokal); await w.click('#wpSetStatus');
+  await msg(w, /^Geplant für \d\d\.\d\d\.\d{4}, \d\d:\d\d\.$/);
+  assert.strictEqual(wp.pages[7].status, 'future');
+  assert.strictEqual(wp.pages[7].anfragen.at(-1).date_gmt, morgen.toISOString().slice(0, 17) + '00', 'lokale Zeit als UTC gesendet');
+  assert.match(await w.textContent('#wpStNow'), /^Geplant für /);
+  await w.waitForFunction(() => /Geplant für/.test(document.querySelector('#wpList').textContent));
+  await A.shot('app-wordpress-status');
+  await w.selectOption('#wpStatus', 'publish'); await w.click('#wpSetStatus'); await msg(w, /^Veröffentlicht\.$/);
+  assert.strictEqual(wp.pages[7].status, 'publish');
+  await w.selectOption('#wpStatus', 'draft'); await w.click('#wpSetStatus'); await msg(w, /^Als Entwurf gespeichert\.$/);
+  assert.strictEqual(wp.pages[7].status, 'draft');
+  await w.click('#mClose');
+});
+
+test('ZUS-10 Gleichzeitig bearbeitet: Warnung vor dem Senden, Abbrechen, Trotzdem senden; Sperre mit Plugin', async () => {
+  const { w, wp } = A;
+  await w.click('#openWp'); await w.waitForSelector('#wpPush');
+  const vorher = wp.pages[7].content.raw;
+  wp.pages[7].modified_gmt = wp.stempel(); // jemand speichert in WordPress
+  await w.click('#wpPush'); await msg(w, /seit dem Laden in WordPress geändert/);
+  assert.match(await w.textContent('#wpMsg'), /^Die Seite wurde seit dem Laden in WordPress geändert \(.+\)\. Wenn du jetzt sendest, gehen die dortigen Änderungen an der Szene verloren\.$/);
+  assert.deepStrictEqual(await w.locator('#wpKonf button').allTextContents(), ['Trotzdem senden', 'Zuerst neu laden', 'Abbrechen']);
+  assert.strictEqual(wp.pages[7].content.raw, vorher, 'nichts überschrieben');
+  await w.click('#wpAbbr'); assert.ok(await w.locator('#wpKonf').isHidden());
+  await w.click('#wpPush'); await w.waitForSelector('#wpForce');
+  await w.click('#wpForce'); await msg(w, /^Gesendet/);
+  // danach ohne Warnung, weil die App die neue Änderungszeit kennt
+  await w.click('#wpPush'); await msg(w, /^Gesendet|geändert/);
+  assert.match(await w.textContent('#wpMsg'), /^Gesendet/);
+  // zweite Website mit Plugin: jemand hat die Seite im Block-Editor offen
+  W2.sperren[7] = { gesperrt: true, von: 'Bernd', zuletzt: { von: 'Bernd', am: '2026-12-05T08:00:00' } };
+  await w.selectOption('#wpSite', W2.url); await w.waitForSelector('#wpList [data-pull="7"]');
+  assert.ok(await w.locator('#wpFremd').isVisible(), 'Hinweis: Szene gehört zu einer anderen Website');
+  assert.strictEqual(await w.locator('#wpPush').count(), 0, 'nicht auf die falsche Website senden');
+  await w.click('#wpList [data-pull="7"]'); await w.waitForSelector('#wpPush');
+  await w.waitForSelector('#wpSperre:not([hidden])');
+  assert.strictEqual(await w.textContent('#wpSperre'), 'Bernd bearbeitet die Seite gerade im Block-Editor. Sprecht euch ab: wer zuletzt speichert, überschreibt die Szene.');
+  W2.pages[7].modified_gmt = W2.stempel();
+  await w.click('#wpPush'); await msg(w, /geändert von Bernd/);
+  await w.click('#wpForce'); await msg(w, /^Gesendet.*Scrollplaner-Block/);
+  assert.ok(W2.sperren[7].app >= 1, 'App fragt die Sperre an');
+  // Website trennen und aus der Liste entfernen
+  await w.click('#wpOut'); await w.waitForSelector('#wpForget'); await w.click('#wpForget');
+  await w.waitForSelector('#wpList [data-pull="7"]');
+  assert.strictEqual(await w.locator('#wpSite option').count(), 2);
+  await w.click('#mClose');
+  assert.deepStrictEqual(A.fehler, []);
 });
 
 test('NFA-01 Navigation im Fenster gesperrt, externe Links öffnen im Browser', async () => {
@@ -95,3 +192,4 @@ test('NFA-01 Navigation im Fenster gesperrt, externe Links öffnen im Browser', 
   await w.evaluate(() => { location.href = 'file:///etc/passwd'; }); await w.waitForTimeout(300);
   assert.strictEqual(w.url(), vorher, 'auch keine lokalen Dateien');
 });
+

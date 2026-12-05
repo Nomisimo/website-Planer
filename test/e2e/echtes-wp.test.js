@@ -212,6 +212,35 @@ test('FA-64 Echtes WordPress mit Plugin: eigener Block gültig, Vorschau im Edit
   assert.deepStrictEqual(A.fehler, []);
 });
 
+test('ZUS-08 ZUS-10 Echtes WordPress: Status planen/veröffentlichen/Entwurf, Änderung seit dem Laden erkannt, Sperre über das Plugin', { skip }, async () => {
+  const c = require('../../wp').client({ url: site, user: WP_USER, pass: WP_APP_PASSWORD });
+  const neu = await c.push({ pageId: null, title: 'Scrollplaner-Test Status ' + new Date().toISOString().slice(0, 16), block: '<!-- wp:paragraph -->\n<p>Status</p>\n<!-- /wp:paragraph -->', sceneId: 'stx' });
+  seiten.push(neu.id);
+  assert.strictEqual(neu.status, 'draft');
+  const morgen = new Date(Date.now() + 2 * 864e5).toISOString();
+  let r = await c.setStatus({ pageId: neu.id, status: 'future', gmt: morgen });
+  assert.strictEqual(r.status, 'future');
+  assert.strictEqual((await rest(`/pages/${neu.id}?context=edit`)).date_gmt, morgen.slice(0, 19));
+  r = await c.setStatus({ pageId: neu.id, status: 'publish' });
+  assert.strictEqual(r.status, 'publish', 'geplante Seite sofort veröffentlicht');
+  r = await c.setStatus({ pageId: neu.id, status: 'draft' });
+  assert.strictEqual(r.status, 'draft');
+  // jemand ändert die Seite nach dem Laden
+  const geladen = await c.pull(neu.id);
+  await new Promise((ok) => setTimeout(ok, 1100)); // modified_gmt hat Sekunden-Auflösung
+  await rest(`/pages/${neu.id}`, { method: 'POST', body: JSON.stringify({ content: geladen.raw + '\n\n<!-- wp:paragraph -->\n<p>In WordPress ergänzt</p>\n<!-- /wp:paragraph -->' }) });
+  r = await c.push({ pageId: neu.id, title: 'x', block: '<!-- wp:paragraph -->\n<p>App</p>\n<!-- /wp:paragraph -->', sceneId: 'stx', seit: geladen.mod });
+  assert.ok(r.konflikt && r.konflikt.am, 'Konflikt erkannt');
+  assert.ok((await c.pull(neu.id)).raw.includes('In WordPress ergänzt'), 'nichts überschrieben');
+  // Plugin aktiv: Sperre lesen und setzen (eigene Sperre sperrt einen selbst nicht)
+  await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'active' }) });
+  const s = await c.sperre(neu.id);
+  assert.strictEqual(s.gesperrt, false); assert.ok(s.zuletzt && s.zuletzt.am, JSON.stringify(s));
+  assert.deepStrictEqual(await c.sperreSetzen(neu.id), { gesetzt: true });
+  assert.strictEqual((await c.sperre(neu.id)).gesperrt, false);
+  assert.deepStrictEqual(await c.sperreFrei(neu.id), { frei: true });
+});
+
 test('ZUS-05 Mitarbeiter ohne Admin-Rechte kann über Plugin-Block kein Script und kein fremdes CSS einschleusen, Einstellungen gesperrt', { skip }, async (t) => {
   if (!editorZugang) return t.skip('keine Anmeldung im Browser (WP_PASSWORD oder Proxy)');
   await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'active' }) });

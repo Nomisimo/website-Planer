@@ -15,21 +15,22 @@ function client({ url, user, pass }, fetchImpl = fetch) {
   const auth = 'Basic ' + Buffer.from(`${user}:${String(pass || '').replace(/\s+/g, '')}`).toString('base64');
   let pretty = true; // /wp-json/… oder ?rest_route=… (bei „einfachen“ Permalinks)
 
-  const build = (p) => {
+  const build = (p, ns) => {
     const [route, q] = p.split('?');
-    return pretty ? `${site}/wp-json/wp/v2${route}${q ? '?' + q : ''}` : `${site}/?rest_route=/wp/v2${route}${q ? '&' + q : ''}`;
+    return pretty ? `${site}/wp-json/${ns}${route}${q ? '?' + q : ''}` : `${site}/?rest_route=/${ns}${route}${q ? '&' + q : ''}`;
   };
-  async function req(p, opt = {}, retry = true) {
+  async function req(p, opt = {}, retry = true, ns = 'wp/v2') {
     let r;
-    try { r = await fetchImpl(build(p), { ...opt, headers: { Authorization: auth, Accept: 'application/json', ...(opt.headers || {}) } }); }
+    try { r = await fetchImpl(build(p, ns), { ...opt, headers: { Authorization: auth, Accept: 'application/json', ...(opt.headers || {}) } }); }
     catch (e) { throw new Error(`Website nicht erreichbar (${e.cause?.code || e.message}).`); }
     const txt = await r.text();
     let j;
     try { j = JSON.parse(txt); } catch {
-      if (retry && pretty) { pretty = false; return req(p, opt, false); }
+      if (retry && pretty) { pretty = false; return req(p, opt, false, ns); }
       throw new Error(`Die Adresse antwortet nicht wie eine WordPress-REST-API (HTTP ${r.status}).`);
     }
-    if (r.status === 404 && j && j.code === 'rest_no_route' && retry && pretty) { pretty = false; return req(p, opt, false); }
+    if (r.status === 404 && j && j.code === 'rest_no_route' && retry && pretty && ns === 'wp/v2') { pretty = false; return req(p, opt, false, ns); }
+    if (r.status === 404 && j && j.code === 'rest_no_route' && ns !== 'wp/v2') return null; // Plugin-Route fehlt (Plugin nicht aktiv)
     if (!r.ok) {
       if (r.status === 401) throw new Error('Anmeldung abgelehnt. Benutzername oder Anwendungspasswort prüfen.');
       throw new Error((j && j.message ? j.message.replace(/<[^>]+>/g, '') : 'Fehler') + ` (HTTP ${r.status})`);
@@ -44,8 +45,8 @@ function client({ url, user, pass }, fetchImpl = fetch) {
     async pages(type = 'page') {
       const r = route(type), out = [];
       for (let page = 1; page <= 5; page++) {
-        const list = await req(`/${r}?per_page=100&page=${page}&context=edit&status=publish,draft,private,pending,future&orderby=modified&order=desc&_fields=id,title,status,link,modified,content`);
-        list.forEach((p) => out.push({ id: p.id, type, title: p.title?.raw ?? p.title?.rendered ?? '', status: p.status, link: p.link, modified: p.modified, hasScene: hatSzene(p.content?.raw || '') }));
+        const list = await req(`/${r}?per_page=100&page=${page}&context=edit&status=publish,draft,private,pending,future&orderby=modified&order=desc&_fields=id,title,status,link,date,modified,modified_gmt,content`);
+        list.forEach((p) => out.push({ id: p.id, type, title: p.title?.raw ?? p.title?.rendered ?? '', status: p.status, date: p.date, link: p.link, modified: p.modified, mod: p.modified_gmt, hasScene: hatSzene(p.content?.raw || '') }));
         if (list.length < 100) break;
       }
       return out;
@@ -57,19 +58,47 @@ function client({ url, user, pass }, fetchImpl = fetch) {
     },
     async pull(id, type = 'page') {
       const p = await req(`/${route(type)}/${id}?context=edit`);
-      return { raw: p.content?.raw || '', title: p.title?.raw || '', link: p.link, type };
+      return { raw: p.content?.raw || '', title: p.title?.raw || '', link: p.link, type, status: p.status, date: p.date, mod: p.modified_gmt };
     },
-    async push({ pageId, type = 'page', title, block, sceneId }) {
+    /* seit = modified_gmt beim Laden bzw. letzten Senden (ZUS-10): wurde die Seite inzwischen in WordPress geändert,
+       nichts überschreiben, sondern { konflikt } melden; force = trotzdem senden */
+    async push({ pageId, type = 'page', title, block, sceneId, seit, force }) {
       const r = route(type);
       if (pageId) {
         const cur = await req(`/${r}/${pageId}?context=edit`);
+        if (seit && cur.modified_gmt && cur.modified_gmt !== seit && !force) {
+          const info = await this.sperre(pageId).catch(() => null);
+          return { konflikt: { am: cur.modified_gmt, von: (info && info.zuletzt && info.zuletzt.von) || '' } };
+        }
         const content = replaceScene(cur.content?.raw || '', sceneId, block);
         const p = await req(`/${r}/${pageId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content }) });
-        return { id: p.id, type, link: p.link, title: p.title?.raw || title, created: false };
+        return { id: p.id, type, link: p.link, title: p.title?.raw || title, created: false, status: p.status, date: p.date, mod: p.modified_gmt };
       }
       const p = await req(`/${r}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, content: block, status: 'draft' }) });
-      return { id: p.id, type, link: p.link, title: p.title?.raw || title, created: true };
+      return { id: p.id, type, link: p.link, title: p.title?.raw || title, created: true, status: p.status, date: p.date, mod: p.modified_gmt };
     },
+    /* Status setzen (ZUS-08): draft, publish oder future mit Zeitpunkt (gmt = ISO-Zeit in UTC, muss in der Zukunft liegen) */
+    async setStatus({ pageId, type = 'page', status, gmt }, jetzt = Date.now()) {
+      if (!['draft', 'publish', 'future'].includes(status)) throw new Error('Unbekannter Status. Bitte Entwurf, Veröffentlichen oder Planen wählen.');
+      const r = route(type), body = { status };
+      if (status === 'future') {
+        const t = Date.parse(String(gmt || '') + (/Z|[+-]\d\d:\d\d$/.test(String(gmt || '')) ? '' : 'Z'));
+        if (!Number.isFinite(t)) throw new Error('Kein gültiger Zeitpunkt. Bitte Datum und Uhrzeit wählen.');
+        if (t <= jetzt + 60000) throw new Error('Der Zeitpunkt liegt nicht in der Zukunft. Bitte einen späteren wählen oder sofort veröffentlichen.');
+        body.date_gmt = new Date(t).toISOString().slice(0, 19);
+      }
+      if (status === 'publish') {
+        // geplante Seite sofort veröffentlichen: Datum auf jetzt, sonst bliebe sie geplant
+        const cur = await req(`/${r}/${pageId}?context=edit&_fields=status`);
+        if (cur.status === 'future') body.date_gmt = new Date(jetzt).toISOString().slice(0, 19);
+      }
+      const p = await req(`/${r}/${pageId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      return { id: p.id, status: p.status, date: p.date, link: p.link, mod: p.modified_gmt };
+    },
+    /* Bearbeitungssperre über das Plugin (ZUS-10); ohne Plugin null */
+    sperre: (id) => req(`/sperre/${+id}`, {}, true, 'scrollplaner/v1'),
+    sperreSetzen: (id) => req(`/sperre/${+id}`, { method: 'POST' }, true, 'scrollplaner/v1'),
+    sperreFrei: (id) => req(`/sperre/${+id}`, { method: 'DELETE' }, true, 'scrollplaner/v1'),
     async upload({ src, name }) {
       const { buf, mime, file } = readMedia(src, name);
       const j = await req('/media', { method: 'POST', headers: { 'Content-Type': mime, 'Content-Disposition': `attachment; filename="${file}"` }, body: buf });
