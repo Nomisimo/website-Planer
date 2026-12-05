@@ -107,7 +107,10 @@ test('FA-81 FA-88 App: Theme-Farben laden, Bauplan senden, erneut senden fragt n
   await S.p.click('#baum li:nth-child(3)');
   const wahl = await S.p.locator('label.feld', { hasText: 'Hintergrund' }).locator('option').allTextContents();
   assert.ok(wahl.includes('Akzent (Theme)') && !wahl.some((x) => /^X /.test(x)), wahl.join('|') + farben.length);
+  const deko = S.p.locator('label.feld', { hasText: 'Farbe Schmuck' });
+  await deko.locator('select').selectOption('var(--wp--preset--color--primary)');
   assert.strictEqual(await vorschau(S.p, (b) => getComputedStyle(b.querySelector('.plb-liste'), '::before').backgroundColor), 'rgb(255, 0, 102)');
+  await S.p.evaluate(() => window.__bloecke.setzePlan(JSON.parse(JSON.stringify(window.Bauplan.VORLAGEN.zeitstrahl))));
   // senden
   await S.p.click('#senden'); await S.p.waitForFunction(() => window.__gesendet.length === 1);
   const g = await S.p.evaluate(() => window.__gesendet[0]);

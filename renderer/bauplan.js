@@ -183,15 +183,15 @@
 			if ( s.mobil === 'stapel' && s.layout !== 'stapel' && s.deko !== 'linie-mitte' ) out.push( '@media (max-width:600px){' + L + '{display:flex;flex-direction:column}}' );
 			regel( out, E, [ 'display:flex', 'flex-direction:column', 'gap:' + Math.min( s.abstand, 16 ) + 'px' ].concat( cssBox( s ) ) );
 			out.push( E + '>*{margin-block:0}' );
-			var punkt = 'content:"";position:absolute;top:.4em;width:var(--plb-g);height:var(--plb-g);border-radius:50%;background:var(--plb-f)';
+			var punkt = 'content:"";position:absolute;top:.4em;width:var(--plb-g);height:var(--plb-g);border-radius:50%;background:var(--plb-f,currentColor)';
 			if ( s.deko === 'linie' ) {
 				out.push( L + '{position:relative;padding-left:calc(var(--plb-g)*2)}' );
-				out.push( L + '::before{content:"";position:absolute;left:calc(var(--plb-g) - 1px);top:0;bottom:0;width:2px;background:var(--plb-f);transform-origin:top;transform:scaleY(var(--plb-p,1))}' );
+				out.push( L + '::before{content:"";position:absolute;left:calc(var(--plb-g) - 1px);top:0;bottom:0;width:2px;background:var(--plb-f,currentColor);transform-origin:top;transform:scaleY(var(--plb-p,1))}' );
 				out.push( E + '{position:relative}' );
 				out.push( E + '::before{' + punkt + ';left:calc(var(--plb-g)*-1.5)}' );
 			} else if ( s.deko === 'linie-mitte' ) {
 				out.push( L + '{position:relative}' );
-				out.push( L + '::before{content:"";position:absolute;left:calc(50% - 1px);top:0;bottom:0;width:2px;background:var(--plb-f);transform-origin:top;transform:scaleY(var(--plb-p,1))}' );
+				out.push( L + '::before{content:"";position:absolute;left:calc(50% - 1px);top:0;bottom:0;width:2px;background:var(--plb-f,currentColor);transform-origin:top;transform:scaleY(var(--plb-p,1))}' );
 				out.push( E + '{position:relative;width:calc(50% - var(--plb-g)*1.5)}' );
 				out.push( E + ':nth-child(odd){align-self:flex-start}' );
 				out.push( E + ':nth-child(even){align-self:flex-end}' );
@@ -206,7 +206,7 @@
 			} else if ( s.deko === 'nummer' ) {
 				out.push( L + '{counter-reset:plb}' );
 				out.push( E + '{position:relative;counter-increment:plb;padding-left:calc(var(--plb-g)*3)}' );
-				out.push( E + '::before{content:counter(plb);position:absolute;left:0;top:0;width:calc(var(--plb-g)*2);height:calc(var(--plb-g)*2);border-radius:50%;background:var(--plb-f);color:#fff;display:grid;place-items:center;font-size:var(--plb-g);font-weight:600;line-height:1}' );
+				out.push( E + '::before{content:counter(plb);position:absolute;left:0;top:0;width:calc(var(--plb-g)*2);height:calc(var(--plb-g)*2);border-radius:50%;background:var(--plb-f,currentColor);color:#fff;display:grid;place-items:center;font-size:var(--plb-g);font-weight:600;line-height:1}' );
 			}
 		} else if ( k.typ === 'button' ) {
 			var ta = { links: 'flex-start', mitte: 'center', rechts: 'flex-end' };
@@ -258,7 +258,7 @@
 			name: 'zeitstrahl', titel: 'Zeitstrahl', beschreibung: 'Stationen untereinander an einer Linie, abwechselnd links und rechts.', symbol: 'clock', anim: 'linie',
 			wurzel: { id: 'w', typ: 'gruppe', stil: { abstand: 24 }, kinder: [
 				{ id: 'kopf', typ: 'ueberschrift', ebene: 2, platzhalter: 'Unsere Geschichte', stil: { textAusrichtung: 'mitte' } },
-				{ id: 'st', typ: 'wiederholung', titel: 'Station', anzahl: 4, stil: { abstand: 32, deko: 'linie-mitte', dekoFarbe: 'var(--wp--preset--color--primary)', innen: 20, rundung: 12, schatten: 'leicht', hg: 'var(--wp--preset--color--base)' }, kinder: [
+				{ id: 'st', typ: 'wiederholung', titel: 'Station', anzahl: 4, stil: { abstand: 32, deko: 'linie-mitte', dekoFarbe: 'var(--wp--preset--color--contrast)', innen: 20, rundung: 12, schatten: 'leicht', hg: 'var(--wp--preset--color--base)' }, kinder: [
 					{ id: 'jahr', typ: 'text', platzhalter: '2026', stil: { schrift: 'small' } },
 					{ id: 'ti', typ: 'ueberschrift', ebene: 3, platzhalter: 'Meilenstein' },
 					{ id: 'tx', typ: 'text', platzhalter: 'Was in diesem Jahr passiert ist.' }
@@ -280,7 +280,7 @@
 			name: 'faq', titel: 'Fragen und Antworten', beschreibung: 'Nummerierte Fragen mit Antworten.', symbol: 'editor-help', anim: 'einblenden',
 			wurzel: { id: 'w', typ: 'gruppe', stil: { breite: 760 }, kinder: [
 				{ id: 'kopf', typ: 'ueberschrift', ebene: 2, platzhalter: 'Häufige Fragen' },
-				{ id: 'f', typ: 'wiederholung', titel: 'Frage', anzahl: 4, stil: { abstand: 20, deko: 'nummer', dekoFarbe: 'var(--wp--preset--color--primary)' }, kinder: [
+				{ id: 'f', typ: 'wiederholung', titel: 'Frage', anzahl: 4, stil: { abstand: 20, deko: 'nummer', dekoFarbe: 'var(--wp--preset--color--contrast)' }, kinder: [
 					{ id: 'fr', typ: 'ueberschrift', ebene: 3, platzhalter: 'Frage' },
 					{ id: 'an', typ: 'text', platzhalter: 'Antwort.' }
 				] }

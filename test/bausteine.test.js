@@ -179,8 +179,13 @@ test('FA-84 FA-85 Zeitstrahl: Linie in der Mitte, Stationen abwechselnd links un
       karte: [getComputedStyle(l.querySelector('.plb-eintrag')).borderRadius, getComputedStyle(l.querySelector('.plb-eintrag')).paddingTop],
       kopf: getComputedStyle(document.querySelector('.plb-zeitstrahl__kopf')).textAlign, jahr: getComputedStyle(document.querySelector('.plb-zeitstrahl__jahr')).fontSize };
   });
-  assert.deepStrictEqual(m, { seiten: ['l', 'r', 'l', 'r'], linie: ['2px', 'rgb(47, 91, 255)'], punkt: 'rgb(47, 91, 255)', karte: ['12px', '20px'], kopf: 'center', jahr: '13px' });
+  assert.deepStrictEqual(m, { seiten: ['l', 'r', 'l', 'r'], linie: ['2px', 'rgb(17, 17, 17)'], punkt: 'rgb(17, 17, 17)', karte: ['12px', '20px'], kopf: 'center', jahr: '13px' });
   await S.close();
+  // Farbe, die das Theme nicht kennt: Linie und Punkte nehmen die Textfarbe statt zu verschwinden
+  const fremd = B.pruefen(JSON.parse(JSON.stringify(B.VORLAGEN.zeitstrahl).replace('var(--wp--preset--color--contrast)', 'var(--wp--preset--color--gibt-es-nicht)')));
+  const F = await seite(fremd, { davor: '<style>body{color:rgb(1, 2, 3)}</style>' });
+  assert.deepStrictEqual(await F.p.evaluate(() => [getComputedStyle(document.querySelector('.plb-liste'), '::before').backgroundColor, getComputedStyle(document.querySelector('.plb-eintrag'), '::before').backgroundColor]), ['rgb(1, 2, 3)', 'rgb(1, 2, 3)']);
+  await F.close();
   const H = await seite(b, { width: 390 });
   const h = await H.p.evaluate(() => [...document.querySelectorAll('.plb-eintrag')].map((x) => Math.round(x.getBoundingClientRect().left)));
   assert.ok(h.every((x) => x === h[0]), 'auf dem Handy alle Stationen auf einer Seite: ' + h);

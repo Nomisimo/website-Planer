@@ -376,15 +376,15 @@ function scrollplaner_baustein_css_knoten( $k, $root, $n, $ist_wurzel, &$out ) {
 		}
 		scrollplaner_baustein_regel( $out, $eintrag_sel, array_merge( array( 'display:flex', 'flex-direction:column', 'gap:' . min( $s['abstand'], 16 ) . 'px' ), scrollplaner_baustein_css_box( $s ) ) );
 		$out[] = $eintrag_sel . '>*{margin-block:0}';
-		$punkt = 'content:"";position:absolute;top:.4em;width:var(--plb-g);height:var(--plb-g);border-radius:50%;background:var(--plb-f)';
+		$punkt = 'content:"";position:absolute;top:.4em;width:var(--plb-g);height:var(--plb-g);border-radius:50%;background:var(--plb-f,currentColor)';
 		if ( 'linie' === $s['deko'] ) {
 			$out[] = $liste_sel . '{position:relative;padding-left:calc(var(--plb-g)*2)}';
-			$out[] = $liste_sel . '::before{content:"";position:absolute;left:calc(var(--plb-g) - 1px);top:0;bottom:0;width:2px;background:var(--plb-f);transform-origin:top;transform:scaleY(var(--plb-p,1))}';
+			$out[] = $liste_sel . '::before{content:"";position:absolute;left:calc(var(--plb-g) - 1px);top:0;bottom:0;width:2px;background:var(--plb-f,currentColor);transform-origin:top;transform:scaleY(var(--plb-p,1))}';
 			$out[] = $eintrag_sel . '{position:relative}';
 			$out[] = $eintrag_sel . '::before{' . $punkt . ';left:calc(var(--plb-g)*-1.5)}';
 		} elseif ( 'linie-mitte' === $s['deko'] ) {
 			$out[] = $liste_sel . '{position:relative}';
-			$out[] = $liste_sel . '::before{content:"";position:absolute;left:calc(50% - 1px);top:0;bottom:0;width:2px;background:var(--plb-f);transform-origin:top;transform:scaleY(var(--plb-p,1))}';
+			$out[] = $liste_sel . '::before{content:"";position:absolute;left:calc(50% - 1px);top:0;bottom:0;width:2px;background:var(--plb-f,currentColor);transform-origin:top;transform:scaleY(var(--plb-p,1))}';
 			$out[] = $eintrag_sel . '{position:relative;width:calc(50% - var(--plb-g)*1.5)}';
 			$out[] = $eintrag_sel . ':nth-child(odd){align-self:flex-start}';
 			$out[] = $eintrag_sel . ':nth-child(even){align-self:flex-end}';
@@ -399,7 +399,7 @@ function scrollplaner_baustein_css_knoten( $k, $root, $n, $ist_wurzel, &$out ) {
 		} elseif ( 'nummer' === $s['deko'] ) {
 			$out[] = $liste_sel . '{counter-reset:plb}';
 			$out[] = $eintrag_sel . '{position:relative;counter-increment:plb;padding-left:calc(var(--plb-g)*3)}';
-			$out[] = $eintrag_sel . '::before{content:counter(plb);position:absolute;left:0;top:0;width:calc(var(--plb-g)*2);height:calc(var(--plb-g)*2);border-radius:50%;background:var(--plb-f);color:#fff;display:grid;place-items:center;font-size:var(--plb-g);font-weight:600;line-height:1}';
+			$out[] = $eintrag_sel . '::before{content:counter(plb);position:absolute;left:0;top:0;width:calc(var(--plb-g)*2);height:calc(var(--plb-g)*2);border-radius:50%;background:var(--plb-f,currentColor);color:#fff;display:grid;place-items:center;font-size:var(--plb-g);font-weight:600;line-height:1}';
 		}
 	} elseif ( 'button' === $k['typ'] ) {
 		// Ausrichtung am Button-Container, Fläche/Farbe/Ecken am eigentlichen Button.
