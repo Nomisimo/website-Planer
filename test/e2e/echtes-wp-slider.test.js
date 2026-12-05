@@ -96,7 +96,8 @@ test('FA-79 Slider im echten Block-Editor einfügen, einstellen, speichern: gül
   const text = await leiste.innerText();
   for (const w of ['Verhalten', 'Übergang', 'Ansicht', 'Pfeile', 'Navigation', 'Alle Folien', 'Barrierefreiheit']) assert.ok(text.includes(w), `Bereich ${w}`);
   // Übergang über die Oberfläche auf Blenden stellen
-  try { await leiste.getByRole('button', { name: 'Übergang' }).click({ timeout: 15000 }); } catch (e) {
+  // Bereichs-Knopf über seinen Text; ab WordPress 7 findet getByRole ihn nicht zuverlässig (CI mit 7.1)
+  try { await leiste.locator('button.components-panel__body-toggle', { hasText: 'Übergang' }).first().click({ timeout: 15000 }); } catch (e) {
     // Hilfe bei der Fehlersuche (CI): welche Knöpfe hat die Seitenleiste, Bild nach e2e/artefakte
     console.log('# Knöpfe der Seitenleiste:', JSON.stringify(await leiste.locator('button').evaluateAll((l) => l.map((x) => (x.getAttribute('aria-label') || x.textContent || '').trim().slice(0, 40) + (x.offsetParent ? '' : ' (versteckt)')))));
     fs.mkdirSync(path.join(__dirname, '..', '..', 'e2e', 'artefakte'), { recursive: true });
