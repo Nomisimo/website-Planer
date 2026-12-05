@@ -78,7 +78,7 @@ function buildMenu() {
       { role: 'togglefullscreen', label: 'Vollbild' }, { role: 'toggleDevTools', label: 'Entwicklerwerkzeuge' },
     ] },
     { role: 'windowMenu', label: 'Fenster' },
-    { label: 'Hilfe', submenu: [{ label: 'Anwendungspasswörter in WordPress', click: () => shell.openExternal('https://wordpress.org/documentation/article/application-passwords/') }] },
+    { label: 'Hilfe', submenu: [item('Tour durch die App', 'tour'), { type: 'separator' }, { label: 'Anwendungspasswörter in WordPress', click: () => shell.openExternal('https://wordpress.org/documentation/article/application-passwords/') }] },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
 }
