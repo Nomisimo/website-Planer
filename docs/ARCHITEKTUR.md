@@ -175,7 +175,7 @@ wp.{config, connect, disconnect, pages, pull, push, upload}`. Menü → IPC `men
 - Menü-Tastenkürzel kommen unter xvfb nicht an → Menübefehle im Test per `webContents.send('menu', 'save')` auslösen. Native Dialoge im Test über `app.evaluate(({dialog}) => …)` ersetzen.
 
 ## 7. Build, Release, Betrieb
-- Builds nur auf dem jeweiligen System: geplant per GitHub Actions (macos-latest, windows-latest, ubuntu-latest) → Artefakte am Workflow-Lauf. Tag-Pushes gehen aus der Cloud nicht: Job `release` in build.yml legt bei Push auf main das Release `v<package.json-Version>` an, falls es fehlt (Pre-Release bei Bindestrich), mit allen Builds und dem Plugin-ZIP.
+- Builds nur auf dem jeweiligen System: geplant per GitHub Actions (macos-latest, windows-latest, ubuntu-latest) → Artefakte am Workflow-Lauf. Tag-Pushes gehen aus der Cloud nicht: Job `release` in build.yml legt bei Push auf main das Release `v<package.json-Version>` an, falls es fehlt (Pre-Release bei Bindestrich), mit Mac (Intel) und Linux und dem Plugin-ZIP, ohne Windows (D-59). Per Hand mit Eingabe `ersetzen` ersetzt er die Dateien eines bestehenden Releases.
 - Unsigniert: Mac → Rechtsklick › Öffnen bzw. `xattr -cr`. Signierung = NFA-10.
 - Browser-Version: claude.ai-Artifact „Website Planer“ (gehört Momo), wird aus `renderer/index.html` veröffentlicht.
 - Keine Secrets im Repo. WordPress-Zugang speichert nur die App lokal.

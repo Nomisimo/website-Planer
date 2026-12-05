@@ -55,10 +55,20 @@
     "mac": {
       "category": "public.app-category.graphics-design",
       "target": [
-        "dmg",
-        "zip"
+        {
+          "target": "dmg",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
-      "artifactName": "Website-Planer-${version}.${ext}"
+      "artifactName": "Website-Planer-${version}-Intel.${ext}"
     },
     "win": {
       "target": [

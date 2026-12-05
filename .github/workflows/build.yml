@@ -7,6 +7,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      ersetzen:
+        description: 'Dateien im bestehenden Release dieser Version ersetzen'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -70,7 +75,7 @@ jobs:
   # falls es das Release noch nicht gibt; mit Bindestrich in der Version als Pre-Release.
   release:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.ersetzen)
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -84,13 +89,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V=$(node -p "require('./package.json').version")
-          if gh release view "v$V" >/dev/null 2>&1; then echo "Release v$V gibt es schon"; exit 0; fi
+          DA=""; if gh release view "v$V" >/dev/null 2>&1; then DA=1; fi
+          if [ -n "$DA" ] && [ "${{ inputs.ersetzen }}" != "true" ]; then echo "Release v$V gibt es schon"; exit 0; fi
           VOR=""; case "$V" in *-*) VOR="--prerelease";; esac
-          # Windows-Dateinamen enthalten Leerzeichen: flach in einen Ordner kopieren, Leerzeichen durch Bindestrich ersetzen
+          # Releases nur für Mac (Intel) und Linux plus Plugin-ZIP, kein Windows (D-59). Flach kopieren, Leerzeichen durch Bindestrich
           mkdir -p release
-          find artefakte -type f \( -name '*.dmg' -o -name '*.zip' -o -name '*.exe' -o -name '*.AppImage' \) -print0 |
+          find artefakte -type f \( -name '*.dmg' -o -name '*.zip' -o -name '*.AppImage' \) -print0 |
             while IFS= read -r -d '' f; do cp "$f" "release/$(basename "$f" | tr ' ' '-')"; done
           ls -l release
+          if [ -n "$DA" ]; then
+            # Ersetzen (D-59): neue Dateien hochladen, alle anderen Dateien des Releases entfernen (alte Mac-Dateien, Windows)
+            gh release upload "v$V" release/* --clobber
+            gh release edit "v$V" --notes "Website Planer $V. Mac-Build für Intel-Macs. Builds sind unsigniert: Mac Rechtsklick › Öffnen. WordPress-Plugin: scrollplaner-wordpress-plugin.zip über Plugins › Plugin hochladen."
+            gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$V" --jq '.assets[] | "\(.id) \(.name)"' |
+              while read -r ID NAME; do
+                if [ ! -e "release/$NAME" ]; then gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$ID"; echo "entfernt: $NAME"; fi
+              done
+            exit 0
+          fi
           gh release create "v$V" $VOR --target "$GITHUB_SHA" --title "Website Planer $V" \
-            --notes "Website Planer $V. Builds sind unsigniert: Mac Rechtsklick › Öffnen, Windows „Weitere Informationen › Trotzdem ausführen“. WordPress-Plugin: scrollplaner-wordpress-plugin.zip über Plugins › Plugin hochladen." \
+            --notes "Website Planer $V. Mac-Build für Intel-Macs. Builds sind unsigniert: Mac Rechtsklick › Öffnen. WordPress-Plugin: scrollplaner-wordpress-plugin.zip über Plugins › Plugin hochladen." \
             release/*
