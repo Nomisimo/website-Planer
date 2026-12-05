@@ -98,7 +98,7 @@ function scrollplaner_deklaration_ok( $d ) {
 	}
 	// Szene darf die Seite nicht überdecken (z. B. position:fixed; inset:0; z-index:2147483647)
 	$kern = strtolower( trim( preg_replace( '/!\s*important\s*$/i', '', $wert ) ) );
-	if ( 'position' === $prop && ! in_array( $kern, array( 'relative', 'absolute', 'static' ), true ) ) {
+	if ( 'position' === $prop && ! in_array( $kern, array( 'relative', 'absolute', 'static', 'sticky' ), true ) ) {
 		return false;
 	}
 	if ( 0 === strpos( $prop, 'overflow' ) && ! in_array( $kern, array( 'clip', 'hidden' ), true ) ) {
