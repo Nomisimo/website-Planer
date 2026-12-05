@@ -21,9 +21,11 @@ function plRun(sc,scroller){
   function tick(){raf=0;if(rm)return;var r=sc.getBoundingClientRect(),top=r.top,vh=window.innerHeight;
     if(scroller){top-=scroller.getBoundingClientRect().top;vh=scroller.clientHeight}
     var span=r.height-vh,p=span>0?-top/span:(0>top?1:0);p=Math.max(0,Math.min(1,p));
-    for(var k in els){var v=plInterp(A[k][mode],p),n=els[k];
+    for(var k in els){var ks=A[k][mode],v=plInterp(ks,p),n=els[k],o=0;
       if(!v){n.style.opacity='';n.style.transform='';continue}
-      n.style.opacity=v.o;n.style.transform='translate('+(v.x*u)+'px,'+(v.y*u)+'px) scale('+v.s+') rotate('+v.r+'deg)';
+      /* ZUS-20: angeheftet von Keyframe i bis i+1 = mit dem Scroll mitlaufen, danach normal weiter */
+      if(!bu)for(var i=0;ks.length-1>i;i++){if(ks[i].pin&&p>ks[i].t)o+=Math.min(p,ks[i+1].t)-ks[i].t}
+      n.style.opacity=v.o;n.style.transform='translate('+(v.x*u)+'px,'+(v.y*u+o*span)+'px) scale('+v.s+') rotate('+v.r+'deg)';
       var vd=n._v;if(vd&&v.v!=null&&vd.readyState>=1){var tv=Math.max(0,Math.min(v.v,(vd.duration||1e9)-.05));if(Math.abs(vd.currentTime-tv)>.04){vd.pause();vd.currentTime=tv}}}}
   function on(){if(!raf)raf=requestAnimationFrame(tick)}
   var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});

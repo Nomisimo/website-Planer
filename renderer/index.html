@@ -90,7 +90,7 @@ h3.sub{font-size:14px;font-weight:600;margin:20px 0 4px}
 .tlg{position:relative;display:grid;grid-template-columns:180px minmax(0,1fr);min-width:620px}
 .tn,.tt,.ruler,.hd{height:30px;border-bottom:1px solid var(--line)}
 .tn,.hd{display:flex;align-items:center;gap:7px;padding:0 12px;font-size:13px;white-space:nowrap;overflow:hidden;cursor:pointer;position:sticky;left:0;background:var(--bg);z-index:2;border-right:1px solid var(--line)}
-.tn span{overflow:hidden;text-overflow:ellipsis}.tn .tg{font-style:normal;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.tn span{overflow:hidden;text-overflow:ellipsis}.pinsp{position:absolute;top:11px;height:8px;border-radius:4px;background:repeating-linear-gradient(135deg,var(--sel) 0 4px,transparent 4px 8px);opacity:.55;pointer-events:none}.tn .tg{font-style:normal;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 4px}
 .hd,.ruler{position:sticky;top:0;z-index:4;background:var(--bg);color:var(--mute)}
 .hd{z-index:5;left:0}
 .ruler{cursor:col-resize}
@@ -494,9 +494,11 @@ function plRun(sc,scroller){
   function tick(){raf=0;if(rm)return;var r=sc.getBoundingClientRect(),top=r.top,vh=window.innerHeight;
     if(scroller){top-=scroller.getBoundingClientRect().top;vh=scroller.clientHeight}
     var span=r.height-vh,p=span>0?-top/span:(0>top?1:0);p=Math.max(0,Math.min(1,p));
-    for(var k in els){var v=plInterp(A[k][mode],p),n=els[k];
+    for(var k in els){var ks=A[k][mode],v=plInterp(ks,p),n=els[k],o=0;
       if(!v){n.style.opacity='';n.style.transform='';continue}
-      n.style.opacity=v.o;n.style.transform='translate('+(v.x*u)+'px,'+(v.y*u)+'px) scale('+v.s+') rotate('+v.r+'deg)';
+      /* ZUS-20: angeheftet von Keyframe i bis i+1 = mit dem Scroll mitlaufen, danach normal weiter */
+      if(!bu)for(var i=0;ks.length-1>i;i++){if(ks[i].pin&&p>ks[i].t)o+=Math.min(p,ks[i+1].t)-ks[i].t}
+      n.style.opacity=v.o;n.style.transform='translate('+(v.x*u)+'px,'+(v.y*u+o*span)+'px) scale('+v.s+') rotate('+v.r+'deg)';
       var vd=n._v;if(vd&&v.v!=null&&vd.readyState>=1){var tv=Math.max(0,Math.min(v.v,(vd.duration||1e9)-.05));if(Math.abs(vd.currentTime-tv)>.04){vd.pause();vd.currentTime=tv}}}}
   function on(){if(!raf)raf=requestAnimationFrame(tick)}
   var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});
@@ -546,10 +548,10 @@ const grpIds=e=>e&&e.grp?doc.els.filter(x=>x.grp===e.grp).map(x=>x.id):[];
 const grpName=id=>((doc.gruppen||[]).find(g=>g.id===id)||{}).name||'Gruppe';
 /* Auswahl ist genau eine ganze Gruppe? liefert deren id */
 function selGruppe(){const ids=selIds();if(ids.length<2)return null;const g=byId(ids[0]).grp;if(!g)return null;const m=doc.els.filter(x=>x.grp===g).map(x=>x.id);return m.length===ids.length&&ids.every(i=>m.includes(i))?g:null}
-function gruppieren(){const ids=selIds();if(ids.length<2)return flash('Für eine Gruppe mindestens zwei Elemente auswählen (Umschalt+Klick oder Rahmen aufziehen).');
+function gruppieren(name,still){const ids=selIds();if(ids.length<2)return flash('Für eine Gruppe mindestens zwei Elemente auswählen (Umschalt+Klick oder Rahmen aufziehen).');
   const alt=new Set(ids.map(i=>byId(i).grp).filter(Boolean)),g=uid();doc.gruppen=(doc.gruppen||[]).filter(x=>!alt.has(x.id)||doc.els.some(e=>e.grp===x.id&&!ids.includes(e.id)));
   const n=(doc.gruppen.length?Math.max(0,...doc.gruppen.map(x=>+(/^Gruppe (\d+)$/.exec(x.name)||[0,0])[1]))+1:1);
-  doc.gruppen.push({id:g,name:'Gruppe '+n});ids.forEach(i=>{byId(i).grp=g});commit();renderAll();flash(`Gruppe ${n} erstellt. Ein Klick wählt die ganze Gruppe, Strg-Klick (Mac: Cmd-Klick) ein einzelnes Element darin.`)}
+  doc.gruppen.push({id:g,name:name?String(name).slice(0,60):'Gruppe '+n});ids.forEach(i=>{byId(i).grp=g});if(still)return g;commit();renderAll();flash(`Gruppe ${n} erstellt. Ein Klick wählt die ganze Gruppe, Strg-Klick (Mac: Cmd-Klick) ein einzelnes Element darin.`)}
 function aufloesen(){const g=selGruppe()||(sel&&byId(sel)&&byId(sel).grp);if(!g)return;doc.els.forEach(e=>{if(e.grp===g)delete e.grp});doc.gruppen=(doc.gruppen||[]).filter(x=>x.id!==g);commit();renderAll();flash('Gruppe aufgelöst.')}
 const stage=$('#stage'),sizer=$('#sizer'),canvas=$('#canvas'),side=$('#side'),tlg=$('#tlg');
 const meas=document.createElement('div');meas.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden';document.body.appendChild(meas);
@@ -671,7 +673,9 @@ function redo(){if(!fut.length)return;hist.push(last);restore(fut.pop())}
 function ubtn(){$('#undo').disabled=!hist.length;$('#redo').disabled=!fut.length}
 
 /* ---------- Arbeitsfläche ---------- */
-function animAt(e){if(!$('#showAnim').checked)return null;return plInterp(kfsFor(e,bp),P)}
+function animAt(e){if(!$('#showAnim').checked)return null;const ks=kfsFor(e,bp),v=plInterp(ks,P);if(!v||PIN())return v;
+  let o=0;for(let i=0;i<ks.length-1;i++)if(ks[i].pin&&P>ks[i].t)o+=Math.min(P,ks[i+1].t)-ks[i].t;
+  return o?{...v,y:v.y+o*(HH(bp)-Math.min(VH[bp],HH(bp)))}:v}
 function elHTML(e,i){
   const g=e[bp],st=e.st;
   let s=`left:${g.x}px;top:${g.y}px;width:${g.w}px;z-index:${i+1};${st.rot?`rotate:${st.rot}deg;`:''}`,inner='';
@@ -732,8 +736,9 @@ function renderTL(){
   const rows=doc.els.slice().reverse().map(e=>{
     const ks=kfsFor(e,bp),on=selIds().includes(e.id)?' on':'';
     const span=ks.length>1?`<b class="span" style="left:${tpos(ks[0].t)};width:calc(${r3(ks[ks.length-1].t-ks[0].t)} * (100% - 16px))"></b>`:'';
+    const pins=PIN()?'':ks.map((k,i)=>k.pin&&ks[i+1]?`<b class="pinsp" title="Im Bildschirm angeheftet" style="left:${tpos(k.t)};width:calc(${r3(ks[i+1].t-k.t)} * (100% - 16px))"></b>`:'').join('');
     const dots=ks.map((k,i)=>`<i class="kf${kfIstSel(e,e.kf[i])?' on':''}" data-id="${e.id}" data-i="${i}" style="left:${tpos(k.t)}" title="${Math.round(k.t*100)} %"></i>`).join('');
-    return `<div class="tn${on}" data-id="${e.id}"><svg class="i" viewBox="0 0 24 24">${ICON[e.type]}</svg><span>${e.grp?`<em class="tg">${esc(grpName(e.grp))}</em> `:''}${esc(label(e))}</span></div><div class="tt${on}" data-id="${e.id}">${span}${dots}</div>`}).join('');
+    return `<div class="tn${on}" data-id="${e.id}"><svg class="i" viewBox="0 0 24 24">${ICON[e.type]}</svg><span>${e.grp?`<em class="tg">${esc(grpName(e.grp))}</em> `:''}${esc(label(e))}</span></div><div class="tt${on}" data-id="${e.id}">${span}${pins}${dots}</div>`}).join('');
   tlg.style.width=zoomT>1?`calc(180px + ${zoomT} * (100% - 180px))`:'';
   tlg.innerHTML=`<div class="hd">Ebenen, oben liegt vorn</div><div class="ruler" data-r="1">${ticks}</div>${rows||'<p class="empty">Noch keine Elemente. Oben eine Überschrift, einen Text oder ein Bild hinzufügen.</p>'}<div class="ph" id="ph"></div>`;
   phPos();
@@ -844,7 +849,7 @@ function renderPanelKF(){
     ${S('Übergang zum nächsten','k.e',gl(k=>k.e),[...(gl(k=>k.e)===''?[['','gemischt']]:[]),...EASE.map((t,i)=>[i,t])])}<div class="r2"><button data-act="kfdel" class="dz">${km.length} Keyframes löschen</button></div>`}
   else if(selK&&e.kf.includes(selK)){const k=selK;
     h+=`<div class="r3">${F('Zeitpunkt %','k.t',Math.round(clamp(k.t+sh,0,1)*1000)/10,'number','step="0.5" min="0" max="100"')}${F('Deckkraft %','k.o',Math.round(k.o*100),'number','min="0" max="100" step="5"')}${F('Größe %','k.s',Math.round(k.s*100),'number','step="5"')}${F('Verschieben X','k.x',k.x)}${F('Verschieben Y','k.y',k.y)}${F('Drehung °','k.r',k.r)}${e.type==='vid'&&e.vmode==='scroll'?F('Videozeit s','k.v',k.v??'','number','step="0.1" min="0"'):''}</div>
-    ${S('Übergang zum nächsten','k.e',k.e,EASE.map((t,i)=>[i,t]))}<div class="r2"><button data-act="kfdel" class="dz">Keyframe löschen</button><button data-act="kfclear">Alle entfernen</button></div>`;
+    ${S('Übergang zum nächsten','k.e',k.e,EASE.map((t,i)=>[i,t]))}${PIN()?'':`<label class="chk"><input type="checkbox" data-k="k.pin"${k.pin?' checked':''}${e.kf.indexOf(k)<e.kf.length-1?'':' disabled'}>Im Bildschirm anheften bis zum nächsten Keyframe</label>${e.kf.indexOf(k)<e.kf.length-1?'':'<p class="tip">Zum Anheften braucht es einen späteren Keyframe, an dem das Element wieder normal mitscrollt.</p>'}`}<div class="r2"><button data-act="kfdel" class="dz">Keyframe löschen</button><button data-act="kfclear">Alle entfernen</button></div>`;
     if(bp==='m')h+=`<p class="tip">Auf Mobil wird die Zeit automatisch an die neue Position angepasst und die Bewegung auf 60 % verkleinert. Änderungen gelten für beide Ansichten.</p>`}
   else if(e.kf.length)h+=`<button data-act="kfclear">Animation entfernen</button>`;
   box.innerHTML=h;
@@ -864,6 +869,7 @@ function setKey(k,t){
   if(a==='nobg'){e.st.bg=v?'':'#ffffff';return}
   if(a==='lvl'){e.lvl=+v;return}
   if(a==='k'&&kfMulti().length){if(b==='t'||(t.value===''))return;const km=kfMulti();km.forEach(q=>{q.k[b]=b==='o'?clamp(v/100,0,1):b==='s'?Math.max(0,v/100):b==='e'?+v:v});return}
+  if(a==='k'&&selK&&b==='pin'){if(v)selK.pin=1;else delete selK.pin;return}
   if(a==='k'&&selK){const sh=shift(e);selK[b]=b==='t'?r3(clamp(v/100-sh,0,1)):b==='o'?clamp(v/100,0,1):b==='s'?Math.max(0,v/100):b==='e'?+v:b==='v'?Math.max(0,v):v;if(b==='t')e.kf.sort((x,y)=>x.t-y.t);return}
   e[k]=v;
 }
@@ -1063,7 +1069,7 @@ function svgEinfuegen(text,name){
     else{e=mk('img',g.x,g.y);Object.assign(e.d,{w:g.w,h:g.h});e.src=svgURI(t.svg);e.alt=`${name} – Teil ${t.nr}`;e.st.rad=0}
     e.kf=[];doc.els.push(e);ids.push(e.id)});
   if(!PIN()){const unten=y0+Math.ceil(r.hoehe*s)+80;if(unten>doc.h)doc.h=unten}
-  multi=ids.slice();sel=ids[0]||null;commit();renderAll();
+  multi=ids.slice();sel=ids[0]||null;if(ids.length>1)gruppieren(name||'SVG',true);commit();renderAll();
   flash(`„${name}“ mit ${ids.length} Elementen eingefügt. Alle sind ausgewählt und lassen sich zusammen verschieben. Animationen setzt du je Element in der Timeline.`);
   return ids;
 }
@@ -1360,7 +1366,7 @@ function cleanDoc0(d){
     els:(d.els||[]).filter(e=>e&&TYPES[e.type]).map(e=>{let i=id(e.id);if(seen.has(i))i=uid();seen.add(i);const s=e.st||{};
       return{id:i,type:e.type,vmode:VMODE.some(x=>x[0]===e.vmode)?e.vmode:'scroll',dur:Math.max(0,num(e.dur,0)),text:String(e.text??''),lvl:[1,2,3].includes(+e.lvl)?+e.lvl:2,href:String(e.href||''),src:typeof e.src==='string'?e.src:'',alt:String(e.alt||''),d:geo(e.d)||geo({}),m:geo(e.m),mAuto:e.mAuto!==false||!e.m,
         st:{color:col(s.color,'#1d1f24'),bg:s.bg?col(s.bg,''):'',ff:FONTS[s.ff]?s.ff:'theme',fw:clamp(Math.round(num(s.fw,400)/100)*100,100,900),al:['left','center','right'].includes(s.al)?s.al:'left',rad:clamp(num(s.rad,0),0,999),rot:clamp(num(s.rot,0),-360,360)},
-        ...(e.grp?{grp:String(e.grp).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),kf:(Array.isArray(e.kf)?e.kf:[]).map(k=>({t:clamp(num(k.t,0),0,1),o:clamp(num(k.o,1),0,1),x:num(k.x,0),y:num(k.y,0),s:clamp(num(k.s,1),0,20),r:num(k.r,0),e:[0,1,2].includes(+k.e)?+k.e:1,...(k.v!=null&&Number.isFinite(+k.v)?{v:Math.max(0,+k.v)}:{})})).sort((a,b)=>a.t-b.t)}})};
+        ...(e.grp?{grp:String(e.grp).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),kf:(Array.isArray(e.kf)?e.kf:[]).map(k=>({t:clamp(num(k.t,0),0,1),o:clamp(num(k.o,1),0,1),x:num(k.x,0),y:num(k.y,0),s:clamp(num(k.s,1),0,20),r:num(k.r,0),e:[0,1,2].includes(+k.e)?+k.e:1,...(k.pin?{pin:1}:{}),...(k.v!=null&&Number.isFinite(+k.v)?{v:Math.max(0,+k.v)}:{})})).sort((a,b)=>a.t-b.t)}})};
 }
 /* ZUS-07: in WordPress geänderte Block-Einstellungen zurücklesen (nur Hex-Farben; Farben aus der Theme-Palette bleiben wie in der App) */
 function stileAus(e,n){
