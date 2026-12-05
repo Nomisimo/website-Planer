@@ -16,10 +16,22 @@ require('@wordpress/block-library').registerCoreBlocks();
 const pi = process.argv.indexOf('--plugin');
 if (pi > 0) {
   const dir = process.argv[pi + 1], fs = require('fs'), path = require('path');
-  const meta = JSON.parse(fs.readFileSync(path.join(dir, 'block.json'), 'utf8'));
+  // alle block.json im Plugin (Szene, Slider, Folie …) und alle editor.js laden
+  const metas = {}, editoren = [];
+  (function such(d) {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) such(p);
+      else if (e.name === 'block.json') { const m = JSON.parse(fs.readFileSync(p, 'utf8')); metas[m.name] = m; }
+      else if (e.name === 'editor.js') editoren.push(p);
+    }
+  })(dir);
   const orig = blocks.registerBlockType;
-  globalThis.window.wp = { blocks: { ...blocks, registerBlockType: (name, s) => orig(name, { ...meta, ...s }) }, element: require('@wordpress/element'), blockEditor: require('@wordpress/block-editor'), i18n: require('@wordpress/i18n') };
-  new Function('window', fs.readFileSync(path.join(dir, 'editor.js'), 'utf8'))(globalThis.window);
+  globalThis.window.wp = { blocks: { ...blocks, registerBlockType: (name, s) => orig(name, { ...(metas[name] || {}), ...s }) }, element: require('@wordpress/element'), blockEditor: require('@wordpress/block-editor'), i18n: require('@wordpress/i18n'), components: {}, data: require('@wordpress/data') };
+  const regeln = path.join(dir, 'slider', 'regeln.json');
+  if (fs.existsSync(regeln)) globalThis.window.scrollplanerSliderRegeln = JSON.parse(fs.readFileSync(regeln, 'utf8'));
+  // Elternblöcke zuerst (Folie braucht den Slider als parent)
+  for (const f of editoren.sort((a, b) => a.length - b.length)) new Function('window', fs.readFileSync(f, 'utf8'))(globalThis.window);
 }
 const src = require('fs').readFileSync(process.argv[2], 'utf8');
 const flach = (bs, out = []) => { for (const b of bs) { out.push(b); flach(b.innerBlocks, out); } return out; };

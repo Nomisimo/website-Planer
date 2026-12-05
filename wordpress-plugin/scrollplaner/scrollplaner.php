@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Scrollplaner
- * Description:       Block „Scrollplaner-Szene“: scroll-animierte Abschnitte aus der Scrollplaner-App mit Live-Vorschau im Block-Editor. Braucht kein Recht unfiltered_html.
- * Version:           1.0.0
+ * Description:       Blöcke „Scrollplaner-Szene“ (scroll-animierte Abschnitte aus der Scrollplaner-App, Live-Vorschau im Block-Editor) und „Scrollplaner-Slider“. Braucht kein Recht unfiltered_html.
+ * Version:           1.1.0
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            Planer-Familie
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SCROLLPLANER_VERSION', '1.0.0' );
+define( 'SCROLLPLANER_VERSION', '1.1.0' );
 
 /**
  * CSS aus dem Block-Attribut absichern (NFA-03, Sicherheit). Das Attribut kann jeder Autor setzen, deshalb streng:
@@ -162,6 +162,8 @@ function scrollplaner_register() {
 }
 add_action( 'init', 'scrollplaner_register' );
 
+require_once __DIR__ . '/slider/slider.php';
+
 /**
  * Einstellungen → Scrollplaner (ZUS-01): nur Anzeige von Status und Anleitung.
  * Das Plugin speichert nichts (keine Optionen, keine Tabellen), deshalb gibt es kein Formular und nichts aufzuräumen.
@@ -202,6 +204,10 @@ function scrollplaner_seite() {
 	};
 	echo '<div class="wrap" id="scrollplaner-seite"><h1>Scrollplaner</h1>';
 	echo '<p>Mit dem Plugin sendet die Scrollplaner-App Szenen als eigenen Block „Scrollplaner-Szene“. Texte, Bilder, Videos und Buttons darin bearbeitest du direkt im Block-Editor, Layout und Animation in der App.</p>';
+	echo '<h2>Blöcke</h2><table class="widefat striped" style="max-width:720px"><tbody>';
+	echo '<tr><th>Scrollplaner-Szene</th><td>Scroll-animierter Abschnitt aus der App. Inhalte im Block-Editor, Layout und Animation in der App.</td></tr>';
+	echo '<tr><th>Scrollplaner-Slider</th><td>Slider mit Folien, komplett im Block-Editor einstellbar: manuell, mit Autoplay oder beim Scrollen. Farben, Abstände, Rahmen und Schrift wie bei jedem Block aus dem Theme.</td></tr>';
+	echo '</tbody></table>';
 	echo '<h2>Status</h2><table class="widefat striped" style="max-width:720px"><tbody>';
 	echo '<tr><th>Plugin-Version</th><td>' . esc_html( $s['version'] ) . '</td></tr>';
 	echo '<tr><th>WordPress</th><td>' . esc_html( $s['wordpress'] ) . '</td></tr>';
@@ -214,6 +220,6 @@ function scrollplaner_seite() {
 	echo '<li>„Im Browser verbinden“ wählen. WordPress öffnet sich, du meldest dich an und klickst „Ja, ich genehmige diese Verbindung“.</li>';
 	echo '<li>Die App ist verbunden. Sie bekommt ein eigenes Anwendungspasswort, dein Anmeldepasswort sieht sie nie.</li>';
 	echo '</ol><p>Verbundene Apps siehst und widerrufst du jederzeit unter <a href="' . esc_url( admin_url( 'profile.php#application-passwords-section' ) ) . '">Profil → Anwendungspasswörter</a>.</p>';
-	echo '<h2>Sicherheit</h2><p>Das Plugin speichert keine Daten und lädt nichts von fremden Servern. Stil und Animation einer Szene werden beim Anzeigen streng gefiltert: Sie wirken nur auf die eigene Szene, Scripte und externe Quellen fallen weg. Autoren brauchen deshalb kein Recht für ungefiltertes HTML.</p>';
+	echo '<h2>Sicherheit</h2><p>Das Plugin speichert keine Daten und lädt nichts von fremden Servern. Stil und Animation einer Szene werden beim Anzeigen streng gefiltert: Sie wirken nur auf die eigene Szene, Scripte und externe Quellen fallen weg. Slider-Einstellungen sind nur Werte aus festen Listen, Zahlen und geprüfte Farben; das HTML baut der Server. Autoren brauchen deshalb kein Recht für ungefiltertes HTML.</p>';
 	echo '</div>';
 }

@@ -98,6 +98,23 @@ Videos auf der Fläche kommen aus `vcache` (`vidNode()`), damit sie beim Ziehen 
 - Plugin 1.0.0: Einstellungen → Scrollplaner (nur Anzeige, `manage_options`), `uninstall.php` (nichts gespeichert), ZIP per `npm run plugin:zip` → `dist/scrollplaner-wordpress-plugin.zip` (Build-Workflow lädt es als Artefakt hoch).
 - **Falle wptexturize:** WordPress hält im `wp:html`-Block alles von `<` bis zum nächsten `>` für ein Tag und macht dort aus `&` ein `&#038;`. Laufzeit deshalb ohne `<` (Vergleiche mit `>`), `&` in `pl-data` als `\u0026` (Test FA-41 in `editor-export.test.js`).
 
+### 4.3b Slider-Block (Plugin 1.1, FA-70 bis FA-79, NFA-20)
+```
+wordpress-plugin/scrollplaner/slider/
+  regeln.json      Einzige Quelle der Einstellungen: Typ (wahl|bool|zahl|farbe|text), Grenzen, Standard. PHP und editor.js lesen sie.
+  block.json       scrollplaner/slider: eigene Attribute (ohne default) + supports (align, anchor, color, spacing, typography, Rahmen)
+  folie/block.json scrollplaner/folie (parent slider): ausrichtung + supports inkl. shadow
+  slider.php       scrollplaner_slider_werte() filtert, *_render() baut Bühne/Pfeile/Navigation/CSS-Variablen, Registrierung
+  editor.js        Seitenleiste (Vorlage, Verhalten, Übergang, Ansicht, Pfeile, Navigation, Alle Folien, Barrierefreiheit), Vorschau
+  laufzeit.js      Website: ES5, liest data-spl, setzt Klassen/ARIA/scrollLeft/Höhe. Keine Abhängigkeiten
+  slider.css       Basis auf Theme-Variablen (--wp--preset--color--*), :where() für niedrige Spezifität
+```
+- Gespeichert: `<div class="wp-block-scrollplaner-slider …">` (useBlockProps.save mit den Standard-Einstellungen) + Folien als InnerBlocks. Der Server nimmt nur das Innere (`scrollplaner_slider_innen()`) und baut den Wrapper mit `get_block_wrapper_attributes()` neu. Änderungen an Bühne, Klassen oder CSS brechen deshalb keine gespeicherten Blöcke.
+- Website-Markup: `.spl` (Klassen `spl-u-<übergang> spl-m-<modus> spl-h-<höhe> spl-p-<pfeilPos|aus> spl-ps-<stil> spl-n-<nav> spl-np-<pos> spl-s-<schatten>`, CSS-Variablen `--spl-*`, `data-spl` = Laufzeit-Einstellungen) > `.spl-buehne` > `.spl-rahmen` > `.spl-bahn` > `.spl-folie` > `.spl-folie-inhalt`; Leiste mit Pause, Navigation, Pfeilen unten; `.spl-ansage` (aria-live).
+- Laufzeit setzt `.spl-an` (Bedienelemente sichtbar, ohne JS bleibt die Bahn scrollbar), `.spl-scroll` (sticky Bühne, Höhe = Bühne + Stufen × scrollLaenge × Fensterhöhe), `.spl-aktiv`/`.spl-vorher`, `aria-hidden` + `inert` für verdeckte Folien.
+- Neue Einstellung: in `regeln.json` und `block.json` (Test FA-70 prüft Gleichheit), Ausgabe in `scrollplaner_slider_variablen()`/`_klassen()` **und** `variablen()`/`klassen()` in editor.js (Test NFA-20 vergleicht).
+- Tests: `test/slider.test.js` (PHP-Ausgabe, Filter PHP = JS, Laufzeit im Browser), `test/e2e/echtes-wp-slider.test.js` (echter Block-Editor, mit `scripts/wp-lokal.sh`; ändert auf fremden Servern keine Plugins).
+
 ### 4.4 Electron-Brücke `window.planer`
 `openProject, saveProject, saveText, exportSite, ask, setDirty, setTitle, closeNow, openExternal, fileURL, onMenu,
 wp.{config, connect, disconnect, pages, pull, push, upload}`. Menü → IPC `menu` → `cmd(c)`:
