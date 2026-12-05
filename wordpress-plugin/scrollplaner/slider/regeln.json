@@ -1,0 +1,42 @@
+{
+	"slider": {
+		"modus": { "typ": "wahl", "werte": [ "manuell", "scroll" ], "std": "manuell" },
+		"autoplay": { "typ": "bool", "std": false },
+		"intervall": { "typ": "zahl", "min": 2, "max": 20, "std": 5 },
+		"loop": { "typ": "bool", "std": true },
+		"ziehen": { "typ": "bool", "std": true },
+		"scrollLaenge": { "typ": "zahl", "min": 0.5, "max": 2, "std": 1 },
+		"proD": { "typ": "zahl", "min": 1, "max": 6, "std": 1, "ganz": true },
+		"proT": { "typ": "zahl", "min": 1, "max": 6, "std": 1, "ganz": true },
+		"proM": { "typ": "zahl", "min": 1, "max": 6, "std": 1, "ganz": true },
+		"abstand": { "typ": "zahl", "min": 0, "max": 80, "std": 16, "ganz": true },
+		"anschnitt": { "typ": "zahl", "min": 0, "max": 160, "std": 0, "ganz": true },
+		"hoehe": { "typ": "wahl", "werte": [ "auto", "fest", "verhaeltnis" ], "std": "auto" },
+		"hoehePx": { "typ": "zahl", "min": 120, "max": 1200, "std": 480, "ganz": true },
+		"verhaeltnis": { "typ": "wahl", "werte": [ "16/9", "21/9", "3/2", "4/3", "1/1", "3/4" ], "std": "16/9" },
+		"uebergang": { "typ": "wahl", "werte": [ "schieben", "blenden", "zoom", "stapel" ], "std": "schieben" },
+		"dauer": { "typ": "zahl", "min": 100, "max": 2000, "std": 500, "ganz": true },
+		"kurve": { "typ": "wahl", "werte": [ "weich", "linear", "schnell" ], "std": "weich" },
+		"pfeile": { "typ": "bool", "std": true },
+		"pfeilStil": { "typ": "wahl", "werte": [ "kreis", "quadrat", "symbol" ], "std": "kreis" },
+		"pfeilGroesse": { "typ": "zahl", "min": 24, "max": 80, "std": 44, "ganz": true },
+		"pfeilPos": { "typ": "wahl", "werte": [ "innen", "aussen", "unten" ], "std": "innen" },
+		"pfeilFarbe": { "typ": "farbe", "std": "" },
+		"pfeilHg": { "typ": "farbe", "std": "" },
+		"nav": { "typ": "wahl", "werte": [ "punkte", "striche", "zahlen", "balken", "keine" ], "std": "punkte" },
+		"navPos": { "typ": "wahl", "werte": [ "unten", "innen" ], "std": "unten" },
+		"navGroesse": { "typ": "zahl", "min": 6, "max": 24, "std": 10, "ganz": true },
+		"navFarbe": { "typ": "farbe", "std": "" },
+		"navAktiv": { "typ": "farbe", "std": "" },
+		"rundung": { "typ": "zahl", "min": 0, "max": 48, "std": 0, "ganz": true },
+		"schatten": { "typ": "wahl", "werte": [ "kein", "leicht", "mittel", "stark" ], "std": "kein" },
+		"rahmen": { "typ": "zahl", "min": 0, "max": 8, "std": 0, "ganz": true },
+		"rahmenFarbe": { "typ": "farbe", "std": "" },
+		"innen": { "typ": "zahl", "min": 0, "max": 80, "std": 0, "ganz": true },
+		"folieHg": { "typ": "farbe", "std": "" },
+		"label": { "typ": "text", "max": 120, "std": "" }
+	},
+	"folie": {
+		"ausrichtung": { "typ": "wahl", "werte": [ "oben", "mitte", "unten" ], "std": "oben" }
+	}
+}

@@ -1,0 +1,43 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "scrollplaner/folie",
+	"title": "Folie",
+	"category": "design",
+	"icon": "slides",
+	"parent": [
+		"scrollplaner/slider"
+	],
+	"description": "Eine Folie im Scrollplaner-Slider. Nimmt beliebige Blöcke auf.",
+	"textdomain": "scrollplaner",
+	"attributes": {
+		"ausrichtung": {
+			"type": "string"
+		}
+	},
+	"supports": {
+		"html": false,
+		"reusable": false,
+		"anchor": true,
+		"color": {
+			"background": true,
+			"text": true,
+			"gradients": true,
+			"link": true
+		},
+		"spacing": {
+			"padding": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true
+		},
+		"__experimentalBorder": {
+			"radius": true,
+			"color": true,
+			"width": true,
+			"style": true
+		},
+		"shadow": true
+	}
+}
