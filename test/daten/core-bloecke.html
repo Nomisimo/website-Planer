@@ -2,7 +2,7 @@
 <p>Ein Absatz mit <strong>fett</strong>, <em>kursiv</em> und <a href="https://example.org">Link</a>.</p>
 <!-- /wp:paragraph -->
 
-<!-- wp:paragraph {"textColor":"vivid-red","fontSize":"large","align":"center"} -->
+<!-- wp:paragraph {"textColor":"vivid-red","align":"center","fontSize":"large"} -->
 <p class="has-vivid-red-color has-text-color has-large-font-size">Zentriert und farbig</p>
 <!-- /wp:paragraph -->
 
@@ -80,8 +80,8 @@
 <!-- /wp:image --></figure>
 <!-- /wp:gallery -->
 
-<!-- wp:cover {"url":"https://example.org/bild.jpg","dimRatio":50} -->
-<div class="wp-block-cover"><img class="wp-block-cover__image-background" alt="" src="https://example.org/bild.jpg"/><span aria-hidden="true" class="wp-block-cover__background has-background-dim"></span><div class="wp-block-cover__inner-container"><!-- wp:heading -->
+<!-- wp:cover {"url":"https://example.org/bild.jpg","dimRatio":50,"minHeight":400} -->
+<div class="wp-block-cover" style="min-height:400px"><img class="wp-block-cover__image-background" alt="" src="https://example.org/bild.jpg" data-object-fit="cover"/><span aria-hidden="true" class="wp-block-cover__background has-background-dim"></span><div class="wp-block-cover__inner-container"><!-- wp:heading -->
 <h2 class="wp-block-heading">Text auf dem Bild</h2>
 <!-- /wp:heading -->
 
@@ -105,7 +105,7 @@
 <!-- /wp:audio -->
 
 <!-- wp:file {"href":"https://example.org/datei.pdf"} -->
-<div class="wp-block-file"><a href="https://example.org/datei.pdf">Datei</a></div>
+<div class="wp-block-file"><a href="https://example.org/datei.pdf">Datei</a><a href="https://example.org/datei.pdf" class="wp-block-file__button wp-element-button" download></a></div>
 <!-- /wp:file -->
 
 <!-- wp:embed {"url":"https://www.youtube.com/watch?v=abc","type":"video","providerNameSlug":"youtube","responsive":true} -->
@@ -166,7 +166,9 @@ https://www.youtube.com/watch?v=abc
 <ul class="wp-block-social-links"><!-- wp:social-link {"url":"https://instagram.com/x","service":"instagram"} /--></ul>
 <!-- /wp:social-links -->
 
-<!-- wp:html /-->
+<!-- wp:html -->
+<div class="eigen">HTML</div>
+<!-- /wp:html -->
 
 <!-- wp:shortcode -->
 [galerie]

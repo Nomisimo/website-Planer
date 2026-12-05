@@ -15,6 +15,11 @@ require( 'esbuild' ).build( {
 		b.onResolve( { filter: /data\/packed\/latest\.json$/ }, ( a ) => ( { path: 'tz', namespace: 'leer-tz' } ) );
 		b.onLoad( { filter: /.*/, namespace: 'leer-tz' }, () => ( { contents: '{"version":"leer","zones":[],"links":[]}', loader: 'json' } ) );
 		b.onLoad( { filter: /.*/, namespace: 'leer' }, () => ( { contents: 'export default {};', loader: 'js' } ) );
+	} },
+	// CommonJS-Pakete mit __esModule: aus .mjs heraus liefert esbuild sonst das ganze Modulobjekt statt des Standard-Exports.
+	{ name: 'cjs-standard', setup( b ) {
+		b.onResolve( { filter: /^react-autosize-textarea$/ }, ( a ) => a.namespace === 'cjs-standard' ? undefined : { path: a.path, namespace: 'cjs-standard' } );
+		b.onLoad( { filter: /.*/, namespace: 'cjs-standard' }, ( a ) => ( { contents: 'import * as m from ' + JSON.stringify( a.path ) + '; const d = m.default && m.default.default ? m.default.default : m.default; export default d;', resolveDir: __dirname, loader: 'js' } ) );
 	} } ], jsx: 'automatic', logLevel: 'warning', metafile: true,
 } ).then( ( r ) => {
 	fs.writeFileSync( path.join( __dirname, 'meta.json' ), JSON.stringify( r.metafile ) );

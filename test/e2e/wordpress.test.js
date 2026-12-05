@@ -192,9 +192,11 @@ test('ZUS-13 Ganze Seite in der App: normale Blöcke neben der Szene laden, in d
   assert.match(await w.textContent('#scSel'), /Blöcke: Willkommen/);
   // ersten Abschnitt öffnen, Absatz ändern
   await w.selectOption('#scSel', '0');
-  const pid = await w.evaluate(() => window.__sp.doc.bl[1].id);
-  await w.click(`.fb[data-fb="${pid}"]`);
-  await w.fill('#side [data-k="b.text"]', 'In der App geändert');
+  // Desktop-App: normale Blöcke im Block-Editor von WordPress (ZUS-36)
+  await w.waitForSelector('#canvas .block-editor-block-list__layout [data-type="core/paragraph"]');
+  await w.click('#canvas [data-type="core/paragraph"]');
+  await w.keyboard.press('Control+A'); await w.keyboard.type('In der App geändert');
+  await w.waitForFunction(() => window.__sp.doc.bl.some((b) => b.text === 'In der App geändert'));
   await w.click('#openWp'); await w.waitForSelector('#wpPush'); await w.click('#wpPush');
   await w.waitForFunction(() => /^Gesendet|geändert|Fehler/.test(document.querySelector('#wpMsg')?.textContent || ''), null, { timeout: 20000 });
   assert.match(await w.textContent('#wpMsg'), /^Gesendet/);
@@ -206,6 +208,47 @@ test('ZUS-13 Ganze Seite in der App: normale Blöcke neben der Szene laden, in d
   await A.shot('app-normale-bloecke');
   await w.click('#mClose');
   assert.deepStrictEqual(A.fehler, []);
+});
+
+test('ZUS-36 Block-Editor in der App: Tabelle per /-Befehl, Bild per Drag and Drop, Senden lädt das Bild hoch', async () => {
+  const { w, wp, app } = A;
+  await app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 0 }); });
+  wp.pages[7].content.raw = '<!-- wp:paragraph -->\n<p>Start</p>\n<!-- /wp:paragraph -->';
+  wp.pages[7].modified_gmt = wp.stempel();
+  await w.click('#openWp'); await w.waitForSelector('#wpKind'); await w.click('#wpKind [data-k="page"]');
+  await w.waitForSelector('#wpList [data-pull="7"]'); await w.click('#wpList [data-pull="7"]');
+  await w.waitForFunction(() => window.__sp.doc.kind === 'bloecke' || window.__sp.scenes.some((d) => d.kind === 'bloecke'), null, { timeout: 10000 });
+  await w.click('#mClose').catch(() => {});
+  await w.evaluate(() => { const S = window.__sp, i = S.scenes.findIndex((d) => d.kind === 'bloecke'); document.querySelector('#scSel').value = String(i); document.querySelector('#scSel').dispatchEvent(new Event('change', { bubbles: true })); });
+  await w.waitForSelector('#canvas [data-type="core/paragraph"]');
+  // neuer Absatz, / für Tabelle
+  await w.click('#canvas [data-type="core/paragraph"]'); await w.keyboard.press('End'); await w.keyboard.press('Enter');
+  await w.keyboard.type('/tabelle'); await w.waitForSelector('.components-autocomplete__result'); await w.keyboard.press('Enter');
+  await w.click('#canvas button:has-text("Tabelle erstellen")');
+  await w.waitForSelector('#canvas [data-type="core/table"] td');
+  await w.click('#canvas [data-type="core/table"] td >> nth=0'); await w.keyboard.type('Zelle eins');
+  // Bild per Drag and Drop auf den Absatz
+  await w.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 60; c.height = 40; c.getContext('2d').fillRect(0, 0, 60, 40);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png')), dt = new DataTransfer();
+    dt.items.add(new File([blob], 'gezogen.png', { type: 'image/png' }));
+    const z = document.querySelector('#canvas [data-type="core/paragraph"]'), b = z.getBoundingClientRect();
+    for (const t of ['dragenter', 'dragover', 'drop']) z.dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: dt, clientX: b.x + 10, clientY: b.y + b.height - 2 }));
+  });
+  await w.waitForFunction(() => window.__sp.doc.bl.some((b) => b.name === 'core/image' && /data:image/.test(b.raw)) && window.__sp.doc.bl.some((b) => /Zelle eins/.test(b.raw || '')), null, { timeout: 10000 });
+  await A.shot('app-alle-bloecke');
+  const vorher = wp.media.length;
+  await w.click('#openWp'); await w.waitForSelector('#wpPush'); await w.click('#wpPush');
+  await w.waitForFunction(() => /^Gesendet|geändert|Fehler/.test(document.querySelector('#wpMsg')?.textContent || ''), null, { timeout: 20000 });
+  assert.match(await w.textContent('#wpMsg'), /^Gesendet/);
+  const raw = wp.pages[7].content.raw;
+  assert.strictEqual(wp.media.length, vorher + 1, 'Bild hochgeladen');
+  assert.ok(!/data:image/.test(raw), 'keine data-URL in WordPress');
+  assert.match(raw, /<!-- wp:image[\s\S]*\/wp-content\/uploads\//);
+  assert.match(raw, /<!-- wp:table[\s\S]*Zelle eins/);
+  await w.click('#mClose');
+  // Ein noch nicht hochgeladenes Bild ist eine data-URL; Chromium meldet sie im srcset der Vorschau (Komma in der URL) als ungültig, harmlos.
+  assert.deepStrictEqual(A.fehler.filter((f) => !/ERR_INVALID_URL/.test(f)), []);
 });
 
 test('NFA-01 Navigation im Fenster gesperrt, externe Links öffnen im Browser', async () => {
