@@ -283,22 +283,28 @@ test('FA-74 Zoom und Stapeln: Folien bleiben während des Übergangs rund (keine
   }
 });
 
-test('FA-75 Beim Scrollen: Slider bleibt stehen, Scrollen der Seite schaltet die Folien, Pfeil scrollt die Seite', { skip: ohnePhp }, async () => {
+test('FA-75 Beim Scrollen: Slider bleibt stehen, startet und hält weich, Scrollen der Seite schaltet die Folien, Pfeil scrollt die Seite', { skip: ohnePhp }, async () => {
   const S = await seite(html5({ modus: 'scroll', scrollLaenge: 1 }), { davor: '<div style="height:400px">Davor</div>', danach: '<div style="height:1200px">Danach</div>' });
   const { p } = S;
   const h = await p.evaluate(() => { const r = document.querySelector('.spl'); return { h: r.offsetHeight, bh: r.querySelector('.spl-buehne').offsetHeight, pos: getComputedStyle(r.querySelector('.spl-buehne')).position, k: r.className }; });
   assert.strictEqual(h.pos, 'sticky'); assert.match(h.k, /spl-scroll/);
-  assert.ok(Math.abs(h.h - (h.bh + 4 * 800)) < 2, `Höhe ${h.h} = Bühne + 4 Bildschirmhöhen`);
+  assert.ok(Math.abs(h.h - (h.bh + 4 * 800 + 2 * 240)) < 2, `Höhe ${h.h} = Bühne + 4 Bildschirmhöhen + Halt am Anfang und Ende`);
   const L = async (y) => { await p.evaluate((y) => window.scrollTo(0, y), y); await p.waitForTimeout(120); return zustand(p); };
   assert.strictEqual((await L(0)).aktiv, 0);
-  assert.strictEqual((await L(400 + 800 * 2)).aktiv, 2);
-  const z = await L(400 + 800 * 4);
+  // Halt am Anfang: Bühne klebt schon, Folien stehen noch
+  assert.strictEqual((await L(400 + 200)).links, 0);
+  // weicher Start: kurz nach dem Halt langsamer als linear
+  const frueh = (await L(400 + 240 + 160)).links, breite = await p.evaluate(() => { const b = document.querySelector('.spl-bahn'); return b.scrollWidth - b.clientWidth; });
+  assert.ok(frueh > 0 && frueh < 0.05 * breite * 0.5, 'weich anlaufen: ' + frueh);
+  assert.strictEqual((await L(400 + 240 + 800 * 2)).aktiv, 2);
+  const z = await L(400 + 480 + 800 * 4);
   assert.strictEqual(z.aktiv, 4); assert.ok(z.links > 4000, 'Bahn stufenlos mitgeschoben');
   const top = await p.evaluate(() => Math.round(document.querySelector('.spl-buehne').getBoundingClientRect().top));
   assert.strictEqual(top, 0, 'Bühne klebt oben');
   await p.evaluate(() => window.scrollTo(0, 400 + 800));
   await p.click('.spl-weiter'); await p.waitForTimeout(900);
-  assert.ok(Math.abs(await p.evaluate(() => window.scrollY) - (400 + 1600)) < 3, 'Pfeil scrollt an die Stelle der nächsten Folie');
+  // Ziel: Smoothstep(p) = 1/4 → p ≈ 0,3264
+  assert.ok(Math.abs(await p.evaluate(() => window.scrollY) - (400 + 240 + 0.32635 * 3200)) < 4, 'Pfeil scrollt an die Stelle der nächsten Folie');
   assert.deepStrictEqual(S.fehler, []);
   await S.close();
 });
@@ -365,6 +371,25 @@ test('FA-77 Handy: Pfeile, Pause und Navigation liegen unter den Folien, nie üb
   const D = await seite(html5({ pfeilPos: 'innen' }));
   assert.ok(await D.p.evaluate(() => { const b = document.querySelector('.spl-bahn').getBoundingClientRect(), a = document.querySelector('.spl-weiter').getBoundingClientRect(); return a.top > b.top && a.bottom < b.bottom && a.right < b.right; }));
   await D.close();
+});
+
+test('FA-77 Desktop: Pfeile innen liegen nicht über Text, randlose Bilder bleiben randlos', { skip: ohnePhp }, async () => {
+  for (const a of [{ pfeilPos: 'innen' }, { pfeilPos: 'innen', innen: 24, pfeilGroesse: 60, rahmen: 2 }, { pfeilPos: 'innen', proD: 3, abstand: 20 }]) {
+    const S = await seite(slider(a, ['<h3>Dritte Karte</h3><p>Karte 3 von 4. Am Ende ein längerer Text, der bis an den Rand geht und umbricht.</p>', '<h3>Zwei</h3><p>Text</p>', '<h3>Drei</h3>', '<h3>Vier</h3>']).html);
+    const m = await S.p.evaluate(() => {
+      const box = (e) => e.getBoundingClientRect(), ueber = (x, y) => x.left < y.right && x.right > y.left && x.top < y.bottom && x.bottom > y.top;
+      const pfeile = [...document.querySelectorAll('.spl-pfeil')].map(box);
+      const texte = [...document.querySelectorAll('.spl-folie:not([aria-hidden="true"]) :is(h3, p)')].map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });
+      return texte.filter((t) => pfeile.some((p) => ueber(p, t))).length;
+    });
+    assert.strictEqual(m, 0, 'Pfeil über Text: ' + JSON.stringify(a));
+    await S.close();
+  }
+  const bild = '<figure class="wp-block-image"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="800" height="400" alt=""></figure>';
+  const S = await seite(slider({ pfeilPos: 'innen', hoehe: 'fest', hoehePx: 300 }, [bild, bild]).html);
+  const w = await S.p.evaluate(() => [document.querySelector('.spl-folie').getBoundingClientRect().width, document.querySelector('.spl-folie img').getBoundingClientRect().width]);
+  assert.strictEqual(Math.round(w[1]), Math.round(w[0]), 'Bild allein bleibt randlos');
+  await S.close();
 });
 
 test('FA-78 Ohne JavaScript scrollbar ohne Bedienelemente, bei reduzierter Bewegung kein Autoplay und kein Scroll-Modus', { skip: ohnePhp }, async () => {

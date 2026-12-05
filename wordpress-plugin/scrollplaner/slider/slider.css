@@ -132,6 +132,10 @@
 .spl-p-innen .spl-rahmen > .spl-pfeil, .spl-p-aussen .spl-rahmen > .spl-pfeil { position: absolute; top: 50%; translate: 0 -50%; z-index: 3; }
 .spl-p-innen .spl-rahmen > .spl-zurueck { left: 12px; }
 .spl-p-innen .spl-rahmen > .spl-weiter { right: 12px; }
+/* Pfeile innen liegen nie über Text: Inhalt der Folien rückt so weit ein, wie der Pfeil breit ist (FA-77).
+   Ein Bild, Cover oder Video allein in der Folie bleibt randlos, der Pfeil liegt dann über dem Bild. */
+.spl-p-innen .spl-folie-inhalt { padding-inline: max(0px, calc(var(--spl-pfeil, 44px) + 20px - var(--spl-innen, 0px))); }
+.spl-p-innen .spl-folie-inhalt:has(> :is(.wp-block-image, .wp-block-cover, .wp-block-video):only-child) { padding-inline: 0; }
 .spl-p-aussen .spl-rahmen { padding-inline: calc(var(--spl-pfeil, 44px) + 12px); }
 .spl-p-aussen .spl-rahmen > .spl-zurueck { left: 0; }
 .spl-p-aussen .spl-rahmen > .spl-weiter { right: 0; }
@@ -142,6 +146,7 @@
 	.spl-p-aussen .spl-rahmen { padding-inline: 0; }
 	.spl-p-innen .spl-rahmen > .spl-pfeil, .spl-p-aussen .spl-rahmen > .spl-pfeil { position: static; translate: none; order: 1; }
 	.spl-rahmen > .spl-weiter { order: 3; }
+	.spl-p-innen .spl-folie-inhalt { padding-inline: 0; }
 	.spl .spl-rahmen > .spl-leiste-innen { position: static; order: 2; flex: 0 1 auto; margin: 0; pointer-events: auto; }
 	:where(.spl .spl-rahmen) ~ .spl-leiste { margin-top: 12px; }
 }
