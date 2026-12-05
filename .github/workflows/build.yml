@@ -92,9 +92,9 @@ jobs:
           DA=""; if gh release view "v$V" >/dev/null 2>&1; then DA=1; fi
           if [ -n "$DA" ] && [ "${{ inputs.ersetzen }}" != "true" ]; then echo "Release v$V gibt es schon"; exit 0; fi
           VOR=""; case "$V" in *-*) VOR="--prerelease";; esac
-          # Releases nur für Mac (Intel) und Linux plus Plugin-ZIP, kein Windows (D-59). Flach kopieren, Leerzeichen durch Bindestrich
+          # Releases nur für Mac (Intel) plus Plugin-ZIP, kein Windows, kein Linux (D-59). Flach kopieren, Leerzeichen durch Bindestrich
           mkdir -p release
-          find artefakte -type f \( -name '*.dmg' -o -name '*.zip' -o -name '*.AppImage' \) -print0 |
+          find artefakte/website-planer-mac artefakte/scrollplaner-wordpress-plugin -type f \( -name '*.dmg' -o -name '*.zip' \) -print0 |
             while IFS= read -r -d '' f; do cp "$f" "release/$(basename "$f" | tr ' ' '-')"; done
           ls -l release
           if [ -n "$DA" ]; then
