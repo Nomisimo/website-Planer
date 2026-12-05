@@ -16,7 +16,7 @@ Ziel: **alle** Anforderungen aus `docs/spec/` gebaut, getestet, fehlerfrei.
 ## Kernentscheidungen (fest)
 - Stack: Node 22, Electron 45.6.1, electron-builder 26.18.0. Plain JS, **kein Framework, kein Build-Schritt, kein TypeScript**.
 - Der Editor ist **eine Datei** `renderer/index.html` und läuft auch ohne Electron im Browser (claude.ai-Artifact). Electron-Funktionen nur hinter `NB` (= `window.planer`).
-- Export: Core-Blöcke tragen **nur** `className`; Layout, Farben, Animation stehen im `wp:html`-Block (CSS + JSON + Laufzeit). Sonst bricht die Block-Validierung in WordPress.
+- Export: Core-Blöcke tragen `className` und nur die normalen Block-Einstellungen (Farbe, Hintergrund, Schriftstärke, Ausrichtung, Ecken; ZUS-07, D-51), exakt wie Gutenberg sie speichert. Layout, Schriftgröße, Animation stehen im `wp:html`-Block (CSS + JSON + Laufzeit). Jede Änderung mit `tools/blockpruefung` und echtem WordPress prüfen, sonst bricht die Block-Validierung.
 - Laufzeit `plInterp`/`plRun` wird per `toString()` exportiert: ES5, in sich geschlossen, keine externen Bibliotheken.
 - Inhalte aus WordPress/Dateien sind Text, nie HTML (`esc()`, `cleanDoc()`). Keine externen Dienste im Export (DSGVO).
 - Tests: `node --test` (Unit, Mock-WordPress), Ende-zu-Ende mit Playwright (`_electron`, vorinstallierter Chromium, `xvfb-run`). Nichts nachinstallieren.

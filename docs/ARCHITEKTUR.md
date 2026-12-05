@@ -67,7 +67,8 @@ Videos auf der Fläche kommen aus `vcache` (`vidNode()`), damit sie beim Ziehen 
 ```
 <!-- wp:group {"align":"full","className":"pl-scene pl-s<ID>","layout":{"type":"default"}} -->
 <div class="wp-block-group alignfull pl-scene pl-s<ID>">
-  core/heading|paragraph|image|video|group|buttons>button   je mit className "pl-el pl-e<elementId>", sonst nichts
+  core/heading|paragraph|image|video|group|buttons>button   je mit className "pl-el pl-e<elementId>" plus native Einstellungen (ZUS-07, D-51):
+                                                    style.color, style.typography.fontWeight, style.border.radius, textAlign/align
   <!-- wp:html -->  <style>buildCSS()</style>
                     <script type="application/json" class="pl-data">pack()</script>   {v,bp,d:{w,h},m:{w,h},a:{id:{d:[kf],m:[kf]}},doc(ohne src/text)}
                     <script>(function(){var plInterp=…;var plRun=…;…})()</script>
