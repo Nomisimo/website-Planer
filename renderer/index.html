@@ -268,7 +268,7 @@ const wrapDeg=a=>{a=Math.round(a);return a===180?180:((a+180)%360+360)%360-180};
 
 let doc,sel=null,selK=null,bp='d',P=0,z=1,drag=null,editing=null,playing=0,hist=[],fut=[],last='';
 /* Mehrfachauswahl (FA-60): gilt nur, solange sel darin liegt und es mind. zwei sind */
-let multi=[],guides=[],zoomF=0,zoomT=1; /* ZUS-18: Zoom der Fläche (0 = einpassen) und der Timeline */
+let multi=[],guides=[],zoomF=0,zoomT=1,kfSel=[]; /* ZUS-18: Zoom der Fläche (0 = einpassen) und der Timeline */
 /* Mehrere Szenen (FA-65): scenes[cur] ist immer doc */
 let scenes=null,cur=0;
 function syncScene(){if(!scenes||!scenes.length)scenes=[doc],cur=0;scenes[cur]=doc}
@@ -466,7 +466,7 @@ function renderTL(){
   const rows=doc.els.slice().reverse().map(e=>{
     const ks=kfsFor(e,bp),on=selIds().includes(e.id)?' on':'';
     const span=ks.length>1?`<b class="span" style="left:${tpos(ks[0].t)};width:calc(${r3(ks[ks.length-1].t-ks[0].t)} * (100% - 16px))"></b>`:'';
-    const dots=ks.map((k,i)=>`<i class="kf${e.id===sel&&e.kf[i]===selK?' on':''}" data-id="${e.id}" data-i="${i}" style="left:${tpos(k.t)}" title="${Math.round(k.t*100)} %"></i>`).join('');
+    const dots=ks.map((k,i)=>`<i class="kf${kfIstSel(e,e.kf[i])?' on':''}" data-id="${e.id}" data-i="${i}" style="left:${tpos(k.t)}" title="${Math.round(k.t*100)} %"></i>`).join('');
     return `<div class="tn${on}" data-id="${e.id}"><svg class="i" viewBox="0 0 24 24">${ICON[e.type]}</svg><span>${e.grp?`<em class="tg">${esc(grpName(e.grp))}</em> `:''}${esc(label(e))}</span></div><div class="tt${on}" data-id="${e.id}">${span}${dots}</div>`}).join('');
   tlg.style.width=zoomT>1?`calc(180px + ${zoomT} * (100% - 180px))`:'';
   tlg.innerHTML=`<div class="hd">Ebenen, oben liegt vorn</div><div class="ruler" data-r="1">${ticks}</div>${rows||'<p class="empty">Noch keine Elemente. Oben eine Überschrift, einen Text oder ein Bild hinzufügen.</p>'}<div class="ph" id="ph"></div>`;
@@ -479,13 +479,26 @@ function setP(p){P=clamp(p,0,1);phPos();renderCanvas();folgeVpf();if(sel&&!selK)
 function folgeVpf(){const vf=canvas.querySelector('.vpf');if(vf)stage.scrollTop=Math.max(0,vf.offsetTop*z-60)}
 const tFromX=(x,el)=>{const r=el.getBoundingClientRect();return clamp((x-r.left-8)/(r.width-16),0,1)};
 
+/* ZUS-19: mehrere Keyframes (Umschalt+Klick auf Rauten), auch über Elemente hinweg. Gilt nur, solange selK dazugehört */
+const kfMulti=()=>selK&&kfSel.length>1&&kfSel.some(q=>q.k===selK)?kfSel.filter(q=>byId(q.e.id)===q.e&&q.e.kf.includes(q.k)):[];
+const kfIstSel=(e,k)=>k===selK&&e.id===sel||kfMulti().some(q=>q.k===k);
+/* Einrasten auf Keyframes anderer Elemente, Anfang und Ende (6 Bildschirm-px; Alt schaltet ab) */
+function rasteT(t,el,ohne,alt){if(alt)return t;const w=(el.getBoundingClientRect().width-16)||1,tol=6/w;let best=null;
+  const cand=[0,1];doc.els.forEach(o=>kfsFor(o,bp).forEach((k,i)=>{if(!ohne.includes(o.kf[i]))cand.push(k.t)}));
+  for(const c of cand){const d=Math.abs(c-t);if(d<=tol&&(!best||d<best.d))best={d,c}}return best?best.c:t}
 /* Auswahl in der Timeline markieren, ohne sie neu aufzubauen (sonst gehen Ziehen und Doppelklick ins Leere) */
 function markTL(){const ids=selIds();tlg.querySelectorAll('.tn,.tt').forEach(n=>n.classList.toggle('on',ids.includes(n.dataset.id)));tlg.querySelectorAll('.kf.on').forEach(n=>n.classList.remove('on'))}
 tlg.addEventListener('pointerdown',ev=>{
   const kf=ev.target.closest('.kf'),row=ev.target.closest('.tt,.tn'),ru=ev.target.closest('.ruler');
-  if(kf){const e=byId(kf.dataset.id),k=e.kf[+kf.dataset.i];sel=e.id;selK=k;const sh=shift(e);setP(clamp(k.t+sh,0,1));renderAll();
-    const track=tlg.querySelector(`.tt[data-id="${e.id}"]`);
-    drag={tl:'kf',e,k,track,sh,moved:false,pid:ev.pointerId};ev.preventDefault();return}
+  if(kf){const e=byId(kf.dataset.id),k=e.kf[+kf.dataset.i];
+    if(ev.shiftKey){const alt=kfMulti().length?kfMulti():(selK&&sel&&byId(sel)&&byId(sel).kf.includes(selK)?[{e:byId(sel),k:selK}]:[]),i=alt.findIndex(q=>q.k===k);
+      if(i>=0){alt.splice(i,1);kfSel=alt;if(k===selK){const n=alt[alt.length-1];if(n){sel=n.e.id;selK=n.k}else selK=null}}
+      else{kfSel=[...alt,{e,k}];sel=e.id;selK=k}
+      multi=[];renderAll();ev.preventDefault();return}
+    if(!kfIstSel(e,k)||!kfMulti().length)kfSel=[];
+    sel=e.id;selK=k;const sh=shift(e);setP(clamp(k.t+sh,0,1));renderAll();
+    const track=tlg.querySelector(`.tt[data-id="${e.id}"]`),grp=kfMulti().map(q=>({...q,t0:q.k.t}));
+    drag={tl:'kf',e,k,track,sh,t0:k.t,grp,moved:false,pid:ev.pointerId};ev.preventDefault();return}
   if(ru||row&&row.classList.contains('tt')){const ref=ru||row;if(row){sel=row.dataset.id;selK=null}setP(tFromX(ev.clientX,ref));renderCanvas();renderPanel();markTL();
     drag={tl:'scrub',ref,pid:ev.pointerId};return}
   if(row){sel=row.dataset.id;selK=null;renderAll()}
@@ -494,11 +507,16 @@ tlg.addEventListener('pointermove',ev=>{
   if(!drag||!drag.tl)return;
   /* erst beim Ziehen einfangen, damit Doppelklick in die Spur ankommt (FA-31) */
   if(!drag.cap){drag.cap=1;try{tlg.setPointerCapture(drag.pid)}catch(_){}}
-  if(drag.tl==='scrub')return setP(tFromX(ev.clientX,drag.ref));
+  if(drag.tl==='scrub')return setP(rasteT(tFromX(ev.clientX,drag.ref),drag.ref,[],ev.altKey));
   /* renderTL baut die Spur neu: jedes Mal frisch holen (FA-31) */
   drag.track=tlg.querySelector(`.tt[data-id="${drag.e.id}"]`)||drag.track;
-  const t=tFromX(ev.clientX,drag.track);drag.moved=true;drag.k.t=r3(clamp(t-drag.sh,0,1));
-  drag.e.kf.sort((a,b)=>a.t-b.t);P=t;renderTL();phPos();renderCanvas();renderPanelKF();
+  const ohne=drag.grp.length?drag.grp.map(q=>q.k):[drag.k];
+  const t=rasteT(tFromX(ev.clientX,drag.track),drag.track,ohne,ev.altKey);drag.moved=true;
+  if(drag.grp.length){/* alle gewählten Keyframes um denselben Abstand, keiner über 0 % oder 100 % hinaus */
+    let dt=(t-drag.sh)-drag.t0;const lo=Math.min(...drag.grp.map(q=>q.t0)),hi=Math.max(...drag.grp.map(q=>q.t0));dt=clamp(dt,-lo,1-hi);
+    drag.grp.forEach(q=>{q.k.t=r3(q.t0+dt)});new Set(drag.grp.map(q=>q.e)).forEach(o=>o.kf.sort((a,b)=>a.t-b.t));P=clamp(drag.t0+dt+drag.sh,0,1)}
+  else{drag.k.t=r3(clamp(t-drag.sh,0,1));drag.e.kf.sort((a,b)=>a.t-b.t);P=t}
+  renderTL();phPos();renderCanvas();renderPanelKF();
 });
 tlg.addEventListener('pointerup',()=>{if(drag&&drag.tl==='kf'&&drag.moved)commit();if(drag&&drag.tl)drag=null});
 tlg.addEventListener('dblclick',ev=>{const row=ev.target.closest('.tt');if(!row||ev.target.closest('.kf'))return;sel=row.dataset.id;setP(tFromX(ev.clientX,row));addKF()});
@@ -554,7 +572,11 @@ function renderPanelKF(){
   let h=`<h3>Scroll-Animation <span>${e.kf.length} Keyframes</span></h3>`;
   if(!e.kf.length)h+=`<p class="tip">Noch keine Animation. Abspielkopf in der Timeline setzen und „Keyframe setzen“ drücken, oder unten eine Vorlage wählen.</p>`;
   else h+=`<div class="chips">${e.kf.map((k,i)=>`<button data-kf="${i}" class="${k===selK?'on':''}">${Math.round(clamp(k.t+sh,0,1)*100)} %</button>`).join('')}</div>`;
-  if(selK&&e.kf.includes(selK)){const k=selK;
+  const km=kfMulti();
+  if(km.length){const gl=f=>{const w=km.map(q=>f(q.k));return w.every(x=>x===w[0])?w[0]:''},G=(lab,k,v,x='')=>F(lab,k,v,'number',x+(v===''?' placeholder="gemischt"':''));
+    h+=`<p class="tip"><b>${km.length} Keyframes ausgewählt</b> (Umschalt+Klick auf Rauten). Werte hier gelten für alle, Ziehen einer Raute verschiebt alle gemeinsam.</p><div class="r3">${G('Deckkraft %','k.o',gl(k=>Math.round(k.o*100)),'min="0" max="100" step="5"')}${G('Größe %','k.s',gl(k=>Math.round(k.s*100)),'step="5"')}${G('Drehung °','k.r',gl(k=>k.r))}${G('Verschieben X','k.x',gl(k=>k.x))}${G('Verschieben Y','k.y',gl(k=>k.y))}</div>
+    ${S('Übergang zum nächsten','k.e',gl(k=>k.e),[...(gl(k=>k.e)===''?[['','gemischt']]:[]),...EASE.map((t,i)=>[i,t])])}<div class="r2"><button data-act="kfdel" class="dz">${km.length} Keyframes löschen</button></div>`}
+  else if(selK&&e.kf.includes(selK)){const k=selK;
     h+=`<div class="r3">${F('Zeitpunkt %','k.t',Math.round(clamp(k.t+sh,0,1)*1000)/10,'number','step="0.5" min="0" max="100"')}${F('Deckkraft %','k.o',Math.round(k.o*100),'number','min="0" max="100" step="5"')}${F('Größe %','k.s',Math.round(k.s*100),'number','step="5"')}${F('Verschieben X','k.x',k.x)}${F('Verschieben Y','k.y',k.y)}${F('Drehung °','k.r',k.r)}${e.type==='vid'&&e.vmode==='scroll'?F('Videozeit s','k.v',k.v??'','number','step="0.1" min="0"'):''}</div>
     ${S('Übergang zum nächsten','k.e',k.e,EASE.map((t,i)=>[i,t]))}<div class="r2"><button data-act="kfdel" class="dz">Keyframe löschen</button><button data-act="kfclear">Alle entfernen</button></div>`;
     if(bp==='m')h+=`<p class="tip">Auf Mobil wird die Zeit automatisch an die neue Position angepasst und die Bewegung auf 60 % verkleinert. Änderungen gelten für beide Ansichten.</p>`}
@@ -575,6 +597,7 @@ function setKey(k,t){
   if(a==='mAuto'){e.mAuto=v;return}
   if(a==='nobg'){e.st.bg=v?'':'#ffffff';return}
   if(a==='lvl'){e.lvl=+v;return}
+  if(a==='k'&&kfMulti().length){if(b==='t'||(t.value===''))return;const km=kfMulti();km.forEach(q=>{q.k[b]=b==='o'?clamp(v/100,0,1):b==='s'?Math.max(0,v/100):b==='e'?+v:v});return}
   if(a==='k'&&selK){const sh=shift(e);selK[b]=b==='t'?r3(clamp(v/100-sh,0,1)):b==='o'?clamp(v/100,0,1):b==='s'?Math.max(0,v/100):b==='e'?+v:b==='v'?Math.max(0,v):v;if(b==='t')e.kf.sort((x,y)=>x.t-y.t);return}
   e[k]=v;
 }
@@ -592,7 +615,7 @@ side.addEventListener('click',ev=>{
   if(a==='img')$('#imgFile').click();
   if(a==='vid')$('#vidFile').click();
   if(a==='scrub'){videoScrub(e);selK=e.kf[0];commit();renderAll()}
-  if(a==='kfdel'){e.kf=e.kf.filter(k=>k!==selK);selK=null;commit();renderAll()}
+  if(a==='kfdel'){const km=kfMulti();if(km.length)km.forEach(q=>{q.e.kf=q.e.kf.filter(k=>k!==q.k)});else e.kf=e.kf.filter(k=>k!==selK);selK=null;kfSel=[];commit();renderAll()}
   if(a==='kfclear'){e.kf=[];selK=null;commit();renderAll()}
   if(a==='reguess'){doc.els.forEach(x=>x.mAuto=true);commit();renderAll()}
   if(a==='scUp')moveScene(-1);if(a==='scDown')moveScene(1);
@@ -796,7 +819,7 @@ addEventListener('keydown',ev=>{
   const e=sel&&byId(sel);if(!e)return;
   if(mod&&k==='d'){ev.preventDefault();return dup()}
   if(mod&&k==='g'){ev.preventDefault();return ev.shiftKey?aufloesen():gruppieren()}
-  if(k==='delete'||k==='backspace'){ev.preventDefault();return selK&&!isMulti()?(e.kf=e.kf.filter(x=>x!==selK),selK=null,commit(),renderAll()):del()}
+  if(k==='delete'||k==='backspace'){ev.preventDefault();if(kfMulti().length){kfMulti().forEach(q=>{q.e.kf=q.e.kf.filter(x=>x!==q.k)});selK=null;kfSel=[];commit();return renderAll()}return selK&&!isMulti()?(e.kf=e.kf.filter(x=>x!==selK),selK=null,commit(),renderAll()):del()}
   if(k==='k')return addKF();
   const st=ev.shiftKey?10:1,mv={arrowleft:[-st,0],arrowright:[st,0],arrowup:[0,-st],arrowdown:[0,st]}[k];
   if(mv){ev.preventDefault();selIds().forEach(id=>{const o=byId(id);if(bp==='m')o.mAuto=false;o[bp].x+=mv[0];o[bp].y+=mv[1]});commit();renderAll()}
@@ -1358,7 +1381,7 @@ async function startVersion(){if(!NB||!NB.app)return;try{const info=await NB.app
   zeigeUpdate(await NB.app.update(),info.version)}catch(_){}}
 startVersion();
 
-window.__sp={get doc(){return doc},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
+window.__sp={get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
   mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP};
 }
 </script>
