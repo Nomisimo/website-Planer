@@ -96,7 +96,13 @@ test('FA-79 Slider im echten Block-Editor einfügen, einstellen, speichern: gül
   const text = await leiste.innerText();
   for (const w of ['Verhalten', 'Übergang', 'Ansicht', 'Pfeile', 'Navigation', 'Alle Folien', 'Barrierefreiheit']) assert.ok(text.includes(w), `Bereich ${w}`);
   // Übergang über die Oberfläche auf Blenden stellen
-  await leiste.getByRole('button', { name: 'Übergang' }).click();
+  try { await leiste.getByRole('button', { name: 'Übergang' }).click({ timeout: 15000 }); } catch (e) {
+    // Hilfe bei der Fehlersuche (CI): welche Knöpfe hat die Seitenleiste, Bild nach e2e/artefakte
+    console.log('# Knöpfe der Seitenleiste:', JSON.stringify(await leiste.locator('button').evaluateAll((l) => l.map((x) => (x.getAttribute('aria-label') || x.textContent || '').trim().slice(0, 40) + (x.offsetParent ? '' : ' (versteckt)')))));
+    fs.mkdirSync(path.join(__dirname, '..', '..', 'e2e', 'artefakte'), { recursive: true });
+    await p.screenshot({ path: path.join(__dirname, '..', '..', 'e2e', 'artefakte', 'fehler-fa79.png') });
+    throw e;
+  }
   await leiste.getByLabel('Art').first().selectOption('blenden');
   // Standard-Einstellungen: Hintergrundfarbe aus der Theme-Palette, Innenabstand (über die Block-Attribute, wie die Steuerelemente sie setzen)
   const stilTabs = await p.locator('.block-editor-block-inspector [role="tab"]').evaluateAll((l) => l.map((x) => (x.getAttribute('aria-label') || '') + ' ' + x.textContent));

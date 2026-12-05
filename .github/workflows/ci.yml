@@ -73,3 +73,10 @@ jobs:
         run: |
           set -a; . "$RUNNER_TEMP/wp.env"; set +a
           NODE_PATH=$(npm root -g) xvfb-run -a node --test --test-concurrency=1 test/e2e/echtes-wp*.test.js
+      - name: Bilder bei Fehlern
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-artefakte-wordpress-${{ matrix.quelle }}
+          path: e2e/artefakte/
+          if-no-files-found: ignore
