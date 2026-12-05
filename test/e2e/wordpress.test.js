@@ -223,7 +223,9 @@ test('ZUS-36 Block-Editor in der App: Tabelle per /-Befehl, Bild per Drag and Dr
   await w.waitForSelector('#canvas [data-type="core/paragraph"]');
   // neuer Absatz, / für Tabelle
   await w.click('#canvas [data-type="core/paragraph"]'); await w.keyboard.press('End'); await w.keyboard.press('Enter');
-  await w.keyboard.type('/tabelle'); await w.waitForSelector('.components-autocomplete__result'); await w.keyboard.press('Enter');
+  await w.waitForFunction(() => document.querySelectorAll('#canvas [data-type="core/paragraph"]').length === 2 && document.activeElement?.closest('[data-type="core/paragraph"]:last-of-type'));
+  await w.keyboard.type('/tabelle', { delay: 30 });
+  try { await w.click('.components-autocomplete__result:has-text("Tabelle")', { timeout: 10000 }); } catch (e) { await A.shot('fehler-zus36-slash'); throw e; }
   await w.click('#canvas button:has-text("Tabelle erstellen")');
   await w.waitForSelector('#canvas [data-type="core/table"] td');
   await w.click('#canvas [data-type="core/table"] td >> nth=0'); await w.keyboard.type('Zelle eins');
