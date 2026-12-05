@@ -5,6 +5,11 @@
 - Tour durch die App (Knopf mit Fragezeichen oben, Menü Hilfe).
 - Timeline: Der Bildschirm-Rahmen bleibt beim Schieben im Bild, Klick auf einen Keyframe springt dorthin.
 - Animieren durch Ziehen: Verschieben, Griffe und Drehgriff ändern den Keyframe am Abspielkopf oder legen ihn an.
+- Gruppen: mehrere Elemente auswählen, rechts „Gruppe erstellen“ (Strg+G). SVG-Importe kommen als Gruppe.
+- Zoom für Fläche und Timeline, Vorschau in frei wählbarer Breite.
+- Keyframes rasten ein, Umschalt+Klick wählt mehrere.
+- Keyframes zeigen die direkte Lage (X, Y, Breite, Höhe, Drehung) statt Verschiebung.
+- Element im Bildschirm anheften: bleibt beim Scrollen stehen bis zum nächsten Keyframe.
 
 ## [0.0.1-beta-2]
 - Mac-Build nur noch für Intel-Macs.
