@@ -297,7 +297,89 @@
 		}
 	};
 
-	var api = { REGELN: REGELN, text: text, farbe: farbe, stil: stil, pruefen: pruefen, css: css, vorschau: vorschau, istFehler: istFehler, VORLAGEN: VORLAGEN };
+	// ---------- SVG als Startpunkt (FA-92) ----------
+	// Macht aus den Teilen von SvgImport.zerlegen() einen Bauplan: Flächen, die andere Teile enthalten, werden Gruppen
+	// mit Hintergrund, nebeneinander liegende Teile Reihen, Texte Überschriften oder Text, Grafiken Bild-Platzhalter.
+	function ausSvg( r, dateiname ) {
+		var teile = ( r && r.teile ) || [], B = r && r.breite || 1, H = r && r.hoehe || 1, n = 0;
+		var name = String( dateiname || 'svg-block' ).toLowerCase().replace( /ä/g, 'ae' ).replace( /ö/g, 'oe' ).replace( /ü/g, 'ue' ).replace( /ß/g, 'ss' )
+			.replace( /[^a-z0-9]+/g, '-' ).replace( /^[^a-z]+|-+$/g, '' ).slice( 0, 40 ).replace( /-+$/, '' );
+		if ( name.length < 2 ) name = 'svg-block';
+		function id() { return 's' + ( ++n ); }
+		function enthaelt( a, b ) { return a !== b && b.x >= a.x - 0.5 && b.y >= a.y - 0.5 && b.x + b.w <= a.x + a.w + 0.5 && b.y + b.h <= a.y + a.h + 0.5 && a.w * a.h > b.w * b.h; }
+		function ausr( a ) { return a === 'center' ? 'mitte' : a === 'right' ? 'rechts' : ''; }
+		var wurzelStil = {}, liste = teile.slice();
+		// Hintergrund über die ganze Fläche → Hintergrund des Blocks
+		liste = liste.filter( function ( t ) {
+			if ( t.art === 'flaeche' && t.w >= B * 0.95 && t.h >= H * 0.95 && ! wurzelStil.hg ) { wurzelStil.hg = t.farbe; if ( t.rund ) wurzelStil.rundung = Math.min( 64, Math.round( t.rund ) ); return false; }
+			return true;
+		} );
+		// jedes Teil in die kleinste Fläche, die es enthält
+		liste.forEach( function ( t ) {
+			var best = null;
+			liste.forEach( function ( c ) { if ( c.art === 'flaeche' && enthaelt( c, t ) && ( ! best || c.w * c.h < best.w * best.h ) ) best = c; } );
+			t.__in = best;
+		} );
+		function kinderVon( c ) { return liste.filter( function ( t ) { return t.__in === c; } ); }
+		function blatt( t ) {
+			if ( t.art === 'text' ) {
+				var gross = t.groesse >= 28, st = {};
+				if ( t.farbe ) st.farbe = t.farbe;
+				if ( ausr( t.ausrichtung ) ) st.textAusrichtung = ausr( t.ausrichtung );
+				var k = { id: id(), typ: gross ? 'ueberschrift' : 'text', platzhalter: text( t.text, R.grenzen.platzhalter ), stil: st };
+				if ( gross ) k.ebene = t.groesse >= 40 ? 2 : 3;
+				return k;
+			}
+			if ( t.art === 'bild' ) return { id: id(), typ: 'bild', stil: {} };
+			var innen = kinderVon( t );
+			// Fläche mit genau einem kurzen Text: Button
+			if ( innen.length === 1 && innen[ 0 ].art === 'text' && innen[ 0 ].text.length <= 30 && t.h <= 90 ) {
+				var bs = { hg: t.farbe, farbe: innen[ 0 ].farbe };
+				if ( t.rund ) bs.rundung = Math.min( 64, Math.round( t.rund ) );
+				return { id: id(), typ: 'button', platzhalter: text( innen[ 0 ].text, R.grenzen.platzhalter ), stil: bs };
+			}
+			if ( ! innen.length ) return null; // reine Deko-Fläche ohne Inhalt
+			var g = gruppe( innen, t );
+			g.stil.hg = t.farbe;
+			if ( t.rund ) g.stil.rundung = Math.min( 64, Math.round( t.rund ) );
+			var rand = Math.min.apply( null, innen.map( function ( c ) { return Math.min( c.x - t.x, c.y - t.y, t.x + t.w - c.x - c.w, t.y + t.h - c.y - c.h ); } ) );
+			g.stil.innen = Math.max( 0, Math.min( 120, Math.round( rand ) ) );
+			return g;
+		}
+		// Teile einer Ebene in Zeilen (überlappen senkrecht) ordnen; Zeilen mit mehreren Teilen werden Reihen
+		function gruppe( glieder ) {
+			var g = { id: id(), typ: 'gruppe', stil: {}, kinder: [] };
+			var sort = glieder.slice().sort( function ( a, b ) { return a.y - b.y || a.x - b.x; } ), zeilen = [];
+			sort.forEach( function ( t ) {
+				var z = zeilen.length ? zeilen[ zeilen.length - 1 ] : null;
+				if ( z && t.y < z.unten - Math.min( t.h, z.unten - z.oben ) * 0.3 ) { z.t.push( t ); z.unten = Math.max( z.unten, t.y + t.h ); }
+				else zeilen.push( { oben: t.y, unten: t.y + t.h, t: [ t ] } );
+			} );
+			var luecken = [];
+			zeilen.forEach( function ( z, i ) {
+				if ( i ) luecken.push( z.oben - zeilen[ i - 1 ].unten );
+				var ks = z.t.sort( function ( a, b ) { return a.x - b.x; } ).map( blatt ).filter( Boolean );
+				if ( ks.length === 1 ) g.kinder.push( ks[ 0 ] );
+				else if ( ks.length > 1 ) {
+					var zw = [];
+					for ( var j = 1; j < z.t.length; j++ ) zw.push( z.t[ j ].x - z.t[ j - 1 ].x - z.t[ j - 1 ].w );
+					var rs = { layout: 'reihe' }, ab = Math.round( Math.max( 0, Math.min.apply( null, zw ) ) );
+					if ( ab !== 16 ) rs.abstand = Math.min( 120, ab );
+					g.kinder.push( { id: id(), typ: 'gruppe', stil: rs, kinder: ks } );
+				}
+			} );
+			if ( luecken.length ) { var m = luecken.sort( function ( a, b ) { return a - b; } )[ Math.floor( luecken.length / 2 ) ]; m = Math.max( 0, Math.min( 120, Math.round( m ) ) ); if ( m !== 16 ) g.stil.abstand = m; }
+			return g;
+		}
+		var w = gruppe( liste.filter( function ( t ) { return ! t.__in; } ) );
+		for ( var k in wurzelStil ) w.stil[ k ] = wurzelStil[ k ];
+		w.id = 'w';
+		liste.forEach( function ( t ) { delete t.__in; } );
+		var titel = text( String( dateiname || 'SVG-Block' ), R.grenzen.titel ) || 'SVG-Block';
+		return { name: name, titel: titel, beschreibung: 'Aus einem SVG erzeugt.', wurzel: w };
+	}
+
+	var api = { REGELN: REGELN, text: text, farbe: farbe, stil: stil, pruefen: pruefen, css: css, vorschau: vorschau, istFehler: istFehler, VORLAGEN: VORLAGEN, ausSvg: ausSvg };
 	if ( typeof module === 'object' && module.exports ) module.exports = api;
 	else global.Bauplan = api;
 }( typeof window !== 'undefined' ? window : this ) );

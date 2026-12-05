@@ -18,3 +18,4 @@ Die Spec entstand aus Momos Wünschen im Chat (Dezember 2026), siehe ENTSCHEIDUN
 | 08-ausbau.md | 8. Ausbau | FA-60 FA-61 FA-62 FA-63 FA-64 FA-65 UI-10 NFA-10 | 1027 |
 | 09-slider.md | 9. Slider-Block | FA-70 FA-71 FA-72 FA-73 FA-74 FA-75 FA-76 FA-77 FA-78 FA-79 NFA-20 | 4373 |
 | 10-block-builder.md | 10. Block-Builder (eigene Blöcke) | FA-80 FA-81 FA-82 FA-83 FA-84 FA-85 FA-86 FA-87 FA-88 FA-89 NFA-21 | 4196 |
+| 11-svg-import.md | 11. SVG-Import (Szenen und Block-Builder) | FA-90 FA-91 FA-92 NFA-22 | 2400 |

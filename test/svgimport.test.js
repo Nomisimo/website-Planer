@@ -158,3 +158,58 @@ test('FA-91 Editor enthält dieselbe SVG-Import-Datei (eine Datei auch als Brows
   assert.ok(m, 'Marken fehlen');
   assert.strictEqual(m[1], MODUL.trim(), 'renderer/index.html veraltet: npm run svg:einbetten');
 });
+
+// ---------- Block-Builder: SVG als Startpunkt ----------
+const Bauplan = require('../renderer/bauplan.js');
+const KACHELN = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <rect width="800" height="600" fill="#fafafa"/>
+  <text x="400" y="70" font-size="48" text-anchor="middle" fill="#111111">Unsere Zahlen</text>
+  <rect x="40" y="120" width="220" height="200" rx="12" fill="#eeeeee"/>
+  <text x="60" y="180" font-size="40" fill="#000000">120</text>
+  <text x="60" y="220" font-size="16" fill="#333333">Kunden</text>
+  <rect x="290" y="120" width="220" height="200" rx="12" fill="#eeeeee"/>
+  <text x="310" y="180" font-size="40" fill="#000000">45</text>
+  <path d="M310 220h60v60h-60z" fill="url(#x)"/>
+  <rect x="300" y="400" width="200" height="48" rx="24" fill="#ff0066"/>
+  <text x="400" y="430" font-size="16" text-anchor="middle" fill="#ffffff">Mehr erfahren</text>
+</svg>`;
+
+test('FA-92 SVG als Startpunkt: Flächen mit Inhalt werden Gruppen, Nebeneinander Reihen, Fläche mit kurzem Text Button', async () => {
+  const r = await zerlegen(KACHELN, { maxTeile: 200 });
+  const p = Bauplan.ausSvg(r, 'Zahlen Übersicht');
+  const x = Bauplan.pruefen(p);
+  assert.ok(!Bauplan.istFehler(x), x.text);
+  assert.strictEqual(x.name, 'zahlen-uebersicht'); assert.strictEqual(x.titel, 'Zahlen Übersicht');
+  const w = x.wurzel;
+  assert.strictEqual(w.stil.hg, '#fafafa', 'Hintergrund über alles wird Hintergrund des Blocks');
+  assert.deepStrictEqual(w.kinder.map((k) => k.typ), ['ueberschrift', 'gruppe', 'button']);
+  assert.deepStrictEqual([w.kinder[0].platzhalter, w.kinder[0].ebene, w.kinder[0].stil.textAusrichtung], ['Unsere Zahlen', 2, 'mitte']);
+  const reihe = w.kinder[1];
+  assert.strictEqual(reihe.stil.layout, 'reihe'); assert.strictEqual(reihe.kinder.length, 2);
+  const [k1, k2] = reihe.kinder;
+  assert.deepStrictEqual([k1.typ, k1.stil.hg, k1.stil.rundung], ['gruppe', '#eeeeee', 12]);
+  assert.ok(k1.stil.innen > 0);
+  assert.deepStrictEqual(k1.kinder.map((k) => [k.typ, k.platzhalter]), [['ueberschrift', '120'], ['text', 'Kunden']]);
+  assert.deepStrictEqual(k2.kinder.map((k) => k.typ), ['ueberschrift', 'bild']);
+  assert.deepStrictEqual([w.kinder[2].platzhalter, w.kinder[2].stil.hg, w.kinder[2].stil.farbe, w.kinder[2].stil.rundung], ['Mehr erfahren', '#ff0066', '#ffffff', 24]);
+  // das CSS daraus bleibt sauber
+  assert.match(Bauplan.css(x), /\.plb-zahlen-uebersicht/);
+});
+
+test('FA-92 Fenster Blöcke bauen: „Aus SVG …“ erzeugt den Bauplan mit Vorschau, kaputtes SVG zeigt einen Fehler', async () => {
+  const c = await BR.newContext({ viewport: { width: 1360, height: 880 } });
+  const p = await c.newPage();
+  const fehler = []; p.on('pageerror', (e) => fehler.push(e.message));
+  try {
+    await p.goto('file://' + path.join(__dirname, '..', 'renderer', 'bloecke.html'));
+    await p.waitForFunction(() => window.__bloecke);
+    await p.setInputFiles('#svgDatei', { name: 'Zahlen Übersicht.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(KACHELN) });
+    await p.waitForFunction(() => window.__bloecke.plan().name === 'zahlen-uebersicht');
+    assert.match(await p.textContent('#msg'), /Bauplan aus „Zahlen Übersicht“ erzeugt.*1 Bild-Platzhalter/);
+    await p.frameLocator('#vorschau').locator('text=Mehr erfahren').waitFor();
+    await p.setInputFiles('#svgDatei', { name: 'kaputt.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg><x') });
+    await p.waitForFunction(() => /kein gültiges SVG/.test(document.querySelector('#msg').textContent));
+    assert.strictEqual(await p.evaluate(() => window.__bloecke.plan().name), 'zahlen-uebersicht', 'alter Bauplan bleibt');
+    assert.deepStrictEqual(fehler, []);
+  } finally { await c.close(); }
+});

@@ -116,6 +116,11 @@ wordpress-plugin/scrollplaner/slider/
 - Neue Einstellung: in `regeln.json` und `block.json` (Test FA-70 prüft Gleichheit), Ausgabe in `scrollplaner_slider_variablen()`/`_klassen()` **und** `variablen()`/`klassen()` in editor.js (Test NFA-20 vergleicht).
 - Tests: `test/slider.test.js` (PHP-Ausgabe, Filter PHP = JS, Laufzeit im Browser), `test/e2e/echtes-wp-slider.test.js` (echter Block-Editor, mit `scripts/wp-lokal.sh`; ändert auf fremden Servern keine Plugins).
 
+### 4.3c SVG-Import (FA-90 bis FA-92, NFA-22)
+- `renderer/svgimport.js` (UMD, `window.SvgImport`): `lesen()` baut das SVG nach Allowlist neu auf, `zerlegen(text,{maxTeile,alsBild})` misst unsichtbar im Dokument und liefert `{breite,hoehe,teile:[{art:'flaeche'|'text'|'bild',x,y,w,h,…}],ganz}`.
+- Editor: eingebettete Kopie zwischen `SVGIMPORT START/ENDE` in `index.html`; nach Änderungen `npm run svg:einbetten`. `svgEinfuegen()` legt box/h/p/img-Elemente ohne Keyframes an.
+- Builder: `Bauplan.ausSvg(r, dateiname)` (in `bauplan.js`) macht daraus einen Bauplan, `bloecke.html` lädt `svgimport.js` per `<script src>`.
+
 ### 4.4 Electron-Brücke `window.planer`
 `openProject, saveProject, saveText, exportSite, ask, setDirty, setTitle, closeNow, openExternal, fileURL, onMenu,
 wp.{config, connect, disconnect, pages, pull, push, upload}`. Menü → IPC `menu` → `cmd(c)`:
