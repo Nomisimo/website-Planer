@@ -493,7 +493,9 @@ function plRun(sc,scroller){
     else sc.style.height=(L.h*u)+'px';tick()}
   function tick(){raf=0;if(rm)return;var r=sc.getBoundingClientRect(),top=r.top,vh=window.innerHeight;
     if(scroller){top-=scroller.getBoundingClientRect().top;vh=scroller.clientHeight}
-    var span=r.height-vh,p=span>0?-top/span:(0>top?1:0);p=Math.max(0,Math.min(1,p));
+    var span=r.height-vh,p=span>0?-top/span:(0>top?1:0);
+    /* ZUS-22: ohne angeheftete Szene zählt die Timeline Design-px ab Szenenanfang (Strecke = Höhe minus angenommene Fensterhöhe); höhere Fenster stauchen, damit das Ende erreicht wird */
+    if(!bu){var L=D[mode],sd=L.h-Math.max(L.vh,vh/u);if(sd>0){span=sd*u;p=-top/span}}p=Math.max(0,Math.min(1,p));
     for(var k in els){var ks=A[k][mode],v=plInterp(ks,p),n=els[k],o=0;
       if(!v){n.style.opacity='';n.style.transform='';continue}
       /* ZUS-20: angeheftet von Keyframe i bis i+1 = mit dem Scroll mitlaufen, danach normal weiter */
@@ -529,7 +531,7 @@ const uid=()=>Math.random().toString(36).slice(2,7);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const br=s=>esc(s).replace(/\n/g,'<br>');
-const r3=v=>Math.round(v*1000)/1000;
+const r3=v=>Math.round(v*1000)/1000,r5=v=>Math.round(v*1e5)/1e5;
 const svgURI=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
 const isText=e=>e.type==='h'||e.type==='p';
 const wrapDeg=a=>{a=Math.round(a);return a===180?180:((a+180)%360+360)%360-180};/* Drehung auf −180…180 ° (FA-04) */
@@ -717,9 +719,9 @@ function renderCanvas(){
     /* Rahmen und Griffe sitzen dort, wo das Element gerade zu sehen ist (Animation am Abspielkopf) */
     const v=animAt(e),sc=v?v.s:1,bx=g.x+(v?v.x:0)+g.w*(1-sc)/2,by=g.y+(v?v.y:0)+hh*(1-sc)/2,rr=(e.st.rot||0)+(v?v.r:0);
     html+=`<div class="selbox" style="left:${r3(bx)}px;top:${r3(by)}px;width:${r3(g.w*sc)}px;height:${r3(hh*sc)}px;${rr?`rotate:${r3(rr)}deg`:''}"><b></b><i data-h="rot" class="rot" title="Drehen (Umschalt: 15°-Schritte)"></i>${dirs.map(d=>{const[l,t]=posd[d].split(' ');return `<i data-h="${d}" style="left:${l};top:${t};cursor:${cur[d]}-resize"></i>`}).join('')}</div>`}
-  if(PIN())html+=`<div class="pinlbl">Angeheftet: Der Bildschirm steht, Scrollen spielt die Timeline ab (${Math.round(P*100)} %)</div>`;
+  if(PIN())html+=`<div class="pinlbl">Angeheftet: Der Bildschirm steht, Scrollen spielt die Timeline ab (${px(P)} von ${doc.h} px)</div>`;
   else if($('#showAnim').checked){const vh=Math.min(VH[bp],h),top=P*(h-vh);
-    html+=`<div class="vpf" style="top:${top}px;height:${vh}px"><span>Bildschirm bei ${Math.round(P*100)} % Scroll</span></div>`}
+    html+=`<div class="vpf" style="top:${top}px;height:${vh}px"><span>Bildschirm bei ${px(P)} px Scroll</span></div>`}
   html+=guides.map(g=>g.x!=null?`<div class="guide v" style="left:${g.x}px"></div>`:`<div class="guide h" style="top:${g.y}px"></div>`).join('');
   if(drag&&drag.mode==='band'&&drag.moved){const b=drag.box;html+=`<div class="band" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px"></div>`}
   canvas.innerHTML=html;
@@ -738,21 +740,25 @@ function vidNode(e){
 }
 /* ---------- Timeline ---------- */
 const tpos=t=>`calc(8px + ${t} * (100% - 16px))`;
+/* ZUS-22: Scroll-Strecke in px (Abspielkopf 0 bis 1 entspricht 0 bis SP px ab Szenenanfang) */
+const SP=b=>PIN()?doc.h:Math.max(1,HH(b)-Math.min(VH[b],HH(b))),px=t=>Math.round(t*SP(bp));
+/* Höhe ändern: Keyframes behalten ihre px-Stelle */
+function hoeheSetzen(h){const s0=SP('d');doc.h=h;if(!PIN())guess();const s1=SP('d');if(s0!==s1)doc.els.forEach(e=>e.kf.forEach(k=>{k.t=Math.min(1,Math.round(k.t*s0/s1*1e5)/1e5)}))}
 function renderTL(){
   if(FLOW()){tlg.innerHTML='<p class="empty">Normale Blöcke haben keine Animation. Für Animationen eine Szene nutzen (Plus neben der Szenen-Auswahl).</p>';$('#pOut').textContent='';return}
-  const st=zoomT>=4?1:zoomT>=2?2.5:10,lab=zoomT>=4?5:zoomT>=2?10:20,tk=[];for(let v=0;v<=100.001;v+=st)tk.push(Math.round(v*10)/10);
-  const ticks=tk.map(v=>`<b style="left:${tpos(v/100)}">${Math.abs(v/lab-Math.round(v/lab))<1e-6?`<span>${v} %</span>`:''}</b>`).join('');
+  const sp=SP(bp),lab=[10,20,25,50,100,200,250,500,1000,2000,5000,10000].find(n=>n>=sp/(5*zoomT))||10000,st=lab/(zoomT>=2?5:2),tk=[];for(let v=0;v<=sp;v+=st)tk.push(v);
+  const ticks=tk.map(v=>`<b style="left:${tpos(r5(v/sp))}">${v%lab===0?`<span>${v} px</span>`:''}</b>`).join('');
   const rows=doc.els.slice().reverse().map(e=>{
     const ks=kfsFor(e,bp),on=selIds().includes(e.id)?' on':'';
     const span=ks.length>1?`<b class="span" style="left:${tpos(ks[0].t)};width:calc(${r3(ks[ks.length-1].t-ks[0].t)} * (100% - 16px))"></b>`:'';
     const pins=PIN()?'':ks.map((k,i)=>k.pin&&ks[i+1]?`<b class="pinsp" title="Im Bildschirm angeheftet" style="left:${tpos(k.t)};width:calc(${r3(ks[i+1].t-k.t)} * (100% - 16px))"></b>`:'').join('');
-    const dots=ks.map((k,i)=>`<i class="kf${kfIstSel(e,e.kf[i])?' on':''}" data-id="${e.id}" data-i="${i}" style="left:${tpos(k.t)}" title="${Math.round(k.t*100)} %"></i>`).join('');
+    const dots=ks.map((k,i)=>`<i class="kf${kfIstSel(e,e.kf[i])?' on':''}" data-id="${e.id}" data-i="${i}" style="left:${tpos(k.t)}" title="${px(k.t)} px"></i>`).join('');
     return `<div class="tn${on}" data-id="${e.id}"><svg class="i" viewBox="0 0 24 24">${ICON[e.type]}</svg><span>${e.grp?`<em class="tg">${esc(grpName(e.grp))}</em> `:''}${esc(label(e))}</span></div><div class="tt${on}" data-id="${e.id}">${span}${pins}${dots}</div>`}).join('');
   tlg.style.width=zoomT>1?`calc(180px + ${zoomT} * (100% - 180px))`:'';
   tlg.innerHTML=`<div class="hd">Ebenen, oben liegt vorn</div><div class="ruler" data-r="1">${ticks}</div>${rows||'<p class="empty">Noch keine Elemente. Oben eine Überschrift, einen Text oder ein Bild hinzufügen.</p>'}<div class="ph" id="ph"></div>`;
   phPos();
 }
-function phPos(){const ph=$('#ph');if(ph)ph.style.left=`calc(180px + 8px + ${P} * (100% - 196px))`;$('#pOut').textContent=`Scroll ${Math.round(P*100)} %`+(bp==='m'?' (Mobil)':'')}
+function phPos(){const ph=$('#ph');if(ph)ph.style.left=`calc(180px + 8px + ${P} * (100% - 196px))`;$('#pOut').textContent=`Scroll ${px(P)} px`+(bp==='m'?' (Mobil)':'')}
 const label=e=>e.type==='img'||e.type==='vid'?(e.alt||TYPES[e.type]):e.type==='box'?'Fläche '+(e.st.bg||''):(e.text||TYPES[e.type]).split('\n')[0].slice(0,40);
 function setP(p){P=clamp(p,0,1);phPos();renderCanvas();folgeVpf();if(sel&&!selK)renderPanelKF()}
 /* Bildschirm-Rahmen bleibt beim Schieben der Timeline im Blick: Fläche scrollt mit (Rahmen oben mit 60 px Abstand) */
@@ -839,6 +845,7 @@ function renderPanel(){
   h+=`</div><div class="sec"><h3>Position ${bp==='d'?'Desktop':'Mobil'}</h3>`;
   if(bp==='m')h+=`<label class="chk"><input type="checkbox" data-k="mAuto" ${e.mAuto?'checked':''}>Automatisch platzieren</label>${e.mAuto?'':'<p class="tip">Von Hand platziert. Häkchen setzen, damit das Programm die Position wieder rät.</p>'}`;
   if(e.kf.length&&bp==='d')h+=`<p class="tip">Grundposition ohne Animation. Wo das Element beim Scrollen steht, bestimmen die Keyframes unten; sie bleiben stehen, wenn du die Grundposition änderst.</p>`;
+  if(bp==='d')h+=S('Am Rand festhalten','an',['l','r','s'].includes(e.an)?e.an:'c',[['c','Mitte, mit dem Inhalt'],['l','Linker Rand'],['r','Rechter Rand'],['s','Mitwachsen']])+`<p class="tip">Wirkt auf Bildschirmen breiter als ${W.d} px: links und rechts bleibt der Abstand zum Rand, mitwachsen wird breiter.</p>`;
   h+=`<div class="r2">${F('X','g.x',Math.round(g.x))}${F('Y','g.y',Math.round(g.y))}${F('Breite','g.w',Math.round(g.w),'number','min="8"')}${isText(e)?`<label class="f"><span>Höhe (automatisch)</span><input value="${hOf(e,bp)}" disabled title="Ergibt sich aus Text und Breite"></label>`:F('Höhe','g.h',Math.round(g.h),'number','min="8"')}</div></div><div class="sec"><h3>Stil</h3>`;
   if(fnt)h+=`<div class="r2">${F('Schriftgröße','g.fs',g.fs,'number','min="6"')}${S('Stärke','st.fw',st.fw,[[400,'Normal'],[500,'Medium'],[600,'Halbfett'],[700,'Fett'],[800,'Extrafett']])}</div>${S('Schrift','st.ff',st.ff,Object.entries(FONTS).map(([k,v])=>[k,v[0]]))}`;
   if(isText(e))h+=`<div class="seg" role="group" aria-label="Ausrichtung">${[['left','Links'],['center','Mitte'],['right','Rechts']].map(([v,t])=>`<button data-al="${v}" aria-pressed="${st.al===v}">${t}</button>`).join('')}</div>`;
@@ -852,13 +859,13 @@ function renderPanelKF(){
   const sh=shift(e);
   let h=`<h3>Scroll-Animation <span>${e.kf.length} Keyframes</span></h3>`;
   if(!e.kf.length)h+=`<p class="tip">Noch keine Animation. Abspielkopf in der Timeline setzen und „Keyframe setzen“ drücken, oder unten eine Vorlage wählen.</p>`;
-  else h+=`<div class="chips">${e.kf.map((k,i)=>`<button data-kf="${i}" class="${k===selK?'on':''}">${Math.round(clamp(k.t+sh,0,1)*100)} %</button>`).join('')}</div>`;
+  else h+=`<div class="chips">${e.kf.map((k,i)=>`<button data-kf="${i}" class="${k===selK?'on':''}">${px(clamp(k.t+sh,0,1))} px</button>`).join('')}</div>`;
   const km=kfMulti();
   if(km.length){const gl=f=>{const w=km.map(q=>f(q));return w.every(x=>x===w[0])?w[0]:''},G=(lab,k,v,x='')=>F(lab,k,v,'number',x+(v===''?' placeholder="gemischt"':''));
     h+=`<p class="tip"><b>${km.length} Keyframes ausgewählt</b> (Umschalt+Klick auf Rauten). Werte hier gelten für alle, Ziehen einer Raute verschiebt alle gemeinsam.</p><div class="r3">${G('X','k.x',gl(q=>kfDirekt(q.e,q.k).x))}${G('Y','k.y',gl(q=>kfDirekt(q.e,q.k).y))}${G('Breite','k.w',gl(q=>kfDirekt(q.e,q.k).w),'min="1"')}${G('Höhe','k.h',gl(q=>kfDirekt(q.e,q.k).h),'min="1"')}${G('Drehung °','k.r',gl(q=>kfDirekt(q.e,q.k).r))}${G('Deckkraft %','k.o',gl(q=>Math.round(q.k.o*100)),'min="0" max="100" step="5"')}</div>
     ${S('Übergang zum nächsten','k.e',gl(q=>q.k.e),[...(gl(q=>q.k.e)===''?[['','gemischt']]:[]),...EASE.map((t,i)=>[i,t])])}<div class="r2"><button data-act="kfdel" class="dz">${km.length} Keyframes löschen</button></div>`}
   else if(selK&&e.kf.includes(selK)){const k=selK,dk=kfDirekt(e,k);
-    h+=`<div class="r3">${F('Zeitpunkt %','k.t',Math.round(clamp(k.t+sh,0,1)*1000)/10,'number','step="0.5" min="0" max="100"')}${F('Deckkraft %','k.o',dk.o,'number','min="0" max="100" step="5"')}${F('X','k.x',dk.x)}${F('Y','k.y',dk.y)}${F('Breite','k.w',dk.w,'number','min="1"')}${F('Höhe','k.h',dk.h,'number','min="1"')}${F('Drehung °','k.r',dk.r)}${e.type==='vid'&&e.vmode==='scroll'?F('Videozeit s','k.v',k.v??'','number','step="0.1" min="0"'):''}</div>
+    h+=`<div class="r3">${F('Zeitpunkt (px Scroll)','k.t',px(clamp(k.t+sh,0,1)),'number',`step="10" min="0" max="${SP(bp)}"`)}${F('Deckkraft %','k.o',dk.o,'number','min="0" max="100" step="5"')}${F('X','k.x',dk.x)}${F('Y','k.y',dk.y)}${F('Breite','k.w',dk.w,'number','min="1"')}${F('Höhe','k.h',dk.h,'number','min="1"')}${F('Drehung °','k.r',dk.r)}${e.type==='vid'&&e.vmode==='scroll'?F('Videozeit s','k.v',k.v??'','number','step="0.1" min="0"'):''}</div>
     ${S('Übergang zum nächsten','k.e',k.e,EASE.map((t,i)=>[i,t]))}${PIN()?'':`<label class="chk"><input type="checkbox" data-k="k.pin"${k.pin?' checked':''}${e.kf.indexOf(k)<e.kf.length-1?'':' disabled'}>Im Bildschirm anheften bis zum nächsten Keyframe</label>${e.kf.indexOf(k)<e.kf.length-1?'':'<p class="tip">Zum Anheften braucht es einen späteren Keyframe, an dem das Element wieder normal mitscrollt.</p>'}`}<div class="r2"><button data-act="kfdel" class="dz">Keyframe löschen</button><button data-act="kfclear">Alle entfernen</button></div>`;
     if(bp==='m')h+=`<p class="tip">Werte zeigen die Lage in der Mobil-Ansicht. Die Zeit wird automatisch an die neue Position angepasst und die Bewegung auf 60 % verkleinert. Änderungen gelten für beide Ansichten.</p>`}
   else if(e.kf.length)h+=`<button data-act="kfclear">Animation entfernen</button>`;
@@ -870,7 +877,7 @@ function setKey(k,t){
   if(t.type==='number'&&!Number.isFinite(v))return;
   const[a,b]=k.split('.');
   if(a==='grp'){const g=selGruppe();if(g){const x=(doc.gruppen||[]).find(y=>y.id===g);if(x)x.name=String(v).slice(0,60)||'Gruppe'}return}
-  if(a==='doc'){doc[b]=b==='h'?Math.max(400,v):b==='pin'?!!v:v;if(b==='pin'||b==='h')guess();return}
+  if(a==='doc'){if(b==='h')return hoeheSetzen(Math.max(400,v));doc[b]=b==='pin'?!!v:v;if(b==='pin')guess();return}
   if(!e)return;
   if(a==='g'){if(bp==='m')e.mAuto=false;const fest=bp==='d'&&'xywh'.includes(b)?e.kf.map(k=>kfDirekt(e,k)):null;e[bp][b]=b==='w'||b==='h'?Math.max(8,v):b==='fs'?Math.max(6,v):v;if(b==='fs'&&bp==='d')mcache.clear();
     if(fest)e.kf.forEach((k,i)=>{kfDirektSetzen(e,k,'w',fest[i].w);kfDirektSetzen(e,k,'x',fest[i].x);kfDirektSetzen(e,k,'y',fest[i].y)});return}
@@ -879,13 +886,14 @@ function setKey(k,t){
   if(a==='mAuto'){e.mAuto=v;return}
   if(a==='nobg'){e.st.bg=v?'':'#ffffff';return}
   if(a==='lvl'){e.lvl=+v;return}
+  if(a==='an'){if(v==='c')delete e.an;else e.an=v;return}
   if(a==='k'&&kfMulti().length){if(b==='t'||(t.value===''))return;const km=kfMulti();km.forEach(q=>{if(b==='e')q.k.e=+v;else kfDirektSetzen(q.e,q.k,b,v)});return}
   if(a==='k'&&selK&&b==='pin'){if(v)selK.pin=1;else delete selK.pin;return}
   if(a==='k'&&selK&&'xywhro'.includes(b)){kfDirektSetzen(e,selK,b,v);return}
-  if(a==='k'&&selK){const sh=shift(e);selK[b]=b==='t'?r3(clamp(v/100-sh,0,1)):b==='e'?+v:b==='v'?Math.max(0,v):v;if(b==='t')e.kf.sort((x,y)=>x.t-y.t);return}
+  if(a==='k'&&selK){const sh=shift(e);selK[b]=b==='t'?r5(clamp(v/SP(bp)-sh,0,1)):b==='e'?+v:b==='v'?Math.max(0,v):v;if(b==='t')e.kf.sort((x,y)=>x.t-y.t);return}
   e[k]=v;
 }
-side.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.k;if(!k)return;setKey(k,t);renderCanvas();renderTL()});
+side.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.k;if(!k||k==='doc.h')return;setKey(k,t);renderCanvas();renderTL()});
 side.addEventListener('change',ev=>{const t=ev.target,k=t.dataset.k;if(!k)return;setKey(k,t);commit();renderAll()});
 side.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
@@ -971,7 +979,7 @@ stage.addEventListener('pointermove',ev=>{
     drag.kfs.forEach(q=>{q.k.x=Math.round(q.x0+sn2(dx)/f);q.k.y=Math.round(q.y0+sn2(dy)/f)});renderCanvas();return}
   if(drag.anim){
     if(!drag.kf){const erst=!e.kf.length;if(erst){const k0={...KF0,t:0};if(e.type==='vid')k0.v=0;e.kf.push(k0)}
-      const k=kfAnP(e,true);if(erst)flash(`Animation angelegt: Keyframes bei 0 % und ${Math.round(P*100)} %. Für die Grundposition den Abspielkopf auf 0 % setzen.`);selK=k;drag.kf={k,x0:k.x,y0:k.y,s0:k.s,r0:k.r};renderPanel();markTL()}
+      const k=kfAnP(e,true);if(erst)flash(`Animation angelegt: Keyframes bei 0 und ${px(P)} px Scroll. Für die Grundposition den Abspielkopf auf 0 setzen.`);selK=k;drag.kf={k,x0:k.x,y0:k.y,s0:k.s,r0:k.r};renderPanel();markTL()}
     const k=drag.kf.k,f=bp==='m'?.6:1,sn2=v=>ev.altKey?Math.round(v):Math.round(v/8)*8;guides=[];
     if(mode==='move'){k.x=Math.round(drag.kf.x0+sn2(dx)/f);k.y=Math.round(drag.kf.y0+sn2(dy)/f)}
     else if(mode==='rot'){let a=Math.atan2(ev.clientY-drag.c.y,ev.clientX-drag.c.x)*180/Math.PI-drag.a0+drag.kf.r0;k.r=ev.shiftKey?Math.round(a/15)*15:Math.round(a)}
@@ -1080,7 +1088,7 @@ function svgEinfuegen(text,name){
       Object.assign(e.st,{color:t.farbe,fw:t.gewicht,ff:FONTS[t.schrift]?t.schrift:'theme',al:t.ausrichtung})}
     else{e=mk('img',g.x,g.y);Object.assign(e.d,{w:g.w,h:g.h});e.src=svgURI(t.svg);e.alt=`${name} – Teil ${t.nr}`;e.st.rad=0}
     e.kf=[];doc.els.push(e);ids.push(e.id)});
-  if(!PIN()){const unten=y0+Math.ceil(r.hoehe*s)+80;if(unten>doc.h)doc.h=unten}
+  if(!PIN()){const unten=y0+Math.ceil(r.hoehe*s)+80;if(unten>doc.h)hoeheSetzen(unten)}
   multi=ids.slice();sel=ids[0]||null;if(ids.length>1)gruppieren(name||'SVG',true);commit();renderAll();
   flash(`„${name}“ mit ${ids.length} Elementen eingefügt. Alle sind ausgewählt und lassen sich zusammen verschieben. Animationen setzt du je Element in der Timeline.`);
   return ids;
@@ -1281,8 +1289,10 @@ ${S} .wp-block-buttons{display:contents${I}}
 ${S} .pl-buehne{position:sticky${I};top:0;height:100vh;height:100svh;overflow:clip${I};margin:0${I};padding:0${I};max-width:none${I}}
 `:'')+`${S} img,${S} video{width:100%${I};height:100%${I};object-fit:cover;display:block;margin:0${I};max-width:none${I}}
 `;
-  const geo=(e,b)=>{const g=e[b],full=g.x<=0&&g.x+g.w>=W[b];
-    return `left:${full?'0':`calc(var(--ox) + var(--u)*${g.x})`}${I};top:${PIN()?`calc(var(--oy) + var(--u)*${g.y})`:U(g.y)}${I};width:${full?'100%':U(g.w)}${I};`+(isText(e)?'height:auto'+I+';':`height:${U(g.h)}${I};`)};
+  /* ZUS-23: Anker auf breiten Bildschirmen (Desktop): Mitte = mit dem Inhalt, links/rechts = Abstand zum Rand bleibt, mitwachsen = Anteil der Breite */
+  const geo=(e,b)=>{const g=e[b],full=g.x<=0&&g.x+g.w>=W[b],an=b==='d'?e.an:'',q=n=>r5(n/W.d);
+    const L=full?'0':an==='l'?U(g.x):an==='r'?`calc(100% - var(--u)*${r3(W.d-g.x)})`:an==='s'?`calc(100%*${q(g.x)})`:`calc(var(--ox) + var(--u)*${g.x})`;
+    return `left:${L}${I};top:${PIN()?`calc(var(--oy) + var(--u)*${g.y})`:U(g.y)}${I};width:${full?'100%':an==='s'?`calc(100%*${q(g.w)})`:U(g.w)}${I};`+(isText(e)?'height:auto'+I+';':`height:${U(g.h)}${I};`)};
   doc.els.forEach((e,i)=>{
     const s=`${S} .pl-e${e.id}`,st=e.st,ff=FONTS[st.ff][1];
     let base=geo(e,'d')+`z-index:${i+1};`+(st.rot?`rotate:${st.rot}deg;`:''),inner='';
@@ -1378,7 +1388,7 @@ function cleanDoc0(d){
     els:(d.els||[]).filter(e=>e&&TYPES[e.type]).map(e=>{let i=id(e.id);if(seen.has(i))i=uid();seen.add(i);const s=e.st||{};
       return{id:i,type:e.type,vmode:VMODE.some(x=>x[0]===e.vmode)?e.vmode:'scroll',dur:Math.max(0,num(e.dur,0)),text:String(e.text??''),lvl:[1,2,3].includes(+e.lvl)?+e.lvl:2,href:String(e.href||''),src:typeof e.src==='string'?e.src:'',alt:String(e.alt||''),d:geo(e.d)||geo({}),m:geo(e.m),mAuto:e.mAuto!==false||!e.m,
         st:{color:col(s.color,'#1d1f24'),bg:s.bg?col(s.bg,''):'',ff:FONTS[s.ff]?s.ff:'theme',fw:clamp(Math.round(num(s.fw,400)/100)*100,100,900),al:['left','center','right'].includes(s.al)?s.al:'left',rad:clamp(num(s.rad,0),0,999),rot:clamp(num(s.rot,0),-360,360)},
-        ...(e.grp?{grp:String(e.grp).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),kf:(Array.isArray(e.kf)?e.kf:[]).map(k=>({t:clamp(num(k.t,0),0,1),o:clamp(num(k.o,1),0,1),x:num(k.x,0),y:num(k.y,0),s:clamp(num(k.s,1),0,20),r:num(k.r,0),e:[0,1,2].includes(+k.e)?+k.e:1,...(k.pin?{pin:1}:{}),...(k.v!=null&&Number.isFinite(+k.v)?{v:Math.max(0,+k.v)}:{})})).sort((a,b)=>a.t-b.t)}})};
+        ...(['l','r','s'].includes(e.an)?{an:e.an}:{}),...(e.grp?{grp:String(e.grp).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),kf:(Array.isArray(e.kf)?e.kf:[]).map(k=>({t:clamp(num(k.t,0),0,1),o:clamp(num(k.o,1),0,1),x:num(k.x,0),y:num(k.y,0),s:clamp(num(k.s,1),0,20),r:num(k.r,0),e:[0,1,2].includes(+k.e)?+k.e:1,...(k.pin?{pin:1}:{}),...(k.v!=null&&Number.isFinite(+k.v)?{v:Math.max(0,+k.v)}:{})})).sort((a,b)=>a.t-b.t)}})};
 }
 /* ZUS-07: in WordPress geänderte Block-Einstellungen zurücklesen (nur Hex-Farben; Farben aus der Theme-Palette bleiben wie in der App) */
 function stileAus(e,n){
@@ -1635,7 +1645,7 @@ const TOUR=[
   {s:'#adds',t:'Elemente hinzufügen',x:'Überschrift, Text, Fläche, Bild, Video und Button. Ein Klick legt das Element auf die Fläche.'},
   {s:'#stage',t:'Die Fläche',x:'Ziehen verschiebt, die Griffe ändern Größe und Drehung. Doppelklick bearbeitet Text. Mit gedrückter Alt-Taste ist das Raster aus. Mehrere Elemente wählst du mit Umschalt-Klick oder einem aufgezogenen Rahmen.'},
   {s:'#side',t:'Eigenschaften',x:'Hier stellst du Schrift, Farben, Position und Größe ein. Ist nichts ausgewählt, siehst du die Einstellungen der Seite, zum Beispiel Höhe, Hintergrund und „Szene anheften“.'},
-  {s:'#tlBody',t:'Die Timeline',x:'Jede Zeile ist ein Element. Der Abspielkopf ist die Scroll-Stelle: 0 % ist der Anfang der Szene, 100 % das Ende. Der gestrichelte Rahmen auf der Fläche zeigt, was der Bildschirm an dieser Stelle sieht.'},
+  {s:'#tlBody',t:'Die Timeline',x:'Jede Zeile ist ein Element. Der Abspielkopf ist die Scroll-Stelle in px: 0 ist der Anfang der Szene, das Lineal endet, wenn die Szene ganz durchgescrollt ist. Der gestrichelte Rahmen auf der Fläche zeigt, was der Bildschirm an dieser Stelle sieht.'},
   {s:'#kfAdd',t:'Animieren mit Keyframes',x:'Abspielkopf an eine Stelle setzen und das Element einfach verschieben, vergrößern oder drehen: Dann entsteht dort ein Keyframe. Steht der Abspielkopf auf 0 %, verschiebst du die Grundposition. Klick auf eine Raute springt zum Keyframe, K setzt einen.'},
   {s:'#preset',t:'Vorlagen',x:'Für den schnellen Start: Einblenden, Hereinfliegen, Zoomen, Video per Scroll und mehr. Erst ein Element auswählen, dann eine Vorlage wählen.'},
   {s:'#play',t:'Abspielen',x:'Spielt den Scroll ab, damit du die Animation im Ablauf siehst.'},
@@ -1694,7 +1704,7 @@ async function startVersion(){if(!NB||!NB.app)return;try{const info=await NB.app
   zeigeUpdate(await NB.app.update(),info.version)}catch(_){}}
 startVersion();
 
-window.__sp={get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
+window.__sp={SP,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
   mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP,svgEinfuegen,get multi(){return multi}};
 }
 </script>

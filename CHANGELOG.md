@@ -10,6 +10,8 @@
 - Keyframes rasten ein, Umschalt+Klick wählt mehrere.
 - Keyframes zeigen die direkte Lage (X, Y, Breite, Höhe, Drehung) statt Verschiebung.
 - Element im Bildschirm anheften: bleibt beim Scrollen stehen bis zum nächsten Keyframe.
+- Timeline in px Scroll statt Prozent; Keyframes bleiben an ihrer Stelle, wenn die Szene höher wird.
+- Elemente am linken oder rechten Rand festhalten oder mitwachsen lassen (breite Bildschirme).
 
 ## [0.0.1-beta-2]
 - Mac-Build nur noch für Intel-Macs.

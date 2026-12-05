@@ -98,6 +98,6 @@ test('ZUS-14 Element ohne Animation: auf 0 % verschiebt Ziehen die Position, an 
   e = await el(page, a.id);
   assert.strictEqual(e.d.x, a.d.x + 40, 'Grundposition bleibt');
   assert.deepStrictEqual(e.kf.map((k) => [Math.round(k.t * 100), k.x, k.y]), [[0, 0, 0], [60, 0, 64]]);
-  assert.match(await page.textContent('#note'), /Animation angelegt: Keyframes bei 0 % und 60 %/);
+  assert.match(await page.textContent('#note'), /Animation angelegt: Keyframes bei 0 und \d+ px Scroll/);
   assert.deepStrictEqual(E.fehler, []);
 });

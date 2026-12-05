@@ -48,7 +48,10 @@ Element = {
   id, type:'h'|'p'|'box'|'img'|'vid'|'btn', text, lvl(1–3), href, src, alt, vmode:'scroll'|'loop'|'controls', dur,
   d:{x,y,w,h,fs},  m:{x,y,w,h,fs}|null,  mAuto:true,      // Desktop / Mobil in Design-px, mAuto → guess() überschreibt m
   st:{color,bg,ff:'theme'|'sans'|'serif'|'mono',fw,al,rad,rot},
-  kf:[{t:0..1,o,x,y,s,r,e:0|1|2,v?}]                      // nach t sortiert; e = Übergang zum nächsten; v = Videozeit s
+  an?:'l'|'r'|'s',  grp?,                                 // Rand-Anker Desktop (ZUS-23), Gruppe (ZUS-17)
+  kf:[{t:0..1,o,x,y,s,r,e:0|1|2,v?,pin?}]                 // nach t sortiert; e = Übergang zum nächsten; v = Videozeit s; pin = angeheftet bis zum nächsten (ZUS-20)
+  // t ist ein Anteil der Strecke SP(bp) = Höhe − angenommene Fensterhöhe; der Editor zeigt px (ZUS-22) und rechnet t bei Höhenänderung um.
+  // x/y/s/r sind Versatz zur Grundposition; das Panel zeigt die direkte Lage (kfDirekt/kfDirektSetzen, ZUS-21).
 }
 ```
 - `els`-Reihenfolge = Stapelreihenfolge. Texthöhe immer automatisch (`textH()` misst, Cache `mcache`; `hOf(e,bp)`).
@@ -79,7 +82,7 @@ Videos auf der Fläche kommen aus `vcache` (`vidNode()`), damit sie beim Ziehen 
 - CSS: `calc(var(--u)*N)`, links `calc(var(--ox) + var(--u)*N)`. `--u`, `--ox`, Höhe und Klasse `.pl-m` setzt die Laufzeit.
   Mobile Regeln: `.pl-s<ID>.pl-m .pl-e<ID>`. Fast alles `!important` gegen Theme-CSS. Volle Breite → `left:0;width:100%`.
 - Drehung in CSS `rotate` (addiert sich mit dem `transform` der Laufzeit).
-- Laufzeit `plRun(scene, scroller?)`: Fortschritt p = −top/(Höhe−Fensterhöhe), 0…1. Setzt `opacity`, `transform`, bei Video
+- Laufzeit `plRun(scene, scroller?)`: Fortschritt p = (−top/u)/(Höhe − max(VH, Fensterhöhe/u)), 0…1 (Design-px, ZUS-22; angeheftet: −top/(Höhe−Fensterhöhe)). Setzt `opacity`, `transform`, bei Video
   `currentTime` (pausiert). `prefers-reduced-motion` → nichts. Die Vorschau ruft sie mit eigenem Scroll-Container auf.
 - Import (`importText`): `DOMParser` (Scripts laufen nicht), `script.pl-data` suchen (passende Szenen-ID bevorzugt).
   Inhalte aus Markup, Layout/Animation aus JSON, fehlende `.pl-e<ID>` fallen weg, neue h/p/figure unten anfügen.
