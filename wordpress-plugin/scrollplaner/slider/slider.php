@@ -6,21 +6,30 @@
  * erzeugt dieser Server-Code aus den Attributen. Jedes Attribut läuft vorher durch scrollplaner_slider_werte():
  * Auswahlwerte nur aus regeln.json, Zahlen begrenzt, Farben nur #hex, rgb()/rgba() mit Zahlen oder Theme-Variable.
  * Dieselben Regeln nutzt die Vorschau im Block-Editor (slider/editor.js), beide lesen regeln.json.
+ *
+ * @package WebsitePlaner
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Regeln für Slider und Folie aus regeln.json (einmal gelesen).
+ */
 function scrollplaner_slider_regeln() {
 	static $r = null;
 	if ( null === $r ) {
-		$r = json_decode( (string) file_get_contents( __DIR__ . '/regeln.json' ), true );
+		$r = wp_json_file_decode( __DIR__ . '/regeln.json', array( 'associative' => true ) );
 	}
 	return $r;
 }
 
-/** Farbe prüfen: #hex, rgb()/rgba() nur mit Zahlen, var(--wp--preset--color--slug). Sonst leer. */
+/**
+ * Farbe prüfen: #hex, rgb()/rgba() nur mit Zahlen, var(--wp--preset--color--slug). Sonst leer.
+ *
+ * @param mixed $v Eingabewert.
+ */
 function scrollplaner_slider_farbe( $v ) {
 	if ( ! is_string( $v ) || strlen( $v ) > 80 ) {
 		return '';
@@ -35,7 +44,12 @@ function scrollplaner_slider_farbe( $v ) {
 	return '';
 }
 
-/** Ein Wert nach seiner Regel. Ungültiges wird zum Standardwert. */
+/**
+ * Ein Wert nach seiner Regel. Ungültiges wird zum Standardwert.
+ *
+ * @param array $regel Regel aus regeln.json.
+ * @param mixed $v     Eingabewert.
+ */
 function scrollplaner_slider_wert( $regel, $v ) {
 	switch ( $regel['typ'] ) {
 		case 'wahl':
@@ -61,7 +75,12 @@ function scrollplaner_slider_wert( $regel, $v ) {
 	return $regel['std'];
 }
 
-/** Alle Attribute eines Blocks („slider“ oder „folie“) normalisieren. Unbekannte Schlüssel fallen weg. */
+/**
+ * Alle Attribute eines Blocks („slider“ oder „folie“) normalisieren. Unbekannte Schlüssel fallen weg.
+ *
+ * @param array  $attributes Block-Attribute.
+ * @param string $art        „slider“ oder „folie“.
+ */
 function scrollplaner_slider_werte( $attributes, $art = 'slider' ) {
 	$regeln = scrollplaner_slider_regeln();
 	$a      = is_array( $attributes ) ? $attributes : array();
@@ -72,7 +91,11 @@ function scrollplaner_slider_werte( $attributes, $art = 'slider' ) {
 	return $out;
 }
 
-/** CSS-Variablen aus normalisierten Werten (nur Zahlen mit Einheit, Farben aus der Prüfung, feste Kurven). */
+/**
+ * CSS-Variablen aus normalisierten Werten (nur Zahlen mit Einheit, Farben aus der Prüfung, feste Kurven).
+ *
+ * @param array $w Geprüfte Werte.
+ */
 function scrollplaner_slider_variablen( $w ) {
 	$kurven  = array(
 		'weich'   => 'cubic-bezier(.4,0,.2,1)',
@@ -81,18 +104,18 @@ function scrollplaner_slider_variablen( $w ) {
 	);
 	$schiebt = 'schieben' === $w['uebergang'];
 	$v       = array(
-		'--spl-pv-d'  => $schiebt ? $w['proD'] : 1,
-		'--spl-pv-t'  => $schiebt ? $w['proT'] : 1,
-		'--spl-pv-m'  => $schiebt ? $w['proM'] : 1,
-		'--spl-gap'   => $w['abstand'] . 'px',
-		'--spl-peek'  => ( $schiebt ? $w['anschnitt'] : 0 ) . 'px',
-		'--spl-dauer' => $w['dauer'] . 'ms',
-		'--spl-kurve' => $kurven[ $w['kurve'] ],
-		'--spl-pfeil' => $w['pfeilGroesse'] . 'px',
-		'--spl-nav'   => $w['navGroesse'] . 'px',
-		'--spl-rund'  => $w['rundung'] . 'px',
+		'--spl-pv-d'   => $schiebt ? $w['proD'] : 1,
+		'--spl-pv-t'   => $schiebt ? $w['proT'] : 1,
+		'--spl-pv-m'   => $schiebt ? $w['proM'] : 1,
+		'--spl-gap'    => $w['abstand'] . 'px',
+		'--spl-peek'   => ( $schiebt ? $w['anschnitt'] : 0 ) . 'px',
+		'--spl-dauer'  => $w['dauer'] . 'ms',
+		'--spl-kurve'  => $kurven[ $w['kurve'] ],
+		'--spl-pfeil'  => $w['pfeilGroesse'] . 'px',
+		'--spl-nav'    => $w['navGroesse'] . 'px',
+		'--spl-rund'   => $w['rundung'] . 'px',
 		'--spl-rahmen' => $w['rahmen'] . 'px',
-		'--spl-innen' => $w['innen'] . 'px',
+		'--spl-innen'  => $w['innen'] . 'px',
 	);
 	if ( 'fest' === $w['hoehe'] ) {
 		$v['--spl-h'] = $w['hoehePx'] . 'px';
@@ -119,25 +142,39 @@ function scrollplaner_slider_variablen( $w ) {
 	return $s;
 }
 
-/** Klassen für Varianten (alle aus festen Listen). */
+/**
+ * Klassen für Varianten (alle aus festen Listen).
+ *
+ * @param array $w Geprüfte Werte.
+ */
 function scrollplaner_slider_klassen( $w ) {
 	return 'spl spl-u-' . $w['uebergang'] . ' spl-m-' . $w['modus'] . ' spl-h-' . $w['hoehe']
 		. ' spl-p-' . ( $w['pfeile'] ? $w['pfeilPos'] : 'aus' ) . ' spl-ps-' . $w['pfeilStil']
 		. ' spl-n-' . $w['nav'] . ' spl-np-' . $w['navPos'] . ' spl-s-' . $w['schatten'];
 }
 
+/**
+ * SVG-Symbol mit einem Pfad.
+ *
+ * @param string $d Deklaration.
+ */
 function scrollplaner_slider_svg( $d ) {
 	return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' . $d . '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
 
+/**
+ * Markup der beiden Pfeil-Knöpfe.
+ */
 function scrollplaner_slider_pfeile() {
-	return '<button type="button" class="spl-pfeil spl-zurueck" aria-label="Vorherige Folie">' . scrollplaner_slider_svg( 'M15 5l-7 7 7 7' ) . '</button>'
-		. '<button type="button" class="spl-pfeil spl-weiter" aria-label="Nächste Folie">' . scrollplaner_slider_svg( 'M9 5l7 7-7 7' ) . '</button>';
+	return '<button type="button" class="spl-pfeil spl-zurueck" aria-label="' . esc_attr__( 'Vorherige Folie', 'scrollplaner' ) . '">' . scrollplaner_slider_svg( 'M15 5l-7 7 7 7' ) . '</button>'
+		. '<button type="button" class="spl-pfeil spl-weiter" aria-label="' . esc_attr__( 'Nächste Folie', 'scrollplaner' ) . '">' . scrollplaner_slider_svg( 'M9 5l7 7-7 7' ) . '</button>';
 }
 
 /**
  * Gespeichertes Markup ist ein normaler Block-Wrapper (useBlockProps.save) mit den Inhalten.
  * Der Server baut den Wrapper neu (mit denselben Standard-Einstellungen aus get_block_wrapper_attributes) und nimmt nur das Innere.
+ *
+ * @param string $content Gespeichertes Markup der Inhalte.
  */
 function scrollplaner_slider_innen( $content ) {
 	$c = (string) $content;
@@ -149,7 +186,11 @@ function scrollplaner_slider_innen( $content ) {
 	return substr( $c, $a + 1, $e - $a - 1 );
 }
 
-/** Wrapper-Attribute: Standard-Einstellungen von WordPress (Farben, Abstände, Rahmen, Schrift, Anker) plus eigene. */
+/**
+ * Wrapper-Attribute: Standard-Einstellungen von WordPress (Farben, Abstände, Rahmen, Schrift, Anker) plus eigene.
+ *
+ * @param array $extra Zusätzliche Attribute.
+ */
 function scrollplaner_slider_wrapper( $extra ) {
 	if ( function_exists( 'get_block_wrapper_attributes' ) ) {
 		return get_block_wrapper_attributes( $extra );
@@ -161,15 +202,21 @@ function scrollplaner_slider_wrapper( $extra ) {
 	return trim( $out );
 }
 
-/** Ausgabe des Sliders auf der Website. */
+/**
+ * Ausgabe des Sliders auf der Website.
+ *
+ * @param array         $attributes Block-Attribute.
+ * @param string        $content    Gespeichertes Markup der Inhalte.
+ * @param WP_Block|null $block      Block-Instanz.
+ */
 function scrollplaner_slider_render( $attributes, $content, $block = null ) {
-	$w = scrollplaner_slider_werte( $attributes );
+	$w       = scrollplaner_slider_werte( $attributes );
 	$content = scrollplaner_slider_innen( $content );
 	$n       = ( $block && isset( $block->inner_blocks ) ) ? count( $block->inner_blocks ) : substr_count( $content, 'aria-roledescription="Folie"' );
 	if ( $n < 1 ) {
 		return '';
 	}
-	$cfg = array(
+	$cfg     = array(
 		'modus'        => $w['modus'],
 		'autoplay'     => $w['autoplay'],
 		'intervall'    => $w['intervall'],
@@ -180,14 +227,23 @@ function scrollplaner_slider_render( $attributes, $content, $block = null ) {
 		'dauer'        => $w['dauer'],
 		'kurve'        => $w['kurve'],
 		'nav'          => $w['nav'],
+		// Texte der Laufzeit (übersetzbar, als Daten statt im Skript).
+		't'            => array(
+			/* translators: 1: Nummer der Folie, 2: Anzahl der Folien. */
+			'folie' => __( 'Folie %1$s von %2$s', 'scrollplaner' ),
+			/* translators: 1: Nummer der Folie, 2: Anzahl der Folien. */
+			'von'   => __( '%1$s von %2$s', 'scrollplaner' ),
+			'start' => __( 'Autoplay starten', 'scrollplaner' ),
+			'stop'  => __( 'Autoplay anhalten', 'scrollplaner' ),
+		),
 	);
-	$align = isset( $attributes['align'] ) && in_array( $attributes['align'], array( 'wide', 'full' ), true ) ? ' align' . $attributes['align'] : '';
-	$extra = array(
+	$align   = isset( $attributes['align'] ) && in_array( $attributes['align'], array( 'wide', 'full' ), true ) ? ' align' . $attributes['align'] : '';
+	$extra   = array(
 		'class'                => scrollplaner_slider_klassen( $w ) . $align,
 		'style'                => scrollplaner_slider_variablen( $w ),
 		'role'                 => 'region',
-		'aria-roledescription' => 'Karussell',
-		'aria-label'           => '' !== $w['label'] ? $w['label'] : 'Slider',
+		'aria-roledescription' => __( 'Karussell', 'scrollplaner' ),
+		'aria-label'           => '' !== $w['label'] ? $w['label'] : __( 'Slider', 'scrollplaner' ),
 		'data-spl'             => wp_json_encode( $cfg ),
 	);
 	$wrapper = scrollplaner_slider_wrapper( $extra );
@@ -197,7 +253,7 @@ function scrollplaner_slider_render( $attributes, $content, $block = null ) {
 	if ( 'punkte' === $w['nav'] || 'striche' === $w['nav'] ) {
 		$nav = '<div class="spl-nav">';
 		for ( $i = 0; $i < $n; $i++ ) {
-			$nav .= '<button type="button" class="spl-punkt" data-i="' . $i . '" aria-label="Folie ' . ( $i + 1 ) . ' von ' . $n . '"' . ( 0 === $i ? ' aria-current="true"' : '' ) . '></button>';
+			$nav .= '<button type="button" class="spl-punkt" data-i="' . $i . '" aria-label="' . esc_attr( sprintf( /* translators: 1: Nummer der Folie, 2: Anzahl der Folien. */ __( 'Folie %1$s von %2$s', 'scrollplaner' ), $i + 1, $n ) ) . '"' . ( 0 === $i ? ' aria-current="true"' : '' ) . '></button>';
 		}
 		$nav .= '</div>';
 	} elseif ( 'zahlen' === $w['nav'] ) {
@@ -205,7 +261,7 @@ function scrollplaner_slider_render( $attributes, $content, $block = null ) {
 	} elseif ( 'balken' === $w['nav'] ) {
 		$nav = '<div class="spl-nav spl-balken" aria-hidden="true"><span></span></div>';
 	}
-	$pause = $w['autoplay'] ? '<button type="button" class="spl-pause" aria-label="Autoplay anhalten">'
+	$pause  = $w['autoplay'] ? '<button type="button" class="spl-pause" aria-label="' . esc_attr__( 'Autoplay anhalten', 'scrollplaner' ) . '">'
 		. scrollplaner_slider_svg( 'M9 6v12M15 6v12' ) . '</button>' : '';
 	$innen  = 'innen' === $w['pfeilPos'] ? $pfeile : '';
 	$aussen = 'aussen' === $w['pfeilPos'] ? $pfeile : '';
@@ -215,28 +271,48 @@ function scrollplaner_slider_render( $attributes, $content, $block = null ) {
 	wp_enqueue_script( 'scrollplaner-slider-laufzeit' );
 	return '<div ' . $wrapper . '><div class="spl-buehne">'
 		. '<div class="spl-rahmen">' . $aussen
-		. '<div class="spl-bahn" tabindex="0" role="group" aria-label="Folien">' . $content . '</div>'
+		. '<div class="spl-bahn" tabindex="0" role="group" aria-label="' . esc_attr__( 'Folien', 'scrollplaner' ) . '">' . $content . '</div>'
 		. $innen . ( 'innen' === $w['navPos'] ? '<div class="spl-leiste spl-leiste-innen">' . $leiste . '</div>' : '' ) . '</div>'
 		. ( 'innen' !== $w['navPos'] && '' !== $leiste ? '<div class="spl-leiste">' . $leiste . '</div>' : '' )
 		. '<div class="spl-ansage" aria-live="polite" aria-atomic="true"></div>'
 		. '</div></div>';
 }
 
-/** Ausgabe einer Folie: Standard-Einstellungen der Folie (Farbe, Innenabstand, Rahmen, Schatten) bleiben erhalten. */
+/**
+ * Ausgabe einer Folie: Standard-Einstellungen der Folie (Farbe, Innenabstand, Rahmen, Schatten) bleiben erhalten.
+ *
+ * @param array  $attributes Block-Attribute.
+ * @param string $content    Gespeichertes Markup der Inhalte.
+ */
 function scrollplaner_folie_render( $attributes, $content ) {
 	$w = scrollplaner_slider_werte( $attributes, 'folie' );
-	return '<div ' . scrollplaner_slider_wrapper( array(
-		'class'                => 'spl-folie spl-a-' . $w['ausrichtung'],
-		'role'                 => 'group',
-		'aria-roledescription' => 'Folie',
-	) ) . '><div class="spl-folie-inhalt">' . scrollplaner_slider_innen( $content ) . '</div></div>';
+	return '<div ' . scrollplaner_slider_wrapper(
+		array(
+			'class'                => 'spl-folie spl-a-' . $w['ausrichtung'],
+			'role'                 => 'group',
+			'aria-roledescription' => 'Folie',
+		)
+	) . '><div class="spl-folie-inhalt">' . scrollplaner_slider_innen( $content ) . '</div></div>';
 }
 
+/**
+ * Slider- und Folien-Block registrieren.
+ */
 function scrollplaner_slider_register() {
-	$v   = SCROLLPLANER_VERSION;
+	$v = SCROLLPLANER_VERSION;
 	wp_register_style( 'scrollplaner-slider', plugins_url( 'slider.css', __FILE__ ), array(), $v );
-	wp_register_script( 'scrollplaner-slider-laufzeit', plugins_url( 'laufzeit.js', __FILE__ ), array(), $v, array( 'in_footer' => true, 'strategy' => 'defer' ) );
+	wp_register_script(
+		'scrollplaner-slider-laufzeit',
+		plugins_url( 'laufzeit.js', __FILE__ ),
+		array(),
+		$v,
+		array(
+			'in_footer' => true,
+			'strategy'  => 'defer',
+		)
+	);
 	wp_register_script( 'scrollplaner-slider-editor', plugins_url( 'editor.js', __FILE__ ), array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-data', 'wp-i18n' ), $v, true );
+	wp_set_script_translations( 'scrollplaner-slider-editor', 'scrollplaner' );
 	wp_add_inline_script( 'scrollplaner-slider-editor', 'window.scrollplanerSliderRegeln=' . wp_json_encode( scrollplaner_slider_regeln() ) . ';', 'before' );
 	register_block_type( __DIR__ . '/block.json', array( 'render_callback' => 'scrollplaner_slider_render' ) );
 	register_block_type( __DIR__ . '/folie/block.json', array( 'render_callback' => 'scrollplaner_folie_render' ) );

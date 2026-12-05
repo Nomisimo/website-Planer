@@ -21,12 +21,14 @@ function php(code, input) {
   const f = path.join(tmp, 'x' + Math.random().toString(36).slice(2) + '.php');
   fs.writeFileSync(f, `<?php
 define('ABSPATH', '/');
+function wp_json_file_decode($f, $o = array()) { return json_decode(file_get_contents($f), !empty($o['associative'])); }
 $GLOBALS['enq'] = array();
 function add_action() {} function add_filter() {}
 function plugin_basename($f) { return basename($f); }
 function wp_json_encode($d, $o = 0) { return json_encode($d, $o); }
 function wp_enqueue_script($h) { $GLOBALS['enq'][] = $h; }
 function esc_attr($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); }
+function __($t, $d = null) { return $t; } function esc_attr__($t, $d = null) { return esc_attr($t); }
 require ${JSON.stringify(path.join(PLUGIN, 'scrollplaner.php'))};
 $in = json_decode(file_get_contents('php://stdin'), true);
 ${code}`);

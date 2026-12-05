@@ -11,6 +11,7 @@ Ziel: **alle** Anforderungen aus `docs/spec/` gebaut, getestet, fehlerfrei.
 - `docs/spec/INDEX.md` → welche Spec-Datei welche IDs enthält. **Nur die nötige Datei lesen.**
 - `docs/ARCHITEKTUR.md` → Datenmodell, Export-Format, Electron, WordPress, Tests. **Vor jeder Änderung an Export/Import lesen.**
 - `docs/UI-STIL.md` → Designsprache des Editors.
+- `docs/PLUGIN-REGELN.md` → **Pflicht vor jeder Änderung am WordPress-Plugin** (Sicherheit, WPCS, i18n, Plugin Check).
 - `PROGRESS.md` → nächster offener Punkt. `ENTSCHEIDUNGEN.md` → getroffene Annahmen.
 
 ## Kernentscheidungen (fest)

@@ -51,6 +51,11 @@ jobs:
           cache: npm
       - name: Abhängigkeiten
         run: npm ci --no-audit --no-fund
+      - name: WordPress Coding Standards (Plugin, wie Plugin Check)
+        run: |
+          composer global config --no-interaction allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
+          composer global require --quiet --no-interaction wp-coding-standards/wpcs:^3 phpcompatibility/phpcompatibility-wp
+          "$(composer global config bin-dir --absolute --quiet)/phpcs" --standard=wordpress-plugin/phpcs.xml.dist
       - name: Playwright mit Chromium
         run: |
           npm install -g playwright@1.63.0
