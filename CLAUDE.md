@@ -1,6 +1,6 @@
 # Website Planer – Projektregeln
 
-Desktop-App (Electron) und Browser-Editor für Momo: Webseiten-Abschnitte frei gestalten (Text, Bild, Video, Fläche, Button),
+Desktop-App (Electron) für Momo: Webseiten-Abschnitte frei gestalten (Text, Bild, Video, Fläche, Button),
 per Keyframe-Timeline beim Scrollen animieren und als **native Gutenberg-Blöcke** nach WordPress bringen, wo die Inhalte im Alltag gepflegt werden. Teil der Planer-App-Familie.
 Ziel: **alle** Anforderungen aus `docs/spec/` gebaut, getestet, fehlerfrei.
 
@@ -16,7 +16,7 @@ Ziel: **alle** Anforderungen aus `docs/spec/` gebaut, getestet, fehlerfrei.
 
 ## Kernentscheidungen (fest)
 - Stack: Node 22, Electron 45.6.1, electron-builder 26.18.0. Plain JS, **kein Framework, kein Build-Schritt, kein TypeScript**.
-- Der Editor ist **eine Datei** `renderer/index.html` und läuft auch ohne Electron im Browser (claude.ai-Artifact). Electron-Funktionen nur hinter `NB` (= `window.planer`).
+- Der Editor ist **eine Datei** `renderer/index.html` (nur Desktop-App; die Browser-Version entfällt, D-74). Electron-Funktionen nur hinter `NB` (= `window.planer`).
 - Export: Core-Blöcke tragen `className` und nur die normalen Block-Einstellungen (Farbe, Hintergrund, Schriftstärke, Ausrichtung, Ecken; ZUS-07, D-51), exakt wie Gutenberg sie speichert. Layout, Schriftgröße, Animation stehen im `wp:html`-Block (CSS + JSON + Laufzeit). Jede Änderung mit `tools/blockpruefung` und echtem WordPress prüfen, sonst bricht die Block-Validierung.
 - Laufzeit `plInterp`/`plRun` wird per `toString()` exportiert: ES5, in sich geschlossen, keine externen Bibliotheken.
 - Inhalte aus WordPress/Dateien sind Text, nie HTML (`esc()`, `cleanDoc()`). Keine externen Dienste im Export (DSGVO).
@@ -30,7 +30,6 @@ Ziel: **alle** Anforderungen aus `docs/spec/` gebaut, getestet, fehlerfrei.
 - Fertig erst, wenn: alle Punkte `[x]`, `npm run spec:abdeckung` meldet 0 fehlende IDs, alle Tests grün, **GitHub-CI grün** (nach jedem Push `gh run list -R Nomisimo/website-planer -L 3` prüfen; rot → Log ansehen, beheben), README vollständig, BERICHT.md ehrlich aktualisiert.
 - Jeder Test trägt die Spec-ID im Namen: `test("FA-21 Mobil-Layout stapelt Reihen …", …)`.
 - Commit nach jedem erledigten Punkt. Nachricht: `feat(<ID>): …` / `fix(<ID>): …`. Push auf den Session-Branch.
-- Nach Änderungen am Editor: Browser-Version neu veröffentlichen lassen (Momo fragen, ob das Artifact aktualisiert werden soll).
 
 ## Token sparen (Wochenlimit!)
 - Chat-Antworten: Skill `caveman` ist Standard. Code, Kommentare, Commits, Doku: normales Deutsch.

@@ -78,7 +78,7 @@ Ehrlicher Stand nach jeder Phase (neuester Eintrag oben). Je Eintrag:
 
 ## 04.12.2026 – Prototyp-Phase und Einrichtung aus der Vorlage
 - **Fertig:**
-  - Editor `renderer/index.html` mit allen ✅-Punkten der Spec (Arbeitsfläche, Drehen, Video, Desktop/Mobil mit Raten, Timeline, Vorschau, Export/Import). Auch als Browser-Version (claude.ai-Artifact „Scrollplaner“) veröffentlicht.
+  - Editor `renderer/index.html` mit allen ✅-Punkten der Spec (Arbeitsfläche, Drehen, Video, Desktop/Mobil mit Raten, Timeline, Vorschau, Export/Import). (Die frühere Browser-Version ist seit D-74 entfallen.)
   - Electron-App (Menü, Projektdateien, Website-Export, WordPress-Anbindung). Linux-AppImage gebaut, die gepackte App startet.
   - `npm test`: 6/6 grün (WP-01, 02, 03, 05, 06, 07 gegen Mock-WordPress).
   - `test/e2e.js` (ohne IDs) grün unter xvfb: Drehen per Maus (89°), Testvideo eingefügt (6 s), Videozeit beim Scrollen 0/30/50/70/100 % → 0 / 5,16 / 5,95 / 5,95 / 5,95 s, verbunden mit Mock-WP, gesendet (2 PNG + 1 MP4 hochgeladen, Rest der Seite erhalten, keine `data:`/`file:`-Adressen), in WP geänderter Titel zurückgeholt, Projekt gespeichert.

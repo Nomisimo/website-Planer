@@ -30,11 +30,11 @@ docs/, setup/, .claude/   Spec, Anleitung, Skills und Subagents (Projekt-Vorlage
 ```
 Fachlogik ohne DOM (Mobil-Raten, Keyframes, Export/Import) liegt heute im Editor-Script. Für Unit-Tests: im Browser mit
 Playwright laden (`file://…/renderer/index.html`) und Funktionen über die Oberfläche bzw. Export prüfen, oder sie in ein
-eigenes Modul auslagern, das die HTML-Datei per `<script src>` lädt (dann aber auch die Artifact-Veröffentlichung anpassen, siehe D-12).
+eigenes Modul auslagern, das die HTML-Datei per `<script src>` lädt.
 
 ## 3. Stack
 - **Electron 45** (fest gepinnt): eine Codebasis für macOS/Windows/Linux, Node-Zugriff für Dateien und REST ohne CORS.
-- **Kein Framework, kein Build**: der Editor muss als einzelne Datei auch im Browser/Artifact laufen.
+- **Kein Framework, kein Build**: der Editor ist eine einzelne Datei. Eine Browser-Version gibt es nicht mehr (D-74); die Datei lädt aber weiter ohne Electron (`NB === null`), weil die Unit-Tests sie per Playwright-Chromium öffnen.
 - **electron-builder 26**: dmg/zip (Mac), nsis/portable (Win), AppImage (Linux). `build.publish: null`, unsigniert.
 - **WordPress-REST-API + Anwendungspasswörter**: in WordPress ab 5.6 eingebaut, kein Plugin nötig.
 - **Eigene Laufzeit statt GSAP**: wenige Zeilen, keine Lizenz-/Ladefragen, DSGVO-freundlich (D-07).
@@ -169,7 +169,6 @@ wp.{config, connect, disconnect, pages, pull, push, upload}`. Menü → IPC `men
 | Desktop / Mobil | `bp = 'd' / 'm'`, `e.d` / `e.m` |
 | Keyframe | `e.kf[i]` |
 | Laufzeit | `plInterp`, `plRun` |
-| Browser-Version | dieselbe `renderer/index.html` als claude.ai-Artifact (`NB === null`) |
 
 ## 6. Tests
 - `npm test`: `node --test "test/*.test.js"`: `wp.test.js` (WP-xx gegen `test/mockwp.js`, Benutzer `anna`, App-Passwort `abcd abcd abcd abcd`, Seite #7)
@@ -185,5 +184,4 @@ wp.{config, connect, disconnect, pages, pull, push, upload}`. Menü → IPC `men
 ## 7. Build, Release, Betrieb
 - Builds nur auf dem jeweiligen System: geplant per GitHub Actions (macos-latest, windows-latest, ubuntu-latest) → Artefakte am Workflow-Lauf. Tag-Pushes gehen aus der Cloud nicht: Job `release` in build.yml legt bei Push auf main das Release `v<package.json-Version>` an, falls es fehlt (Pre-Release bei Bindestrich), nur mit Mac (Intel) und dem Plugin-ZIP, ohne Windows und Linux (D-59). Per Hand mit Eingabe `ersetzen` ersetzt er die Dateien eines bestehenden Releases.
 - Unsigniert: Mac → Rechtsklick › Öffnen bzw. `xattr -cr`. Signierung = NFA-10.
-- Browser-Version: claude.ai-Artifact „Website Planer“ (gehört Momo), wird aus `renderer/index.html` veröffentlicht.
 - Keine Secrets im Repo. WordPress-Zugang speichert nur die App lokal.
