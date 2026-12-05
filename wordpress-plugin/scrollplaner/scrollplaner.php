@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Website Planer
  * Description:       Blöcke „Website-Planer-Szene“ (scroll-animierte Abschnitte aus der Website-Planer-App, Live-Vorschau im Block-Editor) und „Website-Planer-Slider“. Braucht kein Recht unfiltered_html.
- * Version:           1.2.1
+ * Version:           1.3.0
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            Planer-Familie
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SCROLLPLANER_VERSION', '1.2.1' );
+define( 'SCROLLPLANER_VERSION', '1.3.0' );
 
 require_once __DIR__ . '/sperre.php';
 
@@ -199,6 +199,7 @@ function scrollplaner_register() {
 add_action( 'init', 'scrollplaner_register' );
 
 require_once __DIR__ . '/slider/slider.php';
+require_once __DIR__ . '/bausteine/bausteine.php';
 
 /**
  * Einstellungen → Website Planer (ZUS-01): nur Anzeige von Status und Anleitung, kein Formular.
@@ -285,6 +286,17 @@ function scrollplaner_seite() {
 			scrollplaner_tabellenzeile( __( 'Website-Planer-Slider', 'scrollplaner' ), __( 'Slider mit Folien, komplett im Block-Editor einstellbar: manuell, mit Autoplay oder beim Scrollen. Farben, Abstände, Rahmen und Schrift wie bei jedem Block aus dem Theme.', 'scrollplaner' ) );
 			?>
 		</tbody></table>
+		<h2><?php esc_html_e( 'Eigene Blöcke', 'scrollplaner' ); ?></h2>
+		<?php $eigene = scrollplaner_bausteine_alle(); ?>
+		<?php if ( $eigene ) : ?>
+			<table class="widefat striped" style="max-width:720px"><tbody>
+				<?php foreach ( $eigene as $b ) : ?>
+					<tr><th><?php echo esc_html( $b['titel'] ); ?></th><td><code><?php echo esc_html( $b['name'] ); ?></code> <?php echo esc_html( $b['beschreibung'] ); ?></td></tr>
+				<?php endforeach; ?>
+			</tbody></table>
+		<?php else : ?>
+			<p><?php esc_html_e( 'Noch keine. Eigene Blöcke legst du in der App unter WordPress → Blöcke bauen an. Sie erscheinen danach hier und im Block-Editor unter „Design“.', 'scrollplaner' ); ?></p>
+		<?php endif; ?>
 		<h2><?php esc_html_e( 'Status', 'scrollplaner' ); ?></h2>
 		<table class="widefat striped" style="max-width:720px"><tbody>
 			<?php
@@ -310,7 +322,7 @@ function scrollplaner_seite() {
 			<a href="<?php echo esc_url( admin_url( 'profile.php#application-passwords-section' ) ); ?>"><?php esc_html_e( 'Profil → Anwendungspasswörter', 'scrollplaner' ); ?></a>.
 		</p>
 		<h2><?php esc_html_e( 'Sicherheit', 'scrollplaner' ); ?></h2>
-		<p><?php esc_html_e( 'Das Plugin speichert keine Daten und lädt nichts von fremden Servern. Stil und Animation einer Szene werden beim Anzeigen streng gefiltert: Sie wirken nur auf die eigene Szene, Scripte und externe Quellen fallen weg. Slider-Einstellungen sind nur Werte aus festen Listen, Zahlen und geprüfte Farben; das HTML baut der Server. Autoren brauchen deshalb kein Recht für ungefiltertes HTML.', 'scrollplaner' ); ?></p>
+		<p><?php esc_html_e( 'Das Plugin speichert nur die Baupläne eigener Blöcke (Option scrollplaner_bausteine, ändern dürfen nur Administratoren) und lädt nichts von fremden Servern. Stil und Animation einer Szene werden beim Anzeigen streng gefiltert: Sie wirken nur auf die eigene Szene, Scripte und externe Quellen fallen weg. Slider-Einstellungen sind nur Werte aus festen Listen, Zahlen und geprüfte Farben; das HTML baut der Server. Baupläne eigener Blöcke sind reine Daten: der Server prüft sie beim Speichern und Laden und erzeugt das CSS selbst. Autoren brauchen deshalb kein Recht für ungefiltertes HTML.', 'scrollplaner' ); ?></p>
 	</div>
 	<?php
 }
