@@ -16,6 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 define( 'SCROLLPLANER_VERSION', '1.0.0' );
 
+require_once __DIR__ . '/sperre.php';
+
 /**
  * CSS aus dem Block-Attribut absichern (NFA-03, Sicherheit). Das Attribut kann jeder Autor setzen, deshalb streng:
  * - nur einfache Regeln, deren Selektoren alle mit „.pl-s<ID>“ dieser Szene beginnen (wirkt nicht auf den Rest der Seite),

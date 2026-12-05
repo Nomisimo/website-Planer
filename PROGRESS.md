@@ -60,6 +60,12 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] Dark Mode: Erscheinungsbild wie System / Hell / Dunkel, Werkzeugleiste und Menü Ansicht (ZUS-06) · 04.12.2026, test/editor-darkmode.test.js, test/e2e/app.test.js
 - [~] Test auf Momos Testserver (aktuelle WordPress-Version): Netz aus dieser Sitzung gesperrt (D-45)
 
+## Phase 7 – Normale Block-Einstellungen, Status, mehrere Websites, gleichzeitiges Bearbeiten (Momo, ZUSATZ.md)
+- [x] ZUS-07 Native Block-Einstellungen (Farbe, Hintergrund, Stärke, Ausrichtung, Ecken) · 05.12.2026, test/blockvalidierung.test.js, test/editor-stile.test.js, test/e2e/echtes-wp.test.js (WordPress 6.4)
+- [x] ZUS-08 Status setzen: Entwurf, Veröffentlichen, Planen · 05.12.2026, test/wp.test.js, test/e2e/wordpress.test.js, test/e2e/echtes-wp.test.js
+- [x] ZUS-09 Mehrere Websites · 05.12.2026, test/e2e/wordpress.test.js
+- [x] ZUS-10 Warnung bei Änderungen seit dem Laden, Sperre über das Plugin · 05.12.2026, test/wp.test.js, test/plugin.test.js, test/e2e/wordpress.test.js, test/e2e/echtes-wp.test.js
+
 ## Phase X – Abschluss
 - [x] Build-Workflow GitHub Actions: macOS dmg/zip, Windows nsis/portable, Linux AppImage als Artefakte (FA-55) · 04.12.2026, .github/workflows/build.yml, test/build.test.js, test/e2e/build.test.js (gebaute Linux-App gestartet); macOS/Windows nur in CI gebaut, nicht von Hand gestartet
 - [x] Alle Suiten grün, Endabnahme (`spec-pruefer` über die neuen IDs, Befunde behoben, D-48) · 04.12.2026

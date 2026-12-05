@@ -104,7 +104,7 @@ h3.sub{font-size:14px;font-weight:600;margin:20px 0 4px}
 .ph{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--sel);pointer-events:none;z-index:6}
 .empty{grid-column:1/-1;padding:18px 12px;color:var(--mute);font-size:13px}
 .modal{position:fixed;inset:0;background:#0008;display:grid;place-items:center;z-index:100;padding:16px}
-.modal[hidden]{display:none}
+.modal[hidden],.mbd [hidden]{display:none!important}
 .mbox{background:var(--bg);color:var(--ink);border-radius:14px;width:min(900px,100%);max-height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;box-shadow:0 20px 60px #0006}
 .mbox.big{width:100%;height:100%}
 .mhd{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
@@ -811,7 +811,7 @@ function cleanDoc(d){
   const col=(v,f)=>/^#[0-9a-f]{3,8}$/i.test(v||'')?v:f,num=(v,f)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:f,id=v=>String(v||'').replace(/[^a-z0-9]/gi,'').slice(0,12)||uid();
   const geo=g=>g?{x:num(g.x,0),y:num(g.y,0),w:Math.max(8,num(g.w,100)),h:Math.max(8,num(g.h,100)),fs:clamp(num(g.fs,18),6,400)}:null;
   const seen=new Set();
-  return{id:id(d.id),wp:d.wp&&+d.wp.page?{page:+d.wp.page,type:d.wp.type==='post'?'post':'page',link:String(d.wp.link||''),title:String(d.wp.title||'')}:null,name:String(d.name||'Szene').slice(0,80),bg:col(d.bg,'#ffffff'),h:clamp(num(d.h,2000),400,40000),mh:num(d.mh,1000),
+  return{id:id(d.id),wp:d.wp&&+d.wp.page?{page:+d.wp.page,type:d.wp.type==='post'?'post':'page',link:String(d.wp.link||''),title:String(d.wp.title||''),site:/^https?:\/\//i.test(d.wp.site||'')?String(d.wp.site):'',status:/^[a-z-]{1,20}$/.test(d.wp.status||'')?d.wp.status:'',date:String(d.wp.date||'').slice(0,25),mod:String(d.wp.mod||'').slice(0,25)}:null,name:String(d.name||'Szene').slice(0,80),bg:col(d.bg,'#ffffff'),h:clamp(num(d.h,2000),400,40000),mh:num(d.mh,1000),
     els:(d.els||[]).filter(e=>e&&TYPES[e.type]).map(e=>{let i=id(e.id);if(seen.has(i))i=uid();seen.add(i);const s=e.st||{};
       return{id:i,type:e.type,vmode:VMODE.some(x=>x[0]===e.vmode)?e.vmode:'scroll',dur:Math.max(0,num(e.dur,0)),text:String(e.text??''),lvl:[1,2,3].includes(+e.lvl)?+e.lvl:2,href:String(e.href||''),src:typeof e.src==='string'?e.src:'',alt:String(e.alt||''),d:geo(e.d)||geo({}),m:geo(e.m),mAuto:e.mAuto!==false||!e.m,
         st:{color:col(s.color,'#1d1f24'),bg:s.bg?col(s.bg,''):'',ff:FONTS[s.ff]?s.ff:'theme',fw:clamp(Math.round(num(s.fw,400)/100)*100,100,900),al:['left','center','right'].includes(s.al)?s.al:'left',rad:clamp(num(s.rad,0),0,999),rot:clamp(num(s.rot,0),-360,360)},
@@ -894,7 +894,7 @@ async function cmd(c,f){
     if(c==='exportWP'){const p=await NB.saveText(doc.name+' (Gutenberg).html',buildBlocks());if(p)flash('Exportiert: '+p);return}
     if(c==='exportHTML'){const p=await NB.exportSite(standalone(!!(scenes&&scenes.length>1)),doc.name);if(p)flash('Website-Ordner erstellt: '+p);return}
     if(!$('#modal').hidden)closeModal();
-    if(c==='wp')return openWp();
+    if(c==='wp')return openWpNeu();
     if(c==='preview')return $('#openPv').click();
     if(c==='themeSystem'||c==='themeLight'||c==='themeDark')return setTheme(c.slice(5).toLowerCase());
     if(c==='export')return $('#openEx').click();
@@ -908,46 +908,80 @@ async function rasterize(src){
   return c.toDataURL('image/png');
 }
 const wpMsg=(t,bad)=>{const m=$('#wpMsg');if(m){m.className='msg'+(bad?' bad':'');m.textContent=t}};
+/* WordPress-Dialog: mehrere Websites (ZUS-09), Status (ZUS-08), gleichzeitiges Bearbeiten (ZUS-10) */
+const WST={publish:'Veröffentlicht',draft:'Entwurf',private:'Privat',pending:'Ausstehend',future:'Geplant'};
+const wpDatum=d=>{const t=new Date(String(d||''));return isNaN(t)?'':t.toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})};
+const wpStatusText=(s,d)=>(WST[s]||s||'')+(s==='future'&&d?' für '+wpDatum(d):'');
+const hostOf=u=>String(u||'').replace(/^https?:\/\//,'').replace(/\/+$/,'');
+let wpKind=null,wpAdd=false,wpPlug=null,wpSite='',wpAuto=false;
+const openWpNeu=()=>{wpAuto=true;wpAdd=false;wpPlug=null;return openWp()};
 async function openWp(){
   openModal('WordPress','','<div id="wpBody" class="mbd" style="padding:0"><p class="msg">Lade …</p></div>');
-  const cfg=await NB.wp.config();
-  if(!cfg.connected){
-    $('#wpBody').innerHTML=`<p>Verbinde die App mit deiner WordPress-Seite. Trag die Adresse ein und wähle <b>Im Browser verbinden</b>: WordPress öffnet sich, du meldest dich an und genehmigst die Verbindung. Die App bekommt ein eigenes Anwendungspasswort, dein Anmeldepasswort sieht sie nie. Es wird verschlüsselt auf diesem Rechner gespeichert.</p>
-    <div><label class="f"><span>Website-Adresse</span><input id="wpUrl" type="url" placeholder="https://meine-seite.de" value="${esc(cfg.url||'')}"></label></div>
-    <div class="grp"><button class="pri" id="wpAuth">Im Browser verbinden</button><span class="msg" id="wpMsg" role="status"></span></div>
+  let cfg=await NB.wp.config();
+  /* beim Öffnen: verknüpfte Szene einer anderen gespeicherten Website, die passende Website wählen (ZUS-09) */
+  const ds=doc.wp&&doc.wp.site;
+  const auto=wpAuto;wpAuto=false;
+  if(auto&&ds&&ds!==cfg.url&&NB.wp.use&&(cfg.sites||[]).some(s=>s.url===ds)){await NB.wp.use(ds);cfg=await NB.wp.config()}
+  if(cfg.url!==wpSite){wpSite=cfg.url;wpPlug=null}
+  const sites=cfg.sites||[];
+  const bar=sites.length?`<div class="grp" style="margin-bottom:10px"><label class="f" style="flex:1"><span>Website</span><select id="wpSite">${sites.map(s=>`<option value="${esc(s.url)}"${!wpAdd&&s.url===cfg.url?' selected':''}>${esc(s.name||s.user)} · ${esc(hostOf(s.url))}${s.connected?'':' (getrennt)'}</option>`).join('')}<option value=""${wpAdd?' selected':''}>Weitere Website verbinden …</option></select></label></div>`:'';
+  if(wpAdd||!cfg.connected){
+    const vor=wpAdd?{}:cfg;
+    $('#wpBody').innerHTML=`${bar}<p>Verbinde die App mit deiner WordPress-Seite. Trag die Adresse ein und wähle <b>Im Browser verbinden</b>: WordPress öffnet sich, du meldest dich an und genehmigst die Verbindung. Die App bekommt ein eigenes Anwendungspasswort, dein Anmeldepasswort sieht sie nie. Es wird verschlüsselt auf diesem Rechner gespeichert.</p>
+    <div><label class="f"><span>Website-Adresse</span><input id="wpUrl" type="url" placeholder="https://meine-seite.de" value="${esc(vor.url||'')}"></label></div>
+    <div class="grp"><button class="pri" id="wpAuth">Im Browser verbinden</button>${!wpAdd&&cfg.url?'<button id="wpForget">Website aus der Liste entfernen</button>':''}<span class="msg" id="wpMsg" role="status"></span></div>
     <h3 class="sub">Oder von Hand mit Anwendungspasswort</h3>
     <p class="tip">In WordPress unter Benutzer → Profil ganz unten bei „Anwendungspasswörter“ den Namen „Scrollplaner“ eingeben und auf „Neues Anwendungspasswort hinzufügen“ klicken.</p>
-    <div class="r2"><label class="f"><span>Benutzername</span><input id="wpUser" type="text" autocomplete="username" value="${esc(cfg.user||'')}"></label><label class="f"><span>Anwendungspasswort</span><input id="wpPass" type="password" autocomplete="current-password" placeholder="xxxx xxxx xxxx xxxx"></label></div>
+    <div class="r2"><label class="f"><span>Benutzername</span><input id="wpUser" type="text" autocomplete="username" value="${esc(vor.user||'')}"></label><label class="f"><span>Anwendungspasswort</span><input id="wpPass" type="password" autocomplete="current-password" placeholder="xxxx xxxx xxxx xxxx"></label></div>
     <div class="grp"><button id="wpGo">Verbinden</button></div>`;
-    $('#wpGo').onclick=async()=>{wpMsg('Verbinde …');try{await NB.wp.connect({url:$('#wpUrl').value.trim(),user:$('#wpUser').value.trim(),pass:$('#wpPass').value});openWp()}catch(err){wpMsg(errMsg(err),true)}};
+    wpSiteWahl();
+    $('#wpGo').onclick=async()=>{wpMsg('Verbinde …');try{await NB.wp.connect({url:$('#wpUrl').value.trim(),user:$('#wpUser').value.trim(),pass:$('#wpPass').value});wpAdd=false;openWp()}catch(err){wpMsg(errMsg(err),true)}};
     $('#wpAuth').onclick=async()=>{wpMsg('Suche die Freigabe der Website …');try{const r=await NB.wp.authStart($('#wpUrl').value.trim());wpMsg(`Im Browser bei ${r.site} anmelden und die Verbindung genehmigen. Danach geht es hier automatisch weiter.`)}catch(err){wpMsg(errMsg(err),true)}};
+    if($('#wpForget'))$('#wpForget').onclick=async()=>{await NB.wp.forget(cfg.url);openWp()};
     return}
   const linked=doc.wp&&doc.wp.page,lt=linked&&doc.wp.type==='post'?'post':'page',art=t=>t==='post'?'Beitrag':'Seite';
+  const fremd=linked&&doc.wp.site&&doc.wp.site!==cfg.url;
   if(!wpKind)wpKind=lt;
-  $('#wpBody').innerHTML=`<p>Verbunden mit <b>${esc(cfg.url)}</b> als <b>${esc(cfg.name||cfg.user)}</b>. <button id="wpOut">Trennen</button></p>${cfg.keyring?'':'<p class="msg">Auf diesem Rechner gibt es keinen Schlüsselbund. Das Passwort wird deshalb nicht gespeichert und gilt nur, bis du die App schließt.</p>'}
-  <p>Diese Szene ist ${linked?`mit ${lt==='post'?'dem Beitrag':'der Seite'} <b>${esc(doc.wp.title||'#'+doc.wp.page)}</b> verknüpft.`:'noch mit keiner Seite verknüpft.'} Beim Senden werden Bilder und Videos in die Mediathek geladen und nur die Szene ersetzt. Andere Blöcke bleiben unangetastet.</p>
-  <div class="grp">${linked?'<button class="pri" id="wpPush">Nach WordPress senden</button>':''}<button id="wpNew"${linked?'':' class="pri"'}>Als neuen Entwurf anlegen</button>${linked&&doc.wp.link?`<button id="wpView">${art(lt)} im Browser öffnen</button>`:''}<span class="msg" id="wpMsg"></span></div>
+  const jetzt=new Date(Date.now()+864e5),lokal=new Date(jetzt-jetzt.getTimezoneOffset()*6e4).toISOString().slice(0,16);
+  $('#wpBody').innerHTML=`${bar}<p>Verbunden mit <b>${esc(cfg.url)}</b> als <b>${esc(cfg.name||cfg.user)}</b>. <button id="wpOut">Trennen</button></p>${cfg.keyring?'':'<p class="msg">Auf diesem Rechner gibt es keinen Schlüsselbund. Das Passwort wird deshalb nicht gespeichert und gilt nur, bis du die App schließt.</p>'}
+  ${fremd?`<p class="msg bad" id="wpFremd">Diese Szene ist mit einer Seite auf ${esc(hostOf(doc.wp.site))} verknüpft. Oben diese Website wählen, um dorthin zu senden, oder hier als neuen Entwurf anlegen.</p>`:''}
+  <p>Diese Szene ist ${linked&&!fremd?`mit ${lt==='post'?'dem Beitrag':'der Seite'} <b>${esc(doc.wp.title||'#'+doc.wp.page)}</b> verknüpft${doc.wp.status?` (<span id="wpStNow">${esc(wpStatusText(doc.wp.status,doc.wp.date))}</span>)`:''}.`:'noch mit keiner Seite dieser Website verknüpft.'} Beim Senden werden Bilder und Videos in die Mediathek geladen und nur die Szene ersetzt. Andere Blöcke bleiben unangetastet.</p>
+  <p class="msg bad" id="wpSperre" hidden></p>
+  <div class="grp">${linked&&!fremd?'<button class="pri" id="wpPush">Nach WordPress senden</button>':''}<button id="wpNew"${linked&&!fremd?'':' class="pri"'}>Als neuen Entwurf anlegen</button>${linked&&!fremd&&doc.wp.link?`<button id="wpView">${art(lt)} im Browser öffnen</button>`:''}<span class="msg" id="wpMsg"></span></div>
+  <div class="grp" id="wpKonf" hidden></div>
+  ${linked&&!fremd?`<div class="grp" id="wpStatusZeile"><label class="f"><span>Status</span><select id="wpStatus"><option value="draft">Entwurf</option><option value="publish">Veröffentlichen</option><option value="future">Planen</option></select></label><label class="f" id="wpWannF" hidden><span>Veröffentlichen am</span><input id="wpWann" type="datetime-local" value="${lokal}"></label><button id="wpSetStatus">Status setzen</button></div>`:''}
   <div class="seg" id="wpKind" role="group" aria-label="Inhaltsart"><button data-k="page" aria-pressed="${wpKind==='page'}">Seiten</button><button data-k="post" aria-pressed="${wpKind==='post'}">Beiträge</button></div><div class="wpl" id="wpList"><p class="msg">Lade …</p></div>`;
+  wpSiteWahl();
   $('#wpKind').onclick=ev=>{const b=ev.target.closest('[data-k]');if(b&&b.dataset.k!==wpKind){wpKind=b.dataset.k;openWp()}};
   $('#wpOut').onclick=async()=>{await NB.wp.disconnect();openWp()};
   if($('#wpPush'))$('#wpPush').onclick=()=>wpPush(false);
   $('#wpNew').onclick=()=>wpPush(true);
   if($('#wpView'))$('#wpView').onclick=()=>NB.openExternal(doc.wp.link);
-  try{const pages=await NB.wp.pages(wpKind);const st={publish:'veröffentlicht',draft:'Entwurf',private:'privat',pending:'ausstehend',future:'geplant'};
-    $('#wpList').innerHTML=pages.length?pages.map(p=>`<div class="${linked&&p.id===doc.wp.page&&p.type===lt?'on':''}"><span><b>${esc(p.title||'(ohne Titel)')}</b><br><small>${esc(st[p.status]||p.status)} · ${p.hasScene?'enthält Scrollplaner-Szene':'ohne Szene'}</small></span><span class="grp"><button data-pull="${p.id}" data-type="${p.type||'page'}">${p.hasScene?'Laden':'Verknüpfen'}</button></span></div>`).join(''):`<p class="msg">Keine ${wpKind==='post'?'Beiträge':'Seiten'} gefunden.</p>`;
+  if($('#wpStatus')){const s=$('#wpStatus'),zeig=()=>{$('#wpWannF').hidden=s.value!=='future'};
+    s.value=['draft','publish','future'].includes(doc.wp.status)?doc.wp.status:'draft';
+    if(doc.wp.status==='future'&&doc.wp.date){const d=new Date(doc.wp.date);if(!isNaN(d))$('#wpWann').value=doc.wp.date.slice(0,16)}
+    zeig();s.onchange=zeig;$('#wpSetStatus').onclick=wpStatusSetzen}
+  if(linked&&!fremd)wpSperrePruefen();
+  try{const pages=await NB.wp.pages(wpKind);
+    $('#wpList').innerHTML=pages.length?pages.map(p=>`<div class="${linked&&!fremd&&p.id===doc.wp.page&&p.type===lt?'on':''}"><span><b>${esc(p.title||'(ohne Titel)')}</b><br><small>${esc(wpStatusText(p.status,p.date))} · ${p.hasScene?'enthält Scrollplaner-Szene':'ohne Szene'}</small></span><span class="grp"><button data-pull="${p.id}" data-type="${p.type||'page'}">${p.hasScene?'Laden':'Verknüpfen'}</button></span></div>`).join(''):`<p class="msg">Keine ${wpKind==='post'?'Beiträge':'Seiten'} gefunden.</p>`;
     $('#wpList').onclick=ev=>{const b=ev.target.closest('[data-pull]');if(b)wpPull(+b.dataset.pull,b.dataset.type)};
+    const me=linked&&!fremd&&pages.find(p=>p.id===doc.wp.page&&(p.type||'page')===lt);
+    if(me&&(me.status!==doc.wp.status||me.date!==doc.wp.date)){doc.wp.status=me.status;doc.wp.date=me.date;if($('#wpStNow'))$('#wpStNow').textContent=wpStatusText(me.status,me.date)}
   }catch(err){$('#wpList').innerHTML=`<p class="msg bad">${esc(errMsg(err))}</p>`}
 }
-let wpKind=null;
+function wpSiteWahl(){const s=$('#wpSite');if(s)s.onchange=async()=>{if(!s.value){wpAdd=true;return openWp()}wpAdd=false;await NB.wp.use(s.value);openWp()}}
+const wpLink=(id,type,r)=>({page:id,type,link:r.link,title:r.title,site:wpSite,status:r.status||'',date:r.date||'',mod:r.mod||''});
 async function wpPull(id,type='page'){
   wpMsg('Lade …');
-  try{const r=await NB.wp.pull(id,type),link={page:id,type,link:r.link,title:r.title};
+  try{const r=await NB.wp.pull(id,type),link=wpLink(id,type,r);
     if(/class="pl-data"|<!-- wp:scrollplaner\/szene /.test(r.raw)){if(dirty&&!(await NB.ask('Ungesicherte Änderungen verwerfen und die Szene aus WordPress laden?')))return wpMsg('');sel=null;selK=null;importText(r.raw);doc.wp=link;commit();renderAll();closeModal();flash('Aus WordPress geladen: '+r.title)}
     else{doc.wp=link;commit();openWp();setTimeout(()=>wpMsg(type==='post'?'Beitrag verknüpft. Beim Senden wird die Szene unten an den Beitrag angefügt.':'Seite verknüpft. Beim Senden wird die Szene unten an die Seite angefügt.'),50)}
   }catch(err){wpMsg(errMsg(err),true)}
 }
-async function wpPush(asNew){
+async function wpHatPlugin(){if(wpPlug===null)wpPlug=NB.wp.hasPlugin?await NB.wp.hasPlugin().catch(()=>false):false;return wpPlug}
+async function wpPush(asNew,force){
   try{
+    $('#wpKonf').hidden=true;
     const media=doc.els.filter(e=>(e.type==='img'||e.type==='vid')&&e.src&&!/^https?:/i.test(e.src));
     for(const [i,e] of media.entries()){
       if(e.src.startsWith('blob:'))throw new Error(`Das Video „${label(e)}“ bitte über „Video wählen“ neu auswählen.`);
@@ -958,13 +992,36 @@ async function wpPush(asNew){
     const type=asNew?(wpKind||'page'):(doc.wp&&doc.wp.type)||'page';
     wpMsg('Sende …');
     /* mit Plugin eigener Block, sonst HTML-Block (FA-64) */
-    const plug=NB.wp.hasPlugin?await NB.wp.hasPlugin().catch(()=>false):false;
-    const r=await NB.wp.push({pageId:asNew?null:doc.wp&&doc.wp.page,type,title:doc.name,block:buildBlocks(plug),sceneId:doc.id});
-    doc.wp={page:r.id,type,link:r.link,title:r.title};commit();renderCanvas();
+    const plug=await wpHatPlugin();
+    const r=await NB.wp.push({pageId:asNew?null:doc.wp&&doc.wp.page,type,title:doc.name,block:buildBlocks(plug),sceneId:doc.id,seit:asNew?null:doc.wp&&doc.wp.mod,force:!!force});
+    if(r.konflikt){/* ZUS-10: Seite wurde seit dem Laden in WordPress geändert */
+      wpMsg(`${type==='post'?'Der Beitrag':'Die Seite'} wurde seit dem Laden in WordPress geändert${r.konflikt.von?' von '+r.konflikt.von:''} (${wpDatum(r.konflikt.am+'Z')}). Wenn du jetzt sendest, gehen die dortigen Änderungen an der Szene verloren.`,true);
+      const k=$('#wpKonf');k.hidden=false;k.innerHTML='<button class="pri" id="wpForce">Trotzdem senden</button><button id="wpReload">Zuerst neu laden</button><button id="wpAbbr">Abbrechen</button>';
+      $('#wpForce').onclick=()=>wpPush(false,true);$('#wpReload').onclick=()=>wpPull(doc.wp.page,doc.wp.type);$('#wpAbbr').onclick=()=>{k.hidden=true;wpMsg('')};
+      return}
+    doc.wp=wpLink(r.id,type,r);commit();renderCanvas();
+    if(plug)NB.wp.sperre(r.id,'setzen').catch(()=>{});
     await openWp();wpMsg(`Gesendet${r.created?' als neuer Entwurf':''}: „${r.title}“.`+(plug?' Mit dem Scrollplaner-Block.':''));
   }catch(err){wpMsg(errMsg(err),true)}
 }
-if(NB){NB.onMenu(cmd);$('#openWp').onclick=openWp;if(NB.wp.onAuth)NB.wp.onAuth(r=>{if(r.ok){flash('Mit WordPress verbunden als '+r.name+'.');openWp()}else{if(!$('#wpMsg'))openWp().then(()=>wpMsg(r.error,true));else wpMsg(r.error,true)}});try{curPath=localStorage.getItem(KEY+'-path')||null}catch(_){}}
+/* ZUS-08: Entwurf, veröffentlichen oder planen */
+async function wpStatusSetzen(){
+  const status=$('#wpStatus').value;let gmt=null;
+  if(status==='future'){const d=new Date($('#wpWann').value);if(isNaN(d))return wpMsg('Bitte Datum und Uhrzeit wählen.',true);gmt=d.toISOString()}
+  wpMsg('Setze Status …');
+  try{const r=await NB.wp.setStatus({pageId:doc.wp.page,type:doc.wp.type||'page',status,gmt});
+    Object.assign(doc.wp,{status:r.status,date:r.date,link:r.link||doc.wp.link,mod:r.mod||doc.wp.mod});commit();
+    await openWp();wpMsg(r.status==='future'?`Geplant für ${wpDatum(r.date)}.`:r.status==='publish'?'Veröffentlicht.':'Als Entwurf gespeichert.');
+  }catch(err){wpMsg(errMsg(err),true)}
+}
+/* ZUS-10: Hat gerade jemand die Seite im Block-Editor offen? (nur mit Plugin) */
+async function wpSperrePruefen(){
+  try{if(!(await wpHatPlugin()))return;const s=await NB.wp.sperre(doc.wp.page);const m=$('#wpSperre');
+    if(m&&s&&s.gesperrt){m.hidden=false;m.textContent=`${s.von||'Jemand'} bearbeitet ${doc.wp.type==='post'?'den Beitrag':'die Seite'} gerade im Block-Editor. Sprecht euch ab: wer zuletzt speichert, überschreibt die Szene.`}}catch(_){}
+}
+/* Solange die App ungesicherte Änderungen an einer verknüpften Seite hat, dieselbe Sperre wie der Block-Editor halten */
+setInterval(()=>{if(NB&&dirty&&wpPlug&&doc.wp&&doc.wp.page&&(!doc.wp.site||doc.wp.site===wpSite))NB.wp.sperre(doc.wp.page,'setzen').catch(()=>{})},60000);
+if(NB){NB.onMenu(cmd);$('#openWp').onclick=openWpNeu;if(NB.wp.onAuth)NB.wp.onAuth(r=>{if(r.ok){flash('Mit WordPress verbunden als '+r.name+'.');openWp()}else{if(!$('#wpMsg'))openWp().then(()=>wpMsg(r.error,true));else wpMsg(r.error,true)}});try{curPath=localStorage.getItem(KEY+'-path')||null}catch(_){}}
 
 /* ---------- Start ---------- */
 try{const s=localStorage.getItem(KEY);if(s){loadProject(JSON.parse(s));$('#note').textContent='Dein letzter Stand wurde geladen. Doppelklick bearbeitet Text, Alt-Taste schaltet das Raster aus.'}}catch(_){doc=null}

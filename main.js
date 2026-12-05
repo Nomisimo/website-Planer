@@ -7,7 +7,7 @@ const projekt = require('./projekt');
 const verbinden = require('./verbinden');
 
 let win = null, dirty = false, forceClose = false, pendingOpen = null;
-let memPass = '';
+const memPass = new Map(); // Passwörter ohne Schlüsselbund nur im Speicher, je Website
 let offen = null; // laufende Verbindungsanfrage im Browser (ZUS-02): {site, state, bis} // ohne Schlüsselbund: Passwort nur im Speicher bis zum Beenden (WP-08)
 const isMac = process.platform === 'darwin';
 const cfgFile = () => path.join(app.getPath('userData'), 'wordpress.json');
@@ -69,17 +69,25 @@ function buildMenu() {
 }
 
 /* ---------- Zugangsdaten ---------- */
-function readCfg() { try { return JSON.parse(fs.readFileSync(cfgFile(), 'utf8')); } catch { return {}; } }
+/* Mehrere Websites (ZUS-09): { aktiv: url, sites: [{ url, user, name, enc, pass }] }; alte Form { url, user, … } wird übernommen */
+function readCfg() {
+  let c; try { c = JSON.parse(fs.readFileSync(cfgFile(), 'utf8')); } catch { c = {}; }
+  if (!Array.isArray(c.sites)) { const { url, user, name, enc, pass } = c; c = { aktiv: url || '', sites: url ? [{ url, user: user || '', name: name || '', enc: !!enc, ...(pass ? { pass } : {}) }] : [] }; }
+  c.sites = c.sites.filter((x) => x && typeof x.url === 'string' && x.url);
+  return c;
+}
 function writeCfg(c) { fs.mkdirSync(path.dirname(cfgFile()), { recursive: true }); fs.writeFileSync(cfgFile(), JSON.stringify(c, null, 1), { mode: 0o600 }); }
-function getPass(c) {
-  if (!c.pass) return memPass;
-  if (c.enc) { try { return safeStorage.decryptString(Buffer.from(c.pass, 'base64')); } catch { return ''; } }
-  return Buffer.from(c.pass, 'base64').toString('utf8');
+const aktivSite = (c) => c.sites.find((x) => x.url === c.aktiv) || null;
+const verbunden_ = (x) => !!(x && x.url && x.user && (x.pass || memPass.get(x.url)));
+function getPass(x) {
+  if (!x.pass) return memPass.get(x.url) || '';
+  if (x.enc) { try { return safeStorage.decryptString(Buffer.from(x.pass, 'base64')); } catch { return ''; } }
+  return Buffer.from(x.pass, 'base64').toString('utf8');
 }
 function wpClient() {
-  const c = readCfg();
-  if (!c.url || !c.user || !(c.pass || memPass)) throw new Error('Noch nicht mit WordPress verbunden.');
-  return wp.client({ url: c.url, user: c.user, pass: getPass(c) });
+  const x = aktivSite(readCfg());
+  if (!verbunden_(x)) throw new Error('Noch nicht mit WordPress verbunden.');
+  return wp.client({ url: x.url, user: x.user, pass: getPass(x) });
 }
 
 /* ---------- IPC ---------- */
@@ -140,15 +148,23 @@ ipcMain.on('app:closeNow', () => { forceClose = true; if (win) win.close(); });
 ipcMain.on('theme:set', (_e, t) => { if (['system', 'light', 'dark'].includes(t) && nativeTheme.themeSource !== t) { nativeTheme.themeSource = t; buildMenu(); } });
 ipcMain.on('shell:open', (_e, url) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url); });
 
-ipcMain.handle('wp:config', () => { const c = readCfg(); return { url: c.url || '', user: c.user || '', name: c.name || '', connected: !!(c.url && c.user && (c.pass || memPass)), keyring: !!c.enc }; });
+ipcMain.handle('wp:config', () => {
+  const c = readCfg(), x = aktivSite(c) || {};
+  return { url: x.url || '', user: x.user || '', name: x.name || '', connected: verbunden_(x), keyring: !!x.enc,
+    sites: c.sites.map((s) => ({ url: s.url, user: s.user, name: s.name, connected: verbunden_(s) })) };
+});
+ipcMain.handle('wp:use', (_e, url) => { const c = readCfg(); if (!c.sites.some((x) => x.url === url)) return false; c.aktiv = url; writeCfg(c); return true; });
+ipcMain.handle('wp:forget', (_e, url) => { const c = readCfg(); c.sites = c.sites.filter((x) => x.url !== url); memPass.delete(url); if (c.aktiv === url) c.aktiv = (c.sites[0] || {}).url || ''; writeCfg(c); return true; });
 ipcMain.handle('wp:connect', (_e, { url, user, pass }) => speichern({ url, user, pass }));
 async function speichern({ url, user, pass }) {
   const cl = wp.client({ url, user, pass });
   const me = await cl.me();
   const enc = safeStorage.isEncryptionAvailable();
   // Passwort nur verschlüsselt auf die Platte; ohne Schlüsselbund bleibt es im Speicher (strengere Lesart von WP-08, D-34)
-  memPass = enc ? '' : pass;
-  writeCfg(enc ? { url: cl.site, user, name: me.name || user, enc, pass: safeStorage.encryptString(pass).toString('base64') } : { url: cl.site, user, name: me.name || user, enc: false });
+  if (enc) memPass.delete(cl.site); else memPass.set(cl.site, pass);
+  const c = readCfg(), x = { url: cl.site, user, name: me.name || user, enc, ...(enc ? { pass: safeStorage.encryptString(pass).toString('base64') } : {}) };
+  c.sites = [...c.sites.filter((s) => s.url !== cl.site), x]; c.aktiv = cl.site;
+  writeCfg(c);
   return { name: me.name };
 }
 // Direkt verbinden (ZUS-02): Freigabe-Seite der Website im Browser öffnen
@@ -174,12 +190,15 @@ async function rueckmeldung(link) {
   try { const me = await speichern({ url: r.site, user: r.user, pass: r.pass }); if (win) win.webContents.send('wp-auth', { ok: true, name: me.name || r.user }); }
   catch (e) { if (win) win.webContents.send('wp-auth', { error: e.message }); }
 }
-ipcMain.handle('wp:disconnect', () => { const c = readCfg(); memPass = ''; writeCfg({ url: c.url, user: c.user }); return true; });
+// Trennen: Passwort der aktiven Website löschen, Adresse und Benutzer bleiben in der Liste
+ipcMain.handle('wp:disconnect', () => { const c = readCfg(), x = aktivSite(c); if (x) { memPass.delete(x.url); delete x.pass; delete x.enc; } writeCfg(c); return true; });
 ipcMain.handle('wp:pages', (_e, type) => wpClient().pages(type === 'post' ? 'post' : 'page'));
 ipcMain.handle('wp:pull', (_e, id, type) => wpClient().pull(id, type === 'post' ? 'post' : 'page'));
 ipcMain.handle('wp:push', (_e, data) => wpClient().push(data));
 ipcMain.handle('wp:hasPlugin', () => wpClient().hasPlugin());
 ipcMain.handle('wp:upload', (_e, data) => wpClient().upload(data));
+ipcMain.handle('wp:setStatus', (_e, data) => wpClient().setStatus(data));
+ipcMain.handle('wp:sperre', (_e, id, was) => { const cl = wpClient(); return was === 'setzen' ? cl.sperreSetzen(id) : was === 'frei' ? cl.sperreFrei(id) : cl.sperre(id); });
 
 /* ---------- Start ---------- */
 app.setName('Scrollplaner');

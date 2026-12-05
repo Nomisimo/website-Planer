@@ -83,3 +83,55 @@ test('WP-01 ZUS-03 Anwendungspasswort nie über http (außer localhost)', () => 
   assert.doesNotThrow(() => client({ url: 'http://localhost', user: 'a', pass: 'b' }));
   assert.doesNotThrow(() => client({ url: 'https://seite.de', user: 'a', pass: 'b' }));
 });
+
+test('ZUS-08 Status setzen: Entwurf, veröffentlichen, planen; Zeitpunkt in der Vergangenheit abgelehnt', async () => {
+  const c = client({ url: wp.url, user: 'anna', pass: PASS });
+  const { id } = await c.push({ pageId: null, title: 'Status-Test', block: scene('st1', 'x'), sceneId: 'st1' });
+  const jetzt = Date.now(), morgen = new Date(jetzt + 864e5).toISOString();
+  let r = await c.setStatus({ pageId: id, status: 'future', gmt: morgen });
+  assert.strictEqual(r.status, 'future');
+  assert.strictEqual(wp.pages[id].anfragen.at(-1).date_gmt, morgen.slice(0, 19), 'Zeitpunkt als date_gmt (UTC)');
+  // geplante Seite sofort veröffentlichen: Datum auf jetzt
+  r = await c.setStatus({ pageId: id, status: 'publish' });
+  assert.strictEqual(r.status, 'publish');
+  assert.ok(wp.pages[id].anfragen.at(-1).date_gmt <= new Date().toISOString().slice(0, 19));
+  r = await c.setStatus({ pageId: id, status: 'draft' });
+  assert.strictEqual(r.status, 'draft');
+  assert.ok(!('date_gmt' in wp.pages[id].anfragen.at(-1)), 'Entwurf ändert das Datum nicht');
+  await assert.rejects(c.setStatus({ pageId: id, status: 'future', gmt: new Date(jetzt - 6e4).toISOString() }), /liegt nicht in der Zukunft\. Bitte einen späteren wählen oder sofort veröffentlichen\./);
+  await assert.rejects(c.setStatus({ pageId: id, status: 'future', gmt: 'morgen' }), /Kein gültiger Zeitpunkt/);
+  await assert.rejects(c.setStatus({ pageId: id, status: 'trash' }), /Unbekannter Status/);
+  const liste = await c.pages();
+  assert.ok(liste.every((p) => 'date' in p && 'mod' in p), 'Liste mit Datum und Änderungszeit');
+});
+
+test('ZUS-10 Senden erkennt Änderungen in WordPress seit dem Laden und überschreibt nur mit force', async () => {
+  const c = client({ url: wp.url, user: 'anna', pass: PASS });
+  const geladen = await c.pull(7);
+  assert.ok(geladen.mod, 'Änderungszeit beim Laden');
+  let r = await c.push({ pageId: 7, title: 'x', block: scene('k1', 'eins'), sceneId: 'k1', seit: geladen.mod });
+  assert.ok(!r.konflikt && r.mod && r.mod !== geladen.mod, 'eigene Änderung: neue Änderungszeit');
+  // jemand ändert die Seite in WordPress
+  wp.pages[7].content.raw = wp.pages[7].content.raw.replace('eins', 'in WordPress'); wp.pages[7].modified_gmt = wp.stempel();
+  r = await c.push({ pageId: 7, title: 'x', block: scene('k1', 'zwei'), sceneId: 'k1', seit: geladen.mod });
+  assert.ok(r.konflikt && r.konflikt.am === wp.pages[7].modified_gmt, 'Konflikt gemeldet');
+  assert.ok(wp.pages[7].content.raw.includes('in WordPress'), 'nichts überschrieben');
+  r = await c.push({ pageId: 7, title: 'x', block: scene('k1', 'zwei'), sceneId: 'k1', seit: geladen.mod, force: true });
+  assert.ok(!r.konflikt && wp.pages[7].content.raw.includes('<p>zwei</p>'), 'Trotzdem senden');
+  // ohne Plugin gibt es keine Sperr-Auskunft
+  assert.strictEqual(await c.sperre(7), null);
+});
+
+test('ZUS-10 Mit Plugin: Sperre lesen, setzen, wer zuletzt geändert hat', async () => {
+  const w2 = await start({ plugin: true });
+  try {
+    const c = client({ url: w2.url, user: 'anna', pass: PASS });
+    assert.deepStrictEqual(await c.sperre(7), { gesperrt: false, von: '', zuletzt: { von: '', am: '' } });
+    w2.sperren[7] = { gesperrt: true, von: 'Bernd', zuletzt: { von: 'Bernd', am: '2026-12-05T08:00:00' } };
+    assert.strictEqual((await c.sperre(7)).von, 'Bernd');
+    assert.deepStrictEqual(await c.sperreSetzen(7), { gesetzt: false, von: 'Bernd' }, 'fremde Sperre nicht überschreiben');
+    const g = await c.pull(7); w2.pages[7].modified_gmt = w2.stempel();
+    const r = await c.push({ pageId: 7, title: 'x', block: scene('k2', 'x'), sceneId: 'k2', seit: g.mod });
+    assert.strictEqual(r.konflikt.von, 'Bernd', 'Konflikt nennt, wer zuletzt geändert hat');
+  } finally { w2.srv.close(); }
+});

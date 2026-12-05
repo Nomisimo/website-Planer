@@ -167,3 +167,52 @@ test('ZUS-04 Block-Daten und Szenen-ID können kein Script einschleusen (Website
   assert.deepStrictEqual(await p.evaluate(() => [window.__xss, document.querySelectorAll('script').length, document.querySelector('.pl-data').textContent.includes('__xss')]), [undefined, 2, true]);
   await p.close();
 });
+
+// Sperr-Routen (ZUS-10) mit nachgebauten WordPress-Funktionen
+function sperrePhp(fall) {
+  const f = path.join(tmp, 's.php'), wpadmin = path.join(tmp, 'wp-admin', 'includes');
+  fs.mkdirSync(wpadmin, { recursive: true });
+  fs.writeFileSync(path.join(wpadmin, 'post.php'), `<?php
+function wp_check_post_lock($id) { $l = explode(':', (string) get_post_meta($id, '_edit_lock', true)); return isset($l[1]) && (int) $l[1] !== get_current_user_id() && (int) $l[0] > time() - 150 ? (int) $l[1] : false; }
+function wp_set_post_lock($id) { $GLOBALS['meta'][$id]['_edit_lock'] = time() . ':' . get_current_user_id(); }`);
+  fs.writeFileSync(f, `<?php define('ABSPATH', ${JSON.stringify(tmp + '/')});
+$GLOBALS['routen'] = array(); $in = json_decode(file_get_contents('php://stdin'), true); $GLOBALS['meta'] = $in['meta']; $GLOBALS['ich'] = $in['ich'];
+function add_action($h, $f) { if ($h === 'rest_api_init') $GLOBALS['init'] = $f; } function add_filter() {} function plugin_basename($f) { return basename($f); }
+function register_rest_route($ns, $r, $a) { $GLOBALS['routen'][$ns . $r] = $a; }
+class WP_REST_Request implements ArrayAccess { public $p; function __construct($p) { $this->p = $p; } function offsetExists($k): bool { return isset($this->p[$k]); } #[\\ReturnTypeWillChange] function offsetGet($k) { return $this->p[$k]; } function offsetSet($k, $v): void {} function offsetUnset($k): void {} }
+function get_post($id) { return in_array((int) $id, array(7, 8), true) ? (object) array('ID' => (int) $id, 'post_type' => $id == 8 ? 'attachment' : 'page') : null; }
+function current_user_can($cap, $id) { return $cap === 'edit_post' && in_array((int) $id, $GLOBALS['ich']['darf'], true); }
+function get_current_user_id() { return $GLOBALS['ich']['id']; }
+function get_post_meta($id, $k, $s) { return isset($GLOBALS['meta'][$id][$k]) ? $GLOBALS['meta'][$id][$k] : ''; }
+function delete_post_meta($id, $k) { unset($GLOBALS['meta'][$id][$k]); }
+function get_userdata($id) { $n = array(1 => 'Anna', 2 => 'Bernd'); return isset($n[$id]) ? (object) array('display_name' => $n[$id]) : false; }
+function get_post_field($f, $id) { return '2026-12-05 08:00:00'; }
+function rest_ensure_response($d) { return $d; }
+require ${JSON.stringify(path.join(PLUGIN, 'scrollplaner.php'))};
+call_user_func($GLOBALS['init']);
+$r = $GLOBALS['routen']['scrollplaner/v1/sperre/(?P<id>\\\\d+)']; $out = array();
+foreach ($in['schritte'] as $s) { $i = array('GET' => 0, 'POST' => 1, 'DELETE' => 2)[$s[0]]; $q = new WP_REST_Request(array('id' => $s[1]));
+  $out[] = call_user_func($r[$i]['permission_callback'], $q) ? call_user_func($r[$i]['callback'], $q) : 'verboten'; }
+echo json_encode(array('out' => $out, 'meta' => $GLOBALS['meta'], 'routen' => array_keys($GLOBALS['routen'])));`);
+  return JSON.parse(execFileSync('php', [f], { input: JSON.stringify(fall), encoding: 'utf8' }));
+}
+
+test('ZUS-10 Plugin-Sperre: nur mit Bearbeitungsrecht, fremde Sperre wird gemeldet und nicht überschrieben, nur eigene freigeben', { skip: phpDa || process.env.CI ? false : 'php fehlt' }, () => {
+  const jetzt = Math.floor(Date.now() / 1000);
+  // Bernd hat die Seite gerade im Block-Editor offen, Anna (App) fragt
+  let r = sperrePhp({ ich: { id: 1, darf: [7, 8] }, meta: { 7: { _edit_lock: `${jetzt}:2`, _edit_last: '2' } }, schritte: [['GET', 7], ['POST', 7], ['DELETE', 7], ['GET', 8], ['GET', 99]] });
+  assert.deepStrictEqual(r.routen, ['scrollplaner/v1/sperre/(?P<id>\\d+)']);
+  assert.deepStrictEqual(r.out[0], { gesperrt: true, von: 'Bernd', zuletzt: { von: 'Bernd', am: '2026-12-05 08:00:00' } });
+  assert.deepStrictEqual(r.out[1], { gesetzt: false, von: 'Bernd' });
+  assert.strictEqual(r.meta[7]._edit_lock, `${jetzt}:2`, 'fremde Sperre bleibt');
+  assert.deepStrictEqual(r.out.slice(3), ['verboten', 'verboten'], 'nur Seiten und Beiträge, die es gibt');
+  // alte Sperre: App übernimmt, gibt wieder frei
+  r = sperrePhp({ ich: { id: 1, darf: [7] }, meta: { 7: { _edit_lock: `${jetzt - 600}:2` } }, schritte: [['POST', 7], ['GET', 7], ['DELETE', 7]] });
+  assert.deepStrictEqual(r.out[0], { gesetzt: true });
+  assert.strictEqual(r.out[1].gesperrt, false, 'eigene Sperre sperrt nicht');
+  assert.ok(!r.meta[7] || !r.meta[7]._edit_lock, 'eigene Sperre freigegeben');
+  // ohne Recht auf diese Seite (z. B. Mitarbeiter, fremde Seite): nichts lesen, nichts setzen
+  r = sperrePhp({ ich: { id: 3, darf: [] }, meta: { 7: { _edit_lock: `${jetzt}:2` } }, schritte: [['GET', 7], ['POST', 7], ['DELETE', 7]] });
+  assert.deepStrictEqual(r.out, ['verboten', 'verboten', 'verboten']);
+  assert.strictEqual(r.meta[7]._edit_lock, `${jetzt}:2`);
+});
