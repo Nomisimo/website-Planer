@@ -30,7 +30,7 @@ async function editor({ width = 1440, height = 900, colorScheme = 'light', reduc
 
 // Leere Szene, nichts ausgewählt, Verlauf leer
 async function leer(page) {
-  await page.evaluate(() => { const S = window.__sp; S.sel = null; S.blank(); S.commit(); S.renderAll(); });
+  await page.evaluate(() => { const S = window.__sp; S.sel = null; S.blank(); S.setP(0); S.commit(); S.renderAll(); });
 }
 // Element über die Werkzeugleiste anlegen, liefert das Modell-Element
 async function neu(page, type) {
