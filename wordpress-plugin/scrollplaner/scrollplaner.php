@@ -120,7 +120,7 @@ function scrollplaner_deklaration_ok( $d ) {
 	if ( 0 === strpos( $prop, 'overflow' ) && ! in_array( $kern, array( 'clip', 'hidden' ), true ) ) {
 		return false;
 	}
-	if ( 'z-index' === $prop && ! preg_match( '/^-?\d{1,4}$/', $kern ) ) {
+	if ( 'z-index' === $prop && ! preg_match( '/^-?\d{1,4}$/D', $kern ) ) {
 		return false;
 	}
 	preg_match_all( '/([a-z-]*)\s*\(/i', $wert, $f );
@@ -158,7 +158,7 @@ function scrollplaner_render( $attributes, $content ) {
 	// Animationsschlüssel sind Element-IDs (werden Teil eines CSS-Selektors in der Laufzeit).
 	if ( isset( $data['a'] ) && is_array( $data['a'] ) ) {
 		foreach ( array_keys( $data['a'] ) as $k ) {
-			if ( ! preg_match( '/^[a-z0-9]{1,12}$/i', (string) $k ) ) {
+			if ( ! preg_match( '/^[a-z0-9]{1,12}$/iD', (string) $k ) ) {
 				unset( $data['a'][ $k ] );
 			}
 		}

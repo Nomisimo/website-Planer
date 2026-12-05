@@ -54,6 +54,9 @@
 	function anmelden( b ) {
 		var n = b.name, wurzelName = 'scrollplaner-baustein/' + n;
 		var tpl = kinderVorlage( b.wurzel, n, wurzelName );
+		// Vorlagen lesbar für Prüfwerkzeuge (tools/blockpruefung).
+		window.scrollplanerBausteinVorlagen = window.scrollplanerBausteinVorlagen || {};
+		window.scrollplanerBausteinVorlagen[ wurzelName ] = tpl;
 		wp.blocks.registerBlockType( wurzelName, {
 			apiVersion: 3,
 			title: b.titel,

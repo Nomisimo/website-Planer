@@ -83,9 +83,9 @@ function scrollplaner_baustein_farbe( $v ) {
 	}
 	$v = trim( $v );
 	$n = '\s*\d{1,3}(?:\.\d+)?%?\s*';
-	if ( preg_match( '/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $v )
-		|| preg_match( '/^rgba?\(' . $n . ',' . $n . ',' . $n . '(?:,\s*(?:0|1|0?\.\d+)\s*)?\)$/i', $v )
-		|| preg_match( '/^var\(--wp--preset--color--[a-z0-9-]{1,60}\)$/', $v ) ) {
+	if ( preg_match( '/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/iD', $v )
+		|| preg_match( '/^rgba?\(' . $n . ',' . $n . ',' . $n . '(?:,\s*(?:0|1|0?\.\d+)\s*)?\)$/iD', $v )
+		|| preg_match( '/^var\(--wp--preset--color--[a-z0-9-]{1,60}\)$/D', $v ) ) {
 		return $v;
 	}
 	return '';
@@ -113,7 +113,7 @@ function scrollplaner_baustein_stil( $s ) {
 				$v = scrollplaner_baustein_farbe( $v );
 				break;
 			case 'slug':
-				$v = is_string( $v ) && preg_match( '/^[a-z0-9-]{1,40}$/', $v ) ? $v : '';
+				$v = is_string( $v ) && preg_match( '/^[a-z0-9-]{1,40}$/D', $v ) ? $v : '';
 				break;
 		}
 		if ( $v !== $r['std'] ) {
@@ -148,7 +148,7 @@ function scrollplaner_baustein_knoten( $k, $tiefe, $in_wdh, &$z, &$ids ) {
 		return scrollplaner_baustein_fehler( 'baustein_typ', __( 'Unbekannter Bauteil-Typ. Erlaubt sind Gruppe, Überschrift, Text, Bild, Button und Wiederholung.', 'scrollplaner' ) );
 	}
 	$id = isset( $k['id'] ) ? $k['id'] : '';
-	if ( ! is_string( $id ) || ! preg_match( '/^[a-z0-9]{1,12}$/', $id ) || isset( $ids[ $id ] ) ) {
+	if ( ! is_string( $id ) || ! preg_match( '/^[a-z0-9]{1,12}$/D', $id ) || isset( $ids[ $id ] ) ) {
 		return scrollplaner_baustein_fehler( 'baustein_id', __( 'Ein Bauteil hat keine gültige oder eine doppelte Kennung. Bauplan in der App neu speichern.', 'scrollplaner' ) );
 	}
 	$ids[ $id ] = true;
@@ -212,7 +212,7 @@ function scrollplaner_baustein_pruefen( $roh ) {
 		return scrollplaner_baustein_fehler( 'baustein_gross', __( 'Der Bauplan ist zu groß. Teile entfernen.', 'scrollplaner' ), 413 );
 	}
 	$name = isset( $roh['name'] ) ? $roh['name'] : '';
-	if ( ! is_string( $name ) || ! preg_match( '/^[a-z][a-z0-9-]{1,39}$/', $name ) || false !== strpos( $name, '--' ) || '-' === substr( $name, -1 ) ) {
+	if ( ! is_string( $name ) || ! preg_match( '/^[a-z][a-z0-9-]{1,39}$/D', $name ) || false !== strpos( $name, '--' ) || '-' === substr( $name, -1 ) ) {
 		return scrollplaner_baustein_fehler( 'baustein_name', __( 'Der Name darf nur Kleinbuchstaben, Ziffern und einzelne Bindestriche enthalten, beginnt mit einem Buchstaben und hat 2 bis 40 Zeichen.', 'scrollplaner' ) );
 	}
 	$z    = 0;
@@ -737,7 +737,7 @@ function scrollplaner_bausteine_theme() {
 		foreach ( ( isset( $pal[ $q ] ) && is_array( $pal[ $q ] ) ? $pal[ $q ] : array() ) as $f ) {
 			$slug = isset( $f['slug'] ) ? (string) $f['slug'] : '';
 			$col  = scrollplaner_baustein_farbe( isset( $f['color'] ) ? $f['color'] : '' );
-			if ( preg_match( '/^[a-z0-9-]{1,60}$/', $slug ) && '' !== $col && ! isset( $farben[ $slug ] ) ) {
+			if ( preg_match( '/^[a-z0-9-]{1,60}$/D', $slug ) && '' !== $col && ! isset( $farben[ $slug ] ) ) {
 				$farben[ $slug ] = array(
 					'slug'  => $slug,
 					'name'  => scrollplaner_baustein_text( isset( $f['name'] ) ? $f['name'] : $slug, 40 ),
@@ -747,7 +747,7 @@ function scrollplaner_bausteine_theme() {
 		}
 		foreach ( ( isset( $fs[ $q ] ) && is_array( $fs[ $q ] ) ? $fs[ $q ] : array() ) as $f ) {
 			$slug = isset( $f['slug'] ) ? (string) $f['slug'] : '';
-			if ( preg_match( '/^[a-z0-9-]{1,40}$/', $slug ) && ! isset( $schriften[ $slug ] ) ) {
+			if ( preg_match( '/^[a-z0-9-]{1,40}$/D', $slug ) && ! isset( $schriften[ $slug ] ) ) {
 				$schriften[ $slug ] = array(
 					'slug' => $slug,
 					'name' => scrollplaner_baustein_text( isset( $f['name'] ) ? $f['name'] : $slug, 40 ),
