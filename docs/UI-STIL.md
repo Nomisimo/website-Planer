@@ -1,4 +1,4 @@
-# UI-Stil Scrollplaner
+# UI-Stil Website Planer
 
 Gilt für die Editor-Oberfläche. Die Optik der exportierten Szenen gestaltet der Nutzer selbst.
 Bis Momo die Planer-Familien-Optik vorgibt (UI-10), gilt diese Datei.

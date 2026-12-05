@@ -12,7 +12,7 @@ test('FA-55 Gebaute App startet, lädt den Editor und speichert Projekte', { ski
   const A = await startApp({ exe });
   try {
     assert.strictEqual(await A.app.evaluate(({ app }) => app.isPackaged), true);
-    assert.strictEqual(await A.app.evaluate(({ app }) => app.getName()), 'Scrollplaner');
+    assert.strictEqual(await A.app.evaluate(({ app }) => app.getName()), 'Website Planer');
     assert.strictEqual(await A.w.evaluate(() => typeof window.planer.saveProject), 'function');
     const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sp-build-')), 'gebaut.scrollplaner');
     await A.app.evaluate(({ dialog }, p) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: p }); }, f);

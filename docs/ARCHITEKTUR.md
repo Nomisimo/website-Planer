@@ -1,4 +1,4 @@
-# Architektur Scrollplaner
+# Architektur Website Planer
 
 Das WIE (die Spec in `docs/spec/` beschreibt das WAS). Einmal je Session lesen, vor Export/Import-Änderungen Abschnitt 4.
 
@@ -96,7 +96,7 @@ Videos auf der Fläche kommen aus `vcache` (`vidNode()`), damit sie beim Ziehen 
 - App: `wp.hasPlugin()` fragt `/wp/v2/block-types/scrollplaner/szene`; ist es da, sendet sie das Plugin-Format. `replaceScene()` findet beide Formate. Import liest die Daten aus dem Block-Kommentar.
 - **Sicherheit (ZUS-04):** `css` kann jeder Autor setzen. `scrollplaner_css($css, $id)` (PHP, Website) und `sauberCss()` in `editor.js` (Vorschau im Block-Editor) filtern gleich:
   nur Regeln, deren Selektoren alle mit `.pl-s<ID>` beginnen, keine @-Regeln/Kommentare/Escapes/`<>`, in Werten nur `calc var min max clamp rgb(a) hsl(a)`. Neue CSS-Funktion im Export → beide Allowlists erweitern, sonst fällt die Regel weg.
-- Plugin 1.0.0: Einstellungen → Scrollplaner (nur Anzeige, `manage_options`), `uninstall.php` (nichts gespeichert), ZIP per `npm run plugin:zip` → `dist/scrollplaner-wordpress-plugin.zip` (Build-Workflow lädt es als Artefakt hoch).
+- Plugin 1.0.0: Einstellungen → Website Planer (nur Anzeige, `manage_options`), `uninstall.php` (nichts gespeichert), ZIP per `npm run plugin:zip` → `dist/scrollplaner-wordpress-plugin.zip` (Build-Workflow lädt es als Artefakt hoch).
 - **Falle wptexturize:** WordPress hält im `wp:html`-Block alles von `<` bis zum nächsten `>` für ein Tag und macht dort aus `&` ein `&#038;`. Laufzeit deshalb ohne `<` (Vergleiche mit `>`), `&` in `pl-data` als `\u0026` (Test FA-41 in `editor-export.test.js`).
 
 ### 4.3b Slider-Block (Plugin 1.1, FA-70 bis FA-79, NFA-20)
@@ -141,7 +141,7 @@ wp.{config, connect, disconnect, pages, pull, push, upload}`. Menü → IPC `men
 
 ### 4.6 Direkt verbinden (`verbinden.js`, ZUS-02/03)
 - „Im Browser verbinden“: `finden(url)` liest aus dem REST-Index `authentication['application-passwords'].endpoints.authorization` (nur gleiche Website, https bzw. localhost),
-  `anfrage()` erzeugt Einmal-Code (24 Byte) und öffnet `authorize-application.php?app_name=Scrollplaner (Gerät, Zeit)&app_id=<feste UUID>&success_url=scrollplaner://verbunden?state=…&reject_url=scrollplaner://abgelehnt?state=…`.
+  `anfrage()` erzeugt Einmal-Code (24 Byte) und öffnet `authorize-application.php?app_name=Website Planer (Gerät, Zeit)&app_id=<feste UUID>&success_url=scrollplaner://verbunden?state=…&reject_url=scrollplaner://abgelehnt?state=…`.
 - WordPress leitet nach „Genehmigen“ auf `scrollplaner://verbunden?state=…&site_url=…&user_login=…&password=…`. Die App bekommt den Link über `open-url` (macOS) bzw. `second-instance`-argv (Windows/Linux).
   `rueckmeldung()` prüft Code (zeitkonstant), Alter ≤ 10 min, einmalig, gleiche Website; dann wie `wp:connect` speichern. Fremde Links ändern die laufende Anfrage nicht.
 - Name je Verbindung eindeutig, sonst lehnt WordPress ab („Each application name should be unique“).
@@ -164,12 +164,12 @@ wp.{config, connect, disconnect, pages, pull, push, upload}`. Menü → IPC `men
   (eigener Konfig-Ordner) und auf Wunsch Mock-WP; `testVideo()` erzeugt per ffmpeg ein Testvideo. Screenshots nach `e2e/artefakte/` (ignoriert).
 - Editor-Logik im Browser: Playwright `chromium` mit `file://`; Playwright und Chromium sind in der Cloud-VM vorinstalliert (global, `NODE_PATH=$(npm root -g)`).
 - Echtes WordPress: `bash scripts/wp-lokal.sh /tmp/wp.env` (WordPress aus den Ubuntu-Paketen, MariaDB, `php -S localhost:8099`, Admin und Anwendungspasswort zufällig) →
-  `set -a; . /tmp/wp.env; set +a; xvfb-run -a node --test test/e2e/echtes-wp.test.js`. Läuft in der CI als Job `wordpress`. Testinhalte heißen „Scrollplaner-Test …“ und werden gelöscht.
+  `set -a; . /tmp/wp.env; set +a; xvfb-run -a node --test test/e2e/echtes-wp.test.js`. Läuft in der CI als Job `wordpress`. Testinhalte heißen „Website-Planer-Test …“ und werden gelöscht.
   Freigabe-Rücksprung im Test per CDP `Page.frameRequestedNavigation` abgefangen.
 - Menü-Tastenkürzel kommen unter xvfb nicht an → Menübefehle im Test per `webContents.send('menu', 'save')` auslösen. Native Dialoge im Test über `app.evaluate(({dialog}) => …)` ersetzen.
 
 ## 7. Build, Release, Betrieb
 - Builds nur auf dem jeweiligen System: geplant per GitHub Actions (macos-latest, windows-latest, ubuntu-latest) → Artefakte am Workflow-Lauf. Tag-Pushes gehen aus der Cloud nicht, Releases legt ein Workflow an.
 - Unsigniert: Mac → Rechtsklick › Öffnen bzw. `xattr -cr`. Signierung = NFA-10.
-- Browser-Version: claude.ai-Artifact „Scrollplaner“ (gehört Momo), wird aus `renderer/index.html` veröffentlicht.
+- Browser-Version: claude.ai-Artifact „Website Planer“ (gehört Momo), wird aus `renderer/index.html` veröffentlicht.
 - Keine Secrets im Repo. WordPress-Zugang speichert nur die App lokal.

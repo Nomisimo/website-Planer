@@ -8,7 +8,7 @@
 	"parent": [
 		"scrollplaner/slider"
 	],
-	"description": "Eine Folie im Scrollplaner-Slider. Nimmt beliebige Blöcke auf.",
+	"description": "Eine Folie im Website-Planer-Slider. Nimmt beliebige Blöcke auf.",
 	"textdomain": "scrollplaner",
 	"attributes": {
 		"ausrichtung": {

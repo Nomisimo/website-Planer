@@ -82,7 +82,7 @@ test('WP-08 Passwort verschlüsselt gespeichert, „Trennen“ löscht es, Adres
   await w.click('#mClose');
 });
 
-// Mehrere Websites, Status, gleichzeitiges Bearbeiten (ZUS-08 bis ZUS-10). Zweite Website mit Scrollplaner-Plugin.
+// Mehrere Websites, Status, gleichzeitiges Bearbeiten (ZUS-08 bis ZUS-10). Zweite Website mit Website-Planer-Plugin.
 let W2;
 after(() => W2 && W2.srv.close());
 const msg = (w, re) => w.waitForFunction((q) => new RegExp(q).test(document.querySelector('#wpMsg')?.textContent || ''), re.source, { timeout: 20000 });
@@ -168,7 +168,7 @@ test('ZUS-10 Gleichzeitig bearbeitet: Warnung vor dem Senden, Abbrechen, Trotzde
   assert.strictEqual(await w.textContent('#wpSperre'), 'Bernd bearbeitet die Seite gerade im Block-Editor. Sprecht euch ab: wer zuletzt speichert, überschreibt die Szene.');
   W2.pages[7].modified_gmt = W2.stempel();
   await w.click('#wpPush'); await msg(w, /geändert von Bernd/);
-  await w.click('#wpForce'); await msg(w, /^Gesendet.*Scrollplaner-Block/);
+  await w.click('#wpForce'); await msg(w, /^Gesendet.*Website-Planer-Block/);
   assert.ok(W2.sperren[7].app >= 1, 'App fragt die Sperre an');
   // Website trennen und aus der Liste entfernen
   await w.click('#wpOut'); await w.waitForSelector('#wpForget'); await w.click('#wpForget');

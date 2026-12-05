@@ -62,7 +62,7 @@ jobs:
       - name: Artefakte
         uses: actions/upload-artifact@v4
         with:
-          name: scrollplaner-${{ matrix.ziel }}
+          name: website-planer-${{ matrix.ziel }}
           path: ${{ matrix.muster }}
           if-no-files-found: error
           retention-days: 14

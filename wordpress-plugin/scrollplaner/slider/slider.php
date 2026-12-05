@@ -1,6 +1,6 @@
 <?php
 /**
- * Block „Scrollplaner-Slider“ (FA-70 bis FA-79, NFA-20).
+ * Block „Website-Planer-Slider“ (FA-70 bis FA-79, NFA-20).
  *
  * Dynamischer Block: Gespeichert werden nur die Inhalte der Folien. Bühne, Pfeile, Navigation und CSS-Variablen
  * erzeugt dieser Server-Code aus den Attributen. Jedes Attribut läuft vorher durch scrollplaner_slider_werte():

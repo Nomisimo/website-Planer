@@ -44,7 +44,7 @@ test('FA-43 Import: Inhalte aus dem Markup, Layout/Animation aus pl-data, gelös
   const r2 = await importiere('<!-- wp:paragraph -->\n<p>Intro außerhalb</p>\n<!-- /wp:paragraph -->\n\n' + beispiel.out);
   assert.strictEqual(r2.msg, `${d.els.length} Elemente übernommen.`);
   const r3 = await importiere('<p>gar keine Szene</p>');
-  assert.deepStrictEqual([r3.bad, r3.msg], [1, 'Keine Scrollplaner-Szene gefunden. Bitte den Code aus dem Code-Editor von WordPress einfügen.']);
+  assert.deepStrictEqual([r3.bad, r3.msg], [1, 'Keine Website-Planer-Szene gefunden. Bitte den Code aus dem Code-Editor von WordPress einfügen.']);
 });
 
 test('FA-44 Import einer Projektdatei mit und ohne Hülle {app, v, doc}', async () => {

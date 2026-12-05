@@ -7,7 +7,7 @@ function start({ port = 0, pretty = true, plugin = false } = {}) {
   // modified_gmt wie WordPress: bei jeder Änderung neu (ZUS-10)
   const stempel = () => new Date(Date.UTC(2026, 11, 1, 10, 0, takt++)).toISOString().slice(0, 19);
   for (const x of [...Object.values(pages), ...Object.values(posts)]) { x.modified_gmt = stempel(); x.date = '2026-11-30T09:00:00'; }
-  const sperren = {}; // id → { gesperrt, von, zuletzt } (Scrollplaner-Plugin, ZUS-10)
+  const sperren = {}; // id → { gesperrt, von, zuletzt } (Website-Planer-Plugin, ZUS-10)
   const auth = 'Basic ' + Buffer.from('anna:abcdabcdabcdabcd').toString('base64');
   const srv = http.createServer((req, res) => {
     const chunks = []; req.on('data', (c) => chunks.push(c)); req.on('end', () => {
@@ -33,7 +33,7 @@ function start({ port = 0, pretty = true, plugin = false } = {}) {
       if (req.headers.authorization !== auth) return j(401, { code: 'rest_not_logged_in', message: 'Sie sind nicht angemeldet.' });
       const p = url.pathname.slice('/wp-json/wp/v2'.length);
       if (p === '/users/me') return j(200, { id: 1, name: 'Anna Beispiel' });
-      if (p === '/block-types/scrollplaner/szene') return plugin ? j(200, { name: 'scrollplaner/szene', title: 'Scrollplaner-Szene' }) : j(404, { code: 'block_invalid', message: 'Ungültiger Blocktyp.' });
+      if (p === '/block-types/scrollplaner/szene') return plugin ? j(200, { name: 'scrollplaner/szene', title: 'Website-Planer-Szene' }) : j(404, { code: 'block_invalid', message: 'Ungültiger Blocktyp.' });
       const coll = /^\/(pages|posts)(?:\/(\d+))?$/.exec(p), C = coll && (coll[1] === 'pages' ? pages : posts);
       if (coll && !coll[2] && req.method === 'GET') return j(200, Object.values(C));
       if (coll && !coll[2] && req.method === 'POST') { const d = JSON.parse(body); const id = next++; C[id] = { id, title: { raw: d.title }, status: d.status, link: `http://wp.test/?${coll[1] === 'pages' ? 'page_id' : 'p'}=${id}`, content: { raw: d.content }, date: '2026-12-01T10:00:00', modified_gmt: stempel() }; return j(201, C[id]); }

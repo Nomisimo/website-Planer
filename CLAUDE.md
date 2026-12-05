@@ -1,4 +1,4 @@
-# Scrollplaner – Projektregeln
+# Website Planer – Projektregeln
 
 Desktop-App (Electron) und Browser-Editor für Momo: Webseiten-Abschnitte frei gestalten (Text, Bild, Video, Fläche, Button),
 per Keyframe-Timeline beim Scrollen animieren und als **native Gutenberg-Blöcke** nach WordPress bringen, wo die Inhalte im Alltag gepflegt werden. Teil der Planer-App-Familie.
