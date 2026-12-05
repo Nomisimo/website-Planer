@@ -123,7 +123,6 @@ const ANGRIFFE = [
   '.pl-sID{color:red;}}}}body{display:none}',
   '.pl-sID{--x:1}@namespace x url(http://evil.example);',
   '.pl-sID{position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483647}',
-  '.pl-sID.pl-sID.pl-sID .pl-eX{position:sticky!important;top:0}',
   '.pl-sID{overflow:visible!important;contain:none;isolation:auto}',
   '.pl-sID .pl-eX{z-index:99999}',
 ];

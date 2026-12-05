@@ -104,6 +104,7 @@ h3.sub{font-size:14px;font-weight:600;margin:20px 0 4px}
 .ph{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--sel);pointer-events:none;z-index:6}
 .empty{grid-column:1/-1;padding:18px 12px;color:var(--mute);font-size:13px}
 .modal{position:fixed;inset:0;background:#0008;display:grid;place-items:center;z-index:100;padding:16px}
+.pinlbl{position:absolute;right:8px;top:8px;background:var(--acc,#ff5a36);color:#fff;font-size:calc(12px/var(--z,1));padding:2px 8px;border-radius:4px;pointer-events:none;z-index:9}
 .modal[hidden],.mbd [hidden]{display:none!important}
 .mbox{background:var(--bg);color:var(--ink);border-radius:14px;width:min(900px,100%);max-height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;box-shadow:0 20px 60px #0006}
 .mbox.big{width:100%;height:100%}
@@ -197,9 +198,12 @@ function plRun(sc,scroller){
   var D=JSON.parse(sc.querySelector('.pl-data').textContent),A=D.a,mode='d',u=1,raf=0,els={};
   var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   for(var k in A){if(!/^[a-z0-9]+$/i.test(k))continue;var n=sc.querySelector('.pl-e'+k);if(n){els[k]=n;n._v=n.tagName=='VIDEO'?n:n.querySelector('video')}}
+  var bu=D.pin?sc.querySelector('.pl-buehne'):null;
   function size(){var w=sc.clientWidth;mode=D.bp>w?'m':'d';var L=D[mode];u=(mode=='d'?Math.min(w,L.w):w)/L.w;
     sc.classList.toggle('pl-m',mode=='m');sc.style.setProperty('--u',u+'px');
-    sc.style.setProperty('--ox',Math.max(0,(w-L.w*u)/2)+'px');sc.style.height=(L.h*u)+'px';tick()}
+    sc.style.setProperty('--ox',Math.max(0,(w-L.w*u)/2)+'px');
+    if(bu){var vh=scroller?scroller.clientHeight:window.innerHeight;bu.style.height=vh+'px';sc.style.setProperty('--oy',Math.max(0,(vh-L.vh*u)/2)+'px');sc.style.height=Math.max(L.h*u,vh+1)+'px'}
+    else sc.style.height=(L.h*u)+'px';tick()}
   function tick(){raf=0;if(rm)return;var r=sc.getBoundingClientRect(),top=r.top,vh=window.innerHeight;
     if(scroller){top-=scroller.getBoundingClientRect().top;vh=scroller.clientHeight}
     var span=r.height-vh,p=span>0?-top/span:(0>top?1:0);p=Math.max(0,Math.min(1,p));
@@ -209,7 +213,7 @@ function plRun(sc,scroller){
       var vd=n._v;if(vd&&v.v!=null&&vd.readyState>=1){var tv=Math.max(0,Math.min(v.v,(vd.duration||1e9)-.05));if(Math.abs(vd.currentTime-tv)>.04){vd.pause();vd.currentTime=tv}}}}
   function on(){if(!raf)raf=requestAnimationFrame(tick)}
   var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});
-  var ro=new ResizeObserver(size);ro.observe(sc);size();
+  var ro=new ResizeObserver(size);ro.observe(sc);if(bu)window.addEventListener('resize',size);size();
   return function(){tg.removeEventListener('scroll',on);ro.disconnect();cancelAnimationFrame(raf)};
 }
 </script>
@@ -275,7 +279,9 @@ function textH(e,w,fs){
   const h=Math.ceil(meas.firstChild.offsetHeight);if(mcache.size>800)mcache.clear();mcache.set(k,h);return h;
 }
 const hOf=(e,b)=>isText(e)?textH(e,e[b].w,e[b].fs):e[b].h;
-const HH=b=>b==='d'?doc.h:doc.mh;
+/* Angeheftete Szene (ZUS-12): die Fläche ist ein Bildschirm, doc.h ist die Scrolldauer */
+const PIN=()=>!!(doc&&doc.pin);
+const HH=b=>PIN()?VH[b]:b==='d'?doc.h:doc.mh;
 
 /* Mobil-Layout raten: Reihen erkennen, in eine Spalte stapeln, Hintergründe mitziehen */
 function guess(){
@@ -311,14 +317,15 @@ function guess(){
   let mh=0;
   els.forEach(e=>{if(e.mAuto||!e.m){const p=pos.get(e.id)||{x:20,y:0,w:CW,h:e.d.h,fs:e.d.fs};e.m={...p}}
     if(isText(e))e.m.h=textH(e,e.m.w,e.m.fs);mh=Math.max(mh,e.m.y+e.m.h)});
-  doc.mh=Math.ceil(mh+48);
+  doc.mh=PIN()?doc.h:Math.ceil(mh+48);
 }
 
 /* Scroll-Zeit: Keyframes werden für Mobil an die neue Position verschoben */
-const entr=(e,b)=>clamp((e[b].y-VH[b])/Math.max(1,HH(b)-VH[b]),0,1);
+const entr=(e,b)=>PIN()?0:clamp((e[b].y-VH[b])/Math.max(1,HH(b)-VH[b]),0,1);
 const shift=e=>bp==='m'?entr(e,'m')-entr(e,'d'):0;
 const kfsFor=(e,b)=>{if(b==='d')return e.kf;const s=entr(e,'m')-entr(e,'d');return e.kf.map(k=>({...k,t:r3(clamp(k.t+s,0,1)),x:Math.round(k.x*.6),y:Math.round(k.y*.6)}))};
 function videoScrub(e){
+  if(PIN()){e.kf=[{...KF0,t:0,v:0,e:0},{...KF0,t:1,v:r3(e.dur||10),e:0}];e.vmode='scroll';return}
   const V=VH.d,H=Math.max(doc.h,V+1),g=e.d,a=clamp((g.y-V)/(H-V),0,1),dur=e.dur||10;
   const t1=a>0?Math.min(1,a+(g.h+V)/(H-V)):clamp((g.y+g.h)/(H-V),.1,1);
   e.kf=[{...KF0,t:r3(a),v:0,e:0},{...KF0,t:r3(t1),v:r3(dur),e:0}];e.vmode='scroll';
@@ -327,6 +334,8 @@ function applyPreset(e,key){
   const[,from,to,kind]=PRESETS[key],V=VH.d,H=Math.max(doc.h,V+1),g=e.d,h=hOf(e,'d');
   const a=clamp((g.y-V)/(H-V),0,1),ex=clamp((g.y+h)/(H-V),.06,1);
   const K=(t,s,ea)=>({...KF0,...s,t:r3(clamp(t,0,1)),e:ea});
+  /* angeheftet: ab dem Abspielkopf, Drift über die ganze Scrolldauer */
+  if(PIN()){e.kf=kind==='drift'?[K(0,from,0),K(1,to,0)]:[K(P,from,2),K(Math.min(1,P+.15),to,1)];return}
   if(kind==='drift'){const t0=a>0?a-.05:0,t1=a>0?Math.min(1,a+(h+V)/(H-V)):ex;e.kf=[K(t0,from,0),K(t1,to,0)]}
   else if(g.y<V-60){const out={...from};if(out.y)out.y=-out.y;e.kf=[K(ex*.25,to,1),K(ex,out,1)]}
   else e.kf=[K(a-.03,from,2),K(a+.13,to,1)];
@@ -395,7 +404,8 @@ function renderCanvas(){
     const posd={nw:'0 0',n:'50% 0',ne:'100% 0',e:'100% 50%',se:'100% 100%',s:'50% 100%',sw:'0 100%',w:'0 50%'};
     const cur={nw:'nwse',se:'nwse',ne:'nesw',sw:'nesw',n:'ns',s:'ns',e:'ew',w:'ew'};
     html+=`<div class="selbox" style="left:${g.x}px;top:${g.y}px;width:${g.w}px;height:${hh}px;${e.st.rot?`rotate:${e.st.rot}deg`:''}"><b></b><i data-h="rot" class="rot" title="Drehen (Umschalt: 15°-Schritte)"></i>${dirs.map(d=>{const[l,t]=posd[d].split(' ');return `<i data-h="${d}" style="left:${l};top:${t};cursor:${cur[d]}-resize"></i>`}).join('')}</div>`}
-  if($('#showAnim').checked){const vh=Math.min(VH[bp],h),top=P*(h-vh);
+  if(PIN())html+=`<div class="pinlbl">Angeheftet: Der Bildschirm steht, Scrollen spielt die Timeline ab (${Math.round(P*100)} %)</div>`;
+  else if($('#showAnim').checked){const vh=Math.min(VH[bp],h),top=P*(h-vh);
     html+=`<div class="vpf" style="top:${top}px;height:${vh}px"><span>Bildschirm bei ${Math.round(P*100)} % Scroll</span></div>`}
   html+=guides.map(g=>g.x!=null?`<div class="guide v" style="left:${g.x}px"></div>`:`<div class="guide h" style="top:${g.y}px"></div>`).join('');
   if(drag&&drag.mode==='band'&&drag.moved){const b=drag.box;html+=`<div class="band" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px"></div>`}
@@ -469,8 +479,10 @@ function renderPanel(){
   const e=sel&&byId(sel);if(panelSel!==sel){panelSel=sel;side.scrollTop=0}
   if(isMulti()){side.innerHTML=`<div class="sec"><h2>${selIds().length} Elemente ausgewählt</h2><div class="r2"><button data-act="dup" title="Strg+D">Duplizieren</button><button data-act="del" class="dz">Löschen</button></div><p class="tip">Ziehen verschiebt alle gemeinsam und rastet an Kanten und Mitten anderer Elemente ein (Alt: frei), Pfeiltasten verschieben auch. Umschalt+Klick nimmt ein Element dazu oder heraus, Esc hebt die Auswahl auf.</p></div>`;return}
   if(!e){side.innerHTML=`<div class="sec"><h2>Seite</h2><p class="tip">Nichts ausgewählt. Klicke ein Element auf der Fläche oder in der Timeline an.</p></div>
-  <div class="sec"><div class="r2">${F('Hintergrund','doc.bg',doc.bg,'color')}${F('Höhe Desktop (px)','doc.h',doc.h,'number','min="400" step="40"')}</div>
-  <p class="tip">${doc.els.length?`Mobil-Höhe ergibt sich automatisch: ${doc.mh} px.`:'Die Mobil-Höhe ergibt sich automatisch, sobald Elemente da sind.'} Umschaltpunkt: unter ${BP} px Breite gilt die Mobil-Ansicht.</p></div>
+  <div class="sec"><div class="r2">${F('Hintergrund','doc.bg',doc.bg,'color')}${F(PIN()?'Scrolldauer (px)':'Höhe Desktop (px)','doc.h',doc.h,'number','min="400" step="40"')}</div>
+  <label class="chk"><input type="checkbox" data-k="doc.pin"${PIN()?' checked':''}>Szene anheften</label>
+  <p class="tip">${PIN()?`Die Szene bleibt stehen, solange du ${doc.h} px scrollst. In dieser Zeit läuft die Timeline von 0 bis 100 %, auch Videos per Scroll. Danach geht der normale Scroll weiter. Die Fläche ist ein Bildschirm (${W[bp]} × ${VH[bp]} px).`:'Angeheftet bleibt die Szene stehen, während gescrollt wird, und der Scroll spielt die Animation ab.'}</p>
+  <p class="tip">${PIN()?'':doc.els.length?`Mobil-Höhe ergibt sich automatisch: ${doc.mh} px.`:'Die Mobil-Höhe ergibt sich automatisch, sobald Elemente da sind.'}${PIN()?'':' '}Umschaltpunkt: unter ${BP} px Breite gilt die Mobil-Ansicht.</p></div>
   <div class="sec"><h3>Mobil-Ansicht</h3><p class="tip">${doc.els.length?`${doc.els.filter(x=>!x.mAuto).length} von ${doc.els.length} Elementen sind von Hand platziert, der Rest wird geraten.`:'Die Mobil-Anordnung wird automatisch geraten. Verschiebst du ein Element in der Mobil-Ansicht, bleibt es dort, wo du es hinlegst.'}</p><button data-act="reguess">Alles neu raten lassen</button></div>
   <div class="sec"><h3>Szenen</h3><p class="tip">Szene ${cur+1} von ${scenes?scenes.length:1}. Alle Szenen eines Projekts stehen auf der Website untereinander, jede wird einzeln gesendet.</p><div class="r3"><button data-act="scUp"${cur?'':' disabled'}>Nach oben</button><button data-act="scDown"${scenes&&cur<scenes.length-1?'':' disabled'}>Nach unten</button><button data-act="scDel" class="dz"${scenes&&scenes.length>1?'':' disabled'}>Szene löschen</button></div></div>
   <div class="sec"><h3>Projekt</h3><div class="r2"><button data-act="sample">Beispiel laden</button><button data-act="blank">Leere Szene</button></div><p class="tip">Wird automatisch in diesem Browser gespeichert.</p></div>`;return}
@@ -509,7 +521,7 @@ function setKey(k,t){
   const e=sel&&byId(sel),v=t.type==='checkbox'?t.checked:t.type==='number'?parseFloat(t.value):t.value;
   if(t.type==='number'&&!Number.isFinite(v))return;
   const[a,b]=k.split('.');
-  if(a==='doc'){doc[b]=b==='h'?Math.max(400,v):v;return}
+  if(a==='doc'){doc[b]=b==='h'?Math.max(400,v):b==='pin'?!!v:v;if(b==='pin'||b==='h')guess();return}
   if(!e)return;
   if(a==='g'){if(bp==='m')e.mAuto=false;e[bp][b]=b==='w'||b==='h'?Math.max(8,v):b==='fs'?Math.max(6,v):v;if(b==='fs'&&bp==='d')mcache.clear();return}
   if(a==='st'){e.st[b]=b==='rot'?wrapDeg(+v):b==='fw'||b==='rad'?+v:v;return}
@@ -720,10 +732,12 @@ function buildCSS(){
   let c=`${S}{position:relative;--u:1px;--ox:0px;height:${U(doc.h)};background:${doc.bg};overflow:clip;padding:0${I};margin-block:0${I};max-width:none${I}}
 ${S} .pl-el{position:absolute${I};margin:0${I};max-width:none${I};box-sizing:border-box${I};padding:0${I};transform-origin:50% 50%}
 ${S} .wp-block-buttons{display:contents${I}}
-${S} img,${S} video{width:100%${I};height:100%${I};object-fit:cover;display:block;margin:0${I};max-width:none${I}}
+`+(PIN()?`${S}{--oy:0px}
+${S} .pl-buehne{position:sticky${I};top:0;height:100vh;height:100svh;overflow:clip${I};margin:0${I};padding:0${I};max-width:none${I}}
+`:'')+`${S} img,${S} video{width:100%${I};height:100%${I};object-fit:cover;display:block;margin:0${I};max-width:none${I}}
 `;
   const geo=(e,b)=>{const g=e[b],full=g.x<=0&&g.x+g.w>=W[b];
-    return `left:${full?'0':`calc(var(--ox) + var(--u)*${g.x})`}${I};top:${U(g.y)}${I};width:${full?'100%':U(g.w)}${I};`+(isText(e)?'height:auto'+I+';':`height:${U(g.h)}${I};`)};
+    return `left:${full?'0':`calc(var(--ox) + var(--u)*${g.x})`}${I};top:${PIN()?`calc(var(--oy) + var(--u)*${g.y})`:U(g.y)}${I};width:${full?'100%':U(g.w)}${I};`+(isText(e)?'height:auto'+I+';':`height:${U(g.h)}${I};`)};
   doc.els.forEach((e,i)=>{
     const s=`${S} .pl-e${e.id}`,st=e.st,ff=FONTS[st.ff][1];
     let base=geo(e,'d')+`z-index:${i+1};`+(st.rot?`rotate:${st.rot}deg;`:''),inner='';
@@ -739,7 +753,7 @@ function pack(){
   guess();const a={};
   doc.els.forEach(e=>{if(e.kf.length)a[e.id]={d:e.kf.map(k=>({...k})),m:kfsFor(e,'m')}});
   const slim=JSON.parse(JSON.stringify(doc));slim.els.forEach(e=>{delete e.src;delete e.text});
-  return{v:1,ns:1,bp:BP,d:{w:W.d,h:doc.h},m:{w:W.m,h:doc.mh},a,doc:slim};
+  return{v:1,ns:1,bp:BP,...(PIN()?{pin:1}:{}),d:{w:W.d,h:doc.h,vh:VH.d},m:{w:W.m,h:doc.mh,vh:VH.m},a,doc:slim};
 }
 /* Block-Attribute wie serializeAttributes() in WordPress kodieren (sonst zerbricht „--“ den Kommentar) */
 const attrJSON=at=>JSON.stringify(at).replace(/--/g,'\\u002d\\u002d').replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026').replace(/\\"/g,'\\u0022');
@@ -771,6 +785,8 @@ function buildBlocks(plugin){
     if(e.type==='box')return blk('group',{className:cn,...(n.at?{style:n.at}:{}),layout:{type:'default'}},`<div class="wp-block-group ${cn}${n.cls}"${n.css}></div>`);
     return blk('buttons',null,`<div class="wp-block-buttons">${blk('button',{className:cn,style:n.at},`<div class="wp-block-button ${cn}"><a class="wp-block-button__link${n.cls} wp-element-button"${e.href?` href="${esc(e.href)}"`:''}${n.css}>${esc(e.text)}</a></div>`)}</div>`)});
   const sc=`pl-scene pl-s${doc.id}`;
+  /* angeheftet (ZUS-12): Elemente in einer normalen Gruppe „Bühne“, die per CSS stehen bleibt */
+  if(PIN())parts.splice(0,parts.length,blk('group',{className:'pl-buehne',layout:{type:'default'}},`<div class="wp-block-group pl-buehne">\n${parts.join('\n\n')}\n</div>`));
   if(plugin)return blk('scrollplaner/szene',{sceneId:doc.id,css,data:pack(),align:'full'},`<div class="wp-block-scrollplaner-szene alignfull ${sc}">\n${parts.join('\n\n')}\n</div>`);
   parts.push(blk('html',null,`<style>\n${css}</style>\n<script type="application/json" class="pl-data">${data}<\/script>\n<script>${run}<\/script>`));
   return blk('group',{align:'full',className:sc,layout:{type:'default'}},`<div class="wp-block-group alignfull ${sc}">\n${parts.join('\n\n')}\n</div>`);
@@ -811,7 +827,7 @@ function cleanDoc(d){
   const col=(v,f)=>/^#[0-9a-f]{3,8}$/i.test(v||'')?v:f,num=(v,f)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:f,id=v=>String(v||'').replace(/[^a-z0-9]/gi,'').slice(0,12)||uid();
   const geo=g=>g?{x:num(g.x,0),y:num(g.y,0),w:Math.max(8,num(g.w,100)),h:Math.max(8,num(g.h,100)),fs:clamp(num(g.fs,18),6,400)}:null;
   const seen=new Set();
-  return{id:id(d.id),wp:d.wp&&+d.wp.page?{page:+d.wp.page,type:d.wp.type==='post'?'post':'page',link:String(d.wp.link||''),title:String(d.wp.title||''),site:/^https?:\/\//i.test(d.wp.site||'')?String(d.wp.site):'',status:/^[a-z-]{1,20}$/.test(d.wp.status||'')?d.wp.status:'',date:String(d.wp.date||'').slice(0,25),mod:String(d.wp.mod||'').slice(0,25)}:null,name:String(d.name||'Szene').slice(0,80),bg:col(d.bg,'#ffffff'),h:clamp(num(d.h,2000),400,40000),mh:num(d.mh,1000),
+  return{id:id(d.id),wp:d.wp&&+d.wp.page?{page:+d.wp.page,type:d.wp.type==='post'?'post':'page',link:String(d.wp.link||''),title:String(d.wp.title||''),site:/^https?:\/\//i.test(d.wp.site||'')?String(d.wp.site):'',status:/^[a-z-]{1,20}$/.test(d.wp.status||'')?d.wp.status:'',date:String(d.wp.date||'').slice(0,25),mod:String(d.wp.mod||'').slice(0,25)}:null,name:String(d.name||'Szene').slice(0,80),bg:col(d.bg,'#ffffff'),...(d.pin?{pin:true}:{}),h:clamp(num(d.h,2000),400,40000),mh:num(d.mh,1000),
     els:(d.els||[]).filter(e=>e&&TYPES[e.type]).map(e=>{let i=id(e.id);if(seen.has(i))i=uid();seen.add(i);const s=e.st||{};
       return{id:i,type:e.type,vmode:VMODE.some(x=>x[0]===e.vmode)?e.vmode:'scroll',dur:Math.max(0,num(e.dur,0)),text:String(e.text??''),lvl:[1,2,3].includes(+e.lvl)?+e.lvl:2,href:String(e.href||''),src:typeof e.src==='string'?e.src:'',alt:String(e.alt||''),d:geo(e.d)||geo({}),m:geo(e.m),mAuto:e.mAuto!==false||!e.m,
         st:{color:col(s.color,'#1d1f24'),bg:s.bg?col(s.bg,''):'',ff:FONTS[s.ff]?s.ff:'theme',fw:clamp(Math.round(num(s.fw,400)/100)*100,100,900),al:['left','center','right'].includes(s.al)?s.al:'left',rad:clamp(num(s.rad,0),0,999),rot:clamp(num(s.rot,0),-360,360)},
@@ -1032,7 +1048,7 @@ P=.06;renderAll();
 
 /* ---------- Testzugang (nur lesen/aufrufen, keine eigene Logik) ---------- */
 window.__sp={get doc(){return doc},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
-  mk,guess,kfsFor,entr,applyPreset,buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP};
+  mk,guess,kfsFor,entr,applyPreset,videoScrub,buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP};
 }
 </script>
 </body>

@@ -77,6 +77,13 @@ Voraussetzungen: WordPress ab 5.6 und HTTPS. Ohne Plugin braucht das Konto die *
 (der HTML-Block mit dem Animations-Script braucht das Recht „unfiltered_html“). Das Passwort wird mit der
 Schlüsselbund-Verschlüsselung des Systems gespeichert; ohne Schlüsselbund nur bis zum Beenden der App.
 
+## Szene anheften
+
+Rechts unter **Seite** (nichts ausgewählt) **Szene anheften** einschalten. Die Szene bleibt dann auf der Website stehen,
+während weitergescrollt wird, und der Scroll spielt die Timeline ab: Bewegungen, Einblenden, Zoom, Drehen und Videos per Scroll.
+**Scrolldauer (px)** legt fest, wie lange sie stehen bleibt; danach geht der normale Scroll weiter. Die Fläche zeigt dann genau
+einen Bildschirm. Mehrere Szenen hintereinander können jeweils angeheftet sein oder nicht.
+
 ## Bedienung in Kürze
 
 - **Dunkel oder hell:** Symbol neben Rückgängig/Wiederholen oder Menü **Ansicht → Erscheinungsbild** (wie System, Hell, Dunkel).

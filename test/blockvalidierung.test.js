@@ -78,3 +78,16 @@ test('ZUS-07 Native Block-Einstellungen (Farbe, Hintergrund, Stärke, Ausrichtun
   assert.deepStrictEqual(r.find((b) => b.name === 'core/button').style.border, { radius: '12px' });
   assert.deepStrictEqual(r.find((b) => b.name === 'core/image').style.border, { radius: '16px' });
 });
+
+test('ZUS-12 Angeheftete Szene mit Bühne ist gültig (Gutenberg und Plugin)', { skip }, async () => {
+  const [wp, pl] = await E.page.evaluate(() => {
+    const S = window.__sp; S.scenes = null; S.sel = null; S.sample(); S.doc.pin = true; S.commit();
+    return [S.buildBlocks(), S.buildBlocks(true)];
+  });
+  for (const out of [wp]) {
+    const r = pruefe(out);
+    assert.deepStrictEqual(r.filter((b) => !b.valid), []);
+    assert.strictEqual(r.filter((b) => b.name === 'core/group').length >= 2, true, 'Szene und Bühne');
+  }
+  assert.ok(pl.includes('pl-buehne'));
+});

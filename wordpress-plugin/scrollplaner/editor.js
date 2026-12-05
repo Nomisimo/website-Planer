@@ -20,7 +20,7 @@
 		var prop = m[ 1 ].toLowerCase(), wert = m[ 2 ];
 		if ( [ 'behavior', '-moz-binding', 'binding', 'contain', 'isolation' ].indexOf( prop ) >= 0 || /[@{}]|javascript|expression/i.test( wert ) ) return false;
 		var kern = wert.replace( /!\s*important\s*$/i, '' ).trim().toLowerCase();
-		if ( prop === 'position' && [ 'relative', 'absolute', 'static' ].indexOf( kern ) < 0 ) return false;
+		if ( prop === 'position' && [ 'relative', 'absolute', 'static', 'sticky' ].indexOf( kern ) < 0 ) return false;
 		if ( prop.indexOf( 'overflow' ) === 0 && [ 'clip', 'hidden' ].indexOf( kern ) < 0 ) return false;
 		if ( prop === 'z-index' && ! /^-?\d{1,4}$/.test( kern ) ) return false;
 		var f, re = /([a-z-]*)\s*\(/gi;

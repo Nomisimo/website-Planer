@@ -96,9 +96,9 @@ function scrollplaner_deklaration_ok( $d ) {
 	if ( in_array( $prop, array( 'behavior', '-moz-binding', 'binding', 'contain', 'isolation' ), true ) || preg_match( '/[@{}]|javascript|expression/i', $wert ) ) {
 		return false;
 	}
-	// Szene darf die Seite nicht überdecken (z. B. position:fixed; inset:0; z-index:2147483647)
+	// Szene darf die Seite nicht überdecken (z. B. position:fixed; inset:0; z-index:2147483647). sticky bleibt in der Szene (contain:paint, overflow:clip).
 	$kern = strtolower( trim( preg_replace( '/!\s*important\s*$/i', '', $wert ) ) );
-	if ( 'position' === $prop && ! in_array( $kern, array( 'relative', 'absolute', 'static' ), true ) ) {
+	if ( 'position' === $prop && ! in_array( $kern, array( 'relative', 'absolute', 'static', 'sticky' ), true ) ) {
 		return false;
 	}
 	if ( 0 === strpos( $prop, 'overflow' ) && ! in_array( $kern, array( 'clip', 'hidden' ), true ) ) {

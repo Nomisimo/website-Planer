@@ -241,6 +241,37 @@ test('ZUS-08 ZUS-10 Echtes WordPress: Status planen/veröffentlichen/Entwurf, Ä
   assert.deepStrictEqual(await c.sperreFrei(neu.id), { frei: true });
 });
 
+test('ZUS-12 Echtes WordPress: angeheftete Szene steht beim Scrollen im Theme, Blöcke gültig, danach normaler Scroll', { skip }, async () => {
+  const c = require('../../wp').client({ url: site, user: WP_USER, pass: WP_APP_PASSWORD });
+  const block = await A.w.evaluate(() => {
+    const S = window.__sp; S.scenes = null; S.sel = null; S.blank(); S.doc.pin = true; S.doc.h = 2400; S.doc.bg = '#203040';
+    const h = S.mk('h', 100, 300); h.text = 'Angeheftet'; h.kf = [{ o: 1, x: 0, y: 0, s: 1, r: 0, e: 0, t: 0 }, { o: 1, x: 400, y: 0, s: 1, r: 0, e: 0, t: 1 }];
+    S.doc.els.push(h); S.guess(); S.commit(); return S.buildBlocks();
+  });
+  const davor = '<!-- wp:paragraph -->\n<p>Davor</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:spacer {"height":"900px"} -->\n<div style="height:900px" aria-hidden="true" class="wp-block-spacer"></div>\n<!-- /wp:spacer -->';
+  const danach = '<!-- wp:spacer {"height":"1500px"} -->\n<div style="height:1500px" aria-hidden="true" class="wp-block-spacer"></div>\n<!-- /wp:spacer -->';
+  const neu = await c.push({ pageId: null, title: 'Website-Planer-Test Angeheftet ' + new Date().toISOString().slice(0, 16), block: davor + '\n\n' + block + '\n\n' + danach, sceneId: 'x' });
+  seiten.push(neu.id);
+  await c.setStatus({ pageId: neu.id, status: 'publish' });
+  if (editorZugang) {
+    const { p, r } = await editorPruefen(neu.id);
+    assert.deepStrictEqual(r.alle.filter((b) => !b.valid), []);
+    await p.close();
+  }
+  const p = await ctx.newPage();
+  await p.setViewportSize({ width: 1280, height: 800 });
+  await p.goto(`${site}/?page_id=${neu.id}`);
+  await p.waitForSelector('.pl-scene[data-pl-on]', { timeout: 30000 });
+  const oben = await p.evaluate(() => document.querySelector('.pl-scene').getBoundingClientRect().top + scrollY);
+  const lage = async (y) => { await p.evaluate((y) => window.scrollTo(0, y), y); await p.waitForTimeout(200);
+    return p.evaluate(() => ({ b: Math.round(document.querySelector('.pl-buehne').getBoundingClientRect().top), x: new DOMMatrix(getComputedStyle(document.querySelector('.pl-buehne .pl-el')).transform).m41 })); };
+  const mitte = await lage(oben + 800), ende = await lage(oben + 1500), nach = await lage(oben + 2000);
+  await p.close();
+  assert.ok(Math.abs(mitte.b) <= 32 && Math.abs(ende.b) <= 32, `Bühne steht (Theme, Admin-Leiste): ${mitte.b}, ${ende.b}`);
+  assert.ok(ende.x > mitte.x && mitte.x > 0, `Animation läuft mit: ${mitte.x}, ${ende.x}`);
+  assert.ok(nach.b < -300, `danach normaler Scroll: ${nach.b}`);
+});
+
 test('ZUS-05 Mitarbeiter ohne Admin-Rechte kann über Plugin-Block kein Script und kein fremdes CSS einschleusen, Einstellungen gesperrt', { skip }, async (t) => {
   if (!editorZugang) return t.skip('keine Anmeldung im Browser (WP_PASSWORD oder Proxy)');
   await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'active' }) });
