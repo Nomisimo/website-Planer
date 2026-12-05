@@ -26,7 +26,7 @@ test('ZUS-17 Mehrfachauswahl, rechts „Gruppe erstellen“, Klick wählt die ga
   await page.keyboard.press('Escape');
   await page.click(`.el[data-id="${a.id}"]`);
   assert.deepStrictEqual((await page.evaluate(() => window.__sp.auswahl)).sort(), [a.id, b.id].sort(), 'Klick wählt beide');
-  assert.strictEqual(await page.locator('.tn .tg').count(), 2, 'Timeline zeigt die Gruppe');
+  assert.strictEqual(await page.locator('#tlg .tn.ing').count(), 2, 'Timeline zeigt die Gruppe');
   await page.keyboard.press('Escape');
   await page.click(`.el[data-id="${a.id}"]`, { modifiers: ['Control'] });
   assert.deepStrictEqual(await page.evaluate(() => window.__sp.auswahl), [a.id], 'Strg-Klick einzeln');

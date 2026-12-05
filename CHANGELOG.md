@@ -1,6 +1,7 @@
 # Änderungen
 
 ## [Unveröffentlicht]
+- Timeline: Gruppen sind einklappbare Ordner, Mitglieder stehen eingerückt darunter und behalten eigene Keyframes.
 - Browser-Version (Artifact) entfällt, nur noch Desktop-App (D-74).
 - Fertig abspielen und Nur einmal abspielen gelten für die ganze Szene; die Animation passt sich dem Scroll-Tempo an, ohne Scrollen läuft sie in der eingestellten Dauer (Szene oder Keyframe).
 - Timeline: mehrere Elemente mit Umschalt/Strg wählen und gemeinsam einstellen, Keyframes per Rahmen wählen, Zoom bis 1 %.

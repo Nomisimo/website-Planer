@@ -97,7 +97,7 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select,[contentedi
 .split{position:relative;z-index:30;touch-action:none}.split.h{grid-area:tl;align-self:start;height:7px;margin-top:-4px;cursor:ns-resize}.split.v{grid-area:side;justify-self:start;width:7px;margin-left:-4px;cursor:ew-resize}.split:hover,.split.on{background:color-mix(in srgb,var(--sel) 35%,transparent)}
 @media (max-width:900px){.split{display:none}}
 .ctx{position:fixed;z-index:10000;min-width:200px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #0003;padding:6px;display:grid}.ctx button{all:unset;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:13px}.ctx button:hover,.ctx button:focus{background:color-mix(in srgb,var(--sel) 14%,transparent)}.ctx button[disabled]{opacity:.45}.ctx p{margin:4px 10px 2px;font-size:12px;color:var(--mute)}.ctx hr{border:0;border-top:1px solid var(--line);margin:4px 0}
-#kfband{position:fixed;z-index:9999;border:1px solid var(--sel);background:color-mix(in srgb,var(--sel) 12%,transparent);pointer-events:none}.tn.gr{font-weight:600}.tt.gr{background:color-mix(in srgb,var(--sel) 5%,transparent)}
+#kfband{position:fixed;z-index:9999;border:1px solid var(--sel);background:color-mix(in srgb,var(--sel) 12%,transparent);pointer-events:none}.tn.gr{font-weight:600}.tn.ing{padding-left:26px}.tn .tz{border:0;background:none;color:var(--mute);width:16px;padding:0;margin-right:2px;cursor:pointer;font-size:12px}.ksub{position:absolute;top:9px;width:2px;height:12px;margin-left:-1px;background:var(--mute);opacity:.6;pointer-events:none}.tt.gr{background:color-mix(in srgb,var(--sel) 5%,transparent)}
 .hd,.ruler{position:sticky;top:0;z-index:4;background:var(--bg);color:var(--mute)}
 .hd{z-index:5;left:0}
 .ruler{cursor:col-resize}
@@ -786,20 +786,27 @@ const tpos=t=>`calc(8px + ${t} * (100% - 16px))`;
 const SP=b=>PIN()?doc.h:Math.max(1,HH(b)-Math.min(VH[b],HH(b))),px=t=>Math.round(t*SP(bp));
 /* Höhe ändern: Keyframes behalten ihre px-Stelle */
 function hoeheSetzen(h){const s0=SP('d');doc.h=h;if(!PIN())guess();const s1=SP('d');if(s0!==s1)[...doc.els,...(doc.gruppen||[])].forEach(e=>(e.kf||[]).forEach(k=>{k.t=Math.min(1,Math.round(k.t*s0/s1*1e5)/1e5)}))}
+const tlZu=new Set();
 function renderTL(){
   if(FLOW()){tlg.innerHTML='<p class="empty">Normale Blöcke haben keine Animation. Für Animationen eine Szene nutzen (Plus neben der Szenen-Auswahl).</p>';$('#pOut').textContent='';return}
   const sp=SP(bp),lab=[10,20,25,50,100,200,250,500,1000,2000,5000,10000,20000,50000,100000].find(n=>n>=sp/(5*Math.max(zoomT,.2)))||100000,st=lab/(zoomT>=2?5:2),tk=[];for(let v=0;v<=sp;v+=st)tk.push(v);
   const ticks=tk.map(v=>`<b style="left:${tpos(r5(v/sp))}">${v%lab===0?`<span>${v} px</span>`:''}</b>`).join('');
-  const rows=doc.els.slice().reverse().map(e=>{
-    const ks=kfsFor(e,bp),on=selIds().includes(e.id)?' on':'';
+  /* ZUS-36: Gruppen als einklappbare Ordner; Mitglieder darunter eingerückt (eigene Keyframes wirken relativ zur Gruppe) */
+  const elRow=e=>{
+    const ks=kfsFor(e,bp),on=selIds().includes(e.id)?' on':'',ing=e.grp&&grpObj(e.grp)?' ing':'';
     const span=ks.length>1?`<b class="span" style="left:${tpos(ks[0].t)};width:calc(${r3(ks[ks.length-1].t-ks[0].t)} * (100% - 16px))"></b>`:'';
     const pins=PIN()?'':ks.map((k,i)=>k.pin&&ks[i+1]?`<b class="pinsp" title="Im Bildschirm angeheftet" style="left:${tpos(k.t)};width:calc(${r3(ks[i+1].t-k.t)} * (100% - 16px))"></b>`:'').join('');
     const dots=ks.map((k,i)=>`<i class="kf${kfIstSel(e,e.kf[i])?' on':''}" data-id="${e.id}" data-i="${i}" style="left:${tpos(k.t)}" title="${px(k.t)} px"></i>`).join('');
-    return `<div class="tn${on}" data-id="${e.id}"><svg class="i" viewBox="0 0 24 24">${ICON[e.type]}</svg><span>${e.grp?`<em class="tg">${esc(grpName(e.grp))}</em> `:''}${esc(label(e))}</span></div><div class="tt${on}" data-id="${e.id}">${span}${pins}${dots}</div>`}).join('');
-  const sgr=selGruppe(),gk=gkOk(),grows=(doc.gruppen||[]).filter(G=>doc.els.some(e=>e.grp===G.id)).map(G=>{const ks=grpKfs(G,bp),on=sgr===G.id?' on':'';
+    return `<div class="tn${on}${ing}" data-id="${e.id}"><svg class="i" viewBox="0 0 24 24">${ICON[e.type]}</svg><span>${esc(label(e))}</span></div><div class="tt${on}${ing}" data-id="${e.id}">${span}${pins}${dots}</div>`};
+  const sgr=selGruppe(),gk=gkOk(),grRow=G=>{const ks=grpKfs(G,bp),on=sgr===G.id?' on':'',zu=tlZu.has(G.id),mit=doc.els.filter(e=>e.grp===G.id);
     const span=ks.length>1?`<b class="span" style="left:${tpos(ks[0].t)};width:calc(${r3(ks[ks.length-1].t-ks[0].t)} * (100% - 16px))"></b>`:'';
     const dots=ks.map((k,i)=>`<i class="kf gkf${gk&&gk.g===G.id&&gk.k===G.kf[i]?' on':''}" data-g="${G.id}" data-i="${i}" style="left:${tpos(k.t)}" title="${px(k.t)} px"></i>`).join('');
-    return `<div class="tn gr${on}" data-g="${G.id}"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span>Gruppe: ${esc(G.name)}</span></div><div class="tt gr${on}" data-g="${G.id}">${span}${dots}</div>`}).join('');
+    /* eingeklappt: Keyframes der Mitglieder als kleine Striche, damit sichtbar bleibt, wo etwas passiert */
+    const sub=zu?mit.flatMap(e=>kfsFor(e,bp).map(k=>`<b class="ksub" style="left:${tpos(k.t)}"></b>`)).join(''):'';
+    return `<div class="tn gr${on}" data-g="${G.id}"><button class="tz" data-g="${G.id}" aria-expanded="${!zu}" title="${zu?'Aufklappen':'Einklappen'}">${zu?'&#9656;':'&#9662;'}</button><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span>Gruppe: ${esc(G.name)} <em class="tg">${mit.length}</em></span></div><div class="tt gr${on}" data-g="${G.id}">${span}${sub}${dots}</div>`};
+  const fertig=new Set(),rows=doc.els.slice().reverse().map(e=>{const G=e.grp&&grpObj(e.grp);if(!G)return elRow(e);if(fertig.has(G.id))return'';fertig.add(G.id);
+    return grRow(G)+(tlZu.has(G.id)?'':doc.els.slice().reverse().filter(x=>x.grp===G.id).map(elRow).join(''))}).join('');
+  const grows='';
   tlg.style.width=zoomT!==1?`calc(180px + ${zoomT} * (100% - 180px))`:'';
   tlg.innerHTML=`<div class="hd">Ebenen, oben liegt vorn</div><div class="ruler" data-r="1">${ticks}</div>${grows}${rows||'<p class="empty">Noch keine Elemente. Oben eine Überschrift, einen Text oder ein Bild hinzufügen.</p>'}<div class="ph" id="ph"></div>`;
   phPos();
@@ -820,7 +827,10 @@ function rasteT(t,el,ohne,alt){if(alt)return t;const w=(el.getBoundingClientRect
   for(const c of cand){const d=Math.abs(c-t);if(d<=tol&&(!best||d<best.d))best={d,c}}return best?best.c:t}
 /* Auswahl in der Timeline markieren, ohne sie neu aufzubauen (sonst gehen Ziehen und Doppelklick ins Leere) */
 function markTL(){const ids=selIds();tlg.querySelectorAll('.tn,.tt').forEach(n=>n.classList.toggle('on',ids.includes(n.dataset.id)));tlg.querySelectorAll('.kf.on').forEach(n=>n.classList.remove('on'))}
+/* Tastatur: Enter/Leertaste auf dem Pfeil klappt ebenfalls */
+tlg.addEventListener('click',ev=>{const tz=ev.target.closest('.tz');if(tz&&ev.detail===0){const g=tz.dataset.g;tlZu.has(g)?tlZu.delete(g):tlZu.add(g);renderTL();const n=tlg.querySelector(`.tz[data-g="${g}"]`);if(n)n.focus()}});
 tlg.addEventListener('pointerdown',ev=>{
+  const tz=ev.target.closest('.tz');if(tz){const g=tz.dataset.g;tlZu.has(g)?tlZu.delete(g):tlZu.add(g);renderTL();ev.preventDefault();return}
   const gkf=ev.target.closest('.gkf'),grow=ev.target.closest('.gr');
   if(gkf||grow){const G=grpObj((gkf||grow).dataset.g);if(!G)return;multi=doc.els.filter(e=>e.grp===G.id).map(e=>e.id);sel=multi[0]||null;selK=null;kfSel=[];
     const track=tlg.querySelector(`.tt.gr[data-g="${G.id}"]`),sh=grpShift(G);
