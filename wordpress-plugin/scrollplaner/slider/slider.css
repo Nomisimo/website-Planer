@@ -133,10 +133,15 @@
 .spl-p-aussen .spl-rahmen { padding-inline: calc(var(--spl-pfeil, 44px) + 12px); }
 .spl-p-aussen .spl-rahmen > .spl-zurueck { left: 0; }
 .spl-p-aussen .spl-rahmen > .spl-weiter { right: 0; }
+/* Handy: Pfeile und Leiste nie über dem Inhalt (FA-77). Reihe unter der Bahn: zurück, Navigation, weiter. */
 @media (max-width: 600px) {
+	.spl-an .spl-rahmen { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
+	.spl-an .spl-rahmen > .spl-bahn { flex: 0 0 100%; min-width: 0; }
 	.spl-p-aussen .spl-rahmen { padding-inline: 0; }
-	.spl-p-aussen .spl-rahmen > .spl-zurueck { left: 8px; }
-	.spl-p-aussen .spl-rahmen > .spl-weiter { right: 8px; }
+	.spl-p-innen .spl-rahmen > .spl-pfeil, .spl-p-aussen .spl-rahmen > .spl-pfeil { position: static; translate: none; order: 1; }
+	.spl-rahmen > .spl-weiter { order: 3; }
+	.spl .spl-rahmen > .spl-leiste-innen { position: static; order: 2; flex: 0 1 auto; margin: 0; pointer-events: auto; }
+	:where(.spl .spl-rahmen) ~ .spl-leiste { margin-top: 12px; }
 }
 
 /* Leiste unter oder in der Bahn: Pause, Pfeile (Position unten), Navigation */

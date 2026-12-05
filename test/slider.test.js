@@ -21,12 +21,14 @@ function php(code, input) {
   const f = path.join(tmp, 'x' + Math.random().toString(36).slice(2) + '.php');
   fs.writeFileSync(f, `<?php
 define('ABSPATH', '/');
+function wp_json_file_decode($f, $o = array()) { return json_decode(file_get_contents($f), !empty($o['associative'])); }
 $GLOBALS['enq'] = array();
 function add_action() {} function add_filter() {}
 function plugin_basename($f) { return basename($f); }
 function wp_json_encode($d, $o = 0) { return json_encode($d, $o); }
 function wp_enqueue_script($h) { $GLOBALS['enq'][] = $h; }
 function esc_attr($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); }
+function __($t, $d = null) { return $t; } function esc_attr__($t, $d = null) { return esc_attr($t); }
 require ${JSON.stringify(path.join(PLUGIN, 'scrollplaner.php'))};
 $in = json_decode(file_get_contents('php://stdin'), true);
 ${code}`);
@@ -319,6 +321,32 @@ test('FA-77 Design: Theme-Farben und eigene Farben, Pfeilstil und -position, Nav
   const T = await seite(slider({ folieHg: '#00ff00' }, [{ a: {}, html: '<p>a</p>' }]).html.replace('class="spl-folie spl-a-oben"', 'class="spl-folie spl-a-oben" style="background-color:#abcdef"'));
   assert.strictEqual(await T.p.evaluate(() => getComputedStyle(document.querySelector('.spl-folie')).backgroundColor), 'rgb(171, 205, 239)');
   await S.close(); await T.close();
+});
+
+test('FA-77 Handy: Pfeile, Pause und Navigation liegen unter den Folien, nie über dem Inhalt', { skip: ohnePhp }, async () => {
+  const faelle = [
+    { pfeilPos: 'innen', navPos: 'innen', autoplay: true },
+    { pfeilPos: 'aussen', navPos: 'unten', nav: 'zahlen' },
+    { pfeilPos: 'innen', navPos: 'unten', nav: 'striche', modus: 'scroll' },
+  ];
+  for (const a of faelle) {
+    const S = await seite(html5(a), { width: 390, height: 800 });
+    const m = await S.p.evaluate(() => {
+      const box = (e) => e.getBoundingClientRect(), b = box(document.querySelector('.spl-bahn'));
+      const teile = [...document.querySelectorAll('.spl-pfeil, .spl-pause, .spl-nav')].filter((e) => e.offsetParent !== null).map(box);
+      return { teile: teile.length, ueber: teile.filter((t) => t.top < b.bottom - 0.5 && t.bottom > b.top + 0.5).length,
+        breit: Math.round(b.width), aussen: teile.filter((t) => t.left < -0.5 || t.right > innerWidth + 0.5).length };
+    });
+    assert.ok(m.teile >= 3, JSON.stringify(a) + ' ' + JSON.stringify(m));
+    assert.strictEqual(m.ueber, 0, 'Bedienelemente über den Folien: ' + JSON.stringify(a));
+    assert.strictEqual(m.aussen, 0, 'Bedienelemente außerhalb des Bildschirms: ' + JSON.stringify(a));
+    assert.strictEqual(m.breit, 390, 'Folien nutzen die ganze Breite');
+    await S.close();
+  }
+  // Desktop unverändert: Pfeile innen liegen auf der Bahn
+  const D = await seite(html5({ pfeilPos: 'innen' }));
+  assert.ok(await D.p.evaluate(() => { const b = document.querySelector('.spl-bahn').getBoundingClientRect(), a = document.querySelector('.spl-weiter').getBoundingClientRect(); return a.top > b.top && a.bottom < b.bottom && a.right < b.right; }));
+  await D.close();
 });
 
 test('FA-78 Ohne JavaScript scrollbar ohne Bedienelemente, bei reduzierter Bewegung kein Autoplay und kein Scroll-Modus', { skip: ohnePhp }, async () => {

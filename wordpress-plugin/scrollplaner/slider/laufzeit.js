@@ -19,6 +19,9 @@
 		root.setAttribute( 'data-spl-on', '1' );
 		var cfg;
 		try { cfg = JSON.parse( root.getAttribute( 'data-spl' ) || '{}' ) || {}; } catch ( e ) { cfg = {}; }
+		// Übersetzte Texte kommen vom Server (cfg.t), sonst Deutsch.
+		var T = cfg.t || {};
+		function text( k, std, a, b ) { return String( T[ k ] || std ).replace( '%1$s', a ).replace( '%2$s', b ); }
 		// Nur eigene Elemente (Slider dürfen in Folien verschachtelt sein)
 		function eigene( sel ) {
 			var l = root.querySelectorAll( sel ), out = [], i;
@@ -62,7 +65,7 @@
 				sicht = k >= i && k < i + pv;
 				schalte( f, 'spl-aktiv', k === i );
 				schalte( f, 'spl-vorher', k < i );
-				f.setAttribute( 'aria-label', ( k + 1 ) + ' von ' + n );
+				f.setAttribute( 'aria-label', text( 'von', '%1$s von %2$s', k + 1, n ) );
 				attr( f, 'aria-hidden', sicht ? null : 'true' );
 				attr( f, 'inert', sicht ? null : '' );
 			}
@@ -73,7 +76,7 @@
 			if ( balken ) balken.style.setProperty( '--spl-fortschritt', ( Math.min( n, i + pv ) / n * 100 ) + '%' );
 			for ( k = 0; k < zurueck.length; k++ ) zurueck[ k ].disabled = ! loop && i <= 0;
 			for ( k = 0; k < weiter.length; k++ ) weiter[ k ].disabled = ! loop && i >= letzte();
-			if ( neu && wer === 'nutzer' && ansage ) ansage.textContent = 'Folie ' + ( i + 1 ) + ' von ' + n;
+			if ( neu && wer === 'nutzer' && ansage ) ansage.textContent = text( 'folie', 'Folie %1$s von %2$s', i + 1, n );
 		}
 
 		function abstandLinks() { return parseFloat( window.getComputedStyle( bahn ).paddingLeft ) || 0; }
@@ -146,7 +149,7 @@
 		}
 		function zeigePause() {
 			if ( ! pause ) return;
-			pause.setAttribute( 'aria-label', gestoppt ? 'Autoplay starten' : 'Autoplay anhalten' );
+			pause.setAttribute( 'aria-label', gestoppt ? text( 'start', 'Autoplay starten' ) : text( 'stop', 'Autoplay anhalten' ) );
 			var p = pause.querySelector( 'path' );
 			if ( p ) p.setAttribute( 'd', gestoppt ? 'M8 5l11 7-11 7z' : 'M9 6v12M15 6v12' );
 			schalte( root, 'spl-gestoppt', gestoppt );
