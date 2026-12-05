@@ -6,6 +6,10 @@ Ehrlicher Stand nach jeder Phase (neuester Eintrag oben). Je Eintrag:
 - **Nicht geprüft:** was Claude in der Cloud nicht testen konnte (z. B. echte Hardware, Mac-/Windows-Builds, Zahlungsanbieter).
 - **Spec-Abdeckung:** Ausgabe von `npm run spec:abdeckung`.
 
+## 05.12.2026 – Tour, erste Keyframes per Ziehen
+- **Fertig:** Tour durch die App mit 14 Schritten (13 im Browser), Knopf oben und im Menü Hilfe (ZUS-15). Ziehen legt jetzt auch ohne vorhandene Keyframes die Animation an, wenn der Abspielkopf nicht auf 0 % steht (D-61).
+- **Geprüft:** Unit-Tests inklusive Tour auf breitem und schmalem Fenster (Karte immer im Fenster, Tasten gehen nicht an den Editor).
+
 ## 05.12.2026 – Timeline-Bedienung
 - **Fertig:** Bildschirm-Rahmen bleibt beim Schieben der Timeline im Blick. Klick auf einen Keyframe springt dorthin; bei animierten Elementen ändern Verschieben, Griffe und Drehgriff den Keyframe am Abspielkopf (oder legen ihn an). Auswahlrahmen sitzt am sichtbaren Element (ZUS-14).
 - **Geprüft:** Unit 129/129 inklusive 4 neuer Tests.

@@ -104,6 +104,14 @@ h3.sub{font-size:14px;font-weight:600;margin:20px 0 4px}
 .ph{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--sel);pointer-events:none;z-index:6}
 .empty{grid-column:1/-1;padding:18px 12px;color:var(--mute);font-size:13px}
 .modal{position:fixed;inset:0;background:#0008;display:grid;place-items:center;z-index:100;padding:16px}
+#tour.neu{position:relative}#tour.neu::after{content:'';position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--key)}
+.tourlay{position:fixed;inset:0;z-index:120;pointer-events:auto}
+.tourspot{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px #000a;outline:2px solid var(--sel);outline-offset:2px;transition:all .25s ease;pointer-events:none}
+.tourspot.mitte{left:50%;top:50%;width:0;height:0;outline:none}
+.tourkarte{position:fixed;width:min(360px,calc(100vw - 24px));background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:0 12px 40px #0006;display:grid;gap:10px;transition:left .25s ease,top .25s ease}
+.tourkarte h2{margin:0;font-size:17px}.tourkarte p{margin:0;font-size:14px;line-height:1.5}
+.tourkarte .tz{font-size:13px;color:var(--mute)}.tourkarte .tk{display:flex;gap:8px;justify-content:flex-end;align-items:center}.tourkarte .tk .sp{flex:1}
+@media (prefers-reduced-motion:reduce){.tourspot,.tourkarte{transition:none}}
 .pinlbl{position:absolute;right:8px;top:8px;background:var(--acc,#ff5a36);color:#fff;font-size:calc(12px/var(--z,1));padding:2px 8px;border-radius:4px;pointer-events:none;z-index:9}
 .flow{padding:56px 96px 72px;font:18px/1.6 system-ui,sans-serif;color:#1d1f24}.flow.m{padding:28px 20px 40px;font-size:16px}
 .fb{margin:0 0 18px;cursor:pointer;border-radius:4px;outline-offset:calc(4px/var(--z))}.fb:hover{outline:calc(1px/var(--z)) solid var(--sel)}.fb.on{outline:calc(2px/var(--z)) solid var(--sel)}
@@ -155,6 +163,7 @@ body{overflow:auto}
     <button class="ic" id="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button>
     <button class="ic" id="redo" title="Wiederholen (Strg+Umschalt+Z)" aria-label="Wiederholen"><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/></svg></button>
     <button class="ic" id="theme" title="Erscheinungsbild: wie System" aria-label="Erscheinungsbild: wie System"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 000 16z" fill="currentColor"/></svg></button>
+    <button class="ic" id="tour" title="Tour durch die App" aria-label="Tour durch die App"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.2-1.5 2.3"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button>
   </div>
   <div class="sp"></div>
   <div class="grp">
@@ -604,7 +613,8 @@ stage.addEventListener('pointerdown',ev=>{
   const e=byId(id);drag={mode:hd?hd.dataset.h:'move',sx:ev.clientX,sy:ev.clientY,g0:{...e[bp]},h0:hOf(e,bp),e,moved:false};
   if(drag.mode==='move')drag.group=selIds().map(x=>{const o=byId(x);return{e:o,g0:{...o[bp]}}});
   /* Animiertes Element: Ziehen, Griffe und Drehen ändern den Keyframe am Abspielkopf (wird beim ersten Ziehen angelegt, falls keiner da ist) */
-  if(!isMulti()&&e.kf.length&&$('#showAnim').checked)drag.anim=true;
+  /* Ohne Keyframes: Abspielkopf auf 0 % verschiebt die Grundposition, an jeder anderen Stelle beginnt die Animation (D-61) */
+  if(!isMulti()&&$('#showAnim').checked&&(e.kf.length||P-shift(e)>.006))drag.anim=true;
   if(drag.mode==='rot'){const r=canvas.querySelector('.selbox').getBoundingClientRect();drag.c={x:r.left+r.width/2,y:r.top+r.height/2};drag.a0=Math.atan2(ev.clientY-drag.c.y,ev.clientX-drag.c.x)*180/Math.PI}
   drag.pid=ev.pointerId;ev.preventDefault();
 });
@@ -626,7 +636,8 @@ stage.addEventListener('pointermove',ev=>{
   drag.moved=true;
   if(mode==='band'){const o=drag.o;drag.box={x:Math.min(o.x,o.x+dx),y:Math.min(o.y,o.y+dy),w:Math.abs(dx),h:Math.abs(dy)};return renderCanvas()}
   if(drag.anim){
-    if(!drag.kf){const k=kfAnP(e,true);selK=k;drag.kf={k,x0:k.x,y0:k.y,s0:k.s,r0:k.r};renderPanel();markTL()}
+    if(!drag.kf){const erst=!e.kf.length;if(erst){const k0={...KF0,t:0};if(e.type==='vid')k0.v=0;e.kf.push(k0)}
+      const k=kfAnP(e,true);if(erst)flash(`Animation angelegt: Keyframes bei 0 % und ${Math.round(P*100)} %. Für die Grundposition den Abspielkopf auf 0 % setzen.`);selK=k;drag.kf={k,x0:k.x,y0:k.y,s0:k.s,r0:k.r};renderPanel();markTL()}
     const k=drag.kf.k,f=bp==='m'?.6:1,sn2=v=>ev.altKey?Math.round(v):Math.round(v/8)*8;guides=[];
     if(mode==='move'){k.x=Math.round(drag.kf.x0+sn2(dx)/f);k.y=Math.round(drag.kf.y0+sn2(dy)/f)}
     else if(mode==='rot'){let a=Math.atan2(ev.clientY-drag.c.y,ev.clientX-drag.c.x)*180/Math.PI-drag.a0+drag.kf.r0;k.r=ev.shiftKey?Math.round(a/15)*15:Math.round(a)}
@@ -1072,6 +1083,7 @@ const errMsg=err=>String(err&&err.message||err).replace(/^Error invoking remote 
 async function cmd(c,f){
   try{
     const busy=document.activeElement,typing=busy&&(/INPUT|TEXTAREA/.test(busy.tagName)||busy.isContentEditable);
+    if(c==='tour')return tourStart();
     if(c==='undo')return typing?document.execCommand('undo'):undo();
     if(c==='redo')return typing?document.execCommand('redo'):redo();
     if((c==='new'||c==='open'||c==='openFile')&&dirty&&!(await NB.ask('Ungesicherte Änderungen verwerfen?')))return;
@@ -1235,6 +1247,60 @@ const startSel=doc.els.find(e=>e.type==='h'&&e.kf.length)||null;if(startSel){sel
 P=.06;renderAll();
 
 /* ---------- Testzugang (nur lesen/aufrufen, keine eigene Logik) ---------- */
+/* ---------- Tour durch die App (ZUS-15) ---------- */
+const TOUR=[
+  {t:'Willkommen im Website Planer',x:'Hier gestaltest du Abschnitte deiner Website frei und lässt sie beim Scrollen animieren. Am Ende werden daraus normale Gutenberg-Blöcke, die du in WordPress weiter pflegst. Die Tour dauert etwa zwei Minuten.'},
+  {s:'#adds',t:'Elemente hinzufügen',x:'Überschrift, Text, Fläche, Bild, Video und Button. Ein Klick legt das Element auf die Fläche.'},
+  {s:'#stage',t:'Die Fläche',x:'Ziehen verschiebt, die Griffe ändern Größe und Drehung. Doppelklick bearbeitet Text. Mit gedrückter Alt-Taste ist das Raster aus. Mehrere Elemente wählst du mit Umschalt-Klick oder einem aufgezogenen Rahmen.'},
+  {s:'#side',t:'Eigenschaften',x:'Hier stellst du Schrift, Farben, Position und Größe ein. Ist nichts ausgewählt, siehst du die Einstellungen der Seite, zum Beispiel Höhe, Hintergrund und „Szene anheften“.'},
+  {s:'#tlBody',t:'Die Timeline',x:'Jede Zeile ist ein Element. Der Abspielkopf ist die Scroll-Stelle: 0 % ist der Anfang der Szene, 100 % das Ende. Der gestrichelte Rahmen auf der Fläche zeigt, was der Bildschirm an dieser Stelle sieht.'},
+  {s:'#kfAdd',t:'Animieren mit Keyframes',x:'Abspielkopf an eine Stelle setzen und das Element einfach verschieben, vergrößern oder drehen: Dann entsteht dort ein Keyframe. Steht der Abspielkopf auf 0 %, verschiebst du die Grundposition. Klick auf eine Raute springt zum Keyframe, K setzt einen.'},
+  {s:'#preset',t:'Vorlagen',x:'Für den schnellen Start: Einblenden, Hereinfliegen, Zoomen, Video per Scroll und mehr. Erst ein Element auswählen, dann eine Vorlage wählen.'},
+  {s:'#play',t:'Abspielen',x:'Spielt den Scroll ab, damit du die Animation im Ablauf siehst.'},
+  {s:'.seg',t:'Desktop und Mobil',x:'Die Mobil-Ansicht wird automatisch geraten. Was du dort verschiebst, gilt als von Hand platziert und bleibt so.'},
+  {s:'#scGrp',t:'Szenen und Abschnitte',x:'Eine Seite kann mehrere Szenen und Abschnitte mit normalen Blöcken haben. Hier wechselst du zwischen ihnen und legst neue an.'},
+  {s:'#openPv',t:'Vorschau',x:'Zeigt die Szene so, wie sie auf der Website scrollt, auf Desktop und Mobil.'},
+  {s:'#openWp',t:'WordPress',x:'Seiten laden, ändern und zurücksenden, mit Status und Warnung bei gleichzeitigem Bearbeiten. Im Menü WordPress findest du außerdem „Blöcke bauen“.'},
+  {s:'#openEx',t:'Export',x:'Ohne Verbindung: Code für den Code-Editor in WordPress, für das Plugin, als HTML-Seite oder als Projektdatei.'},
+  {s:'#tour',t:'Fertig',x:'Die Tour startest du hier jederzeit wieder. Viel Spaß beim Gestalten.'}
+];
+let tourI=-1,tourL=null;
+const tourZiel=st=>{if(!st.s)return null;const n=document.querySelector(st.s);if(!n)return null;const r=n.getBoundingClientRect();return r.width&&r.height&&getComputedStyle(n).display!=='none'?n:null};
+const tourSchritte=()=>TOUR.filter(st=>!st.s||tourZiel(st));
+function tourZeigen(){
+  const L=tourSchritte(),st=L[tourI];if(!st)return tourEnde();
+  const n=tourZiel(st);if(n)n.scrollIntoView({block:'nearest',inline:'nearest'});
+  const sp=tourL.querySelector('.tourspot'),k=tourL.querySelector('.tourkarte');
+  k.innerHTML=`<span class="tz">${tourI+1} von ${L.length}</span><h2 id="tourH">${esc(st.t)}</h2><p>${esc(st.x)}</p><div class="tk"><button data-t="ende">Tour beenden</button><span class="sp"></span>${tourI?'<button data-t="zurueck">Zurück</button>':''}<button data-t="weiter" class="pri">${tourI===L.length-1?'Fertig':'Weiter'}</button></div>`;
+  const vw=innerWidth,vh=innerHeight,kw=k.offsetWidth,kh=k.offsetHeight;
+  if(!n){sp.className='tourspot mitte';sp.style.cssText='';k.style.left=Math.round((vw-kw)/2)+'px';k.style.top=Math.round((vh-kh)/2)+'px'}
+  else{const q=n.getBoundingClientRect(),p=6,r={left:Math.max(p,q.left),top:Math.max(p,q.top),right:Math.min(vw-p,q.right),bottom:Math.min(vh-p,q.bottom)};r.width=r.right-r.left;r.height=r.bottom-r.top;sp.className='tourspot';
+    sp.style.cssText=`left:${r.left-p}px;top:${r.top-p}px;width:${r.width+2*p}px;height:${r.height+2*p}px`;
+    /* Karte neben das Ziel: darunter, sonst darüber, sonst links/rechts daneben, immer im Fenster */
+    let x=r.left,y=r.bottom+14;
+    if(y+kh>vh-12){y=r.top-kh-14;if(y<12){y=Math.max(12,Math.min(vh-kh-12,r.top));x=r.left-kw-14<12?r.right+14:r.left-kw-14}}
+    k.style.left=Math.round(Math.max(12,Math.min(vw-kw-12,x)))+'px';k.style.top=Math.round(Math.max(12,Math.min(vh-kh-12,y)))+'px'}
+  k.querySelector('[data-t="weiter"]').focus();
+}
+function tourStart(){if(tourL)tourEnde();if(playing)$('#play').click();tourI=0;
+  tourL=document.createElement('div');tourL.className='tourlay';tourL.setAttribute('role','dialog');tourL.setAttribute('aria-modal','true');tourL.setAttribute('aria-labelledby','tourH');
+  tourL.innerHTML='<div class="tourspot"></div><div class="tourkarte"></div>';document.body.appendChild(tourL);
+  tourL.addEventListener('click',ev=>{const b=ev.target.closest('[data-t]');if(!b)return;const a=b.dataset.t;
+    if(a==='ende')return tourEnde();if(a==='zurueck'){tourI=Math.max(0,tourI-1);return tourZeigen()}
+    tourI++;if(tourI>=tourSchritte().length)return tourEnde();tourZeigen()});
+  try{localStorage.setItem(KEY+'-tour','1')}catch(_){}$('#tour').classList.remove('neu');
+  tourZeigen()}
+function tourEnde(){if(tourL)tourL.remove();tourL=null;tourI=-1;$('#tour').focus()}
+$('#tour').onclick=tourStart;
+/* Tastatur während der Tour: Pfeile blättern, Esc beendet, sonst keine Editor-Kürzel */
+addEventListener('keydown',ev=>{if(!tourL)return;const k=ev.key;
+  if(k==='Escape'){tourEnde()}else if(k==='ArrowRight'){tourL.querySelector('[data-t="weiter"]').click()}else if(k==='ArrowLeft'){if(tourI){tourI--;tourZeigen()}}
+  else if(k==='Tab'){const f=[...tourL.querySelectorAll('button')],i=f.indexOf(document.activeElement);ev.preventDefault();f[(i+(ev.shiftKey?-1:1)+f.length)%f.length].focus();ev.stopPropagation();return}
+  else if(k==='Enter'||k===' ')return;
+  ev.stopPropagation();ev.preventDefault()},true);
+addEventListener('resize',()=>{if(tourL)tourZeigen()});
+try{if(!localStorage.getItem(KEY+'-tour'))$('#tour').classList.add('neu')}catch(_){}
+
 window.__sp={get doc(){return doc},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
   mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP};
 }

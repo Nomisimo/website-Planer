@@ -83,11 +83,21 @@ test('ZUS-14 Ohne Keyframe an der Stelle legt Ziehen einen an; Griffe ändern Gr
   assert.deepStrictEqual(E.fehler, []);
 });
 
-test('ZUS-14 Element ohne Animation: Ziehen ändert weiter die Position', async () => {
+test('ZUS-14 Element ohne Animation: auf 0 % verschiebt Ziehen die Position, an anderer Stelle legt es die ersten Keyframes an', async () => {
   const a = await neu(page, 'box');
-  const b = await page.locator(`.el[data-id="${a.id}"]`).boundingBox();
+  await page.evaluate(() => window.__sp.setP(0));
+  let b = await page.locator(`.el[data-id="${a.id}"]`).boundingBox();
   await ziehe(page, ...mitte(b), 40, 0);
-  const e = await el(page, a.id);
+  let e = await el(page, a.id);
   assert.strictEqual(e.d.x, a.d.x + 40);
-  assert.strictEqual(e.kf.length, 0);
+  assert.strictEqual(e.kf.length, 0, 'bei 0 % keine Animation');
+  await page.evaluate(() => { window.__sp.setP(0.6); window.__sp.renderAll(); });
+  await page.locator(`.el[data-id="${a.id}"]`).scrollIntoViewIfNeeded();
+  b = await page.locator(`.el[data-id="${a.id}"]`).boundingBox();
+  await ziehe(page, ...mitte(b), 0, 64);
+  e = await el(page, a.id);
+  assert.strictEqual(e.d.x, a.d.x + 40, 'Grundposition bleibt');
+  assert.deepStrictEqual(e.kf.map((k) => [Math.round(k.t * 100), k.x, k.y]), [[0, 0, 0], [60, 0, 64]]);
+  assert.match(await page.textContent('#note'), /Animation angelegt: Keyframes bei 0 % und 60 %/);
+  assert.deepStrictEqual(E.fehler, []);
 });
