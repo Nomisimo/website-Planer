@@ -16,7 +16,7 @@ const send = (cmd) => win && win.webContents.send('menu', cmd);
 /* ---------- Fenster ---------- */
 function createWindow() {
   win = new BrowserWindow({
-    width: 1480, height: 940, minWidth: 960, minHeight: 620, title: 'Scrollplaner', backgroundColor: nativeTheme.shouldUseDarkColors ? '#0d0e10' : '#e3e1dc', show: false,
+    width: 1480, height: 940, minWidth: 960, minHeight: 620, title: 'Website Planer', backgroundColor: nativeTheme.shouldUseDarkColors ? '#0d0e10' : '#e3e1dc', show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true },
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
@@ -42,7 +42,7 @@ function openPath(p) {
 function buildMenu() {
   const item = (label, cmd, accelerator) => ({ label, accelerator, click: () => send(cmd) });
   const tpl = [
-    ...(isMac ? [{ label: app.name, submenu: [{ role: 'about', label: 'Über Scrollplaner' }, { type: 'separator' }, { role: 'hide', label: 'Ausblenden' }, { role: 'hideOthers', label: 'Andere ausblenden' }, { type: 'separator' }, { role: 'quit', label: 'Beenden' }] }] : []),
+    ...(isMac ? [{ label: app.name, submenu: [{ role: 'about', label: 'Über Website Planer' }, { type: 'separator' }, { role: 'hide', label: 'Ausblenden' }, { role: 'hideOthers', label: 'Andere ausblenden' }, { type: 'separator' }, { role: 'quit', label: 'Beenden' }] }] : []),
     { label: 'Datei', submenu: [
       item('Neue Szene', 'new', 'CmdOrCtrl+N'), item('Öffnen …', 'open', 'CmdOrCtrl+O'), { type: 'separator' },
       item('Speichern', 'save', 'CmdOrCtrl+S'), item('Speichern unter …', 'saveAs', 'CmdOrCtrl+Shift+S'), { type: 'separator' },
@@ -91,7 +91,7 @@ function wpClient() {
 }
 
 /* ---------- IPC ---------- */
-const filters = [{ name: 'Scrollplaner-Projekt', extensions: ['scrollplaner'] }, { name: 'JSON', extensions: ['json'] }];
+const filters = [{ name: 'Website-Planer-Projekt', extensions: ['scrollplaner'] }, { name: 'JSON', extensions: ['json'] }];
 ipcMain.handle('project:open', async () => {
   const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [...filters, { name: 'Gutenberg-Code', extensions: ['html', 'htm', 'txt'] }] });
   if (r.canceled || !r.filePaths[0]) return null;
@@ -201,7 +201,9 @@ ipcMain.handle('wp:setStatus', (_e, data) => wpClient().setStatus(data));
 ipcMain.handle('wp:sperre', (_e, id, was) => { const cl = wpClient(); return was === 'setzen' ? cl.sperreSetzen(id) : was === 'frei' ? cl.sperreFrei(id) : cl.sperre(id); });
 
 /* ---------- Start ---------- */
-app.setName('Scrollplaner');
+app.setName('Website Planer');
+// Ordner der Einstellungen bleibt beim alten Namen, damit gespeicherte Verbindungen nach der Umbenennung erhalten bleiben (D-55)
+app.setPath('userData', path.join(app.getPath('appData'), 'Scrollplaner'));
 app.on('open-url', (e, link) => { e.preventDefault(); if (app.isReady() && win) rueckmeldung(link); else app.once('browser-window-created', () => setTimeout(() => rueckmeldung(link), 500)); }); // macOS
 app.on('open-file', (e, p) => { e.preventDefault(); if (win && win.isVisible()) openPath(p); else pendingOpen = p; }); // macOS: Doppelklick auf .scrollplaner
 const argFile = process.argv.slice(1).find((a) => /\.scrollplaner$/i.test(a));

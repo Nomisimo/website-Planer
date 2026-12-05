@@ -12,7 +12,7 @@ globalThis.matchMedia = globalThis.window.matchMedia;
 const stumm = () => {}; console.warn = stumm; console.info = stumm; const log = console.log; console.error = stumm;
 const blocks = require('@wordpress/blocks');
 require('@wordpress/block-library').registerCoreBlocks();
-// optional: Block des Scrollplaner-Plugins registrieren (node pruefe.cjs <datei> --plugin <ordner>)
+// optional: Block des Website-Planer-Plugins registrieren (node pruefe.cjs <datei> --plugin <ordner>)
 const pi = process.argv.indexOf('--plugin');
 if (pi > 0) {
   const dir = process.argv[pi + 1], fs = require('fs'), path = require('path');

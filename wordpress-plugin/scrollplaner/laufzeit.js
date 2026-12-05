@@ -1,4 +1,4 @@
-/* Scrollplaner-Laufzeit für den Block scrollplaner/szene. Erzeugt aus renderer/index.html, nicht von Hand ändern. */
+/* Website-Planer-Laufzeit für den Block scrollplaner/szene. Erzeugt aus renderer/index.html, nicht von Hand ändern. */
 (function () {
 function plInterp(ks,p){
   if(!ks||!ks.length)return null;

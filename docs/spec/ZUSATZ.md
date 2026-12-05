@@ -21,3 +21,6 @@ Format: Abschnitt je Phase, darunter je Anforderung eine Zeile mit ID (eigenes P
 - ZUS-08 Status aus der App: beim Senden wählen zwischen Entwurf, Veröffentlichen und Planen (Datum und Uhrzeit). Die Liste der Seiten zeigt den Status (Entwurf, Veröffentlicht, Geplant mit Datum, Privat, Ausstehend).
 - ZUS-09 Mehrere Websites: verbundene Websites bleiben gespeichert; im WordPress-Dialog wählst du die Website oder fügst eine weitere hinzu. Entfernen einer Website löscht nur ihre Zugangsdaten in der App. Die zuletzt genutzte Website ist vorausgewählt.
 - ZUS-10 Gleichzeitiges Bearbeiten: Wurde die Seite seit dem Laden in WordPress geändert, warnt die App vor dem Senden (wer, wann) und bietet „Trotzdem senden“, „Zuerst neu laden“ und „Abbrechen“. Mit Plugin zeigt die App außerdem, wenn gerade jemand die Seite im Block-Editor offen hat, und WordPress zeigt anderen die übliche Sperre, solange die App die Seite bearbeitet.
+
+## Umbenennung (Momo, 05.12.2026)
+- ZUS-11 Die App heißt „Website Planer“: Fenster, Menüs, Builds, Plugin-Anzeige, Block-Titel und Doku. Technische Namen (Dateiendung .scrollplaner, Link-Schema, Plugin-Ordner, Block-Namen) bleiben, damit gespeicherte Projekte, Verbindungen und Seiten weiter funktionieren.

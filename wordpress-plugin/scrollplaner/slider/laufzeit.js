@@ -1,4 +1,4 @@
-/* Scrollplaner-Slider: Laufzeit auf der Website (FA-71 bis FA-78). ES5, ohne Abhängigkeiten.
+/* Website-Planer-Slider: Laufzeit auf der Website (FA-71 bis FA-78). ES5, ohne Abhängigkeiten.
    Liest die Einstellungen aus data-spl (vom Server erzeugt), setzt nur Klassen, ARIA-Attribute, scrollLeft und Höhe. */
 ( function () {
 	'use strict';

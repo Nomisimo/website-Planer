@@ -3,7 +3,7 @@
 //   WP_PASSWORD                        (Anmeldepasswort für den Block-Editor; ohne: nur wenn der Browser schon angemeldet ist, z. B. per Proxy)
 // Am Testserver mit Proxy-Anmeldung: NODE_USE_ENV_PROXY=1 WP_APP_PASSWORD=dummy …
 // WP_BEHALTEN=1: nichts aufräumen (Seiten, Medien, Plugin bleiben zum Ansehen)
-// Legt nur Entwürfe mit dem Titel „Scrollplaner-Test …“ an und fasst nichts anderes an.
+// Legt nur Entwürfe mit dem Titel „Website-Planer-Test …“ an und fasst nichts anderes an.
 'use strict';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
@@ -75,7 +75,7 @@ async function senden(titel, plugin) {
   await w.waitForFunction(() => /Gesendet|Angelegt|Fehler|nicht/i.test(document.querySelector('#wpMsg')?.textContent || ''), null, { timeout: 60000 });
   const msg = await w.textContent('#wpMsg');
   assert.ok(!/Fehler|nicht/i.test(msg), msg);
-  if (plugin) assert.match(msg, /Scrollplaner-Block/);
+  if (plugin) assert.match(msg, /Website-Planer-Block/);
   await w.keyboard.press('Escape');
   const id = await w.evaluate(() => window.__sp.doc.wp.page);
   seiten.push(id);
@@ -118,7 +118,7 @@ async function vorschauPruefen(id) {
 test('FA-41 WP-04 Echtes WordPress: Szene senden, Block-Editor ohne ungültige Blöcke, Animation in der Vorschau, Rückladen', { skip }, async () => {
   // Plugin aus (falls installiert), damit die App das Format ohne Plugin sendet
   await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'inactive' }) }).catch(() => {});
-  const id = await senden('Scrollplaner-Test Gutenberg ' + new Date().toISOString().slice(0, 16), false);
+  const id = await senden('Website-Planer-Test Gutenberg ' + new Date().toISOString().slice(0, 16), false);
   const raw = (await rest(`/pages/${id}?context=edit`)).content.raw;
   assert.ok(raw.includes('pl-data') && !/src="data:|file:\/\//.test(raw), 'Szene gesendet, Medien hochgeladen');
   if (editorZugang) {
@@ -179,7 +179,7 @@ test('ZUS-01 Plugin als ZIP über „Plugin hochladen“ installieren, aktiviere
   const plug = await rest('/plugins/scrollplaner/scrollplaner');
   assert.strictEqual(plug.version, VERSION);
   await p.goto(`${site}/wp-admin/plugins.php`);
-  assert.ok(await p.locator('tr[data-slug="scrollplaner"] a[href*="options-general.php?page=scrollplaner"]').count(), 'Link „Einstellungen“');
+  assert.ok(await p.locator('tr[data-plugin="scrollplaner/scrollplaner.php"] a[href*="options-general.php?page=scrollplaner"]').count(), 'Link „Einstellungen“');
   await p.goto(`${site}/wp-admin/options-general.php?page=scrollplaner`);
   const text = await p.textContent('#scrollplaner-seite');
   assert.ok(new RegExp('Plugin-Version\\s*' + VERSION.replace(/\./g, '\\.')).test(text), 'Version auf der Einstellungsseite');
@@ -192,7 +192,7 @@ test('FA-64 Echtes WordPress mit Plugin: eigener Block gültig, Vorschau im Edit
   await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'active' }) }).catch(() => {});
   const aktiv = await rest('/block-types/scrollplaner/szene').then(() => true, () => false);
   if (!aktiv) return t.skip('Plugin nicht installiert');
-  const id = await senden('Scrollplaner-Test Plugin ' + new Date().toISOString().slice(0, 16), true);
+  const id = await senden('Website-Planer-Test Plugin ' + new Date().toISOString().slice(0, 16), true);
   const raw = (await rest(`/pages/${id}?context=edit`)).content.raw;
   assert.ok(raw.includes('<!-- wp:scrollplaner/szene {') && !raw.includes('<script'));
   if (editorZugang) {
@@ -214,7 +214,7 @@ test('FA-64 Echtes WordPress mit Plugin: eigener Block gültig, Vorschau im Edit
 
 test('ZUS-08 ZUS-10 Echtes WordPress: Status planen/veröffentlichen/Entwurf, Änderung seit dem Laden erkannt, Sperre über das Plugin', { skip }, async () => {
   const c = require('../../wp').client({ url: site, user: WP_USER, pass: WP_APP_PASSWORD });
-  const neu = await c.push({ pageId: null, title: 'Scrollplaner-Test Status ' + new Date().toISOString().slice(0, 16), block: '<!-- wp:paragraph -->\n<p>Status</p>\n<!-- /wp:paragraph -->', sceneId: 'stx' });
+  const neu = await c.push({ pageId: null, title: 'Website-Planer-Test Status ' + new Date().toISOString().slice(0, 16), block: '<!-- wp:paragraph -->\n<p>Status</p>\n<!-- /wp:paragraph -->', sceneId: 'stx' });
   seiten.push(neu.id);
   assert.strictEqual(neu.status, 'draft');
   const morgen = new Date(Date.now() + 2 * 864e5).toISOString();
@@ -254,7 +254,7 @@ test('ZUS-05 Mitarbeiter ohne Admin-Rechte kann über Plugin-Block kein Script u
   if (wer.id !== u.id) return t.skip('Anmeldung als Mitarbeiter nicht möglich (Proxy ersetzt den Authorization-Header)');
   const attrs = { sceneId: 'evil1', css: '.pl-sevil1{color:red;position:fixed;inset:0;z-index:2147483647}body{display:none}@import url(https://evil.example/x.css);.pl-sevil1 .x{background:url(https://evil.example/p.png)}</style><script>window.__xss=1</script>', data: { v: 1, bp: 768, d: { w: 1280, h: 800 }, m: { w: 390, h: 800 }, a: {}, t: '</script><script>window.__xss=2</script>' } };
   const inhalt = `<!-- wp:scrollplaner/szene ${JSON.stringify(attrs).replace(/--/g, '\\u002d\\u002d').replace(/</g, '\\u003c').replace(/>/g, '\\u003e')} -->\n<div class="wp-block-scrollplaner-szene alignfull pl-scene pl-sevil1"><!-- wp:paragraph -->\n<p>Harmlos</p>\n<!-- /wp:paragraph --></div>\n<!-- /wp:scrollplaner/szene -->\n\n<!-- wp:html -->\n<script>window.__xss=3</script><img src=x onerror="window.__xss=4">\n<!-- /wp:html -->`;
-  const r = await fetch(`${site}/?rest_route=/wp/v2/posts`, { method: 'POST', headers: { Authorization: autor, 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'Scrollplaner-Test Angriff', content: inhalt, status: 'pending' }) });
+  const r = await fetch(`${site}/?rest_route=/wp/v2/posts`, { method: 'POST', headers: { Authorization: autor, 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'Website-Planer-Test Angriff', content: inhalt, status: 'pending' }) });
   const post = await r.json();
   assert.strictEqual(r.status, 201, JSON.stringify(post).slice(0, 300));
   beitraege.push(post.id);
@@ -292,7 +292,7 @@ async function freigeben(url, knopf) {
   await cdp.send('Page.enable');
   const link = new Promise((ok) => cdp.on('Page.frameRequestedNavigation', (e) => { if (e.url.startsWith('scrollplaner://')) ok(e.url); }));
   await p.goto(url);
-  assert.match(await p.textContent('#wpbody-content'), /Scrollplaner/);
+  assert.match(await p.textContent('#wpbody-content'), /Website Planer/);
   await p.click(knopf);
   const l = await Promise.race([link, new Promise((_, nein) => setTimeout(async () => nein(new Error('kein Rücksprung: ' + (await p.textContent('#wpbody-content').catch(() => '')).replace(/\s+/g, ' ').slice(0, 600))), 20000))]);
   await p.close();
@@ -327,7 +327,7 @@ test('ZUS-02 ZUS-03 App verbindet sich direkt: Im Browser genehmigen, Rücksprun
     // WordPress kennt die App mit fester App-ID und Namen
     const liste = await rest('/users/me/application-passwords');
     const eintrag = liste.find((x) => x.app_id === require('../../verbinden').APP_ID);
-    assert.ok(eintrag && /^Scrollplaner \(/.test(eintrag.name), JSON.stringify(liste.map((x) => x.name)));
+    assert.ok(eintrag && /^Website Planer \(/.test(eintrag.name), JSON.stringify(liste.map((x) => x.name)));
     // Wiederholen derselben Rückmeldung: wirkungslos
     await app.evaluate(({ app }, l) => app.emit('open-url', { preventDefault() {} }, l), link);
     await w.waitForFunction(() => /keine Verbindungsanfrage/.test(document.querySelector('#wpMsg')?.textContent || ''));

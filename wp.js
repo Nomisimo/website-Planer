@@ -52,7 +52,7 @@ function client({ url, user, pass }, fetchImpl = fetch) {
       return out;
     },
     posts() { return this.pages('post'); },
-    // Ist das Scrollplaner-Plugin aktiv? (Block-Typ scrollplaner/szene registriert, FA-64)
+    // Ist das Website-Planer-Plugin aktiv? (Block-Typ scrollplaner/szene registriert, FA-64)
     async hasPlugin() {
       try { const b = await req('/block-types/scrollplaner/szene'); return !!(b && b.name === 'scrollplaner/szene'); } catch (_) { return false; }
     },

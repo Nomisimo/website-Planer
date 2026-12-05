@@ -1,4 +1,4 @@
-// Ende-zu-Ende: App erkennt das Scrollplaner-Plugin und sendet den eigenen Block (FA-64)
+// Ende-zu-Ende: App erkennt das Website-Planer-Plugin und sendet den eigenen Block (FA-64)
 'use strict';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
@@ -16,7 +16,7 @@ test('FA-64 Mit aktivem Plugin sendet die App den Block scrollplaner/szene statt
   await w.click('#wpList [data-pull="7"]'); await w.waitForSelector('#wpPush');
   await w.click('#wpPush');
   await w.waitForFunction(() => /Gesendet|Fehler/.test(document.querySelector('#wpMsg')?.textContent || ''), null, { timeout: 20000 });
-  assert.match(await w.textContent('#wpMsg'), /^Gesendet: „Startseite“\. Mit dem Scrollplaner-Block\.$/);
+  assert.match(await w.textContent('#wpMsg'), /^Gesendet: „Startseite“\. Mit dem Website-Planer-Block\.$/);
   const raw = wp.pages[7].content.raw;
   assert.ok(raw.includes('<!-- wp:scrollplaner/szene {') && !raw.includes('wp:html') && !raw.includes('<script'), 'Plugin-Block ohne Script');
   assert.ok(raw.includes('Intro bleibt'));

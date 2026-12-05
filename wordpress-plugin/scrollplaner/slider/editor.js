@@ -1,4 +1,4 @@
-/* Scrollplaner-Slider im Block-Editor (FA-70, FA-76, FA-77, NFA-20). Ohne Build-Schritt: nutzt die wp.*-Globals.
+/* Website-Planer-Slider im Block-Editor (FA-70, FA-76, FA-77, NFA-20). Ohne Build-Schritt: nutzt die wp.*-Globals.
    Gespeichert wird ein normaler Block-Wrapper mit den Inhalten (useBlockProps.save + InnerBlocks.Content), alles andere
    baut der Server. Standard-Einstellungen (Farbe, Abstände, Rahmen, Schrift, Anker) kommen aus block.json „supports“. */
 ( function ( window ) {

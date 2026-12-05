@@ -1,7 +1,7 @@
 <?php
 /**
- * Plugin Name:       Scrollplaner
- * Description:       Blöcke „Scrollplaner-Szene“ (scroll-animierte Abschnitte aus der Scrollplaner-App, Live-Vorschau im Block-Editor) und „Scrollplaner-Slider“. Braucht kein Recht unfiltered_html.
+ * Plugin Name:       Website Planer
+ * Description:       Blöcke „Website-Planer-Szene“ (scroll-animierte Abschnitte aus der Website-Planer-App, Live-Vorschau im Block-Editor) und „Website-Planer-Slider“. Braucht kein Recht unfiltered_html.
  * Version:           1.2.0
  * Requires at least: 6.3
  * Requires PHP:      7.4
@@ -167,11 +167,11 @@ add_action( 'init', 'scrollplaner_register' );
 require_once __DIR__ . '/slider/slider.php';
 
 /**
- * Einstellungen → Scrollplaner (ZUS-01): nur Anzeige von Status und Anleitung.
+ * Einstellungen → Website Planer (ZUS-01): nur Anzeige von Status und Anleitung.
  * Das Plugin speichert nichts (keine Optionen, keine Tabellen), deshalb gibt es kein Formular und nichts aufzuräumen.
  */
 function scrollplaner_menue() {
-	add_options_page( 'Scrollplaner', 'Scrollplaner', 'manage_options', 'scrollplaner', 'scrollplaner_seite' );
+	add_options_page( 'Website Planer', 'Website Planer', 'manage_options', 'scrollplaner', 'scrollplaner_seite' );
 }
 add_action( 'admin_menu', 'scrollplaner_menue' );
 
@@ -204,11 +204,11 @@ function scrollplaner_seite() {
 	$ja = function ( $ok, $text_ja, $text_nein ) {
 		return '<span style="color:' . ( $ok ? '#1a7f37' : '#b32d2e' ) . '">' . esc_html( $ok ? $text_ja : $text_nein ) . '</span>';
 	};
-	echo '<div class="wrap" id="scrollplaner-seite"><h1>Scrollplaner</h1>';
-	echo '<p>Mit dem Plugin sendet die Scrollplaner-App Szenen als eigenen Block „Scrollplaner-Szene“. Texte, Bilder, Videos und Buttons darin bearbeitest du direkt im Block-Editor, Layout und Animation in der App.</p>';
+	echo '<div class="wrap" id="scrollplaner-seite"><h1>Website Planer</h1>';
+	echo '<p>Mit dem Plugin sendet die Website-Planer-App Szenen als eigenen Block „Website-Planer-Szene“. Texte, Bilder, Videos und Buttons darin bearbeitest du direkt im Block-Editor, Layout und Animation in der App.</p>';
 	echo '<h2>Blöcke</h2><table class="widefat striped" style="max-width:720px"><tbody>';
-	echo '<tr><th>Scrollplaner-Szene</th><td>Scroll-animierter Abschnitt aus der App. Inhalte im Block-Editor, Layout und Animation in der App.</td></tr>';
-	echo '<tr><th>Scrollplaner-Slider</th><td>Slider mit Folien, komplett im Block-Editor einstellbar: manuell, mit Autoplay oder beim Scrollen. Farben, Abstände, Rahmen und Schrift wie bei jedem Block aus dem Theme.</td></tr>';
+	echo '<tr><th>Website-Planer-Szene</th><td>Scroll-animierter Abschnitt aus der App. Inhalte im Block-Editor, Layout und Animation in der App.</td></tr>';
+	echo '<tr><th>Website-Planer-Slider</th><td>Slider mit Folien, komplett im Block-Editor einstellbar: manuell, mit Autoplay oder beim Scrollen. Farben, Abstände, Rahmen und Schrift wie bei jedem Block aus dem Theme.</td></tr>';
 	echo '</tbody></table>';
 	echo '<h2>Status</h2><table class="widefat striped" style="max-width:720px"><tbody>';
 	echo '<tr><th>Plugin-Version</th><td>' . esc_html( $s['version'] ) . '</td></tr>';
@@ -218,7 +218,7 @@ function scrollplaner_seite() {
 	echo '<tr><th>Anwendungspasswörter</th><td>' . $ja( $s['apppw'], 'verfügbar', 'nicht verfügbar. Sie brauchen HTTPS und dürfen nicht von einem anderen Plugin abgeschaltet sein.' ) . '</td></tr>';
 	echo '</tbody></table>';
 	echo '<h2>App verbinden</h2><ol>';
-	echo '<li>In der Scrollplaner-App oben auf „WordPress“ klicken und die Website-Adresse eintragen.</li>';
+	echo '<li>In der Website-Planer-App oben auf „WordPress“ klicken und die Website-Adresse eintragen.</li>';
 	echo '<li>„Im Browser verbinden“ wählen. WordPress öffnet sich, du meldest dich an und klickst „Ja, ich genehmige diese Verbindung“.</li>';
 	echo '<li>Die App ist verbunden. Sie bekommt ein eigenes Anwendungspasswort, dein Anmeldepasswort sieht sie nie.</li>';
 	echo '</ol><p>Verbundene Apps siehst und widerrufst du jederzeit unter <a href="' . esc_url( admin_url( 'profile.php#application-passwords-section' ) ) . '">Profil → Anwendungspasswörter</a>.</p>';

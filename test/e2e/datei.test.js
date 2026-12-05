@@ -22,7 +22,7 @@ test('FA-50 Öffnen, Speichern, Speichern unter (.scrollplaner), Öffnen nimmt a
   await A.app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, f1);
   await A.menu('open'); await A.w.waitForFunction(() => window.__sp.doc.name === 'Eins');
   assert.strictEqual(await A.w.evaluate(() => window.__sp.doc.els.length), 2);
-  assert.match(await A.w.title(), /^Eins\s+·\s+eins\.scrollplaner – Scrollplaner$/);
+  assert.match(await A.w.title(), /^Eins\s+·\s+eins\.scrollplaner – Website Planer$/);
   // ändern und speichern (gleiche Datei, ohne Dialog)
   await A.w.evaluate(() => { const S = window.__sp; S.doc.name = 'Eins geändert'; S.commit(); });
   await A.app.evaluate(({ dialog }) => { dialog.showSaveDialog = async () => { throw new Error('kein Dialog erwartet'); }; });
@@ -84,7 +84,7 @@ test('FA-51 „Nicht speichern“ schließt ohne Speichern', async () => {
 test('FA-52 Deutsches Menü mit üblichen Tastenkürzeln', async () => {
   const A = await start();
   const m = await A.app.evaluate(({ Menu }) => Menu.getApplicationMenu().items.map((i) => ({ l: i.label, sub: (i.submenu ? i.submenu.items : []).map((s) => [s.label, s.accelerator || '']) })));
-  const titel = m.map((x) => x.l).filter((l) => l !== 'Scrollplaner');
+  const titel = m.map((x) => x.l).filter((l) => l !== 'Website Planer');
   assert.deepStrictEqual(titel, ['Datei', 'Bearbeiten', 'WordPress', 'Ansicht', 'Fenster', 'Hilfe']);
   const alle = Object.fromEntries(m.flatMap((x) => x.sub).filter(([l]) => l));
   for (const [l, k] of [['Neue Szene', 'CmdOrCtrl+N'], ['Öffnen …', 'CmdOrCtrl+O'], ['Speichern', 'CmdOrCtrl+S'], ['Speichern unter …', 'CmdOrCtrl+Shift+S'], ['Gutenberg-Code als Datei exportieren …', 'CmdOrCtrl+E'], ['Vorschau', 'CmdOrCtrl+P'], ['Rückgängig', 'CmdOrCtrl+Z']]) assert.strictEqual(alle[l], k, l);

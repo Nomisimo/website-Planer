@@ -1,4 +1,4 @@
-/* Scrollplaner-Block im Block-Editor: Live-Vorschau des Layouts, Inhalte als normale Core-Blöcke (FA-64).
+/* Website-Planer-Block im Block-Editor: Live-Vorschau des Layouts, Inhalte als normale Core-Blöcke (FA-64).
    Ohne Build-Schritt: nutzt die wp.*-Globals von WordPress. */
 ( function ( wp ) {
 	var el = wp.element.createElement, useRef = wp.element.useRef, useEffect = wp.element.useEffect;
@@ -70,7 +70,7 @@
 		return el( wp.element.Fragment, null,
 			el( be.InspectorControls, null,
 				el( 'div', { style: { padding: '0 16px 16px' } },
-					el( 'p', null, __( 'Texte, Bilder, Videos und Buttons bearbeitest du direkt hier. Position, Farben und Animation stellst du in Scrollplaner ein und sendest die Szene erneut.', 'scrollplaner' ) ) ) ),
+					el( 'p', null, __( 'Texte, Bilder, Videos und Buttons bearbeitest du direkt hier. Position, Farben und Animation stellst du im Website Planer ein und sendest die Szene erneut.', 'scrollplaner' ) ) ) ),
 			el( 'div', blockProps,
 				el( 'style', null, sauberCss( a.css, a.sceneId ) ),
 				el( InnerBlocks, null ) ) );
