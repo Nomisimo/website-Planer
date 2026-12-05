@@ -145,6 +145,9 @@ body{overflow:auto}
 .stage{padding:20px 16px 40px}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+.plg-root{--wp-admin-theme-color:#3858e9;--wp-admin-theme-color--rgb:56,88,233;--wp-admin-theme-color-darker-10:#2145e6;--wp-admin-theme-color-darker-20:#183ad6;--wp-admin-border-width-focus:2px}
+.plg-root .plg-flaeche{padding:24px 32px 64px;font:16px/1.6 system-ui,sans-serif;color:#1d1f24;min-height:240px}
+.plg-insp .block-editor-block-inspector{background:transparent}
 </style>
 </head>
 <body>
@@ -1187,6 +1190,7 @@ $('#play').onclick=()=>{
 function playIc(on){$('#play').setAttribute('aria-label',on?'Anhalten':'Abspielen');$('#play').title=on?'Anhalten':'Scroll abspielen';$('#playIc').innerHTML=on?'<path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor"/>':'<path d="M7 5l12 7-12 7z" fill="currentColor"/>'}
 addEventListener('keydown',ev=>{
   const t=ev.target;if(/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable)return;
+  if(gbIstFokus(t))return;
   if(!$('#modal').hidden){if(ev.key==='Escape')closeModal();return}
   const mod=ev.metaKey||ev.ctrlKey,k=ev.key.toLowerCase();
   if(mod&&k==='z'){ev.preventDefault();return ev.shiftKey?redo():undo()}
@@ -1212,7 +1216,7 @@ let selB=null;
 function cleanBl(list){const seen=new Set();return(Array.isArray(list)?list:[]).slice(0,1000).filter(b=>b&&BT[b.t]).map(b=>{
   let i=String(b.id||'').replace(/[^a-z0-9]/gi,'').slice(0,12)||uid();if(seen.has(i))i=uid();seen.add(i);const s=b.st||{},fw=Math.round((+s.fw||0)/100)*100;
   return{id:i,t:b.t,text:String(b.text??'').slice(0,20000),lvl:[1,2,3,4,5,6].includes(+b.lvl)?+b.lvl:2,src:typeof b.src==='string'?b.src:'',alt:String(b.alt||''),href:String(b.href||''),
-    raw:b.t==='raw'?String(b.raw||'').slice(0,500000):'',name:b.t==='raw'?String(b.name||'').slice(0,80):'',
+    raw:b.t==='raw'?String(b.raw||'').slice(0,20000000):'',name:b.t==='raw'?String(b.name||'').slice(0,80):'',
     st:{color:hexOr(s.color),bg:hexOr(s.bg),al:['left','center','right'].includes(s.al)?s.al:'',fw:fw>=100&&fw<=900?fw:0}}})}
 function neuBloecke(name){return{id:uid(),kind:'bloecke',name:name||'Blöcke',bg:'#ffffff',h:400,mh:400,els:[],bl:[]}}
 /* ein Block genau so, wie Gutenberg ihn speichert (Ausrichtung im Format von WordPress 6.4, siehe D-51) */
@@ -1283,7 +1287,56 @@ function fbHTML(b,i){
   return `<div class="fb${b.id===selB?' on':''}" data-fb="${b.id}">${inner}</div>`;
 }
 function fbDoc(raw){const site=wpSite||'';return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: http: data:; media-src https: http:; style-src 'unsafe-inline'">${/^https?:\/\//.test(site)?`<base href="${esc(site.replace(/\/*$/,'/'))}">`:''}<style>body{margin:0;font:16px/1.55 system-ui,sans-serif;color:#1d1f24}img,video,iframe{max-width:100%;height:auto}figure{margin:0}a{color:inherit}</style></head><body>${String(raw).replace(/<!--[\s\S]*?-->/g,'')}</body></html>`}
+/* ---------- Alle Core-Blöcke (ZUS-36): echter Gutenberg-Editor in der Desktop-App ----------
+   Die App lädt die offiziellen Gutenberg-Pakete (renderer/vendor/gutenberg.js, gebaut mit tools/gutenberg) nur in Electron.
+   Gespeichert wird weiter in doc.bl: Gutenbergs serialize() liefert das Markup, teile()/zuBlock() machen daraus die gewohnten Blöcke.
+   Die Browser-Version hat das Bundle nicht und zeigt die bisherige Ansicht. */
+let GB=null,gbLaed=null,gbInst=null,gbHost=null,gbInsp=null,gbT=0;
+function gbLaden(){
+  if(GB||gbLaed||!(NB||window.plMitGutenberg)||window.plKeinGutenberg)return gbLaed;
+  gbLaed=new Promise((ok,nein)=>{
+    const l=document.createElement('link');l.rel='stylesheet';l.href='vendor/gutenberg.css';document.head.appendChild(l);
+    const sc=document.createElement('script');sc.src='vendor/gutenberg.js';sc.onload=()=>{GB=window.PlGutenberg||null;ok(GB)};sc.onerror=()=>nein(new Error('Gutenberg-Paket fehlt'));document.head.appendChild(sc);
+  }).then(g=>{if(g)renderAll();return g},()=>{flash('Der Block-Editor ließ sich nicht laden. Die App zeigt die einfache Ansicht. App neu installieren hilft.');return null});
+  return gbLaed;
+}
+const gbAn=()=>{if(GB)return true;gbLaden();return false};
+/* Bilder aus dem Block-Editor: wie überall in der App als data-URL (große Bilder verkleinert); beim Senden lädt die App sie hoch */
+function gbMedien({filesList,onFileChange,onError,allowedTypes}){
+  const files=[...(filesList||[])];if(!files.length)return;const urls=new Array(files.length);let n=0;
+  files.forEach((f,i)=>{const typ=String(f.type||'').split('/')[0];
+    if(allowedTypes&&allowedTypes.length&&!allowedTypes.some(a=>a===typ||a===f.type)){onError&&onError({message:`„${f.name}“ passt hier nicht. Wähle eine Datei vom Typ ${allowedTypes.join(', ')}.`});return}
+    const rd=new FileReader();rd.onload=()=>{const fertig=src=>{urls[i]={url:src,alt:f.name.replace(/\.[^.]+$/,''),title:f.name,mime:f.type,type:typ};if(++n===files.length)onFileChange(urls.filter(Boolean))};
+      if(typ!=='image'||/svg/.test(f.type))return fertig(rd.result);
+      const im=new Image();im.onload=()=>{const w=im.naturalWidth,h=im.naturalHeight;if(Math.max(w,h)<=1600)return fertig(rd.result);const k=1600/Math.max(w,h),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);fertig(c.toDataURL('image/jpeg',.85))};im.onerror=()=>fertig(rd.result);im.src=rd.result};
+    rd.onerror=()=>onError&&onError({message:`„${f.name}“ ließ sich nicht lesen. Datei prüfen und erneut wählen.`});rd.readAsDataURL(f)});
+}
+function gbUebernehmen(html){
+  doc.bl=cleanBl(teile(html).map(zuBlock));
+  if(gbInst)gbInst.stand=flowBlocks();commit();renderScenes();
+}
+function gbFlow(){
+  const w=Math.max(320,Math.min(W[bp],stage.clientWidth-(innerWidth<860?32:64)));z=1;
+  canvas.style.cssText=`width:${w}px;height:auto;min-height:240px;background:#fff;transform:none;--z:1`;
+  if(!gbHost){gbHost=document.createElement('div');gbHost.className='plg-root';gbInsp=document.createElement('div');gbInsp.className='plg-root plg-insp'}
+  const stand=flowBlocks();
+  if(!gbInst||gbInst.doc!==doc.id||gbInst.stand!==stand){
+    if(gbInst)gbInst.ed.destroy();
+    const h=document.createElement('div');gbHost.replaceChildren(h);const i2=document.createElement('div');gbInsp.replaceChildren(i2);
+    gbInst={doc:doc.id,stand,ed:GB.oeffnen(h,{html:stand,inspektor:i2,mediaUpload:gbMedien,settings:{titlePlaceholder:'',bodyPlaceholder:'Tippe / für einen Block, zum Beispiel Tabelle, Spalten, Liste oder Galerie'},
+      onChange:html=>{const d=doc.id;clearTimeout(gbT);gbT=setTimeout(()=>{if(doc.id===d&&FLOW())gbUebernehmen(html)},250)}})};
+  }
+  if(canvas.firstChild!==gbHost||canvas.childNodes.length!==1)canvas.replaceChildren(gbHost);
+  sizer.style.width=w+'px';sizer.style.height='auto';
+}
+function gbPanel(){
+  side.innerHTML=`<div class="sec"><h2>Normale Blöcke</h2><p class="tip">Alle Blöcke von WordPress, bearbeitet wie im Block-Editor. Tippe / im Text für einen neuen Block. Hier rechts stehen die Einstellungen des gewählten Blocks.</p></div><div class="sec" id="gbInspSec"></div>${scSec()}`;
+  $('#gbInspSec').appendChild(gbInsp);
+}
+/* Markup des Block-Editors in den Abschnitt übernehmen (für Tests und Import) */
+function gbIstFokus(t){return !!(t&&t.closest&&t.closest('.plg-root,.components-popover,.components-modal__screen-overlay'))}
 function renderFlow(){
+  if(gbAn())return gbFlow();
   const w=W[bp],avail=stage.clientWidth-(innerWidth<860?32:64);z=zoomF?zoomF/100:Math.min(1,Math.max(.2,avail/w));
   canvas.style.cssText=`width:${w}px;height:auto;min-height:240px;background:#fff;transform:scale(${z});--z:${z}`;
   canvas.innerHTML=`<div class="flow ${bp}">${doc.bl.map(fbHTML).join('')||'<p class="fleer">Noch keine Blöcke. Oben Überschrift, Text, Bild, Video oder Button hinzufügen.</p>'}</div>`;
@@ -1294,6 +1347,7 @@ function renderFlow(){
 }
 function scSec(){return `<div class="sec"><h3>Abschnitte</h3><p class="tip">Abschnitt ${cur+1} von ${scenes?scenes.length:1}. Szenen und Abschnitte mit normalen Blöcken stehen auf der Website in dieser Reihenfolge untereinander.</p><div class="r3"><button data-act="scUp"${cur?'':' disabled'}>Nach oben</button><button data-act="scDown"${scenes&&cur<scenes.length-1?'':' disabled'}>Nach unten</button><button data-act="scDel" class="dz"${scenes&&scenes.length>1?'':' disabled'}>Löschen</button></div><button data-act="flAdd">Abschnitt mit normalen Blöcken hinzufügen</button></div>`}
 function renderFlowPanel(){
+  if(GB)return gbPanel();
   const b=selB&&doc.bl.find(x=>x.id===selB);if(!b)selB=null;
   if(!b){side.innerHTML=`<div class="sec"><h2>Normale Blöcke</h2><p class="tip">Ganz normale Gutenberg-Blöcke ohne Szene und ohne Animation. Oben Überschrift, Text, Bild, Video oder Button hinzufügen, einen Block anklicken zum Bearbeiten. Blöcke aus WordPress, die die App nicht selbst bearbeiten kann, zeigt sie an und sendet sie unverändert zurück.</p></div>${scSec()}`;return}
   const st=b.st,txt=b.t==='h'||b.t==='p';
@@ -1645,6 +1699,11 @@ async function wpPush(asNew,force){
       const src=/^data:image\/svg/.test(e.src)?await rasterize(e.src):e.src;
       const r=await NB.wp.upload({src,name:e.alt||(e.type==='vid'||e.t==='vid'?'Video':'Bild')});e.src=r.url;commit();
     }
+    /* ZUS-36: Bilder, Videos und Dateien aus dem Block-Editor stecken als data-URL im Markup */
+    const rohe=items.flatMap(d=>d.kind==='bloecke'?d.bl.filter(b=>b.t==='raw'&&/data:[a-z]+\/[^;,"]+;base64,/i.test(b.raw)):[]);
+    for(const b of rohe){const urls=[...new Set(b.raw.match(/data:[a-z]+\/[a-z0-9.+-]+;base64,[a-z0-9+\/=]+/gi))];
+      for(const u of urls){wpMsg('Lade Medien hoch …');const src=/^data:image\/svg/.test(u)?await rasterize(u):u,r=await NB.wp.upload({src,name:b.name.replace(/^core\//,'')});b.raw=b.raw.split(u).join(r.url)}
+      commit()}
     const type=asNew?(wpKind||'page'):(doc.wp&&doc.wp.type)||'page';
     wpMsg('Sende …');
     /* mit Plugin eigener Block, sonst HTML-Block (FA-64) */
@@ -1767,7 +1826,7 @@ async function startVersion(){if(!NB||!NB.app)return;try{const info=await NB.app
   zeigeUpdate(await NB.app.update(),info.version)}catch(_){}}
 startVersion();
 
-window.__sp={SP,animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
+window.__sp={SP,gbLaden,get GB(){return GB},get gbInst(){return gbInst},animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
   mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP,svgEinfuegen,get multi(){return multi}};
 }
 </script>

@@ -1,0 +1,23 @@
+{
+  "name": "scrollplaner-gutenberg-bundle",
+  "private": true,
+  "description": "Baut renderer/vendor/gutenberg.js aus den offiziellen Gutenberg-Paketen (GPL). Nur zum Aktualisieren des Bundles nötig, nicht zum Starten der App.",
+  "scripts": {
+    "build": "node bauen.js"
+  },
+  "dependencies": {
+    "@wordpress/api-fetch": "8.3.0",
+    "@wordpress/block-editor": "20.2.0",
+    "@wordpress/block-library": "12.3.0",
+    "@wordpress/blocks": "17.3.0",
+    "@wordpress/components": "45.1.0",
+    "@wordpress/data": "11.3.0",
+    "@wordpress/element": "10.3.0",
+    "@wordpress/format-library": "6.3.0",
+    "@wordpress/i18n": "7.3.0",
+    "@wordpress/keyboard-shortcuts": "6.3.0",
+    "esbuild": "0.28.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  }
+}
