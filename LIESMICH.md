@@ -101,6 +101,7 @@ bearbeitest du in Gutenberg. Rechts unter **Abschnitte** legst du einen neuen Ab
 - **Drehen:** runder Griff über dem Element, **Umschalt** = 15°-Schritte.
 - **Text:** Doppelklick. **Pfeiltasten** schieben (mit Umschalt 10 px).
 - **Desktop/Mobil:** Mobil wird automatisch geraten; verschiebst du ein Element dort, gilt es als „von Hand“.
+- **Animierte Elemente:** Steht der Abspielkopf auf einer Stelle, ändern Ziehen, Griffe und Drehgriff den Keyframe dort (fehlt er, wird er angelegt). Klick auf eine Raute springt zum Keyframe. Ohne Animation verschiebt Ziehen das Element.
 - **Timeline:** Klick setzt den Abspielkopf, **K** oder „Keyframe setzen“, Rauten ziehen, Doppelklick in eine Spur.
 - **Video:** Modus „Scroll steuert die Videozeit“ – in den Keyframes gibt es das Feld „Videozeit s“.
   Für flüssiges Spulen das Video mit vielen Schlüsselbildern speichern: `ffmpeg -i in.mp4 -g 5 -an out.mp4`.

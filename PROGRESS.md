@@ -71,6 +71,7 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 ## Phase 8 – Szene anheften, ganze Seite in der App (Momo, ZUSATZ.md)
 - [x] ZUS-12 Szene anheften · 05.12.2026, test/editor-anheften.test.js, test/blockvalidierung.test.js, test/e2e/echtes-wp.test.js (WordPress 6.4, Theme)
 - [x] ZUS-13 Ganze Seite in der App, normale Blöcke ohne Szene · 05.12.2026, test/editor-seite.test.js, test/blockvalidierung.test.js, test/e2e/wordpress.test.js, test/e2e/echtes-wp.test.js
+- [x] ZUS-14 Timeline-Bedienung: Rahmen folgt, Ziehen ändert den Keyframe · 05.12.2026, test/editor-keyframe-ziehen.test.js
 - [x] Release 0.0.1-beta-1: Version, Release-Schritt im Build-Workflow (Pre-Release mit allen Builds und Plugin-ZIP) · 05.12.2026
 
 ## Phase X – Abschluss
