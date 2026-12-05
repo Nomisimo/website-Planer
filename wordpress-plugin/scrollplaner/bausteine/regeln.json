@@ -1,0 +1,27 @@
+{
+	"v": 1,
+	"typen": [ "gruppe", "ueberschrift", "text", "bild", "button", "wiederholung" ],
+	"symbole": [ "block-default", "list-view", "grid-view", "clock", "calendar-alt", "star-filled", "format-quote", "editor-help", "chart-bar", "groups", "admin-site", "images-alt2" ],
+	"animationen": [ "keine", "einblenden", "von-unten", "linie" ],
+	"grenzen": { "tiefe": 6, "knoten": 80, "bytes": 60000, "titel": 60, "beschreibung": 200, "platzhalter": 80 },
+	"stil": {
+		"layout": { "typ": "wahl", "werte": [ "stapel", "reihe", "raster" ], "std": "stapel" },
+		"spalten": { "typ": "zahl", "min": 1, "max": 6, "std": 3 },
+		"mobil": { "typ": "wahl", "werte": [ "stapel", "gleich" ], "std": "stapel" },
+		"abstand": { "typ": "zahl", "min": 0, "max": 120, "std": 16 },
+		"innen": { "typ": "zahl", "min": 0, "max": 120, "std": 0 },
+		"ausrichten": { "typ": "wahl", "werte": [ "strecken", "start", "mitte", "ende" ], "std": "strecken" },
+		"breite": { "typ": "zahl", "min": 0, "max": 1600, "std": 0 },
+		"hg": { "typ": "farbe", "std": "" },
+		"farbe": { "typ": "farbe", "std": "" },
+		"rundung": { "typ": "zahl", "min": 0, "max": 64, "std": 0 },
+		"rahmen": { "typ": "zahl", "min": 0, "max": 8, "std": 0 },
+		"rahmenFarbe": { "typ": "farbe", "std": "" },
+		"schatten": { "typ": "wahl", "werte": [ "kein", "leicht", "mittel", "stark" ], "std": "kein" },
+		"schrift": { "typ": "slug", "std": "" },
+		"textAusrichtung": { "typ": "wahl", "werte": [ "", "links", "mitte", "rechts" ], "std": "" },
+		"deko": { "typ": "wahl", "werte": [ "keine", "linie", "linie-mitte", "punkt", "nummer" ], "std": "keine" },
+		"dekoFarbe": { "typ": "farbe", "std": "" },
+		"dekoGroesse": { "typ": "zahl", "min": 6, "max": 48, "std": 14 }
+	}
+}

@@ -110,14 +110,20 @@
 			var r = root.getBoundingClientRect(), oben = parseFloat( window.getComputedStyle( buehne ).top ) || 0;
 			return { r: r, oben: oben, spanne: Math.max( 1, r.height - buehne.offsetHeight ) };
 		}
+		// Weicher Start und Halt: am Anfang und Ende hält die Bühne kurz (RUHE Bildschirmhöhen), dazwischen
+		// beschleunigen und bremsen die Folien sanft (Smoothstep), statt sofort mit voller Geschwindigkeit zu laufen.
+		var RUHE = 0.3;
+		function weich( p ) { return p * p * ( 3 - 2 * p ); }
+		function umkehr( y ) { var a = 0, b = 1, m, k; for ( k = 0; k < 24; k++ ) { m = ( a + b ) / 2; if ( weich( m ) < y ) a = m; else b = m; } return ( a + b ) / 2; }
+		function ruhe() { return RUHE * window.innerHeight; }
 		function scrollHoehe() {
 			root.style.height = '';
-			root.style.height = ( buehne.offsetHeight + stufen() * ( +cfg.scrollLaenge || 1 ) * window.innerHeight ) + 'px';
+			root.style.height = ( buehne.offsetHeight + ( stufen() * ( +cfg.scrollLaenge || 1 ) + 2 * RUHE ) * window.innerHeight ) + 'px';
 		}
 		var tickAuf = 0;
 		function scrollTick() {
 			tickAuf = 0;
-			var L = scrollLage(), p = begrenzt( ( L.oben - L.r.top ) / L.spanne, 0, 1 );
+			var L = scrollLage(), h = ruhe(), p = weich( begrenzt( ( L.oben - L.r.top - h ) / Math.max( 1, L.spanne - 2 * h ), 0, 1 ) );
 			if ( schiebt ) bahn.scrollLeft = p * ( bahn.scrollWidth - bahn.clientWidth );
 			setze( Math.round( p * stufen() ), 'scroll' );
 		}
@@ -127,8 +133,8 @@
 			if ( i < 0 ) i = loop ? max : 0;
 			else if ( i > max ) i = loop ? 0 : max;
 			if ( scroll ) {
-				var L = scrollLage();
-				window.scrollTo( { top: window.pageYOffset + L.r.top - L.oben + i / stufen() * L.spanne, behavior: reduziert ? 'auto' : 'smooth' } );
+				var L = scrollLage(), h = ruhe();
+				window.scrollTo( { top: window.pageYOffset + L.r.top - L.oben + h + umkehr( i / stufen() ) * Math.max( 1, L.spanne - 2 * h ), behavior: reduziert ? 'auto' : 'smooth' } );
 				return;
 			}
 			if ( schiebt ) schiebeZu( zielVon( i ) );

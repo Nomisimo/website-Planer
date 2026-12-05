@@ -25,6 +25,14 @@ contextBridge.exposeInMainWorld('planer', {
     ipcRenderer.on('menu', (_e, cmd) => cb(cmd));
     ipcRenderer.on('open-file', (_e, f) => cb('openFile', f));
   },
+  bausteine: {
+    liste: () => ipcRenderer.invoke('bausteine:liste'),
+    senden: (b) => ipcRenderer.invoke('bausteine:senden', b),
+    loeschen: (name) => ipcRenderer.invoke('bausteine:loeschen', name),
+    theme: () => ipcRenderer.invoke('bausteine:theme'),
+    oeffnen: () => ipcRenderer.invoke('bausteine:oeffnen'),
+    speichern: (name, text) => ipcRenderer.invoke('bausteine:speichern', name, text),
+  },
   wp: {
     config: () => ipcRenderer.invoke('wp:config'),
     connect: (c) => ipcRenderer.invoke('wp:connect', c),

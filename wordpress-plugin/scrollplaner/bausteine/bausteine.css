@@ -1,0 +1,12 @@
+/* Grundregeln für eigene Blöcke aus Bauplänen (FA-84, FA-86). Die Gestaltung je Bauplan erzeugt bausteine.php als Inline-CSS.
+   Animation nur, wenn die Laufzeit läuft (Klasse plb-js); ohne JavaScript ist alles sichtbar. */
+:where(.plb), :where(.plb) * { box-sizing: border-box; }
+:where(.plb) img { max-width: 100%; height: auto; }
+.plb-js[data-plb-anim="einblenden"] .plb-ziel { opacity: 0; transition: opacity .6s ease; }
+.plb-js[data-plb-anim="von-unten"] .plb-ziel,
+.plb-js[data-plb-anim="linie"] .plb-ziel { opacity: 0; transform: translateY(24px); transition: opacity .6s ease, transform .6s ease; }
+.plb-js .plb-ziel.plb-da { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+	.plb-js .plb-ziel { opacity: 1 !important; transform: none !important; transition: none !important; }
+	.plb-js .plb-liste { --plb-p: 1 !important; }
+}
