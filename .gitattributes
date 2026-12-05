@@ -1,0 +1,5 @@
+# Einheitlich LF, auch beim Auschecken unter Windows (Build-Workflow, Laufzeit-Prüfung)
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary

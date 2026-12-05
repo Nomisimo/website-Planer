@@ -1,0 +1,64 @@
+name: CI
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Abhängigkeiten
+        run: npm ci --no-audit --no-fund
+      - name: Playwright mit Chromium (global, wie in der Cloud-VM)
+        run: |
+          npm install -g playwright@1.63.0
+          npx -y playwright@1.63.0 install --with-deps chromium
+      - name: ffmpeg und xvfb
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg xvfb
+      - name: Block-Prüfung (WordPress-Validierung, FA-41)
+        run: npm ci --prefix tools/blockpruefung --no-audit --no-fund
+      - name: Unit-Tests
+        run: npm test
+      - name: Spec-Abdeckung (nur Ausgabe)
+        run: npm run spec:abdeckung || true
+      - name: Ende-zu-Ende (xvfb)
+        run: xvfb-run -a npm run test:e2e
+      - name: Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-artefakte
+          path: e2e/artefakte/
+          if-no-files-found: ignore
+  wordpress:
+    # Echtes WordPress (Ubuntu-Paket) mit Block-Editor: Senden, Gültigkeit, Animation, Plugin, Sicherheit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Abhängigkeiten
+        run: npm ci --no-audit --no-fund
+      - name: Playwright mit Chromium
+        run: |
+          npm install -g playwright@1.63.0
+          npx -y playwright@1.63.0 install --with-deps chromium
+          sudo apt-get install -y -qq xvfb
+      - name: WordPress lokal
+        run: bash scripts/wp-lokal.sh "$RUNNER_TEMP/wp.env"
+      - name: Tests gegen echtes WordPress
+        run: |
+          set -a; . "$RUNNER_TEMP/wp.env"; set +a
+          NODE_PATH=$(npm root -g) xvfb-run -a node --test --test-concurrency=1 test/e2e/echtes-wp*.test.js

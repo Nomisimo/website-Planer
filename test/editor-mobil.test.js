@@ -1,0 +1,124 @@
+// Desktop/Mobil: Umschalter, Mobil raten, von Hand platzieren, Hintergründe, Umschaltbreite (FA-20 bis FA-25)
+'use strict';
+const { test, before, after, beforeEach } = require('node:test');
+const assert = require('node:assert');
+const { editor, leer, el, ziehe, mitte } = require('./hilfe');
+
+let E, page;
+before(async () => { E = await editor(); page = E.page; });
+after(() => E && E.close());
+beforeEach(async () => { await leer(page); await page.click('#bpD'); });
+
+// Szene aus Kurzbeschreibungen bauen: [id, typ, x, y, w, h|null, {fs, st, text}]
+function szene(liste, h = 2400) {
+  return page.evaluate(([liste, h]) => {
+    const S = window.__sp;
+    S.doc.h = h; S.doc.els = [];
+    for (const [id, t, x, y, w, hh, o = {}] of liste) {
+      const e = S.mk(t, x, y); e.id = id; Object.assign(e.d, { w }, hh != null ? { h: hh } : {}, o.fs ? { fs: o.fs } : {});
+      Object.assign(e.st, o.st || {}); if (o.text) e.text = o.text; S.doc.els.push(e);
+    }
+    S.sel = null; S.guess(); S.commit(); S.renderAll();
+    return Object.fromEntries(S.doc.els.map((e) => [e.id, e.m]));
+  }, [liste, h]);
+}
+
+test('FA-20 Umschalter Desktop/Mobil, Position je Ansicht, Farbe/Text/Drehung/Animation für beide', async () => {
+  await szene([['a', 'box', 200, 200, 300, 200]]);
+  await page.click('#bpM');
+  assert.strictEqual(await page.getAttribute('#bpM', 'aria-pressed'), 'true');
+  assert.strictEqual(await page.getAttribute('#bpD', 'aria-pressed'), 'false');
+  assert.strictEqual(await page.evaluate(() => document.querySelector('#canvas').style.width), '390px');
+  const vorher = await el(page, 'a');
+  await page.click('.el[data-id="a"]');
+  await page.keyboard.press('Shift+ArrowRight');
+  await page.fill('#side [data-k="st.bg"]', '#00ff00'); await page.press('#side [data-k="st.bg"]', 'Tab');
+  await page.fill('#side [data-k="st.rot"]', '30'); await page.press('#side [data-k="st.rot"]', 'Tab');
+  await page.click('#kfAdd');
+  const e = await el(page, 'a');
+  assert.deepStrictEqual(e.d, vorher.d, 'Desktop unverändert');
+  assert.strictEqual(e.m.x, vorher.m.x + 10, 'Mobil verschoben');
+  await page.click('#bpD');
+  assert.strictEqual(await page.evaluate(() => document.querySelector('#canvas').style.width), '1280px');
+  const st = await page.locator('.el[data-id="a"]').getAttribute('style');
+  assert.ok(/rgb\(0, 255, 0\)|#00ff00/.test(st) && /rotate:\s*30deg/.test(st), 'Farbe und Drehung auch auf Desktop');
+  assert.strictEqual(e.kf.length, 1, 'Animation gilt für beide');
+});
+
+test('FA-21 Mobil-Layout raten: Reihen, Spalten links vor rechts, eine Spalte mit Rand 20 und Breite 350', async () => {
+  const m = await szene([
+    ['h', 'h', 96, 100, 500, null, { fs: 48, text: 'Titel' }],
+    ['img', 'img', 700, 80, 400, 300],
+    ['p', 'p', 96, 260, 500, null, { fs: 18, text: 'Kurzer Text.' }],
+    ['b', 'btn', 525, 900, 230, 58],
+    ['k', 'box', 1000, 1300, 200, 100],
+    ['v', 'vid', 100, 1600, 400, 600],
+  ]);
+  // Reihe 1: h, p (linke Spalte, oben nach unten), dann img (rechte Spalte)
+  assert.ok(m.h.y < m.p.y && m.p.y < m.img.y, `Reihenfolge h ${m.h.y}, p ${m.p.y}, img ${m.img.y}`);
+  for (const id of ['h', 'p', 'img', 'v']) assert.deepStrictEqual([m[id].x, m[id].w], [20, 350], id);
+  assert.strictEqual(m.img.h, Math.round(350 * 300 / 400), 'Bild volle Breite');
+  assert.strictEqual(m.v.h, Math.round(350 * 1.25), 'höchstens 1,25 × Breite hoch');
+  assert.deepStrictEqual([m.b.w, m.b.x], [230, (390 - 230) / 2], 'Button behält Breite, zentriert');
+  assert.strictEqual(m.k.w, 120, 'kleine Fläche auf 60 %');
+  assert.strictEqual(m.h.y, 40, 'oben halber Abstand (80/2)');
+  // Abstand zwischen Reihen 24–80
+  const gB = m.b.y - (m.img.y + m.img.h), gK = m.k.y - (m.b.y + m.b.h);
+  assert.strictEqual(gB, 80, 'großer Abstand gedeckelt auf 80');
+  assert.ok(gK >= 24 && gK <= 80);
+  const n = await szene([['x', 'box', 100, 100, 200, 100], ['y', 'box', 100, 210, 200, 100]]);
+  assert.strictEqual(n.y.y - (n.x.y + n.x.h), 24, 'kleiner Abstand mindestens 24');
+});
+
+test('FA-22 Verschieben in Mobil = von Hand platziert, „Alles neu raten lassen“ setzt zurück', async () => {
+  const m0 = await szene([['a', 'box', 100, 100, 300, 200], ['b', 'p', 100, 400, 400, null, { text: 'Text' }]]);
+  await page.click('#bpM');
+  const bb = await page.locator('.el[data-id="a"]').boundingBox();
+  await ziehe(page, ...mitte(bb), 40, 40);
+  let a = await el(page, 'a');
+  assert.strictEqual(a.mAuto, false);
+  assert.strictEqual(await page.isChecked('#side [data-k="mAuto"]'), false);
+  await page.click('#stage', { position: { x: 3, y: 3 } });
+  assert.match(await page.textContent('#side'), /1 von 2 Elementen sind von Hand platziert/);
+  await page.click('#side [data-act="reguess"]');
+  a = await el(page, 'a');
+  assert.strictEqual(a.mAuto, true);
+  assert.deepStrictEqual([a.m.x, a.m.y], [m0.a.x, m0.a.y]);
+});
+
+test('FA-23 Schriftgröße mobil: bis 18 gleich, darüber 18 + (fs − 18) × 0,55 (74 → 49, 52 → 37)', async () => {
+  const m = await szene([['a', 'h', 96, 100, 500, null, { fs: 74 }], ['b', 'h', 96, 400, 500, null, { fs: 52 }], ['c', 'p', 96, 700, 500, null, { fs: 18 }], ['d', 'p', 96, 900, 500, null, { fs: 14 }]]);
+  assert.deepStrictEqual([m.a.fs, m.b.fs, m.c.fs, m.d.fs], [49, 37, 18, 14]);
+});
+
+test('FA-24 Hintergrund-Flächen umschließen mobil ihre Kinder mit 40 px Luft, volle Breite bleibt voll', async () => {
+  const m = await szene([
+    ['bg', 'box', 0, 900, 1280, 700], ['t', 'h', 96, 1000, 500, null, { text: 'Innen' }], ['i', 'img', 700, 960, 400, 400],
+    ['bg2', 'box', 100, 1800, 600, 400], ['t2', 'p', 150, 1850, 400, null, { text: 'Innen 2' }],
+  ]);
+  const top = Math.min(m.t.y, m.i.y), bot = Math.max(m.t.y + m.t.h, m.i.y + m.i.h);
+  assert.deepStrictEqual([m.bg.x, m.bg.w, m.bg.y, m.bg.h], [0, 390, top - 40, bot + 40 - (top - 40)]);
+  assert.deepStrictEqual([m.bg2.x, m.bg2.w], [10, 370], 'nicht volle Breite');
+  assert.strictEqual(m.bg2.y, m.t2.y - 40);
+  assert.ok(m.t2.y - (m.i.y + m.i.h) >= 96, 'Wechsel des Hintergrunds mindestens 96 px');
+});
+
+test('FA-25 Website: unter 768 px Mobil-Ansicht (auf 390 skaliert), darüber Desktop bis 1280, breiter zentriert, volle Breite randlos', async () => {
+  await szene([['bg', 'box', 0, 100, 1280, 400], ['t', 'p', 200, 200, 400, null, { text: 'Hallo' }]], 1200);
+  const html = await page.evaluate(() => window.__sp.buildBlocks());
+  const ctx = await E.browser.newContext();
+  const p2 = await ctx.newPage();
+  try {
+    for (const [w, mode, u, ox] of [[500, 'm', 500 / 390, 0], [767, 'm', 767 / 390, 0], [768, 'd', 768 / 1280, 0], [1280, 'd', 1, 0], [1600, 'd', 1, 160]]) {
+      await p2.setViewportSize({ width: w, height: 800 });
+      await p2.setContent(`<!doctype html><body style="margin:0">${html}</body>`);
+      await p2.waitForTimeout(100);
+      const r = await p2.evaluate(() => { const s = document.querySelector('.pl-scene'), bg = s.querySelector('.pl-el'); const cs = getComputedStyle(s); return { m: s.classList.contains('pl-m'), u: parseFloat(cs.getPropertyValue('--u')), ox: parseFloat(cs.getPropertyValue('--ox')), bgL: bg.getBoundingClientRect().left, bgW: bg.getBoundingClientRect().width, sw: s.clientWidth }; });
+      assert.strictEqual(r.m, mode === 'm', `Breite ${w}: Ansicht`);
+      assert.ok(Math.abs(r.u - u) < 0.001, `Breite ${w}: Maßstab ${r.u}`);
+      assert.ok(Math.abs(r.ox - ox) < 0.5, `Breite ${w}: zentriert ${r.ox}`);
+      assert.deepStrictEqual([Math.round(r.bgL), Math.round(r.bgW)], [0, r.sw], `Breite ${w}: volle Breite randlos`);
+    }
+  } finally { await ctx.close(); }
+  assert.deepStrictEqual(E.fehler, []);
+});

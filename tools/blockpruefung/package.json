@@ -1,0 +1,10 @@
+{
+  "name": "scrollplaner-blockpruefung",
+  "private": true,
+  "description": "Prüft exportierte Gutenberg-Blöcke mit der Block-Validierung aus WordPress (@wordpress/blocks + Core-Blöcke). Nur für Tests (FA-41).",
+  "dependencies": {
+    "@wordpress/block-library": "12.3.0",
+    "@wordpress/blocks": "17.3.0",
+    "jsdom": "31.0.1"
+  }
+}

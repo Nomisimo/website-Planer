@@ -6,6 +6,44 @@ Ehrlicher Stand nach jeder Phase (neuester Eintrag oben). Je Eintrag:
 - **Nicht geprüft:** was Claude in der Cloud nicht testen konnte (z. B. echte Hardware, Mac-/Windows-Builds, Zahlungsanbieter).
 - **Spec-Abdeckung:** Ausgabe von `npm run spec:abdeckung`.
 
+## 04.12.2026 – Phase 5, 6 und Abschluss (Plugin, Szenen, Builds, direkte Verbindung, Sicherheit)
+- **Fertig:** Mehrere Szenen pro Projekt mit Export „Alle Szenen untereinander“ (FA-65). Build-Workflow für macOS, Windows und Linux, alle drei grün, gebaute Linux-App im Workflow gestartet (FA-55). WordPress-Plugin 1.0.0 als ZIP mit Einstellungsseite (ZUS-01). Die App verbindet sich per Klick über die WordPress-Freigabe für Apps, mit Einmal-Code und Herkunftsprüfung (ZUS-02, ZUS-03). Strenger CSS-Filter im Plugin (Website und Block-Editor): nur die eigene Szene, keine @-Regeln, keine externen Quellen, kein Überdecken der Seite (ZUS-04). Sicherheit gegen echtes WordPress geprüft, auch mit einem Mitarbeiter-Konto ohne Admin-Rechte (ZUS-05).
+- **Echtes WordPress:** WordPress 6.4.3 aus den Ubuntu-Paketen läuft lokal und in der CI (Job `wordpress`, `scripts/wp-lokal.sh`). Dabei gefunden und behoben: WordPress (wptexturize) zerstörte die Laufzeit im HTML-Block (`&&` → `&#038;&#038;`), die Animation lief auf echten Websites nicht. Eine zweite Sitzung hat den Test gegen Momos Testserver (aktuelles WordPress) gefahren: Blöcke gültig, Animation läuft, keine fremden Hosts. Ihre drei Sicherheitsbefunde (Seite überdecken, manipulierte Element-Schlüssel, http) sind behoben (D-48).
+- **Abnahme:** `spec-pruefer` über FA-41, FA-55, FA-65, ZUS-01 bis ZUS-05: keine Fehler, Lücken geschlossen bzw. in D-48 begründet. npm test 79/79, E2E 16/16 (6 übersprungen ohne echtes WordPress bzw. ohne Build), echtes WordPress 5/5.
+- **Offen:** UI-10 Planer-Familien-Optik (Vorgabe fehlt, D-41). NFA-10 signierte Builds und Auto-Update (braucht Zertifikate). Handy-Messung NFA-06.
+- **Nicht geprüft:** Mac- und Windows-App nur gebaut, nicht gestartet. Der echte Rücksprung über `scrollplaner://` aus dem System-Browser (Protokoll-Anmeldung des Betriebssystems) ist nur simuliert; der Ablauf in WordPress selbst ist echt getestet. Filterung als Mitarbeiter auf Momos Server nicht prüfbar (der Proxy ersetzt die Anmeldung, alles kommt als Admin an; der Test überspringt dort mit Grund), lokal und in der CI geprüft. Auf Momos Server zweiter Lauf mit den Sicherheits-Fixes: 4 grün, 1 übersprungen, Testseiten stehen gelassen. Plugin auf WordPress 6.4 und dem aktuellen WordPress von Momos Server geprüft, nicht auf älteren Versionen.
+- **Spec-Abdeckung:** `70/72 IDs haben mindestens einen Test` (fehlend: NFA-10, UI-10).
+
+## 04.12.2026 – Phase 4 (Ausbau Bedienung)
+- **Fertig:** Mehrfachauswahl per Umschalt+Klick und Rahmen, gemeinsam verschieben/duplizieren/löschen (FA-60); magnetische Hilfslinien an Kanten und Mitten (FA-61); Größe ändern an gedrehten Elementen im gedrehten System (FA-62); portable Projekte mit `<name>-medien/` (FA-63, `projekt.js`); Beiträge zusätzlich zu Seiten (WP-09). Spec-Abnahme ohne Fehler, Lücken mit Tests geschlossen; Nutzertest „profi“ ohne Fehler.
+- **Offen:** Wünsche aus dem Nutzertest, die über die Spec hinausgehen (Gruppe drehen/skalieren, Ausrichten-Knöpfe), D-40.
+- **Nicht geprüft:** Medienordner auf Windows-Pfaden (nur Linux getestet).
+- **Spec-Abdeckung:** `62/67 IDs haben mindestens einen Test`.
+
+## 04.12.2026 – Phase 3 (App und WordPress)
+- **Fertig:** App-Tests FA-50 bis FA-54, WP-04, WP-08, NFA-01 (`test/e2e/datei.test.js`, `wordpress.test.js`, `app.test.js`), Oberfläche UI-01 bis UI-04 und NFA-06 (`test/editor-oberflaeche.test.js`, `editor-video.test.js`). Behoben: bei genau 860 px war die Oberfläche schon gestapelt; Symbolknöpfe ohne `aria-label`; Projektname-Feld ohne sichtbaren Fokus; abgeschnittene Knöpfe im Eigenschaften-Bereich; zu schwaches Rot im Dunkelmodus; ohne Schlüsselbund lag das WordPress-Passwort nur base64-kodiert auf der Platte (jetzt nur im Speicher, mit Hinweis, D-34).
+- **Offen:** nichts aus Phase 3. Kosmetik aus der UI-Prüfung in D-33.
+- **Nicht geprüft:** Bildrate auf einem Mittelklasse-Handy (NFA-06, gemessen nur Chromium headless: 60 fps); Schlüsselbund auf macOS/Windows (unter Linux/xvfb gibt es keinen); macOS `open-file`.
+- **Spec-Abdeckung:** `57/67 IDs haben mindestens einen Test`. `npm test` 49/49, E2E 12/12.
+
+## 04.12.2026 – Phase 2 (Timeline, Video, Export/Import)
+- **Fertig:** Tests mit IDs für FA-30 bis FA-37, FA-40 bis FA-47, NFA-02 bis NFA-04 (Browser-Tests, Block-Validierung, App-Test Website-Ordner). Behoben: Rauten und Abspielkopf ließen sich in der Timeline nicht ziehen, Doppelklick in die Spur setzte keinen Keyframe (Timeline wurde beim Drücken neu aufgebaut); Video „Mit Steuerleiste“ war ein ungültiger Gutenberg-Block (`preload="metadata"`); Feld „Videozeit s“ erschien auch ohne Scroll-Steuerung; Website-Ordner kopierte dasselbe Video mehrfach. Spec-Abnahme: 20 OK, 4 Lücken, drei davon mit Tests geschlossen.
+- **Offen:** FA-41 nur mit dem Validator aus `@wordpress/blocks` geprüft (gleicher Code wie im Block-Editor), nicht in echtem WordPress: wordpress.org und Playground sind in der Cloud gesperrt (D-30).
+- **Nicht geprüft:** Export einmal in echtem WordPress einfügen und im Block-Editor öffnen (Momo). Editor lädt Instrument Sans von Google Fonts (nur Oberfläche, D-32).
+- **Spec-Abdeckung:** `48/67 IDs haben mindestens einen Test`. `npm test` 44/44, E2E 5/5.
+
+## 04.12.2026 – Phase 1 (Editor absichern)
+- **Fertig:** Tests mit IDs für FA-01 bis FA-12 und FA-20 bis FA-25 (`test/editor-*.test.js`, Maus/Tastatur über die echte Oberfläche in Chromium). Behoben: Doppelklick auf Text ging ins Leere (Pointer-Capture, FA-05), Drehungsfeld ohne Grenzen (FA-04), neue Elemente lagen genau übereinander, unklare Texte in leerer Szene (Nutzertest). Spec-Abnahme: 13 OK, 5 Testlücken, davon FA-03/FA-06 ergänzt, FA-21-Details als D-27 festgehalten.
+- **Offen:** JPEG-Qualität 85 % (FA-10) nur im Code geprüft. Nutzertest-Funde für später: Mobil-Text kann über den Rahmen ragen, Knopfreihe im Seitenbereich bei schmalem Fenster eng (→ UI-02 in Phase 3).
+- **Nicht geprüft:** wie oben.
+- **Spec-Abdeckung:** `30/67 IDs haben mindestens einen Test`.
+
+## 04.12.2026 – Phase 0 (Gerüst)
+- **Fertig:** Editor-Testgerüst (`test/hilfe.js`, `test/editor.test.js`, Testzugang `window.__sp`), App-Tests in `test/e2e/*.test.js` mit IDs (NFA-01, FA-37, FA-50, FA-54, WP-04), Mock-WP liefert hochgeladene Medien aus, GitHub-Actions-CI (Unit, E2E unter xvfb, Spec-Abdeckung als Ausgabe) grün. Electron-Binary wird im Setup-Script notfalls nachgeladen.
+- **Offen:** Phase 1–5, X laut PROGRESS.md.
+- **Nicht geprüft:** wie oben (echtes WordPress, Mac/Windows, Handys).
+- **Spec-Abdeckung:** `16/67 IDs haben mindestens einen Test` (inkl. FA-01 bis FA-04 aus Phase 1).
+
 ## 04.12.2026 – Prototyp-Phase und Einrichtung aus der Vorlage
 - **Fertig:**
   - Editor `renderer/index.html` mit allen ✅-Punkten der Spec (Arbeitsfläche, Drehen, Video, Desktop/Mobil mit Raten, Timeline, Vorschau, Export/Import). Auch als Browser-Version (claude.ai-Artifact „Scrollplaner“) veröffentlicht.

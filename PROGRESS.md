@@ -12,48 +12,56 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] Projekt-Grundgerüst: Electron-App, `npm test` (node --test) grün · 04.12.2026, test/wp.test.js
 - [x] `scripts/spec-abdeckung.js` mit Präfixen FA, WP, NFA, UI, ZUS · 04.12.2026
 - [x] WordPress-Unit-Tests mit IDs (WP-01, 02, 03, 05, 06, 07) · 04.12.2026, test/wp.test.js
-- [ ] Editor-Testgerüst: `test/editor.test.js` lädt `renderer/index.html` per Playwright-Chromium (`file://`), Hilfsfunktion zum Lesen von `buildBlocks()`/Zustand; 1 Rauchtest (NFA-05: lädt ohne Konsolenfehler, ohne `window.planer`)
-- [ ] App-Testgerüst: `test/e2e.js` in `test/e2e/*.test.js` mit `test()` und IDs aufteilen (gemeinsamer Start von App + Mock-WP), `npm run test:e2e` unter xvfb
-- [ ] GitHub-Actions CI: `npm ci`, `npm test`, `npm run spec:abdeckung` (nur Ausgabe, nicht rot), E2E unter `xvfb-run` auf ubuntu-latest
+- [x] Editor-Testgerüst (`test/hilfe.js`, Testzugang `window.__sp`), Rauchtest NFA-05 · 04.12.2026, test/editor.test.js
+- [x] App-Testgerüst `test/e2e/app.js` + `*.test.js` mit IDs (NFA-01, FA-37, FA-50, FA-54, WP-04), `npm run test:e2e` · 04.12.2026, test/e2e/
+- [x] GitHub-Actions CI (`.github/workflows/ci.yml`): Unit, Spec-Abdeckung (nur Ausgabe), E2E unter xvfb · 04.12.2026
 
 ## Phase 1 – Editor absichern (Tests nachholen)
-- [ ] Elemente, Verschieben, Raster, Pfeiltasten, Größe, Mindestgröße (IDs: FA-01, FA-02, FA-03)
-- [ ] Drehen per Griff und Feld, 15°-Schritte (FA-04)
-- [ ] Text direkt bearbeiten, Eigenschaften-Felder wirken auf Fläche und Export (FA-05, FA-06, FA-12)
-- [ ] Ebenen, Duplizieren, Löschen, Rückgängig/Wiederholen 60 Schritte, Zwischenspeicher (FA-07, FA-08, FA-09)
-- [ ] Bilder verkleinern > 1600 px, Beispiel/Leere Szene (FA-10, FA-11)
-- [ ] Desktop/Mobil, Mobil raten inkl. Rechenbeispiele, von Hand platzieren, Hintergründe, Umschaltbreite (FA-20, FA-21, FA-22, FA-23, FA-24, FA-25)
+- [x] Elemente, Verschieben, Raster, Pfeiltasten, Größe, Mindestgröße (IDs: FA-01, FA-02, FA-03) · 04.12.2026, test/editor-flaeche.test.js
+- [x] Drehen per Griff und Feld, 15°-Schritte (FA-04) · 04.12.2026, test/editor-flaeche.test.js; Feld begrenzt jetzt auf −180…180
+- [x] Text direkt bearbeiten, Eigenschaften-Felder wirken auf Fläche und Export (FA-05, FA-06, FA-12) · 04.12.2026, test/editor-eigenschaften.test.js; Fix: Doppelklick ging wegen Pointer-Capture ins Leere
+- [x] Ebenen, Duplizieren, Löschen, Rückgängig/Wiederholen 60 Schritte, Zwischenspeicher (FA-07, FA-08, FA-09) · 04.12.2026, test/editor-verlauf.test.js
+- [x] Bilder verkleinern > 1600 px, Beispiel/Leere Szene (FA-10, FA-11) · 04.12.2026, test/editor-bilder.test.js
+- [x] Desktop/Mobil, Mobil raten inkl. Rechenbeispiele, von Hand platzieren, Hintergründe, Umschaltbreite (FA-20 bis FA-25) · 04.12.2026, test/editor-mobil.test.js
 
 ## Phase 2 – Timeline, Video, Export/Import absichern
-- [ ] Timeline, Keyframes setzen/ziehen/löschen, Werte und Übergänge, Interpolation (FA-30, FA-31, FA-32)
-- [ ] Vorlagen inkl. Ausblenden bei sichtbaren Elementen, Abspielen, Mobil-Zeitverschiebung (FA-33, FA-34, FA-35)
-- [ ] Video-Modi und Videozeit, Vorschau mit echtem Scrollen (FA-36, FA-37) – Testvideo per ffmpeg
-- [ ] Export-Aufbau, Laufzeit ES5/mehrere Szenen, Kopieren-Knopf (FA-40, FA-42, FA-46)
-- [ ] Import Gutenberg-Code (geänderter Text, gelöschtes und neues Element) und Projektdatei, reiner Text (FA-43, FA-44, FA-47, NFA-02)
-- [ ] Block-Validierung in echtem WordPress, z. B. `@wp-playground/cli` headless: Export einfügen, Editor öffnen, keine „ungültiger Inhalt“-Meldung (FA-41). Geht das in der Cloud nicht: `[~]`, Momo testet einmal von Hand.
-- [ ] Eigenständiges HTML / Website-Ordner mit `media/` (FA-45), keine externen Quellen im Export (NFA-03), reduced motion (NFA-04)
+- [x] Timeline, Keyframes setzen/ziehen/löschen, Werte und Übergänge, Interpolation (FA-30, FA-31, FA-32) · 04.12.2026, test/editor-timeline.test.js; Fix: Spur-Ziehen, Rauten-Ziehen und Doppelklick in die Spur gingen ins Leere
+- [x] Vorlagen inkl. Ausblenden bei sichtbaren Elementen, Abspielen, Mobil-Zeitverschiebung (FA-33, FA-34, FA-35) · 04.12.2026, test/editor-vorlagen.test.js
+- [x] Video-Modi und Videozeit, Vorschau mit echtem Scrollen (FA-36, FA-37) · 04.12.2026, test/editor-video.test.js (WebM), test/e2e/app.test.js (MP4); Fix: Feld „Videozeit s“ nur bei Scroll-Steuerung
+- [x] Export-Aufbau, Laufzeit ES5/mehrere Szenen, Kopieren-Knopf (FA-40, FA-42, FA-46) · 04.12.2026, test/editor-export.test.js
+- [x] Import Gutenberg-Code (geänderter Text, gelöschtes und neues Element) und Projektdatei, reiner Text (FA-43, FA-44, FA-47, NFA-02) · 04.12.2026, test/editor-import.test.js
+- [x] Block-Validierung (FA-41) · 04.12.2026, test/blockvalidierung.test.js mit der Validierung aus `@wordpress/blocks` + Core-Blöcken (tools/blockpruefung). Fix: Video „Mit Steuerleiste“ war ungültig (`preload="metadata"`). Playground/wordpress.org in der Cloud gesperrt → Gegenprobe in echtem WP durch Momo offen (BERICHT)
+- [x] Eigenständiges HTML / Website-Ordner mit `media/` (FA-45), keine externen Quellen im Export (NFA-03), reduced motion (NFA-04) · 04.12.2026, test/editor-standalone.test.js, test/e2e/app.test.js; Fix: gleiche Mediendatei nur einmal kopieren
 
 ## Phase 3 – App und WordPress absichern
-- [ ] Speichern/Öffnen/Speichern unter, Titel-Punkt, Schließen-Nachfrage, Menü, Datei-Doppelklick, Video als Dateipfad (FA-50, FA-51, FA-52, FA-53, FA-54)
-- [ ] WordPress in der App: Laden/Verknüpfen, Passwort verschlüsselt, Trennen (WP-04, WP-08), Electron-Sicherheit (NFA-01)
-- [ ] Oberfläche: Deutsch, Breiten 860/700/400 px, Hell/Dunkel, Screenshots an `ui-pruefer` (UI-01, UI-02, UI-03)
-- [ ] `aria-label` für Symbolknöpfe, Fokus überall sichtbar (UI-04)
-- [ ] Hinweis/Messung Scroll-Video-Leistung (NFA-06): Bildrate in der Vorschau messen; Handy-Messung `[~]` für Momo
+- [x] Speichern/Öffnen/Speichern unter, Titel-Punkt, Schließen-Nachfrage, Menü, Datei-Doppelklick, Video als Dateipfad (FA-50 bis FA-54) · 04.12.2026, test/e2e/datei.test.js, test/e2e/app.test.js
+- [x] WordPress in der App: Laden/Verknüpfen, Passwort verschlüsselt, Trennen (WP-04, WP-08), Electron-Sicherheit (NFA-01) · 04.12.2026, test/e2e/wordpress.test.js
+- [x] Oberfläche: Deutsch, Breiten 860/700/400 px, Hell/Dunkel, Screenshots an `ui-pruefer` (UI-01, UI-02, UI-03) · 04.12.2026, test/editor-oberflaeche.test.js; Fix: bei genau 860 px war schon gestapelt
+- [x] `aria-label` für Symbolknöpfe, Fokus überall sichtbar (UI-04) · 04.12.2026, test/editor-oberflaeche.test.js; aria-label an Rückgängig/Wiederholen/Abspielen, Projektname-Feld mit Fokusrahmen
+- [x] Hinweis/Messung Scroll-Video-Leistung (NFA-06) · 04.12.2026, test/editor-video.test.js: Vorschau 60 fps (Chromium headless); Handy-Messung bleibt für Momo (BERICHT)
 
 ## Phase 4 – Ausbau Bedienung
-- [ ] Mehrfachauswahl (FA-60)
-- [ ] Ausrichtungshilfen (FA-61)
-- [ ] Größe ändern an gedrehten Elementen (FA-62)
-- [ ] Portable Projekte mit Medienordner (FA-63)
-- [ ] Beiträge zusätzlich zu Seiten (WP-09)
+- [x] Mehrfachauswahl (FA-60) · 04.12.2026, test/editor-ausbau.test.js
+- [x] Ausrichtungshilfen (FA-61) · 04.12.2026, test/editor-ausbau.test.js
+- [x] Größe ändern an gedrehten Elementen (FA-62) · 04.12.2026, test/editor-ausbau.test.js
+- [x] Portable Projekte mit Medienordner (FA-63) · 04.12.2026, projekt.js, test/projekt.test.js, test/e2e/datei.test.js
+- [x] Beiträge zusätzlich zu Seiten (WP-09) · 04.12.2026, test/wp.test.js, test/e2e/wordpress.test.js
 
 ## Phase 5 – Ausbau WordPress und Familie
-- [ ] Planer-Familien-Optik (UI-10): Vorgabe bei Momo erfragen, bis dahin `[~]`
-- [ ] WordPress-Plugin mit eigenem Block und Live-Vorschau im Editor (FA-64)
-- [ ] Mehrere Szenen pro Projekt (FA-65)
+- [~] Planer-Familien-Optik (UI-10): Vorgabe von Momo fehlt (Farben, Schrift, Logo-Stil der Planer-Familie). Bis dahin gilt docs/UI-STIL.md (D-41)
+- [x] WordPress-Plugin mit eigenem Block und Live-Vorschau im Editor (FA-64) · 04.12.2026, wordpress-plugin/scrollplaner, test/plugin.test.js, test/e2e/plugin.test.js; Live-Vorschau im echten Block-Editor ungeprüft (kein WordPress in der Cloud)
+- [x] Mehrere Szenen pro Projekt (FA-65) · 04.12.2026, renderer/index.html, projekt.js, test/editor-szenen.test.js, test/projekt.test.js, test/blockvalidierung.test.js, test/e2e/datei.test.js
+
+## Phase 6 – Vollständiges Plugin, direkte Verbindung, Sicherheit (Momo, ZUSATZ.md)
+- [x] Plugin 1.0.0 als ZIP, Einstellungsseite, uninstall.php (ZUS-01) · 04.12.2026, test/e2e/echtes-wp.test.js (Upload über „Plugin hochladen“ in echtem WordPress)
+- [x] App verbindet sich direkt über die WordPress-Freigabe (ZUS-02, ZUS-03) · 04.12.2026, verbinden.js, test/verbinden.test.js, test/e2e/echtes-wp.test.js
+- [x] Strenger CSS-Filter, Schutz gegen Autoren ohne Admin-Rechte (ZUS-04) · 04.12.2026, test/plugin.test.js
+- [x] Sicherheit gegen echtes WordPress getestet, Mitarbeiter-Konto (ZUS-05) · 04.12.2026, scripts/wp-lokal.sh, CI-Job `wordpress`
+- [x] Dark Mode: Erscheinungsbild wie System / Hell / Dunkel, Werkzeugleiste und Menü Ansicht (ZUS-06) · 04.12.2026, test/editor-darkmode.test.js, test/e2e/app.test.js
+- [~] Test auf Momos Testserver (aktuelle WordPress-Version): Netz aus dieser Sitzung gesperrt (D-45)
 
 ## Phase X – Abschluss
-- [ ] Build-Workflow GitHub Actions: macOS dmg/zip, Windows nsis/portable, Linux AppImage als Artefakte (FA-55)
-- [ ] Alle Suiten grün (Subagent `tester`), Endabnahme (Subagent `spec-pruefer` über alle IDs)
-- [ ] README und LIESMICH.md vollständig, BERICHT.md final, Browser-Version (Artifact) aktualisiert
-- [ ] Signierte Builds und Auto-Update (NFA-10): braucht Zertifikate von Momo, sonst `[~]`
+- [x] Build-Workflow GitHub Actions: macOS dmg/zip, Windows nsis/portable, Linux AppImage als Artefakte (FA-55) · 04.12.2026, .github/workflows/build.yml, test/build.test.js, test/e2e/build.test.js (gebaute Linux-App gestartet); macOS/Windows nur in CI gebaut, nicht von Hand gestartet
+- [x] Alle Suiten grün, Endabnahme (`spec-pruefer` über die neuen IDs, Befunde behoben, D-48) · 04.12.2026
+- [x] README und LIESMICH.md vollständig, BERICHT.md final · 04.12.2026; Browser-Version (Artifact): Momo gefragt
+- [~] Signierte Builds und Auto-Update (NFA-10): braucht Zertifikate (Apple Developer ID, Windows-Codesignatur) von Momo

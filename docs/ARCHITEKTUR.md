@@ -21,6 +21,7 @@ Layout und Animation stecken im `wp:html`-Block. Beim Laden aus WordPress kommen
 renderer/index.html   Editor komplett (HTML+CSS+JS, ~75 KB). Oben <script> mit der Laufzeit, darunter der Editor in { … }
 main.js               Electron-Hauptprozess: Fenster, Menü, Dialoge, Projektdateien, Website-Export, Zugangsdaten, IPC
 preload.js            contextBridge → window.planer (einzige Brücke Renderer ↔ Hauptprozess)
+projekt.js            Portable Projekte (FA-63): portabel() beim Speichern, aufloesen() beim Öffnen. Reines Node
 wp.js                 WordPress-REST-Client: client(), replaceScene(), readMedia(), slug(). Reines Node, gut testbar
 test/                 *.test.js (node --test), mockwp.js (nachgebaute REST-API), e2e.js (echte App + Mock-WP)
 build/icon.png        App-Icon 1024 px
@@ -52,7 +53,8 @@ Element = {
 ```
 - `els`-Reihenfolge = Stapelreihenfolge. Texthöhe immer automatisch (`textH()` misst, Cache `mcache`; `hOf(e,bp)`).
 - Konstanten: `W={d:1280,m:390}`, `VH={d:800,m:760}` (angenommene Fensterhöhe), `BP=768`.
-- Projektdatei `.scrollplaner` = `{app:'scrollplaner', v:1, doc}`. Alles Fremde läuft durch `cleanDoc()`.
+- Projektdatei `.scrollplaner` = `{app:'scrollplaner', v:2, cur, scenes:[doc, …]}` (FA-65; `v:1` mit `{doc}` wird weiter gelesen, `loadProject()`). Alles Fremde läuft durch `cleanDoc()`. Im Editor ist `doc` immer die aktive Szene `scenes[cur]`; `buildAll()` hängt alle Szenen untereinander (jede eine eigene `.pl-scene`, die Laufzeit startet jede einmal über `data-pl-on`).
+- In der App kopiert Speichern lokale Medien (`file:`, `data:`-Bilder) nach `<Projektname>-medien/` neben der Datei, `src` ist dann relativ. Öffnen macht daraus wieder `file://` (nur innerhalb des Projektordners). Im Editor bleibt `src` absolut.
 - Verlauf: `commit()` → JSON-Snapshot in `hist`/`fut`, `localStorage['scrollplaner-v1']`, `setDirty(true)`.
 
 ### 4.2 Wichtige Editor-Funktionen
@@ -65,7 +67,8 @@ Videos auf der Fläche kommen aus `vcache` (`vidNode()`), damit sie beim Ziehen 
 ```
 <!-- wp:group {"align":"full","className":"pl-scene pl-s<ID>","layout":{"type":"default"}} -->
 <div class="wp-block-group alignfull pl-scene pl-s<ID>">
-  core/heading|paragraph|image|video|group|buttons>button   je mit className "pl-el pl-e<elementId>", sonst nichts
+  core/heading|paragraph|image|video|group|buttons>button   je mit className "pl-el pl-e<elementId>" plus native Einstellungen (ZUS-07, D-51):
+                                                    style.color, style.typography.fontWeight, style.border.radius, textAlign/align
   <!-- wp:html -->  <style>buildCSS()</style>
                     <script type="application/json" class="pl-data">pack()</script>   {v,bp,d:{w,h},m:{w,h},a:{id:{d:[kf],m:[kf]}},doc(ohne src/text)}
                     <script>(function(){var plInterp=…;var plRun=…;…})()</script>
@@ -81,6 +84,21 @@ Videos auf der Fläche kommen aus `vcache` (`vidNode()`), damit sie beim Ziehen 
 - Import (`importText`): `DOMParser` (Scripts laufen nicht), `script.pl-data` suchen (passende Szenen-ID bevorzugt).
   Inhalte aus Markup, Layout/Animation aus JSON, fehlende `.pl-e<ID>` fallen weg, neue h/p/figure unten anfügen.
 
+### 4.3a Plugin-Format (FA-64, `buildBlocks(true)`)
+```
+<!-- wp:scrollplaner/szene {"sceneId":"<ID>","css":"…","data":{pack()},"align":"full"} -->
+<div class="wp-block-scrollplaner-szene alignfull pl-scene pl-s<ID>"> … dieselben Core-Blöcke … </div>
+<!-- /wp:scrollplaner/szene -->
+```
+- Plugin in `wordpress-plugin/scrollplaner/`: `block.json`, `editor.js` (edit = Live-Vorschau mit `--u`/`.pl-m` wie die Laufzeit, save = Wrapper + `InnerBlocks.Content`, ohne Build über `wp.*`),
+  `scrollplaner.php` (`render_callback` hängt `<style>` (bereinigt) und `pl-data` (`wp_json_encode` mit HEX-Flags) an und lädt `laufzeit.js`), `laufzeit.js` wird per `node scripts/plugin-laufzeit.js` aus dem Editor erzeugt.
+- Attribute werden wie `serializeAttributes()` kodiert (`--`, `<`, `>`, `&`, `\"` als `\u…`), sonst zerbricht der Block-Kommentar.
+- App: `wp.hasPlugin()` fragt `/wp/v2/block-types/scrollplaner/szene`; ist es da, sendet sie das Plugin-Format. `replaceScene()` findet beide Formate. Import liest die Daten aus dem Block-Kommentar.
+- **Sicherheit (ZUS-04):** `css` kann jeder Autor setzen. `scrollplaner_css($css, $id)` (PHP, Website) und `sauberCss()` in `editor.js` (Vorschau im Block-Editor) filtern gleich:
+  nur Regeln, deren Selektoren alle mit `.pl-s<ID>` beginnen, keine @-Regeln/Kommentare/Escapes/`<>`, in Werten nur `calc var min max clamp rgb(a) hsl(a)`. Neue CSS-Funktion im Export → beide Allowlists erweitern, sonst fällt die Regel weg.
+- Plugin 1.0.0: Einstellungen → Scrollplaner (nur Anzeige, `manage_options`), `uninstall.php` (nichts gespeichert), ZIP per `npm run plugin:zip` → `dist/scrollplaner-wordpress-plugin.zip` (Build-Workflow lädt es als Artefakt hoch).
+- **Falle wptexturize:** WordPress hält im `wp:html`-Block alles von `<` bis zum nächsten `>` für ein Tag und macht dort aus `&` ein `&#038;`. Laufzeit deshalb ohne `<` (Vergleiche mit `>`), `&` in `pl-data` als `\u0026` (Test FA-41 in `editor-export.test.js`).
+
 ### 4.4 Electron-Brücke `window.planer`
 `openProject, saveProject, saveText, exportSite, ask, setDirty, setTitle, closeNow, openExternal, fileURL, onMenu,
 wp.{config, connect, disconnect, pages, pull, push, upload}`. Menü → IPC `menu` → `cmd(c)`:
@@ -93,11 +111,19 @@ wp.{config, connect, disconnect, pages, pull, push, upload}`. Menü → IPC `men
 
 ### 4.5 WordPress (`wp.js`)
 - Basic Auth mit Anwendungspasswort (Leerzeichen entfernt). Basis `/wp-json/wp/v2`, Rückfall `?rest_route=`.
-- Zugangsdaten: `userData/wordpress.json`, Passwort per `safeStorage` (sonst base64).
-- `pages()` bis 500 Seiten, alle Status, `hasScene`. `push()`: mit `pageId` → Inhalt holen, `replaceScene()` (zählt
+- Zugangsdaten: `userData/wordpress.json` (Rechte 600), Passwort nur per `safeStorage` verschlüsselt. Ohne Schlüsselbund (Linux ohne Keyring) bleibt es nur im Speicher bis zum Beenden, mit Hinweis im Dialog (D-34).
+- `pages(type)` bis 500 Seiten bzw. Beiträge (`type` 'page'|'post', WP-09), alle Status, `hasScene`. `pull(id,type)`, `push({pageId,type,…})`; `doc.wp.type` merkt sich die Art. `push()`: mit `pageId` → Inhalt holen, `replaceScene()` (zählt
   verschachtelte `wp:group`-Kommentare) bzw. anfügen; ohne → neuer Entwurf. `upload()` für `data:`/`file:`.
 - SVG lehnt WordPress ab → Renderer rastert vorher zu PNG. Nach Upload `e.src` = Mediathek-URL.
 - Voraussetzungen beim Kunden: WP ≥ 5.6, HTTPS, Administrator (`wp:html` mit Script braucht `unfiltered_html`).
+
+### 4.6 Direkt verbinden (`verbinden.js`, ZUS-02/03)
+- „Im Browser verbinden“: `finden(url)` liest aus dem REST-Index `authentication['application-passwords'].endpoints.authorization` (nur gleiche Website, https bzw. localhost),
+  `anfrage()` erzeugt Einmal-Code (24 Byte) und öffnet `authorize-application.php?app_name=Scrollplaner (Gerät, Zeit)&app_id=<feste UUID>&success_url=scrollplaner://verbunden?state=…&reject_url=scrollplaner://abgelehnt?state=…`.
+- WordPress leitet nach „Genehmigen“ auf `scrollplaner://verbunden?state=…&site_url=…&user_login=…&password=…`. Die App bekommt den Link über `open-url` (macOS) bzw. `second-instance`-argv (Windows/Linux).
+  `rueckmeldung()` prüft Code (zeitkonstant), Alter ≤ 10 min, einmalig, gleiche Website; dann wie `wp:connect` speichern. Fremde Links ändern die laufende Anfrage nicht.
+- Name je Verbindung eindeutig, sonst lehnt WordPress ab („Each application name should be unique“).
+- Schema-Anmeldung: `protocols` in package.json (macOS Info.plist, Linux .desktop) und `app.setAsDefaultProtocolClient` nur in der installierten App.
 
 ## 5. Begriffe → System
 | Begriff | Im Code |
@@ -110,12 +136,14 @@ wp.{config, connect, disconnect, pages, pull, push, upload}`. Menü → IPC `men
 | Browser-Version | dieselbe `renderer/index.html` als claude.ai-Artifact (`NB === null`) |
 
 ## 6. Tests
-- `npm test`: `node --test "test/**/*.test.js"`, heute `test/wp.test.js` (WP-01…07) gegen `test/mockwp.js` (Benutzer `anna`, App-Passwort `abcd abcd abcd abcd`, Seite #7).
-- `xvfb-run -a npm run test:e2e`: `test/e2e.js` startet die echte App über Playwright `_electron` (`require('electron')`),
-  dreht ein Bild, fügt ein Testvideo ein (ffmpeg erzeugt es), prüft Video-Spulen in der Vorschau, verbindet mit Mock-WP,
-  sendet (inkl. Upload), lädt zurück und speichert. Ausgaben mit „•“, Screenshots im genannten Temp-Ordner.
-  **Noch kein `test()` mit IDs**: beim Ausbau in `test/e2e/*.test.js` mit IDs aufteilen (PROGRESS Phase 1).
+- `npm test`: `node --test "test/*.test.js"`: `wp.test.js` (WP-xx gegen `test/mockwp.js`, Benutzer `anna`, App-Passwort `abcd abcd abcd abcd`, Seite #7)
+  und `editor.test.js` (Editor per Playwright-Chromium über `file://`, Zustand/Funktionen über `window.__sp`, Hilfe `test/hilfe.js`).
+- `xvfb-run -a npm run test:e2e`: `test/e2e/*.test.js` nacheinander; `test/e2e/app.js` startet die echte App über Playwright `_electron`
+  (eigener Konfig-Ordner) und auf Wunsch Mock-WP; `testVideo()` erzeugt per ffmpeg ein Testvideo. Screenshots nach `e2e/artefakte/` (ignoriert).
 - Editor-Logik im Browser: Playwright `chromium` mit `file://`; Playwright und Chromium sind in der Cloud-VM vorinstalliert (global, `NODE_PATH=$(npm root -g)`).
+- Echtes WordPress: `bash scripts/wp-lokal.sh /tmp/wp.env` (WordPress aus den Ubuntu-Paketen, MariaDB, `php -S localhost:8099`, Admin und Anwendungspasswort zufällig) →
+  `set -a; . /tmp/wp.env; set +a; xvfb-run -a node --test test/e2e/echtes-wp.test.js`. Läuft in der CI als Job `wordpress`. Testinhalte heißen „Scrollplaner-Test …“ und werden gelöscht.
+  Freigabe-Rücksprung im Test per CDP `Page.frameRequestedNavigation` abgefangen.
 - Menü-Tastenkürzel kommen unter xvfb nicht an → Menübefehle im Test per `webContents.send('menu', 'save')` auslösen. Native Dialoge im Test über `app.evaluate(({dialog}) => …)` ersetzen.
 
 ## 7. Build, Release, Betrieb

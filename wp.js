@@ -10,6 +10,8 @@ const EXT = Object.fromEntries(Object.entries(MIME).map(([e, m]) => [m, e]));
 function client({ url, user, pass }, fetchImpl = fetch) {
   const site = String(url || '').trim().replace(/\/+$/, '');
   if (!/^https?:\/\//i.test(site)) throw new Error('Bitte die vollständige Adresse mit https:// angeben.');
+  // Anwendungspasswort nie unverschlüsselt übertragen (nur lokale Testumgebungen ohne HTTPS)
+  if (/^http:/i.test(site) && !/^http:\/\/(localhost|127\.\d+\.\d+\.\d+|\[::1\])(:\d+)?(\/|$)/i.test(site)) throw new Error('Die Website nutzt kein HTTPS. Verbinden geht nur verschlüsselt: beim Hoster ein Zertifikat aktivieren und die Adresse mit https:// eingeben.');
   const auth = 'Basic ' + Buffer.from(`${user}:${String(pass || '').replace(/\s+/g, '')}`).toString('base64');
   let pretty = true; // /wp-json/… oder ?rest_route=… (bei „einfachen“ Permalinks)
 
@@ -38,28 +40,35 @@ function client({ url, user, pass }, fetchImpl = fetch) {
   return {
     site,
     me: () => req('/users/me?context=edit'),
-    async pages() {
-      const out = [];
+    // Seiten (type 'page') bzw. Beiträge (type 'post', WP-09), je bis 500, alle Status
+    async pages(type = 'page') {
+      const r = route(type), out = [];
       for (let page = 1; page <= 5; page++) {
-        const list = await req(`/pages?per_page=100&page=${page}&context=edit&status=publish,draft,private,pending,future&orderby=modified&order=desc&_fields=id,title,status,link,modified,content`);
-        list.forEach((p) => out.push({ id: p.id, title: p.title?.raw ?? p.title?.rendered ?? '', status: p.status, link: p.link, modified: p.modified, hasScene: /class="pl-data"/.test(p.content?.raw || '') }));
+        const list = await req(`/${r}?per_page=100&page=${page}&context=edit&status=publish,draft,private,pending,future&orderby=modified&order=desc&_fields=id,title,status,link,modified,content`);
+        list.forEach((p) => out.push({ id: p.id, type, title: p.title?.raw ?? p.title?.rendered ?? '', status: p.status, link: p.link, modified: p.modified, hasScene: hatSzene(p.content?.raw || '') }));
         if (list.length < 100) break;
       }
       return out;
     },
-    async pull(id) {
-      const p = await req(`/pages/${id}?context=edit`);
-      return { raw: p.content?.raw || '', title: p.title?.raw || '', link: p.link };
+    posts() { return this.pages('post'); },
+    // Ist das Scrollplaner-Plugin aktiv? (Block-Typ scrollplaner/szene registriert, FA-64)
+    async hasPlugin() {
+      try { const b = await req('/block-types/scrollplaner/szene'); return !!(b && b.name === 'scrollplaner/szene'); } catch (_) { return false; }
     },
-    async push({ pageId, title, block, sceneId }) {
+    async pull(id, type = 'page') {
+      const p = await req(`/${route(type)}/${id}?context=edit`);
+      return { raw: p.content?.raw || '', title: p.title?.raw || '', link: p.link, type };
+    },
+    async push({ pageId, type = 'page', title, block, sceneId }) {
+      const r = route(type);
       if (pageId) {
-        const cur = await req(`/pages/${pageId}?context=edit`);
+        const cur = await req(`/${r}/${pageId}?context=edit`);
         const content = replaceScene(cur.content?.raw || '', sceneId, block);
-        const p = await req(`/pages/${pageId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content }) });
-        return { id: p.id, link: p.link, title: p.title?.raw || title, created: false };
+        const p = await req(`/${r}/${pageId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content }) });
+        return { id: p.id, type, link: p.link, title: p.title?.raw || title, created: false };
       }
-      const p = await req('/pages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, content: block, status: 'draft' }) });
-      return { id: p.id, link: p.link, title: p.title?.raw || title, created: true };
+      const p = await req(`/${r}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, content: block, status: 'draft' }) });
+      return { id: p.id, type, link: p.link, title: p.title?.raw || title, created: true };
     },
     async upload({ src, name }) {
       const { buf, mime, file } = readMedia(src, name);
@@ -68,6 +77,9 @@ function client({ url, user, pass }, fetchImpl = fetch) {
     },
   };
 }
+
+const route = (type) => (type === 'post' ? 'posts' : 'pages');
+const hatSzene = (raw) => /class="pl-data"|<!-- wp:scrollplaner\/szene /.test(raw);
 
 function slug(s) {
   return String(s || 'medium').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase().slice(0, 60) || 'medium';
@@ -90,6 +102,13 @@ function readMedia(src, name) {
 
 // Ersetzt genau die Szene (äußerer wp:group-Block mit Klasse pl-s<ID>) und lässt den Rest der Seite stehen.
 function replaceScene(content, sceneId, block) {
+  // Plugin-Block (FA-64): <!-- wp:scrollplaner/szene {"sceneId":"<ID>",…} --> … <!-- /wp:scrollplaner/szene -->
+  const pm = new RegExp(`<!-- wp:scrollplaner/szene \\{[^\\n]*?"sceneId":"${sceneId}"[^\\n]*?-->`).exec(content);
+  if (pm) {
+    const end = content.indexOf('<!-- /wp:scrollplaner/szene -->', pm.index);
+    if (end < 0) throw new Error('Die Szene auf der Seite ist unvollständig (schließender Block fehlt).');
+    return content.slice(0, pm.index) + block + content.slice(end + '<!-- /wp:scrollplaner/szene -->'.length);
+  }
   const open = new RegExp(`<!-- wp:group \\{[^\\n]*?"className":"[^"]*\\bpl-s${sceneId}\\b[^"]*"[^\\n]*?-->`);
   const m = open.exec(content);
   if (!m) return (content.trim() ? content.replace(/\s+$/, '') + '\n\n' : '') + block;
@@ -103,4 +122,4 @@ function replaceScene(content, sceneId, block) {
   throw new Error('Die Szene auf der Seite ist unvollständig (schließender Block fehlt).');
 }
 
-module.exports = { client, replaceScene, readMedia, slug };
+module.exports = { client, replaceScene, readMedia, slug, hatSzene };

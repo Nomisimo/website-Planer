@@ -7,21 +7,38 @@ Inhalte pflegt man im WordPress-Editor, Layout und Animation kommen aus der App.
 - Freies Layout: verschieben, Größe ändern, drehen, Raster
 - Desktop- und Mobil-Ansicht; das Mobil-Layout wird automatisch geraten
 - Scroll-Timeline: Deckkraft, Verschiebung, Größe, Drehung und Videozeit
-- Direkte WordPress-Anbindung: Seiten laden, Szene senden (nur die Szene wird ersetzt), Medien in die Mediathek
+- Mehrere Szenen pro Projekt, Mehrfachauswahl, Hilfslinien, portable Projekte mit Medienordner
+- Direkte WordPress-Anbindung: per Klick im Browser verbinden, Seiten und Beiträge laden, Szene senden (nur die Szene wird ersetzt), Medien in die Mediathek
+- WordPress-Plugin mit eigenem Block und Live-Vorschau im Block-Editor, ohne Admin-Rechte nutzbar
+- Builds für macOS, Windows und Linux per GitHub Actions
 
 ## Schnellstart
 ```
 npm install
 npm start
 ```
-Bedienung und WordPress-Einrichtung: [LIESMICH.md](LIESMICH.md)
+Bedienung, Builds, Plugin und WordPress-Einrichtung: [LIESMICH.md](LIESMICH.md)
+
+## Tests
+```
+npm test                                   # Unit- und Editor-Tests (Playwright-Chromium)
+xvfb-run -a npm run test:e2e               # echte App gegen Mock-WordPress
+bash scripts/wp-lokal.sh /tmp/wp.env       # echtes WordPress lokal (Ubuntu-Pakete)
+set -a; . /tmp/wp.env; set +a; xvfb-run -a node --test test/e2e/echtes-wp.test.js
+npm run spec:abdeckung                     # welche Spec-IDs haben noch keinen Test?
+```
+Die CI führt alles aus, auch den Test gegen echtes WordPress (Job `wordpress`).
 
 ## Aufbau
 ```
 renderer/index.html     Editor (eine Datei, läuft auch im Browser)
 main.js, preload.js     Electron-Hauptprozess und sichere Brücke
 wp.js                   WordPress-REST-Anbindung
-test/                   Unit-Tests (npm test), Mock-WordPress, Ende-zu-Ende-Test
+verbinden.js            Direkt verbinden über die WordPress-Freigabe für Apps
+projekt.js              Portable Projekte (Medienordner neben der Projektdatei)
+wordpress-plugin/       WordPress-Plugin „Scrollplaner“ (Block, Einstellungsseite)
+scripts/                Plugin-Laufzeit und -ZIP, lokales WordPress zum Testen, Spec-Abdeckung
+test/                   Unit-Tests (npm test), Mock-WordPress, Ende-zu-Ende-Tests (test/e2e)
 CLAUDE.md               Projektregeln für Claude
 PROGRESS.md             Arbeitsliste in Phasen
 ENTSCHEIDUNGEN.md       Wünsche, Annahmen, Festlegungen

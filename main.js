@@ -1,10 +1,14 @@
-const { app, BrowserWindow, ipcMain, dialog, Menu, shell, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell, safeStorage, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { fileURLToPath } = require('url');
 const wp = require('./wp');
+const projekt = require('./projekt');
+const verbinden = require('./verbinden');
 
 let win = null, dirty = false, forceClose = false, pendingOpen = null;
+let memPass = '';
+let offen = null; // laufende Verbindungsanfrage im Browser (ZUS-02): {site, state, bis} // ohne Schlüsselbund: Passwort nur im Speicher bis zum Beenden (WP-08)
 const isMac = process.platform === 'darwin';
 const cfgFile = () => path.join(app.getPath('userData'), 'wordpress.json');
 const send = (cmd) => win && win.webContents.send('menu', cmd);
@@ -12,7 +16,7 @@ const send = (cmd) => win && win.webContents.send('menu', cmd);
 /* ---------- Fenster ---------- */
 function createWindow() {
   win = new BrowserWindow({
-    width: 1480, height: 940, minWidth: 960, minHeight: 620, title: 'Scrollplaner', backgroundColor: '#e3e1dc', show: false,
+    width: 1480, height: 940, minWidth: 960, minHeight: 620, title: 'Scrollplaner', backgroundColor: nativeTheme.shouldUseDarkColors ? '#0d0e10' : '#e3e1dc', show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true },
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
@@ -30,7 +34,7 @@ function createWindow() {
 }
 
 function openPath(p) {
-  try { win.webContents.send('open-file', { path: p, text: fs.readFileSync(p, 'utf8') }); }
+  try { win.webContents.send('open-file', { path: p, text: projekt.aufloesen(fs.readFileSync(p, 'utf8'), p) }); }
   catch (e) { dialog.showErrorBox('Datei konnte nicht geöffnet werden', String(e.message)); }
 }
 
@@ -53,6 +57,8 @@ function buildMenu() {
     { label: 'WordPress', submenu: [item('Verbindung und Seiten …', 'wp', 'CmdOrCtrl+Shift+W'), item('Code-Export anzeigen …', 'export')] },
     { label: 'Ansicht', submenu: [
       item('Vorschau', 'preview', 'CmdOrCtrl+P'), { type: 'separator' },
+      { label: 'Erscheinungsbild', submenu: [['themeSystem', 'Wie System', 'system'], ['themeLight', 'Hell', 'light'], ['themeDark', 'Dunkel', 'dark']].map(([c, l, t]) => ({ label: l, type: 'radio', checked: nativeTheme.themeSource === t, click: () => send(c) })) },
+      { type: 'separator' },
       { role: 'resetZoom', label: 'Originalgröße' }, { role: 'zoomIn', label: 'Vergrößern' }, { role: 'zoomOut', label: 'Verkleinern' }, { type: 'separator' },
       { role: 'togglefullscreen', label: 'Vollbild' }, { role: 'toggleDevTools', label: 'Entwicklerwerkzeuge' },
     ] },
@@ -66,13 +72,13 @@ function buildMenu() {
 function readCfg() { try { return JSON.parse(fs.readFileSync(cfgFile(), 'utf8')); } catch { return {}; } }
 function writeCfg(c) { fs.mkdirSync(path.dirname(cfgFile()), { recursive: true }); fs.writeFileSync(cfgFile(), JSON.stringify(c, null, 1), { mode: 0o600 }); }
 function getPass(c) {
-  if (!c.pass) return '';
+  if (!c.pass) return memPass;
   if (c.enc) { try { return safeStorage.decryptString(Buffer.from(c.pass, 'base64')); } catch { return ''; } }
   return Buffer.from(c.pass, 'base64').toString('utf8');
 }
 function wpClient() {
   const c = readCfg();
-  if (!c.url || !c.user || !c.pass) throw new Error('Noch nicht mit WordPress verbunden.');
+  if (!c.url || !c.user || !(c.pass || memPass)) throw new Error('Noch nicht mit WordPress verbunden.');
   return wp.client({ url: c.url, user: c.user, pass: getPass(c) });
 }
 
@@ -82,7 +88,8 @@ ipcMain.handle('project:open', async () => {
   const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [...filters, { name: 'Gutenberg-Code', extensions: ['html', 'htm', 'txt'] }] });
   if (r.canceled || !r.filePaths[0]) return null;
   const p = r.filePaths[0];
-  return { path: /\.(scrollplaner|json)$/i.test(p) ? p : null, text: fs.readFileSync(p, 'utf8') };
+  const istProjekt = /\.(scrollplaner|json)$/i.test(p), text = fs.readFileSync(p, 'utf8');
+  return { path: istProjekt ? p : null, text: istProjekt ? projekt.aufloesen(text, p) : text };
 });
 ipcMain.handle('project:save', async (_e, text, p, name) => {
   if (!p) {
@@ -90,7 +97,7 @@ ipcMain.handle('project:save', async (_e, text, p, name) => {
     if (r.canceled || !r.filePath) return null;
     p = r.filePath;
   }
-  fs.writeFileSync(p, text, 'utf8');
+  fs.writeFileSync(p, projekt.portabel(text, p), 'utf8'); // Medien nach <name>-medien/ (FA-63)
   app.addRecentDocument(p);
   return p;
 });
@@ -105,15 +112,17 @@ ipcMain.handle('site:export', async (_e, html, name) => {
   if (r.canceled || !r.filePaths[0]) return null;
   const dir = path.join(r.filePaths[0], wp.slug(name) || 'szene');
   fs.mkdirSync(path.join(dir, 'media'), { recursive: true });
-  const used = new Set();
+  const used = new Set(), done = new Map();
   html = html.replace(/file:\/\/[^"'\s)<>]+/g, (u) => {
+    if (done.has(u)) return done.get(u); // dieselbe Datei nur einmal kopieren
     try {
       const src = fileURLToPath(u);
       let base = path.basename(src), n = 1;
       while (used.has(base)) base = `${path.parse(src).name}-${n++}${path.extname(src)}`;
       used.add(base);
       fs.copyFileSync(src, path.join(dir, 'media', base));
-      return 'media/' + encodeURIComponent(base);
+      done.set(u, 'media/' + encodeURIComponent(base));
+      return done.get(u);
     } catch { return u; }
   });
   fs.writeFileSync(path.join(dir, 'index.html'), html, 'utf8');
@@ -127,24 +136,54 @@ ipcMain.handle('dlg:ask', async (_e, message) => {
 ipcMain.on('state:dirty', (_e, b) => { dirty = !!b; if (win) win.setDocumentEdited(dirty); });
 ipcMain.on('state:title', (_e, t) => { if (win) win.setTitle(String(t)); });
 ipcMain.on('app:closeNow', () => { forceClose = true; if (win) win.close(); });
+// Erscheinungsbild (ZUS-06): Fenster, Menüs und Dialoge folgen der Wahl im Editor
+ipcMain.on('theme:set', (_e, t) => { if (['system', 'light', 'dark'].includes(t) && nativeTheme.themeSource !== t) { nativeTheme.themeSource = t; buildMenu(); } });
 ipcMain.on('shell:open', (_e, url) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url); });
 
-ipcMain.handle('wp:config', () => { const c = readCfg(); return { url: c.url || '', user: c.user || '', name: c.name || '', connected: !!(c.url && c.user && c.pass) }; });
-ipcMain.handle('wp:connect', async (_e, { url, user, pass }) => {
+ipcMain.handle('wp:config', () => { const c = readCfg(); return { url: c.url || '', user: c.user || '', name: c.name || '', connected: !!(c.url && c.user && (c.pass || memPass)), keyring: !!c.enc }; });
+ipcMain.handle('wp:connect', (_e, { url, user, pass }) => speichern({ url, user, pass }));
+async function speichern({ url, user, pass }) {
   const cl = wp.client({ url, user, pass });
   const me = await cl.me();
   const enc = safeStorage.isEncryptionAvailable();
-  writeCfg({ url: cl.site, user, name: me.name || user, enc, pass: enc ? safeStorage.encryptString(pass).toString('base64') : Buffer.from(pass).toString('base64') });
+  // Passwort nur verschlüsselt auf die Platte; ohne Schlüsselbund bleibt es im Speicher (strengere Lesart von WP-08, D-34)
+  memPass = enc ? '' : pass;
+  writeCfg(enc ? { url: cl.site, user, name: me.name || user, enc, pass: safeStorage.encryptString(pass).toString('base64') } : { url: cl.site, user, name: me.name || user, enc: false });
   return { name: me.name };
+}
+// Direkt verbinden (ZUS-02): Freigabe-Seite der Website im Browser öffnen
+ipcMain.handle('wp:authStart', async (_e, url) => {
+  const { site, auth } = await verbinden.finden(url);
+  const a = verbinden.anfrage(site, auth, Date.now(), require('os').hostname());
+  offen = a.offen;
+  await shell.openExternal(a.url);
+  return { site };
 });
-ipcMain.handle('wp:disconnect', () => { const c = readCfg(); writeCfg({ url: c.url, user: c.user }); return true; });
-ipcMain.handle('wp:pages', () => wpClient().pages());
-ipcMain.handle('wp:pull', (_e, id) => wpClient().pull(id));
+ipcMain.handle('wp:authCancel', () => { offen = null; return true; });
+// Rückmeldung scrollplaner://… aus dem Browser (ZUS-03). Zugangsdaten nie protokollieren.
+async function rueckmeldung(link) {
+  if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+  let r;
+  try { r = verbinden.rueckmeldung(link, offen); } catch (e) {
+    // fremde oder alte Rückmeldungen ändern die laufende Anfrage nicht; Ablehnen/Ablauf beendet sie
+    if (offen && /abgelehnt|abgelaufen/.test(e.message)) offen = null;
+    if (win) win.webContents.send('wp-auth', { error: e.message });
+    return;
+  }
+  offen = null;
+  try { const me = await speichern({ url: r.site, user: r.user, pass: r.pass }); if (win) win.webContents.send('wp-auth', { ok: true, name: me.name || r.user }); }
+  catch (e) { if (win) win.webContents.send('wp-auth', { error: e.message }); }
+}
+ipcMain.handle('wp:disconnect', () => { const c = readCfg(); memPass = ''; writeCfg({ url: c.url, user: c.user }); return true; });
+ipcMain.handle('wp:pages', (_e, type) => wpClient().pages(type === 'post' ? 'post' : 'page'));
+ipcMain.handle('wp:pull', (_e, id, type) => wpClient().pull(id, type === 'post' ? 'post' : 'page'));
 ipcMain.handle('wp:push', (_e, data) => wpClient().push(data));
+ipcMain.handle('wp:hasPlugin', () => wpClient().hasPlugin());
 ipcMain.handle('wp:upload', (_e, data) => wpClient().upload(data));
 
 /* ---------- Start ---------- */
 app.setName('Scrollplaner');
+app.on('open-url', (e, link) => { e.preventDefault(); if (app.isReady() && win) rueckmeldung(link); else app.once('browser-window-created', () => setTimeout(() => rueckmeldung(link), 500)); }); // macOS
 app.on('open-file', (e, p) => { e.preventDefault(); if (win && win.isVisible()) openPath(p); else pendingOpen = p; }); // macOS: Doppelklick auf .scrollplaner
 const argFile = process.argv.slice(1).find((a) => /\.scrollplaner$/i.test(a));
 if (argFile) pendingOpen = argFile;
@@ -152,9 +191,12 @@ if (argFile) pendingOpen = argFile;
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', (_e, argv) => {
-    const f = argv.find((a) => /\.scrollplaner$/i.test(a));
+    const f = argv.find((a) => /\.scrollplaner$/i.test(a)), link = verbinden.ausArgs(argv);
     if (win) { if (win.isMinimized()) win.restore(); win.focus(); if (f) openPath(f); }
+    if (link) rueckmeldung(link); // Windows/Linux: Link startet eine zweite Instanz
   });
+  // scrollplaner:// als Link-Schema anmelden (nur in der installierten App; Entwicklung braucht es nicht)
+  if (app.isPackaged) app.setAsDefaultProtocolClient(verbinden.SCHEMA);
   app.whenReady().then(() => { buildMenu(); createWindow(); app.on('activate', () => { if (!win) createWindow(); }); });
   app.on('window-all-closed', () => { if (!isMac) app.quit(); });
 }

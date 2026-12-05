@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('planer', {
   setTitle: (t) => ipcRenderer.send('state:title', t),
   closeNow: () => ipcRenderer.send('app:closeNow'),
   openExternal: (url) => ipcRenderer.send('shell:open', url),
+  setTheme: (t) => ipcRenderer.send('theme:set', t),
   fileURL: (file) => toFileURL(webUtils.getPathForFile(file)),
   onMenu: (cb) => {
     ipcRenderer.on('menu', (_e, cmd) => cb(cmd));
@@ -28,9 +29,13 @@ contextBridge.exposeInMainWorld('planer', {
     config: () => ipcRenderer.invoke('wp:config'),
     connect: (c) => ipcRenderer.invoke('wp:connect', c),
     disconnect: () => ipcRenderer.invoke('wp:disconnect'),
-    pages: () => ipcRenderer.invoke('wp:pages'),
-    pull: (id) => ipcRenderer.invoke('wp:pull', id),
+    pages: (type) => ipcRenderer.invoke('wp:pages', type),
+    pull: (id, type) => ipcRenderer.invoke('wp:pull', id, type),
     push: (d) => ipcRenderer.invoke('wp:push', d),
+    hasPlugin: () => ipcRenderer.invoke('wp:hasPlugin'),
     upload: (d) => ipcRenderer.invoke('wp:upload', d),
+    authStart: (url) => ipcRenderer.invoke('wp:authStart', url),
+    authCancel: () => ipcRenderer.invoke('wp:authCancel'),
+    onAuth: (cb) => ipcRenderer.on('wp-auth', (_e, r) => cb(r)),
   },
 });
