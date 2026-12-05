@@ -19,7 +19,7 @@ function bloecke(s) {
   return r;
 }
 
-test('FA-40 Export: Gruppe alignfull pl-scene, Core-Blöcke nur mit className, am Ende wp:html mit Style, Daten und Laufzeit', async () => {
+test('FA-40 ZUS-07 Export: Gruppe alignfull pl-scene, Core-Blöcke mit className und nativen Block-Einstellungen, am Ende wp:html mit Style, Daten und Laufzeit', async () => {
   const b = bloecke(out);
   const id = await page.evaluate(() => window.__sp.doc.id);
   assert.deepStrictEqual(b[0], ['group', { align: 'full', className: `pl-scene pl-s${id}`, layout: { type: 'default' } }, 0]);
@@ -30,9 +30,12 @@ test('FA-40 Export: Gruppe alignfull pl-scene, Core-Blöcke nur mit className, a
   for (const [n, at] of innen) {
     assert.ok(erlaubt.has(n), `Core-Block ${n}`);
     if (!at) { assert.ok(n === 'buttons' || n === 'html', `${n} ohne Attribute`); continue; }
-    // nur className (Überschrift zusätzlich level, Gruppe layout default: beides gehört zum Core-Block selbst, keine Gestaltung)
-    const keys = Object.keys(at).filter((k) => !(k === 'level' && n === 'heading') && !(k === 'layout' && n === 'group' && at.layout.type === 'default'));
+    // className plus ganz normale Block-Einstellungen (ZUS-07): Ausrichtung, Farben, Schriftstärke, Ecken. Keine Geometrie, keine Animation.
+    const keys = Object.keys(at).filter((k) => !(k === 'level' && n === 'heading') && !(k === 'layout' && n === 'group' && at.layout.type === 'default')
+      && !(k === 'textAlign' && n === 'heading') && !(k === 'align' && n === 'paragraph') && k !== 'style');
     assert.deepStrictEqual(keys, ['className'], `${n}: ${JSON.stringify(at)}`);
+    if (at.style) for (const [gruppe, werte] of Object.entries(at.style)) for (const k of Object.keys(werte))
+      assert.ok(['color.text', 'color.background', 'typography.fontWeight', 'border.radius'].includes(`${gruppe}.${k}`), `${n}: style.${gruppe}.${k}`);
     assert.match(at.className, /^pl-el pl-e[a-z0-9]+$/);
   }
   const els = await page.evaluate(() => window.__sp.doc.els.length);
@@ -41,7 +44,9 @@ test('FA-40 Export: Gruppe alignfull pl-scene, Core-Blöcke nur mit className, a
   assert.match(html, /<style>\n\.pl-s\w+\{position:relative/);
   assert.match(html, /<script type="application\/json" class="pl-data">\{"v":1,/);
   assert.match(html, /<script>\(function\(\)\{var plInterp=function plInterp/);
-  assert.ok(!/style="/.test(out.replace(html, '')), 'kein Inline-Style in Core-Blöcken');
+  // Inline-Styles nur so, wie Gutenberg sie für die nativen Einstellungen selbst schreibt
+  for (const [, st] of out.replace(html, '').matchAll(/style="([^"]*)"/g)) for (const d of st.split(';'))
+    assert.match(d, /^(color|background-color|font-weight|border-radius):/, `Inline-Style ${d}`);
 });
 
 test('FA-42 Laufzeit ES5 ohne Bibliothek, Drehung per CSS rotate, Animation per transform/opacity, mehrere Szenen je Seite', async () => {

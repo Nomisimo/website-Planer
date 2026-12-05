@@ -127,13 +127,19 @@ test('FA-41 WP-04 Echtes WordPress: Szene senden, Block-Editor ohne ungültige B
     assert.deepStrictEqual(schlecht, [], JSON.stringify(schlecht));
     assert.strictEqual(r.warnungen, 0);
     for (const n of ['core/group', 'core/heading', 'core/paragraph', 'core/html']) assert.ok(r.alle.some((b) => b.name === n), n);
-    // im Block-Editor Text ändern und speichern (wie im Alltag)
-    await p.evaluate(() => {
+    // im Block-Editor Text, Farbe und Ausrichtung ändern und speichern (wie im Alltag, ZUS-07: normale Block-Einstellungen)
+    const nativ = await p.evaluate(() => {
       const finde = (bs) => { for (const b of bs) { if (b.name === 'core/heading') return b; const f = finde(b.innerBlocks); if (f) return f; } };
-      const h = finde(wp.data.select('core/block-editor').getBlocks());
-      wp.data.dispatch('core/block-editor').updateBlockAttributes(h.clientId, { content: 'Im Block-Editor geändert' });
-      return wp.data.dispatch('core/editor').savePost();
+      const h = finde(wp.data.select('core/block-editor').getBlocks()), st = h.attributes.style || {};
+      const vorher = { farbe: st.color && st.color.text, staerke: st.typography && st.typography.fontWeight, ausrichtung: h.attributes.textAlign || (st.typography && st.typography.textAlign) };
+      const neu = { content: 'Im Block-Editor geändert', style: { ...st, color: { ...st.color, text: '#aa0000' } } };
+      if ('textAlign' in h.attributes || !(st.typography && st.typography.textAlign)) neu.textAlign = 'center'; else neu.style.typography = { ...st.typography, textAlign: 'center' };
+      wp.data.dispatch('core/block-editor').updateBlockAttributes(h.clientId, neu);
+      wp.data.dispatch('core/editor').savePost();
+      return vorher;
     });
+    assert.match(String(nativ.farbe), /^#[0-9a-f]{3,8}$/i, 'Textfarbe ist eine normale Block-Einstellung');
+    assert.ok(nativ.staerke && nativ.ausrichtung, `Schriftstärke und Ausrichtung nativ: ${JSON.stringify(nativ)}`);
     await p.waitForFunction(() => !wp.data.select('core/editor').isSavingPost() && !wp.data.select('core/editor').isEditedPostDirty(), null, { timeout: 30000 });
     assert.deepStrictEqual(fehler, []);
     await p.close();
@@ -146,6 +152,8 @@ test('FA-41 WP-04 Echtes WordPress: Szene senden, Block-Editor ohne ungültige B
     await A.w.waitForSelector(`#wpList [data-pull="${id}"]`, { timeout: 30000 });
     await A.w.click(`#wpList [data-pull="${id}"]`);
     await A.w.waitForFunction(() => window.__sp.doc.els.some((e) => e.text === 'Im Block-Editor geändert'), null, { timeout: 20000 });
+    const st = await A.w.evaluate(() => window.__sp.doc.els.find((e) => e.text === 'Im Block-Editor geändert').st);
+    assert.deepStrictEqual([st.color, st.al], ['#aa0000', 'center'], 'in WordPress geänderte Einstellungen in der App');
     await A.w.keyboard.press('Escape');
   }
   assert.deepStrictEqual(A.fehler, []);

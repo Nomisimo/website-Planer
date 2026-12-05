@@ -39,5 +39,6 @@ const erg = flach(blocks.parse(src)).filter((b) => b.name).map((b) => ({
   name: b.name, valid: b.isValid !== false,
   migrated: !!b.__unstableBlockSource || (b.validationIssues || []).length > 0,
   issues: (b.validationIssues || []).map((i) => String(i.args && i.args[0]).slice(0, 120)),
+  style: b.attributes && b.attributes.style, // nach einer Migration (z. B. textAlign → style.typography.textAlign)
 }));
 log(JSON.stringify(erg));

@@ -53,3 +53,28 @@ test('FA-65 Alle Szenen untereinander sind gültige Blöcke (Gutenberg und Plugi
   assert.deepStrictEqual(r.filter((b) => !b.valid || b.migrated), []);
   assert.strictEqual((pl.match(/<!-- wp:scrollplaner\/szene /g) || []).length, 2);
 });
+
+test('ZUS-07 Native Block-Einstellungen (Farbe, Hintergrund, Stärke, Ausrichtung, Ecken) sind gültig und bleiben erhalten', { skip }, async () => {
+  const out = await E.page.evaluate(() => {
+    const S = window.__sp; S.scenes = null; S.sel = null; S.doc.els = [];
+    const add = (t, o, st) => { const e = S.mk(t, 100, 100); Object.assign(e, o); Object.assign(e.st, st); S.doc.els.push(e); };
+    add('h', { lvl: 1, text: 'Mitte' }, { al: 'center', color: '#112233', bg: '#ffeedd', fw: 800 });
+    add('h', { lvl: 2, text: 'Links' }, { al: 'left', bg: '' });
+    add('p', { text: 'Rechts' }, { al: 'right', color: '#445566', bg: '#abcdef', fw: 400 });
+    add('btn', { text: 'Los', href: 'https://example.org' }, { color: '#ffffff', bg: '#b4532a', rad: 12 });
+    add('btn', { text: 'Eckig', href: '' }, { rad: 0 });
+    add('box', {}, { bg: '#e5d5c0', rad: 24 }); add('box', {}, { bg: '', rad: 0 }); add('box', {}, { bg: '', rad: 8 });
+    add('img', { src: 'https://example.org/b.jpg', alt: 'B' }, { rad: 16 }); add('img', { src: 'https://example.org/c.jpg', alt: 'C' }, { rad: 0 });
+    return S.buildBlocks();
+  });
+  const r = pruefe(out);
+  assert.deepStrictEqual(r.filter((b) => !b.valid), [], JSON.stringify(r.filter((b) => !b.valid)).slice(0, 800));
+  const h = r.filter((b) => b.name === 'core/heading');
+  assert.deepStrictEqual(h[0].style.color, { text: '#112233', background: '#ffeedd' });
+  assert.strictEqual(h[0].style.typography.fontWeight, '800');
+  assert.strictEqual(h[0].style.typography.textAlign, 'center', 'Ausrichtung übersteht die Migration im aktuellen Gutenberg');
+  const p = r.find((b) => b.name === 'core/paragraph');
+  assert.strictEqual(p.style.typography.textAlign, 'right');
+  assert.deepStrictEqual(r.find((b) => b.name === 'core/button').style.border, { radius: '12px' });
+  assert.deepStrictEqual(r.find((b) => b.name === 'core/image').style.border, { radius: '16px' });
+});

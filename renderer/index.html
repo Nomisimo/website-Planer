@@ -727,10 +727,11 @@ ${S} img,${S} video{width:100%${I};height:100%${I};object-fit:cover;display:bloc
   doc.els.forEach((e,i)=>{
     const s=`${S} .pl-e${e.id}`,st=e.st,ff=FONTS[st.ff][1];
     let base=geo(e,'d')+`z-index:${i+1};`+(st.rot?`rotate:${st.rot}deg;`:''),inner='';
-    if(isText(e))base+=`font-size:${U(e.d.fs)}${I};font-weight:${st.fw}${I};line-height:${e.type==='h'?1.1:1.55}${I};text-align:${st.al}${I};color:${st.color}${I};letter-spacing:normal${I};text-transform:none${I};`+(ff!=='inherit'?`font-family:${ff}${I};`:'')+(st.bg?`background:${st.bg}${I};`:'');
-    if(e.type==='box')base+=`background:${st.bg||'transparent'}${I};border-radius:${U(st.rad)}${I};`;
-    if(e.type==='img'||e.type==='vid')base+=`border-radius:${U(st.rad)};overflow:hidden;`;
-    if(e.type==='btn')inner=`${s} .wp-block-button__link{display:flex${I};align-items:center;justify-content:center;width:100%${I};height:100%${I};box-sizing:border-box;padding:0 1em${I};margin:0${I};background:${st.bg}${I};color:${st.color}${I};border:0${I};border-radius:${U(st.rad)}${I};font-size:${U(e.d.fs)}${I};font-weight:${st.fw}${I};text-decoration:none${I};line-height:1.2${I};`+(ff!=='inherit'?`font-family:${ff}${I};`:'')+`}\n${S}.pl-m .pl-e${e.id} .wp-block-button__link{font-size:${U(e.m.fs)}${I}}\n`;
+    if(isText(e))base+=`font-size:${U(e.d.fs)}${I};line-height:${e.type==='h'?1.1:1.55}${I};letter-spacing:normal${I};text-transform:none${I};`+(ff!=='inherit'?`font-family:${ff}${I};`:'');
+    /* Farben, Ausrichtung, Schriftstärke und Ecken bei Text, Fläche, Bild und Button sind native Block-Einstellungen (ZUS-07) */
+    if(e.type==='img')base+='overflow:hidden;';
+    if(e.type==='vid')base+=`border-radius:${U(st.rad)};overflow:hidden;`;
+    if(e.type==='btn')inner=`${s} .wp-block-button__link{display:flex${I};align-items:center;justify-content:center;width:100%${I};height:100%${I};box-sizing:border-box;padding:0 1em${I};margin:0${I};border:0${I};font-size:${U(e.d.fs)}${I};font-weight:${st.fw}${I};text-decoration:none${I};line-height:1.2${I};`+(ff!=='inherit'?`font-family:${ff}${I};`:'')+`}\n${S}.pl-m .pl-e${e.id} .wp-block-button__link{font-size:${U(e.m.fs)}${I}}\n`;
     c+=`${s}{${base}}\n${inner}${S}.pl-m .pl-e${e.id}{${geo(e,'m')}${isText(e)?`font-size:${U(e.m.fs)}${I};`:''}}\n`});
   return c;
 }
@@ -738,24 +739,37 @@ function pack(){
   guess();const a={};
   doc.els.forEach(e=>{if(e.kf.length)a[e.id]={d:e.kf.map(k=>({...k})),m:kfsFor(e,'m')}});
   const slim=JSON.parse(JSON.stringify(doc));slim.els.forEach(e=>{delete e.src;delete e.text});
-  return{v:1,bp:BP,d:{w:W.d,h:doc.h},m:{w:W.m,h:doc.mh},a,doc:slim};
+  return{v:1,ns:1,bp:BP,d:{w:W.d,h:doc.h},m:{w:W.m,h:doc.mh},a,doc:slim};
 }
 /* Block-Attribute wie serializeAttributes() in WordPress kodieren (sonst zerbricht „--“ den Kommentar) */
 const attrJSON=at=>JSON.stringify(at).replace(/--/g,'\\u002d\\u002d').replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026').replace(/\\"/g,'\\u0022');
 const blk=(n,at,html)=>`<!-- wp:${n}${at&&Object.keys(at).length?' '+attrJSON(at):''} -->\n${html}\n<!-- /wp:${n} -->`;
+/* ZUS-07: Farben, Ausrichtung, Schriftstärke und Ecken als ganz normale Block-Einstellungen, genau so gespeichert wie Gutenberg selbst
+   (Attribut style + Klassen has-text-color/has-background + Inline-Style). Ausrichtung im Format textAlign/align, das WordPress 6.4
+   direkt und neuere Versionen über ihre Migration lesen. Schriftstärke beim Button bleibt im Scrollplaner-CSS (6.4 setzt sie am Wrapper). */
+function nativ(e){
+  const st=e.st,t=e.type,txt=t==='h'||t==='p',r=st.rad>0?{radius:Math.round(st.rad)+'px'}:null;
+  const color=txt||t==='btn'?{text:st.color,...(st.bg?{background:st.bg}:{})}:t==='box'&&st.bg?{background:st.bg}:null;
+  const at={},css=[];
+  if(r&&(t==='btn'||t==='box'||t==='img')){at.border=r;css.push('border-radius:'+r.radius)}
+  if(color){at.color=color;if(color.text)css.push('color:'+color.text);if(color.background)css.push('background-color:'+color.background)}
+  if(txt){at.typography={fontWeight:String(st.fw)};css.push('font-weight:'+st.fw)}
+  const cls=(color&&color.text?' has-text-color':'')+(color&&color.background?' has-background':'');
+  return{at:Object.keys(at).length?at:undefined,cls,css:css.length?` style="${css.join(';')}"`:''};
+}
 /* plugin=true: eigener Block scrollplaner/szene (FA-64), CSS und Daten als Block-Attribute, Laufzeit liefert das Plugin */
 function buildBlocks(plugin){
   const css=buildCSS(),data=JSON.stringify(pack()).replace(/</g,'\\u003c').replace(/&/g,'\\u0026');
   const run=`(function(){var plInterp=${plInterp.toString()};var plRun=${plRun.toString()};document.querySelectorAll('.pl-scene').forEach(function(s){if(!s.getAttribute('data-pl-on')){s.setAttribute('data-pl-on','1');try{plRun(s)}catch(e){}}})})();`;
   const parts=doc.els.map(e=>{
-    const cn=`pl-el pl-e${e.id}`;
-    if(e.type==='h')return blk('heading',e.lvl!==2?{level:e.lvl,className:cn}:{className:cn},`<h${e.lvl} class="wp-block-heading ${cn}">${br(e.text)}</h${e.lvl}>`);
-    if(e.type==='p')return blk('paragraph',{className:cn},`<p class="${cn}">${br(e.text)}</p>`);
-    if(e.type==='img')return blk('image',{className:cn},`<figure class="wp-block-image ${cn}"><img src="${esc(e.src)}" alt="${esc(e.alt)}"/></figure>`);
+    const cn=`pl-el pl-e${e.id}`,n=nativ(e);
+    if(e.type==='h')return blk('heading',{textAlign:e.st.al,...(e.lvl!==2?{level:e.lvl}:{}),className:cn,style:n.at},`<h${e.lvl} class="wp-block-heading has-text-align-${e.st.al} ${cn}${n.cls}"${n.css}>${br(e.text)}</h${e.lvl}>`);
+    if(e.type==='p')return blk('paragraph',{align:e.st.al,className:cn,style:n.at},`<p class="has-text-align-${e.st.al} ${cn}${n.cls}"${n.css}>${br(e.text)}</p>`);
+    if(e.type==='img')return blk('image',{className:cn,...(n.at?{style:n.at}:{})},`<figure class="wp-block-image${n.at?' has-custom-border':''} ${cn}"><img src="${esc(e.src)}" alt="${esc(e.alt)}"${n.css}/></figure>`);
     if(e.type==='vid'){const at=e.vmode==='loop'?'autoplay loop muted playsinline':e.vmode==='controls'?'controls playsinline':'muted preload="auto" playsinline';
       return blk('video',{className:cn},`<figure class="wp-block-video ${cn}"><video ${at} src="${esc(e.src)}"></video></figure>`)}
-    if(e.type==='box')return blk('group',{className:cn,layout:{type:'default'}},`<div class="wp-block-group ${cn}"></div>`);
-    return blk('buttons',null,`<div class="wp-block-buttons">${blk('button',{className:cn},`<div class="wp-block-button ${cn}"><a class="wp-block-button__link wp-element-button"${e.href?` href="${esc(e.href)}"`:''}>${esc(e.text)}</a></div>`)}</div>`)});
+    if(e.type==='box')return blk('group',{className:cn,...(n.at?{style:n.at}:{}),layout:{type:'default'}},`<div class="wp-block-group ${cn}${n.cls}"${n.css}></div>`);
+    return blk('buttons',null,`<div class="wp-block-buttons">${blk('button',{className:cn,style:n.at},`<div class="wp-block-button ${cn}"><a class="wp-block-button__link${n.cls} wp-element-button"${e.href?` href="${esc(e.href)}"`:''}${n.css}>${esc(e.text)}</a></div>`)}</div>`)});
   const sc=`pl-scene pl-s${doc.id}`;
   if(plugin)return blk('scrollplaner/szene',{sceneId:doc.id,css,data:pack(),align:'full'},`<div class="wp-block-scrollplaner-szene alignfull ${sc}">\n${parts.join('\n\n')}\n</div>`);
   parts.push(blk('html',null,`<style>\n${css}</style>\n<script type="application/json" class="pl-data">${data}<\/script>\n<script>${run}<\/script>`));
@@ -803,6 +817,17 @@ function cleanDoc(d){
         st:{color:col(s.color,'#1d1f24'),bg:s.bg?col(s.bg,''):'',ff:FONTS[s.ff]?s.ff:'theme',fw:clamp(Math.round(num(s.fw,400)/100)*100,100,900),al:['left','center','right'].includes(s.al)?s.al:'left',rad:clamp(num(s.rad,0),0,999),rot:clamp(num(s.rot,0),-360,360)},
         kf:(Array.isArray(e.kf)?e.kf:[]).map(k=>({t:clamp(num(k.t,0),0,1),o:clamp(num(k.o,1),0,1),x:num(k.x,0),y:num(k.y,0),s:clamp(num(k.s,1),0,20),r:num(k.r,0),e:[0,1,2].includes(+k.e)?+k.e:1,...(k.v!=null&&Number.isFinite(+k.v)?{v:Math.max(0,+k.v)}:{})})).sort((a,b)=>a.t-b.t)}})};
 }
+/* ZUS-07: in WordPress geänderte Block-Einstellungen zurücklesen (nur Hex-Farben; Farben aus der Theme-Palette bleiben wie in der App) */
+function stileAus(e,n){
+  const t=e.type,ziel=t==='btn'?n.querySelector('a')||n:t==='img'?n.querySelector('img')||n:n;
+  const css={};(ziel.getAttribute('style')||'').split(';').forEach(d=>{const i=d.indexOf(':');if(i>0)css[d.slice(0,i).trim().toLowerCase()]=d.slice(i+1).trim()});
+  const hex=v=>/^#[0-9a-f]{3,8}$/i.test(v||'')?v:null,txt=t==='h'||t==='p';
+  if(txt||t==='btn'){const c=hex(css.color);if(c)e.st.color=c}
+  if(txt||t==='btn'||t==='box'){const b=hex(css['background-color']);if(b)e.st.bg=b;else if(!css['background-color']&&!/\bhas-background\b/.test(ziel.className))e.st.bg=''}
+  if(txt){const fw=+css['font-weight'];if(fw>=100&&fw<=900)e.st.fw=Math.round(fw/100)*100;
+    const al=(ziel.className.match(/\bhas-text-align-(left|center|right)\b/)||[])[1];if(al)e.st.al=al}
+  if(t==='btn'||t==='box'||t==='img'){const r=parseFloat(css['border-radius']);e.st.rad=/^[\d.]+px$/.test(css['border-radius']||'')?clamp(r,0,999):0}
+}
 function importText(txt,prefer){
   txt=txt.trim();if(!txt)throw new Error('Das Feld ist leer.');
   if(txt[0]==='{'){const j=JSON.parse(txt);loadProject(j);return `Projekt „${doc.name}“ mit ${doc.els.length} Elementen geladen.`+(scenes.length>1?` ${scenes.length} Szenen.`:'')}
@@ -824,6 +849,7 @@ function importText(txt,prefer){
     if(e.type==='img'){const im=n.querySelector('img');if(im){e.src=im.getAttribute('src')||'';e.alt=im.getAttribute('alt')||''}}
     if(e.type==='vid'){const vd=n.tagName==='VIDEO'?n:n.querySelector('video');if(vd)e.src=vd.getAttribute('src')||''}
     if(e.type==='btn'){const a=n.querySelector('a');if(a){e.text=a.textContent.trim();e.href=a.getAttribute('href')||''}}
+    if(D.ns)stileAus(e,n);
     return true});
   let y=Math.max(400,...nd.els.map(e=>e.d.y+e.d.h))+60,added=0;
   scene.querySelectorAll('h1,h2,h3,h4,h5,h6,p,figure').forEach(n=>{

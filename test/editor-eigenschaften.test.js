@@ -53,8 +53,9 @@ test('FA-06 Eigenschaften wirken auf Fläche und Export', async () => {
   const st = await page.locator(`.el[data-id="${h.id}"]`).getAttribute('style');
   for (const s of ['font-size:40px', 'font-weight:800', 'text-align:center', 'color:#123456', 'background:#abcdef', 'rotate:10deg', 'left:200px', 'top:300px', 'width:500px']) assert.ok(st.includes(s), `Fläche: ${s}`);
   let out = await blocks();
-  assert.match(out, /<h3 class="wp-block-heading pl-el pl-e\w+">Unsere Werkstatt<\/h3>/);
-  for (const s of ['font-weight:800', 'text-align:center', 'color:#123456', 'background:#abcdef', 'rotate:10deg', 'ui-monospace']) assert.ok(out.includes(s), `Export: ${s}`);
+  // ZUS-07: Farbe, Hintergrund, Stärke und Ausrichtung als native Block-Einstellungen
+  assert.match(out, /<h3 class="wp-block-heading has-text-align-center pl-el pl-e\w+ has-text-color has-background" style="color:#123456;background-color:#abcdef;font-weight:800">Unsere Werkstatt<\/h3>/);
+  for (const s of ['"textAlign":"center"', '"style":{"color":{"text":"#123456","background":"#abcdef"},"typography":{"fontWeight":"800"}}', 'rotate:10deg', 'ui-monospace']) assert.ok(out.includes(s), `Export: ${s}`);
   // alle Schriften und Stärken
   for (const [ff, css] of [['theme', null], ['sans', 'system-ui'], ['serif', 'Georgia'], ['mono', 'ui-monospace']]) {
     await waehle('st.ff', ff);
