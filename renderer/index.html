@@ -1526,8 +1526,9 @@ async function openWp(){
   $('#wpBody').innerHTML=`${bar}<p>Verbunden mit <b>${esc(cfg.url)}</b> als <b>${esc(cfg.name||cfg.user)}</b>. <button id="wpOut">Trennen</button></p>${cfg.keyring?'':'<p class="msg">Auf diesem Rechner gibt es keinen Schlüsselbund. Das Passwort wird deshalb nicht gespeichert und gilt nur, bis du die App schließt.</p>'}
   ${fremd?`<p class="msg bad" id="wpFremd">Diese Szene ist mit einer Seite auf ${esc(hostOf(doc.wp.site))} verknüpft. Oben diese Website wählen, um dorthin zu senden, oder hier als neuen Entwurf anlegen.</p>`:''}
   <p>Diese Szene ist ${linked&&!fremd?`mit ${lt==='post'?'dem Beitrag':'der Seite'} <b>${esc(doc.wp.title||'#'+doc.wp.page)}</b> verknüpft${doc.wp.status?` (<span id="wpStNow">${esc(wpStatusText(doc.wp.status,doc.wp.date))}</span>)`:''}.`:'noch mit keiner Seite dieser Website verknüpft.'} Beim Senden werden Bilder und Videos in die Mediathek geladen und nur die Szene ersetzt. Andere Blöcke bleiben unangetastet.</p>
+  <p class="tip" id="wpNeuInfo">${(()=>{const t=neueSeiteTeile(),n=t.length;return `Neu anlegen erstellt ${wpKind==='post'?'einen neuen Beitrag':'eine neue Seite'} als Entwurf mit ${n===1?`„${esc(t[0].name)}“`:`${n} Abschnitten, die noch zu keiner Seite gehören`}. Die bisher verknüpfte Seite bleibt unverändert.`})()}</p>
   <p class="msg bad" id="wpSperre" hidden></p>
-  <div class="grp">${linked&&!fremd?'<button class="pri" id="wpPush">Nach WordPress senden</button>':''}<button id="wpNew"${linked&&!fremd?'':' class="pri"'}>Als neuen Entwurf anlegen</button>${linked&&!fremd&&doc.wp.link?`<button id="wpView">${art(lt)} im Browser öffnen</button>`:''}<span class="msg" id="wpMsg"></span></div>
+  <div class="grp">${linked&&!fremd?'<button class="pri" id="wpPush">Nach WordPress senden</button>':''}<button id="wpNew"${linked&&!fremd?'':' class="pri"'}>${wpKind==='post'?'Als neuen Beitrag anlegen':'Als neue Seite anlegen'}</button>${linked&&!fremd&&doc.wp.link?`<button id="wpView">${art(lt)} im Browser öffnen</button>`:''}<span class="msg" id="wpMsg"></span></div>
   <div class="grp" id="wpKonf" hidden></div>
   ${linked&&!fremd?`<div class="grp" id="wpStatusZeile"><label class="f"><span>Status</span><select id="wpStatus"><option value="draft">Entwurf</option><option value="publish">Veröffentlichen</option><option value="future">Planen</option></select></label><label class="f" id="wpWannF" hidden><span>Veröffentlichen am</span><input id="wpWann" type="datetime-local" value="${lokal}"></label><button id="wpSetStatus">Status setzen</button></div>`:''}
   <div class="seg" id="wpKind" role="group" aria-label="Inhaltsart"><button data-k="page" aria-pressed="${wpKind==='page'}">Seiten</button><button data-k="post" aria-pressed="${wpKind==='post'}">Beiträge</button></div><div class="wpl" id="wpList"><p class="msg">Lade …</p></div>`;
@@ -1569,12 +1570,15 @@ async function wpPull(id,type='page'){
   }catch(err){wpMsg(errMsg(err),true)}
 }
 async function wpHatPlugin(){if(wpPlug===null)wpPlug=NB.wp.hasPlugin?await NB.wp.hasPlugin().catch(()=>false):false;return wpPlug}
+/* ZUS-24: Was kommt auf eine neue Seite? Ist der aktuelle Abschnitt schon mit einer Seite verknüpft, nur er (als Kopie auf der neuen Seite);
+   sonst alle Abschnitte des Projekts, die noch mit keiner Seite verknüpft sind. */
+function neueSeiteTeile(){syncScene();return doc.wp?[doc]:scenes.filter(d=>!d.wp)}
 async function wpPush(asNew,force){
   try{
     $('#wpKonf').hidden=true;
-    /* ganze Seite (ZUS-13): alle Abschnitte dieser Seite bzw. beim neuen Entwurf das ganze Projekt, wenn es normale Blöcke enthält */
+    /* ganze Seite (ZUS-13): alle Abschnitte dieser Seite. Neue Seite (ZUS-24): nur was noch zu keiner Seite gehört, nie die Inhalte einer geladenen Seite */
     syncScene();
-    const ganz=asNew?scenes.some(d=>d.kind==='bloecke'):!!(doc.wp&&doc.wp.ganz),items=!ganz?[doc]:asNew?scenes.slice():scenes.filter(d=>d===doc||gleicheSeite(d.wp,doc.wp));
+    const neuTeile=asNew?neueSeiteTeile():null,ganz=asNew?neuTeile.length>1||neuTeile.some(d=>d.kind==='bloecke'):!!(doc.wp&&doc.wp.ganz),items=asNew?neuTeile:!ganz?[doc]:scenes.filter(d=>d===doc||gleicheSeite(d.wp,doc.wp));
     const media=items.flatMap(d=>d.kind==='bloecke'?d.bl.filter(b=>b.t==='img'||b.t==='vid'):d.els.filter(e=>e.type==='img'||e.type==='vid')).filter(e=>e.src&&!/^https?:/i.test(e.src));
     for(const [i,e] of media.entries()){
       if(e.src.startsWith('blob:'))throw new Error(`Das Video „${e.alt||'Video'}“ bitte über „Video wählen“ neu auswählen.`);
@@ -1704,7 +1708,7 @@ async function startVersion(){if(!NB||!NB.app)return;try{const info=await NB.app
   zeigeUpdate(await NB.app.update(),info.version)}catch(_){}}
 startVersion();
 
-window.__sp={SP,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
+window.__sp={SP,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
   mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP,svgEinfuegen,get multi(){return multi}};
 }
 </script>

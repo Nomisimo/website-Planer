@@ -81,6 +81,7 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-21 Keyframes zeigen und setzen die direkte Lage · 05.12.2026, test/editor-keyframe-direkt.test.js
 - [x] ZUS-22 Timeline in px ab Szenenanfang · 05.12.2026, test/editor-timeline-px.test.js
 - [x] ZUS-23 Am Rand festhalten (links, rechts, mitwachsen) · 05.12.2026, test/editor-timeline-px.test.js
+- [x] ZUS-24 Neue Seite ohne Inhalte der geladenen Seite · 05.12.2026, test/editor-neue-seite.test.js
 - [x] Release 0.0.1-beta-1: Version, Release-Schritt im Build-Workflow (Pre-Release mit allen Builds und Plugin-ZIP) · 05.12.2026
 
 ## Phase X – Abschluss
