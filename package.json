@@ -1,7 +1,7 @@
 {
   "name": "scrollplaner",
   "productName": "Website Planer",
-  "version": "0.0.1-beta-1",
+  "version": "0.0.1-beta-2",
   "desktopName": "scrollplaner.desktop",
   "description": "Scroll-Animationen gestalten und als Gutenberg-Blöcke nach WordPress bringen. Teil der Planer-Familie.",
   "main": "main.js",
@@ -55,10 +55,20 @@
     "mac": {
       "category": "public.app-category.graphics-design",
       "target": [
-        "dmg",
-        "zip"
+        {
+          "target": "dmg",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
-      "artifactName": "Website-Planer-${version}.${ext}"
+      "artifactName": "Website-Planer-${version}-Intel.${ext}"
     },
     "win": {
       "target": [

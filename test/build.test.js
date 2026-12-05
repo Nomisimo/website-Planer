@@ -8,8 +8,9 @@ const ROOT = path.join(__dirname, '..');
 const pkg = require('../package.json');
 const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'build.yml'), 'utf8');
 
-test('FA-55 Ziele: macOS dmg+zip, Windows Installer+portable, Linux AppImage', () => {
-  assert.deepStrictEqual(pkg.build.mac.target, ['dmg', 'zip']);
+test('FA-55 Ziele: macOS dmg+zip nur für Intel (x64, D-59), Windows Installer+portable, Linux AppImage', () => {
+  assert.deepStrictEqual(pkg.build.mac.target, [{ target: 'dmg', arch: ['x64'] }, { target: 'zip', arch: ['x64'] }]);
+  assert.match(pkg.build.mac.artifactName, /-Intel\./);
   assert.deepStrictEqual(pkg.build.win.target, ['nsis', 'portable']);
   assert.deepStrictEqual(pkg.build.linux.target, ['AppImage']);
   assert.strictEqual(pkg.build.publish, null, 'nichts automatisch veröffentlichen');
