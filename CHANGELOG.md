@@ -1,5 +1,11 @@
 # Änderungen
 
+## [0.0.1-beta-4]
+- Neue Seite aus der App: nimmt nur neue Abschnitte mit, nie die Inhalte einer geladenen Seite.
+- Fertig abspielen: ein angefangener Animationsabschnitt läuft von selbst bis zum nächsten Keyframe.
+- Nur einmal abspielen: beim Hochscrollen läuft nichts zurück.
+- Gruppen haben eigene Keyframes; die Elemente darin können zusätzlich eigene Animationen haben.
+
 ## [0.0.1-beta-3]
 - Update-Hinweis: Die App zeigt an, wenn auf GitHub eine neuere Version liegt. Klick auf die Versionsnummer zeigt „Was ist neu?“.
 - Tour durch die App (Knopf mit Fragezeichen oben, Menü Hilfe).
