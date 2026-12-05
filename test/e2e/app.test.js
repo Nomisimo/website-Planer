@@ -85,3 +85,31 @@ test('ZUS-06 Dark Mode in der App: Menü Ansicht → Erscheinungsbild, Fenster u
   assert.strictEqual(await app.evaluate(({ nativeTheme }) => nativeTheme.themeSource), 'system');
   assert.deepStrictEqual(A.fehler, []);
 });
+
+test('ZUS-16 Versionsnummer oben zeigt „Was ist neu?“, Hinweis bei neuerer Version auf GitHub mit Herunterladen', async () => {
+  const http = require('http');
+  const srv = http.createServer((q, r) => { r.setHeader('Content-Type', 'application/json'); r.end(JSON.stringify([{ tag_name: 'v9.9.9', html_url: 'https://github.com/Nomisimo/website-Planer/releases/tag/v9.9.9' }])); });
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+  const B = await startApp({ env: { PLANER_KEIN_UPDATE: '0', PLANER_UPDATE_URL: `http://127.0.0.1:${srv.address().port}/releases` } });
+  try {
+    const { w, app } = B, v = require('../../package.json').version;
+    await w.waitForSelector('#upd:not([hidden])', { timeout: 10000 });
+    assert.match(await w.textContent('#upd'), new RegExp(`Version 9\\.9\\.9 ist verfügbar \\(du hast ${v.replace(/\./g, '\\.')}\\)`));
+    await app.evaluate(({ shell }) => { global.__extern = []; shell.openExternal = async (u) => { global.__extern.push(u); }; });
+    await w.click('#updLaden');
+    await w.waitForTimeout(200);
+    assert.deepStrictEqual(await app.evaluate(() => global.__extern), ['https://github.com/Nomisimo/website-Planer/releases/tag/v9.9.9']);
+    await w.click('#updZu');
+    assert.ok(await w.locator('#upd[hidden]').count());
+    assert.strictEqual(await w.textContent('#ver'), 'Version ' + v);
+    await w.click('#ver');
+    assert.match(await w.textContent('#mhd'), new RegExp('Was ist neu in Version'));
+    assert.ok(await w.locator('.neu li').count() >= 1);
+    await w.click('#mClose');
+    assert.deepStrictEqual(B.fehler, []);
+  } finally { await B.close(); srv.close(); }
+});
+
+test('ZUS-16 Ohne neuere Version oder offline kein Hinweis', async () => {
+  assert.ok(await A.w.locator('#upd[hidden]').count());
+});

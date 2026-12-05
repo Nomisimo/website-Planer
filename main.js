@@ -5,6 +5,7 @@ const { fileURLToPath } = require('url');
 const wp = require('./wp');
 const projekt = require('./projekt');
 const verbinden = require('./verbinden');
+const update = require('./update');
 
 let win = null, dirty = false, forceClose = false, pendingOpen = null;
 const memPass = new Map(); // Passwörter ohne Schlüsselbund nur im Speicher, je Website
@@ -107,6 +108,13 @@ function wpClient() {
 
 /* ---------- IPC ---------- */
 const filters = [{ name: 'Website-Planer-Projekt', extensions: ['scrollplaner'] }, { name: 'JSON', extensions: ['json'] }];
+/* ---------- Version, „Was ist neu?“, Update-Hinweis (Planer-Familie, REL-02/03) ---------- */
+ipcMain.handle('app:info', () => {
+  let md = ''; try { md = fs.readFileSync(path.join(__dirname, 'CHANGELOG.md'), 'utf8'); } catch (_) {}
+  return { version: app.getVersion(), neu: update.changelogAbschnitt(md, app.getVersion()) };
+});
+ipcMain.handle('app:update', () => (process.env.PLANER_KEIN_UPDATE === '1' ? null : update.pruefen(app.getVersion(), fetch, process.env.PLANER_UPDATE_URL || update.RELEASES)));
+
 ipcMain.handle('project:open', async () => {
   const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [...filters, { name: 'Gutenberg-Code', extensions: ['html', 'htm', 'txt'] }] });
   if (r.canceled || !r.filePaths[0]) return null;

@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('planer', {
   closeNow: () => ipcRenderer.send('app:closeNow'),
   openExternal: (url) => ipcRenderer.send('shell:open', url),
   setTheme: (t) => ipcRenderer.send('theme:set', t),
+  app: { info: () => ipcRenderer.invoke('app:info'), update: () => ipcRenderer.invoke('app:update') },
   fileURL: (file) => toFileURL(webUtils.getPathForFile(file)),
   onMenu: (cb) => {
     ipcRenderer.on('menu', (_e, cmd) => cb(cmd));
