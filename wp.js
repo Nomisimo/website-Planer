@@ -62,7 +62,9 @@ function client({ url, user, pass }, fetchImpl = fetch) {
     },
     /* seit = modified_gmt beim Laden bzw. letzten Senden (ZUS-10): wurde die Seite inzwischen in WordPress geändert,
        nichts überschreiben, sondern { konflikt } melden; force = trotzdem senden */
-    async push({ pageId, type = 'page', title, block, sceneId, seit, force }) {
+    async push({ pageId, type = 'page', title, block, sceneId, seit, force, inhalt }) {
+      // inhalt (ZUS-13): ganze Seite aus der App, ersetzt den kompletten Inhalt; sonst nur die Szene
+      const ganz = typeof inhalt === 'string';
       const r = route(type);
       if (pageId) {
         const cur = await req(`/${r}/${pageId}?context=edit`);
@@ -70,11 +72,11 @@ function client({ url, user, pass }, fetchImpl = fetch) {
           const info = await this.sperre(pageId).catch(() => null);
           return { konflikt: { am: cur.modified_gmt, von: (info && info.zuletzt && info.zuletzt.von) || '' } };
         }
-        const content = replaceScene(cur.content?.raw || '', sceneId, block);
+        const content = ganz ? inhalt : replaceScene(cur.content?.raw || '', sceneId, block);
         const p = await req(`/${r}/${pageId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content }) });
         return { id: p.id, type, link: p.link, title: p.title?.raw || title, created: false, status: p.status, date: p.date, mod: p.modified_gmt };
       }
-      const p = await req(`/${r}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, content: block, status: 'draft' }) });
+      const p = await req(`/${r}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, content: ganz ? inhalt : block, status: 'draft' }) });
       return { id: p.id, type, link: p.link, title: p.title?.raw || title, created: true, status: p.status, date: p.date, mod: p.modified_gmt };
     },
     /* Status setzen (ZUS-08): draft, publish oder future mit Zeitpunkt (gmt = ISO-Zeit in UTC, muss in der Zukunft liegen) */

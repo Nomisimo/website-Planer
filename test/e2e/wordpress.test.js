@@ -54,6 +54,7 @@ test('WP-09 Beiträge in der App: umschalten, verknüpfen, senden', async () => 
   await w.waitForFunction(() => /Gesendet|Fehler/.test(document.querySelector('#wpMsg')?.textContent || ''), null, { timeout: 20000 });
   assert.match(await w.textContent('#wpMsg'), /^Gesendet: „Neuigkeiten“\.$/);
   assert.ok(wp.posts[9].content.raw.includes('pl-data') && wp.posts[9].content.raw.includes('Beitrag bleibt'));
+  assert.ok(!wp.posts[9].content.raw.includes('Intro bleibt'), 'Blöcke der zuvor verknüpften Seite landen nicht im Beitrag');
   assert.deepStrictEqual(await w.evaluate(() => window.__sp.doc.wp.type), 'post');
   await w.click('#mClose');
 });
@@ -174,6 +175,35 @@ test('ZUS-10 Gleichzeitig bearbeitet: Warnung vor dem Senden, Abbrechen, Trotzde
   await w.click('#wpOut'); await w.waitForSelector('#wpForget'); await w.click('#wpForget');
   await w.waitForSelector('#wpList [data-pull="7"]');
   assert.strictEqual(await w.locator('#wpSite option').count(), 2);
+  await w.click('#mClose');
+  assert.deepStrictEqual(A.fehler, []);
+});
+
+test('ZUS-13 Ganze Seite in der App: normale Blöcke neben der Szene laden, in der App ändern, ganze Seite senden', async () => {
+  const { w, wp, app } = A;
+  await app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 0 }); });
+  wp.pages[7].content.raw = '<!-- wp:heading -->\n<h2 class="wp-block-heading">Willkommen</h2>\n<!-- /wp:heading -->\n\n' + wp.pages[7].content.raw + '\n\n<!-- wp:gallery {"linkTo":"none"} -->\n<figure class="wp-block-gallery has-nested-images columns-default"></figure>\n<!-- /wp:gallery -->';
+  wp.pages[7].modified_gmt = wp.stempel();
+  await w.click('#openWp'); await w.waitForSelector('#wpKind'); await w.click('#wpKind [data-k="page"]');
+  await w.waitForSelector('#wpList [data-pull="7"]'); await w.click('#wpList [data-pull="7"]');
+  await w.waitForFunction(() => window.__sp.scenes.some((d) => d.kind === 'bloecke'), null, { timeout: 10000 });
+  const arten = await w.evaluate(() => window.__sp.scenes.map((d) => (d.kind || 'szene') + ':' + (d.bl ? d.bl.map((b) => b.t).join(',') : '')));
+  assert.deepStrictEqual(arten, ['bloecke:h,p', 'szene:', 'bloecke:raw']);
+  assert.match(await w.textContent('#scSel'), /Blöcke: Willkommen/);
+  // ersten Abschnitt öffnen, Absatz ändern
+  await w.selectOption('#scSel', '0');
+  const pid = await w.evaluate(() => window.__sp.doc.bl[1].id);
+  await w.click(`.fb[data-fb="${pid}"]`);
+  await w.fill('#side [data-k="b.text"]', 'In der App geändert');
+  await w.click('#openWp'); await w.waitForSelector('#wpPush'); await w.click('#wpPush');
+  await w.waitForFunction(() => /^Gesendet|geändert|Fehler/.test(document.querySelector('#wpMsg')?.textContent || ''), null, { timeout: 20000 });
+  assert.match(await w.textContent('#wpMsg'), /^Gesendet/);
+  const raw = wp.pages[7].content.raw;
+  assert.ok(raw.startsWith('<!-- wp:heading -->\n<h2 class="wp-block-heading">Willkommen</h2>'), 'Reihenfolge der Seite bleibt');
+  assert.ok(raw.includes('<p>In der App geändert</p>') && !raw.includes('Intro bleibt'), 'Änderung aus der App');
+  assert.strictEqual((raw.match(/class="pl-data"/g) || []).length, 1, 'Szene genau einmal');
+  assert.ok(raw.trim().endsWith('<!-- /wp:gallery -->'), 'unbekannter Block unverändert am Ende');
+  await A.shot('app-normale-bloecke');
   await w.click('#mClose');
   assert.deepStrictEqual(A.fehler, []);
 });

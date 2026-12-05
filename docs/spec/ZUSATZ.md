@@ -24,3 +24,7 @@ Format: Abschnitt je Phase, darunter je Anforderung eine Zeile mit ID (eigenes P
 
 ## Umbenennung (Momo, 05.12.2026)
 - ZUS-11 Die App heißt „Website Planer“: Fenster, Menüs, Builds, Plugin-Anzeige, Block-Titel und Doku. Technische Namen (Dateiendung .scrollplaner, Link-Schema, Plugin-Ordner, Block-Namen) bleiben, damit gespeicherte Projekte, Verbindungen und Seiten weiter funktionieren.
+
+## Phase 8 – Szene anheften, ganze Seite in der App (Momo, 05.12.2026)
+- ZUS-12 Szene anheften: Schalter „Szene anheften“. Die Szene bleibt bildschirmhoch stehen, während weitergescrollt wird; der Scroll spielt in dieser Zeit die Timeline ab (Bewegung, Deckkraft, Größe, Drehung, Video-Frames per Scroll). Die Scrolldauer ist frei einstellbar, danach geht der normale Scroll weiter. Gilt auf Desktop und Mobil, in WordPress mit und ohne Plugin; die Blöcke bleiben normale Gutenberg-Blöcke.
+- ZUS-13 Ganze Seite in der App: Alle Blöcke einer WordPress-Seite erscheinen in der App, auch die außerhalb einer Szene, als normale Blöcke ohne Animation (Abschnitte „Blöcke“ neben den Szenen, in der Reihenfolge der Seite). Überschrift, Absatz, Bild, Video und Button sind in der App bearbeitbar und lassen sich neu anlegen; andere Blöcke (z. B. Spalten, Galerie, Plugin-Blöcke) werden angezeigt und Zeichen für Zeichen unverändert zurückgesendet. Senden schreibt die ganze Seite. Fremde Inhalte werden nur abgeschottet angezeigt (kein Script, keine externen Anfragen außer Bildern/Videos der eigenen Website).

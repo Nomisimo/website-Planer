@@ -6,6 +6,16 @@ Ehrlicher Stand nach jeder Phase (neuester Eintrag oben). Je Eintrag:
 - **Nicht geprüft:** was Claude in der Cloud nicht testen konnte (z. B. echte Hardware, Mac-/Windows-Builds, Zahlungsanbieter).
 - **Spec-Abdeckung:** Ausgabe von `npm run spec:abdeckung`.
 
+## 05.12.2026 – Ganze Seite in der App, Beta-Release
+- **Fertig:** Alle Blöcke der Seite sind in der App (ZUS-13): Abschnitte „Blöcke“ zwischen den Szenen, Überschrift/Absatz/Bild/Video/Button bearbeitbar, alles andere wird angezeigt und unverändert zurückgesendet; Senden schreibt die ganze Seite. Release 0.0.1-beta-1 als Pre-Release über den Build-Workflow.
+- **Geprüft:** Unit 111/111, E2E gegen Mock-WordPress grün, echtes WordPress 6.4: gemischte Seite (Überschrift, Absatz, Szene, Spalten) geladen, Absatz in der App geändert, ganze Seite gesendet, Spalten unverändert, Block-Editor 0 ungültige Blöcke.
+- **Grenzen:** Blöcke außer den fünf Grundarten werden nur angezeigt, nicht in der App bearbeitet (dafür Gutenberg). Die Anzeige fremder Blöcke nutzt kein Theme-CSS, sieht also schlichter aus als auf der Website. Builds unsigniert; Mac/Windows nur in CI gebaut, nicht von Hand gestartet.
+
+## 05.12.2026 – Szene anheften
+- **Fertig:** Schalter „Szene anheften“ (ZUS-12): Die Szene steht, der Scroll spielt die Timeline samt Video-Frames ab, nach der einstellbaren Scrolldauer geht der normale Scroll weiter. Umgesetzt mit CSS sticky in einer normalen Gruppe, deshalb flüssig auf dem Handy und in Gutenberg weiter normale Blöcke.
+- **Geprüft:** Unit 106/106, E2E 20 grün, echtes WordPress 6.4 mit Standard-Theme 7/7 (Bühne steht beim Scrollen, Animation läuft mit, danach normaler Scroll, Blöcke gültig).
+- **Grenzen:** Der Entwurfsbildschirm (1280 × 800) wird senkrecht zentriert; auf sehr flachen oder hohen Fenstern bleibt oben/unten Rand bzw. wird abgeschnitten. Themes, die einem Eltern-Element overflow:hidden geben, verhindern sticky (im Standard-Theme geprüft, nicht in fremden Themes).
+
 ## 05.12.2026 – Umbenennung in „Website Planer“
 - **Fertig:** App, Fenster, Menüs, Builds, Plugin (Name, Einstellungsseite, Block-Titel) und Doku heißen „Website Planer“ (ZUS-11). Technische Namen bleiben, damit Projekte, Verbindungen und Seiten weiter funktionieren (D-55). Ältere Einträge unten nennen noch den alten Namen.
 

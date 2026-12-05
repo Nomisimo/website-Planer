@@ -12,9 +12,12 @@ function plRun(sc,scroller){
   var D=JSON.parse(sc.querySelector('.pl-data').textContent),A=D.a,mode='d',u=1,raf=0,els={};
   var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   for(var k in A){if(!/^[a-z0-9]+$/i.test(k))continue;var n=sc.querySelector('.pl-e'+k);if(n){els[k]=n;n._v=n.tagName=='VIDEO'?n:n.querySelector('video')}}
+  var bu=D.pin?sc.querySelector('.pl-buehne'):null;
   function size(){var w=sc.clientWidth;mode=D.bp>w?'m':'d';var L=D[mode];u=(mode=='d'?Math.min(w,L.w):w)/L.w;
     sc.classList.toggle('pl-m',mode=='m');sc.style.setProperty('--u',u+'px');
-    sc.style.setProperty('--ox',Math.max(0,(w-L.w*u)/2)+'px');sc.style.height=(L.h*u)+'px';tick()}
+    sc.style.setProperty('--ox',Math.max(0,(w-L.w*u)/2)+'px');
+    if(bu){var vh=scroller?scroller.clientHeight:window.innerHeight;bu.style.height=vh+'px';sc.style.setProperty('--oy',Math.max(0,(vh-L.vh*u)/2)+'px');sc.style.height=Math.max(L.h*u,vh+1)+'px'}
+    else sc.style.height=(L.h*u)+'px';tick()}
   function tick(){raf=0;if(rm)return;var r=sc.getBoundingClientRect(),top=r.top,vh=window.innerHeight;
     if(scroller){top-=scroller.getBoundingClientRect().top;vh=scroller.clientHeight}
     var span=r.height-vh,p=span>0?-top/span:(0>top?1:0);p=Math.max(0,Math.min(1,p));
@@ -24,7 +27,7 @@ function plRun(sc,scroller){
       var vd=n._v;if(vd&&v.v!=null&&vd.readyState>=1){var tv=Math.max(0,Math.min(v.v,(vd.duration||1e9)-.05));if(Math.abs(vd.currentTime-tv)>.04){vd.pause();vd.currentTime=tv}}}}
   function on(){if(!raf)raf=requestAnimationFrame(tick)}
   var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});
-  var ro=new ResizeObserver(size);ro.observe(sc);size();
+  var ro=new ResizeObserver(size);ro.observe(sc);if(bu)window.addEventListener('resize',size);size();
   return function(){tg.removeEventListener('scroll',on);ro.disconnect();cancelAnimationFrame(raf)};
 }
 function plStart() { var l = document.querySelectorAll('.pl-scene'); for (var i = 0; l.length > i; i++) { var s = l[i]; if (!s.getAttribute('data-pl-on') && s.querySelector('.pl-data')) { s.setAttribute('data-pl-on', '1'); try { plRun(s); } catch (e) {} } } }

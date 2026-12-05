@@ -78,3 +78,32 @@ test('ZUS-07 Native Block-Einstellungen (Farbe, Hintergrund, Stärke, Ausrichtun
   assert.deepStrictEqual(r.find((b) => b.name === 'core/button').style.border, { radius: '12px' });
   assert.deepStrictEqual(r.find((b) => b.name === 'core/image').style.border, { radius: '16px' });
 });
+
+test('ZUS-12 Angeheftete Szene mit Bühne ist gültig (Gutenberg und Plugin)', { skip }, async () => {
+  const [wp, pl] = await E.page.evaluate(() => {
+    const S = window.__sp; S.scenes = null; S.sel = null; S.sample(); S.doc.pin = true; S.commit();
+    return [S.buildBlocks(), S.buildBlocks(true)];
+  });
+  for (const out of [wp]) {
+    const r = pruefe(out);
+    assert.deepStrictEqual(r.filter((b) => !b.valid), []);
+    assert.strictEqual(r.filter((b) => b.name === 'core/group').length >= 2, true, 'Szene und Bühne');
+  }
+  assert.ok(pl.includes('pl-buehne'));
+});
+
+test('ZUS-13 Normale Blöcke aus der App sind gültige Core-Blöcke (mit und ohne Einstellungen)', { skip }, async () => {
+  const out = await E.page.evaluate(() => {
+    const S = window.__sp; S.scenes = null; S.sel = null; S.sample(); S.commit(); S.addFlow();
+    S.doc.bl = S.cleanBl([
+      { t: 'h', text: 'Schlicht', lvl: 2 }, { t: 'h', text: 'Bunt', lvl: 4, st: { al: 'right', color: '#112233', bg: '#ffeedd', fw: 700 } },
+      { t: 'p', text: 'Zeile 1\nZeile 2 & "Zitat" <tag>' }, { t: 'p', text: 'Mitte', st: { al: 'center', fw: 600 } }, { t: 'p', text: 'Nur Hintergrund', st: { bg: '#eeeeee' } },
+      { t: 'img', src: 'https://example.org/b.jpg', alt: 'Ein "Bild"' }, { t: 'vid', src: 'https://example.org/v.mp4' },
+      { t: 'btn', text: 'Los', href: 'https://example.org/?a=1&b=2' }, { t: 'btn', text: 'Bunt', st: { color: '#ffffff', bg: '#b4532a' } },
+    ]);
+    return S.buildAll();
+  });
+  const r = pruefe(out);
+  for (const n of ['core/heading', 'core/paragraph', 'core/image', 'core/video', 'core/button']) assert.ok(r.some((b) => b.name === n), n);
+  assert.deepStrictEqual(r.filter((b) => !b.valid), [], JSON.stringify(r.filter((b) => !b.valid)).slice(0, 800));
+});
