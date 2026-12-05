@@ -11,7 +11,9 @@ before(async () => {
   E = await editor();
   page = E.page;
   // In der Desktop-App lädt der Editor das Bundle selbst; im Test wird es im Browser eingeschaltet.
-  await page.evaluate(() => { window.plMitGutenberg = true; return window.__sp.gbLaden(); });
+  // Baupläne wie zuletzt von der Website geladen (ohne Verbindung liest die App sie aus dem Speicher)
+  const zeit = require('../renderer/bauplan.js').VORLAGEN.zeitstrahl;
+  await page.evaluate((b) => { localStorage.setItem('scrollplaner-bausteine', JSON.stringify([b])); window.plMitGutenberg = true; return window.__sp.gbLaden(); }, zeit);
 });
 after(() => E && E.close());
 
@@ -67,4 +69,24 @@ test('ZUS-36 Rückgängig nach Tippen im Block-Editor stellt den alten Stand her
   assert.doesNotMatch(r.nachher, /plus Test/);
   await page.waitForTimeout(200);
   assert.ok(await page.$('#canvas .block-editor-block-list__layout'), 'Editor nach Rückgängig wieder da');
+});
+
+test('ZUS-36 Eigene Blöcke (Baupläne aus „Blöcke bauen“, Slider) sind im Block-Editor der App einfügbar und bleiben gültig', async () => {
+  const r = await page.evaluate(() => {
+    const G = window.PlGutenberg, namen = G.blockTypen().map((t) => t.name);
+    const bs = G.erzeuge('scrollplaner-baustein/zeitstrahl', {}, [['core/heading', { content: 'Start', className: 'plb-zeitstrahl__kopf' }]]);
+    const sl = G.erzeuge('scrollplaner/slider', { modus: 'manuell' }, [['scrollplaner/folie', {}, [['core/paragraph', { content: 'Folie 1' }]]]]);
+    return { namen, bs, sl, fehler: G.pruefen(bs + '\n\n' + sl), gleich: G.normalisieren(bs) === bs && G.normalisieren(sl) === sl,
+      css: (document.getElementById('plPluginCss') || {}).textContent || '' };
+  });
+  for (const n of ['scrollplaner-baustein/zeitstrahl', 'scrollplaner/slider', 'scrollplaner/folie']) assert.ok(r.namen.includes(n), n + ' fehlt');
+  assert.deepStrictEqual(r.fehler, []);
+  assert.ok(r.gleich, 'Speichern ändert nichts');
+  assert.match(r.css, /\.plb-zeitstrahl/, 'Gestaltung des Bauplans geladen');
+  assert.match(r.css, /\.spl-editor/, 'Slider-CSS geladen');
+});
+
+test('ZUS-36 plugin-bloecke.js ist aktuell (node scripts/plugin-bloecke.js nach Änderungen am Plugin)', () => {
+  const { inhalt } = require('../scripts/plugin-bloecke.js');
+  assert.strictEqual(fs.readFileSync(path.join(__dirname, '..', 'renderer', 'vendor', 'plugin-bloecke.js'), 'utf8'), inhalt());
 });

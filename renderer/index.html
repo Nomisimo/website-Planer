@@ -1294,11 +1294,26 @@ function fbDoc(raw){const site=wpSite||'';return `<!DOCTYPE html><html><head><me
 let GB=null,gbLaed=null,gbInst=null,gbHost=null,gbInsp=null,gbT=0;
 function gbLaden(){
   if(GB||gbLaed||!(NB||window.plMitGutenberg)||window.plKeinGutenberg)return gbLaed;
-  gbLaed=new Promise((ok,nein)=>{
-    const l=document.createElement('link');l.rel='stylesheet';l.href='vendor/gutenberg.css';document.head.appendChild(l);
-    const sc=document.createElement('script');sc.src='vendor/gutenberg.js';sc.onload=()=>{GB=window.PlGutenberg||null;ok(GB)};sc.onerror=()=>nein(new Error('Gutenberg-Paket fehlt'));document.head.appendChild(sc);
-  }).then(g=>{if(g)renderAll();return g},()=>{flash('Der Block-Editor ließ sich nicht laden. Die App zeigt die einfache Ansicht. App neu installieren hilft.');return null});
+  const skript=src=>new Promise((ok,nein)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>nein(new Error(src+' fehlt'));document.head.appendChild(sc)});
+  const l=document.createElement('link');l.rel='stylesheet';l.href='vendor/gutenberg.css';document.head.appendChild(l);
+  gbLaed=Promise.all([skript('vendor/gutenberg.js'),skript('bauplan.js'),gbBausteineHolen()])
+    .then(([,,liste])=>skript('vendor/plugin-bloecke.js').then(()=>{gbEigeneBloecke(liste);GB=window.PlGutenberg||null;return GB}))
+    .then(g=>{if(g)renderAll();return g},()=>{flash('Der Block-Editor ließ sich nicht laden. Die App zeigt die einfache Ansicht. App neu installieren hilft.');return null});
   return gbLaed;
+}
+/* Eigene Blöcke des Plugins (Slider, Baupläne aus „Blöcke bauen“) auch im Block-Editor der App.
+   Baupläne kommen von der verbundenen Website; ohne Verbindung die zuletzt geladenen. */
+const GB_BP='scrollplaner-bausteine';
+async function gbBausteineHolen(){
+  let liste=null;
+  try{if(NB&&NB.bausteine&&wpSite)liste=await Promise.race([NB.bausteine.liste(),new Promise(ok=>setTimeout(()=>ok(null),4000))])}catch(_){}
+  if(Array.isArray(liste)){try{localStorage.setItem(GB_BP,JSON.stringify(liste))}catch(_){}return liste}
+  try{const l=JSON.parse(localStorage.getItem(GB_BP)||'[]');return Array.isArray(l)?l:[]}catch(_){return[]}
+}
+function gbEigeneBloecke(liste){
+  const B=window.Bauplan,ok=(Array.isArray(liste)?liste:[]).map(b=>B?B.pruefen(b):b).filter(b=>b&&!(B&&B.istFehler(b)));
+  try{window.plPluginBloecke(ok)}catch(e){console.warn('Eigene Blöcke',e)}
+  const st=document.createElement('style');st.id='plPluginCss';st.textContent=String(window.plPluginCss||'')+'\n'+(B?ok.map(B.css).join('\n'):'');document.head.appendChild(st);
 }
 const gbAn=()=>{if(GB)return true;gbLaden();return false};
 /* Bilder aus dem Block-Editor: wie überall in der App als data-URL (große Bilder verkleinert); beim Senden lädt die App sie hoch */

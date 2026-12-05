@@ -82,4 +82,14 @@ function pruefen( html ) {
 	return fehler;
 }
 
+// Wie in WordPress: wp.* für die Editor-Skripte der eigenen Plugin-Blöcke (Slider, Bausteine).
+import * as wpBlocks from '@wordpress/blocks';
+import * as wpElement from '@wordpress/element';
+import * as wpBlockEditor from '@wordpress/block-editor';
+import * as wpComponents from '@wordpress/components';
+import * as wpI18n from '@wordpress/i18n';
+import * as wpData from '@wordpress/data';
+import * as wpCompose from '@wordpress/compose';
+import * as wpHooks from '@wordpress/hooks';
+window.wp = Object.assign( window.wp || {}, { blocks: wpBlocks, element: wpElement, blockEditor: wpBlockEditor, components: wpComponents, i18n: wpI18n, data: wpData, compose: wpCompose, hooks: wpHooks, apiFetch } );
 window.PlGutenberg = { erzeuge: ( n, a, i ) => { vorbereiten(); const mk = ( [ n2, a2, i2 ] ) => createBlock( n2, a2 || {}, ( i2 || [] ).map( mk ) ); return serialize( [ mk( [ n, a, i ] ) ] ); }, setzeApi: ( f ) => { api = typeof f === 'function' ? f : null; }, oeffnen, blockTypen, normalisieren, pruefen, parse: ( s ) => { vorbereiten(); return parse( s ); }, serialize };

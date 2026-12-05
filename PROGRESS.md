@@ -85,7 +85,7 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-25 Fertig abspielen · 05.12.2026, test/editor-abspielen.test.js
 - [x] ZUS-26 Nur einmal abspielen · 05.12.2026, test/editor-abspielen.test.js
 - [x] ZUS-27 Gruppen mit eigener Animation · 05.12.2026, test/editor-gruppen-animation.test.js, test/editor-gruppen.test.js
-- [ ] ZUS-36 Alle Core-Blöcke mit eingebautem Gutenberg-Editor · in Arbeit: Editor, Drag and Drop, Medien-Upload, test/editor-alle-bloecke.test.js; offen: E2E in Electron, echtes WordPress, Plugin Check
+- [ ] ZUS-36 Alle Core-Blöcke mit eingebautem Gutenberg-Editor · in Arbeit: Editor, Drag and Drop, Medien-Upload, eigene Blöcke (Baupläne, Slider), test/editor-alle-bloecke.test.js; offen: E2E in Electron, echtes WordPress, Plugin Check
 - [x] Release 0.0.1-beta-1: Version, Release-Schritt im Build-Workflow (Pre-Release mit allen Builds und Plugin-ZIP) · 05.12.2026
 
 ## Phase X – Abschluss
