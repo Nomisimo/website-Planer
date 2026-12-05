@@ -139,6 +139,12 @@ wp.{config, connect, disconnect, pages, pull, push, upload}`. Menü → IPC `men
 - `doc.wp = { page, type, link, title, site, status, date, mod }`; `mod` = `modified_gmt` beim Laden/Senden.
 - `wp.js`: `setStatus({pageId,type,status,gmt})`, `push({… seit, force})` liefert `{ konflikt: { am, von } }`, `sperre/sperreSetzen/sperreFrei` gegen `scrollplaner/v1/sperre/<id>` (Plugin, `sperre.php`), ohne Plugin `null`.
 
+### 4.5b Ganze Seite (ZUS-13)
+- Abschnitt `{ kind:'bloecke', name, bl:[{ id, t:'h'|'p'|'img'|'vid'|'btn'|'raw', text, lvl, src, alt, href, raw, name, st:{color,bg,al,fw} }], els:[], wp }` neben Szenen in `scenes`.
+- `teile(raw)` zerlegt die oberste Ebene, `istSzene` erkennt `pl-scene`/Plugin-Block, `zuBlock` macht einen Block nur bearbeitbar, wenn `fbBlock()` ihn Zeichen für Zeichen gleich zurückschreibt, sonst `raw`. `ladeSeite(raw, link)` liefert die Abschnitte.
+- Anzeige: `renderFlow()`, raw in `<iframe sandbox="allow-same-origin" srcdoc>` mit CSP `default-src 'none'` (`fbDoc`).
+- Senden: `doc.wp.ganz` → alle Abschnitte mit `buildBlocks()` aneinander → `wp.push({ inhalt })` ersetzt den ganzen Inhalt.
+
 ### 4.6 Direkt verbinden (`verbinden.js`, ZUS-02/03)
 - „Im Browser verbinden“: `finden(url)` liest aus dem REST-Index `authentication['application-passwords'].endpoints.authorization` (nur gleiche Website, https bzw. localhost),
   `anfrage()` erzeugt Einmal-Code (24 Byte) und öffnet `authorize-application.php?app_name=Website Planer (Gerät, Zeit)&app_id=<feste UUID>&success_url=scrollplaner://verbunden?state=…&reject_url=scrollplaner://abgelehnt?state=…`.
@@ -169,7 +175,7 @@ wp.{config, connect, disconnect, pages, pull, push, upload}`. Menü → IPC `men
 - Menü-Tastenkürzel kommen unter xvfb nicht an → Menübefehle im Test per `webContents.send('menu', 'save')` auslösen. Native Dialoge im Test über `app.evaluate(({dialog}) => …)` ersetzen.
 
 ## 7. Build, Release, Betrieb
-- Builds nur auf dem jeweiligen System: geplant per GitHub Actions (macos-latest, windows-latest, ubuntu-latest) → Artefakte am Workflow-Lauf. Tag-Pushes gehen aus der Cloud nicht, Releases legt ein Workflow an.
+- Builds nur auf dem jeweiligen System: geplant per GitHub Actions (macos-latest, windows-latest, ubuntu-latest) → Artefakte am Workflow-Lauf. Tag-Pushes gehen aus der Cloud nicht: Job `release` in build.yml legt bei Push auf main das Release `v<package.json-Version>` an, falls es fehlt (Pre-Release bei Bindestrich), mit allen Builds und dem Plugin-ZIP.
 - Unsigniert: Mac → Rechtsklick › Öffnen bzw. `xattr -cr`. Signierung = NFA-10.
 - Browser-Version: claude.ai-Artifact „Website Planer“ (gehört Momo), wird aus `renderer/index.html` veröffentlicht.
 - Keine Secrets im Repo. WordPress-Zugang speichert nur die App lokal.

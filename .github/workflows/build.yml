@@ -66,3 +66,28 @@ jobs:
           path: ${{ matrix.muster }}
           if-no-files-found: error
           retention-days: 14
+  # Release (D-58): Tags lassen sich aus der Cloud nicht pushen. Bei Push auf main wird v<Version> angelegt,
+  # falls es das Release noch nicht gibt; mit Bindestrich in der Version als Pre-Release.
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artefakte
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          if gh release view "v$V" >/dev/null 2>&1; then echo "Release v$V gibt es schon"; exit 0; fi
+          VOR=""; case "$V" in *-*) VOR="--prerelease";; esac
+          find artefakte -type f \( -name '*.dmg' -o -name '*.zip' -o -name '*.exe' -o -name '*.AppImage' \) -print > dateien.txt
+          cat dateien.txt
+          gh release create "v$V" $VOR --target "$GITHUB_SHA" --title "Website Planer $V" \
+            --notes "Website Planer $V. Builds sind unsigniert: Mac Rechtsklick › Öffnen, Windows „Weitere Informationen › Trotzdem ausführen“. WordPress-Plugin: scrollplaner-wordpress-plugin.zip über Plugins › Plugin hochladen." \
+            $(cat dateien.txt)

@@ -24,9 +24,9 @@ Selbst bauen geht auch, jeweils auf dem eigenen System:
 
 | System  | Befehl              | Ergebnis im Ordner `dist/`              |
 |---------|---------------------|-----------------------------------------|
-| macOS   | `npm run dist:mac`  | `Website-Planer-0.2.0.dmg` und `.zip`     |
+| macOS   | `npm run dist:mac`  | `Website-Planer-0.0.1-beta-1.dmg` und `.zip`     |
 | Windows | `npm run dist:win`  | Installer (`Setup.exe`) und Portable-Version |
-| Linux   | `npm run dist:linux`| `Website-Planer-0.2.0.AppImage`           |
+| Linux   | `npm run dist:linux`| `Website-Planer-0.0.1-beta-1.AppImage`           |
 | Plugin  | `npm run plugin:zip`| `scrollplaner-wordpress-plugin.zip`     |
 
 Die App ist nicht signiert: Auf dem Mac beim ersten Start **Rechtsklick → Öffnen**. Meldet macOS
@@ -76,6 +76,22 @@ Beim Senden passiert:
 Voraussetzungen: WordPress ab 5.6 und HTTPS. Ohne Plugin braucht das Konto die **Administrator**-Rolle
 (der HTML-Block mit dem Animations-Script braucht das Recht „unfiltered_html“). Das Passwort wird mit der
 Schlüsselbund-Verschlüsselung des Systems gespeichert; ohne Schlüsselbund nur bis zum Beenden der App.
+
+## Szene anheften
+
+Rechts unter **Seite** (nichts ausgewählt) **Szene anheften** einschalten. Die Szene bleibt dann auf der Website stehen,
+während weitergescrollt wird, und der Scroll spielt die Timeline ab: Bewegungen, Einblenden, Zoom, Drehen und Videos per Scroll.
+**Scrolldauer (px)** legt fest, wie lange sie stehen bleibt; danach geht der normale Scroll weiter. Die Fläche zeigt dann genau
+einen Bildschirm. Mehrere Szenen hintereinander können jeweils angeheftet sein oder nicht.
+
+## Normale Blöcke (ganze Seite)
+
+Lädst du eine Seite aus WordPress, holt die App **alle** Blöcke: Szenen und alles dazwischen. Blöcke außerhalb einer Szene
+stehen als Abschnitt **Blöcke** in der Szenenliste, in der Reihenfolge der Seite, ohne Animation. Überschrift, Absatz, Bild,
+Video und Button kannst du dort bearbeiten oder oben neu hinzufügen; Farbe, Hintergrund, Ausrichtung und Schriftstärke stehen
+rechts. Andere Blöcke (Spalten, Galerie, Blöcke von Plugins) zeigt die App nur an und sendet sie unverändert zurück; die
+bearbeitest du in Gutenberg. Rechts unter **Abschnitte** legst du einen neuen Abschnitt mit normalen Blöcken an.
+**Senden** schreibt dann die ganze Seite.
 
 ## Bedienung in Kürze
 

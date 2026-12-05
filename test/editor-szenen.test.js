@@ -22,7 +22,7 @@ test('FA-65 Szene hinzufügen, umschalten, umbenennen: jede Szene behält ihre E
   assert.deepStrictEqual([z.cur, z.namen.length, z.els], [1, 2, [1, 0]]);
   assert.strictEqual(z.namen[1], 'Szene 2');
   assert.ok(await page.locator('#scSel').isVisible());
-  assert.match(await page.textContent('#side'), /Szene 2 von 2/);
+  assert.match(await page.textContent('#side'), /Abschnitt 2 von 2/);
   await page.click('[data-add="p"]'); await page.click('[data-add="box"]');
   await page.fill('#docName', 'Galerie'); await page.locator('#docName').dispatchEvent('change');
   // zurück zu Szene 1: Verlauf beginnt neu, Rückgängig verändert Szene 2 nicht
