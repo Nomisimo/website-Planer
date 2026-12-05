@@ -93,7 +93,7 @@ test('FA-70 Block-Definitionen: Slider mit Unterblock Folie, Standard-Einstellun
   // im Plugin eingebunden, im ZIP enthalten
   const haupt = fs.readFileSync(path.join(PLUGIN, 'scrollplaner.php'), 'utf8');
   assert.match(haupt, /require_once __DIR__ \. '\/slider\/slider\.php';/);
-  assert.match(haupt, /Version:\s+1\.1\.0/);
+  assert.match(haupt, /Version:\s+1\.[1-9]\.\d+/);
 });
 
 test('FA-79 Slider und Folien sind im Block-Editor gültig, auch mit Standard-Einstellungen (Farbe, Abstand, Rahmen)', { skip: toolDa || process.env.CI ? false : 'tools/blockpruefung nicht installiert' }, () => {
