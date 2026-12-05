@@ -16,7 +16,13 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 })();
 `;
 const ziel = path.join(ROOT, 'wordpress-plugin', 'scrollplaner', 'laufzeit.js');
+// ZUS-28: dieselbe plInterp auch in editor.js (Schritte im Block-Editor)
+const ip = /function plInterp[\s\S]*?\n}\n/.exec(m[1]);
+if (!ip) { console.error('plInterp nicht gefunden.'); process.exit(1); }
+const edZiel = path.join(ROOT, 'wordpress-plugin', 'scrollplaner', 'editor.js');
+const edAlt = lf(fs.readFileSync(edZiel, 'utf8'));
+const edNeu = edAlt.replace(/(\/\* plInterp-Anfang[^\n]*\n)[\s\S]*?(\t\/\* plInterp-Ende \*\/)/, (_, a, b) => a + ip[0].trim().split('\n').map((z) => '\t' + z).join('\n') + '\n' + b);
 if (process.argv.includes('--pruefen')) {
-  if (!fs.existsSync(ziel) || lf(fs.readFileSync(ziel, 'utf8')) !== code) { console.error('laufzeit.js ist veraltet: node scripts/plugin-laufzeit.js'); process.exit(1); }
+  if (!fs.existsSync(ziel) || lf(fs.readFileSync(ziel, 'utf8')) !== code || edAlt !== edNeu) { console.error('laufzeit.js oder editor.js ist veraltet: node scripts/plugin-laufzeit.js'); process.exit(1); }
   console.log('laufzeit.js aktuell');
-} else { fs.writeFileSync(ziel, code); console.log('geschrieben:', path.relative(ROOT, ziel)); }
+} else { fs.writeFileSync(ziel, code); fs.writeFileSync(edZiel, edNeu); console.log('geschrieben:', path.relative(ROOT, ziel), path.relative(ROOT, edZiel)); }

@@ -1,5 +1,8 @@
 # Änderungen
 
+## [Unveröffentlicht]
+- Plugin: Im Block-Editor lässt sich die Animation einer Szene Schritt für Schritt durchschalten, damit übereinanderliegende Texte bearbeitbar sind.
+
 ## [0.0.1-beta-4]
 - Neue Seite aus der App: nimmt nur neue Abschnitte mit, nie die Inhalte einer geladenen Seite.
 - Fertig abspielen: ein angefangener Animationsabschnitt läuft von selbst bis zum nächsten Keyframe.
