@@ -19,12 +19,16 @@ const setze = async (k, v) => { const f = page.locator(`#side [data-k="${k}"]`);
 
 test('FA-30 Timeline mit Lineal 0–100 %, Spur je Element, Abspielkopf per Klick/Ziehen, Bildschirm-Rahmen, abschaltbar', async () => {
   const a = await neu(page, 'box'); const b = await neu(page, 'p');
-  assert.deepStrictEqual(await page.locator('#tlg .ruler span').allTextContents(), ['0 %', '20 %', '40 %', '60 %', '80 %', '100 %']);
+  // ZUS-22: Lineal in px Scroll ab Szenenanfang (statt 0–100 %)
+  const sp = await page.evaluate(() => window.__sp.SP('d'));
+  const lab = await page.locator('#tlg .ruler span').allTextContents();
+  assert.strictEqual(lab[0], '0 px'); assert.ok(lab.length >= 4 && lab.every((x) => /^\d+ px$/.test(x)), lab.join());
+  assert.ok(+lab.at(-1).split(' ')[0] <= sp);
   assert.strictEqual(await page.locator('#tlg .tt').count(), 2);
   await anStelle('#tlg .ruler', 0.5);
   assert.ok(Math.abs((await P()) - 0.5) < 0.01);
-  assert.match(await page.textContent('.vpf'), /^Bildschirm bei 50 % Scroll$/);
-  assert.strictEqual(await page.textContent('#pOut'), 'Scroll 50 %');
+  assert.strictEqual(await page.textContent('.vpf'), `Bildschirm bei ${Math.round((await P()) * sp)} px Scroll`);
+  assert.strictEqual(await page.textContent('#pOut'), `Scroll ${Math.round((await P()) * sp)} px`);
   // Ziehen auf einer Spur
   const t = await page.locator(`#tlg .tt[data-id="${a.id}"]`).boundingBox();
   await page.mouse.move(t.x + 8 + 0.2 * (t.width - 16), t.y + 10); await page.mouse.down();
@@ -77,12 +81,14 @@ test('FA-31 Keyframe per Knopf, Taste K, Doppelklick; vorhandener (±0,6 %) wird
 test('FA-32 Werte je Keyframe und Interpolation (Linear, Weich, Auslaufen), vor erstem/nach letztem gilt dessen Wert', async () => {
   const a = await neu(page, 'box');
   await page.evaluate(() => window.__sp.setP(0.2)); await page.click('#kfAdd');
-  await setze('k.o', 20); await setze('k.s', 50); await setze('k.x', -100); await setze('k.y', 40); await setze('k.r', 90);
+  const g = (await el(page, a.id)).d;
+  // Werte direkt (ZUS-21): halbe Breite, Lage 100 px links / 40 px tiefer als die verkleinerte Box an der Grundposition
+  await setze('k.o', 20); await setze('k.w', g.w / 2); await setze('k.x', g.x + g.w / 4 - 100); await setze('k.y', g.y + g.h / 4 + 40); await setze('k.r', 90);
   assert.deepStrictEqual(await page.locator('#side [data-k="k.e"] option').allTextContents(), ['Linear', 'Weich', 'Auslaufen']);
   await page.selectOption('#side [data-k="k.e"]', '0');
   await page.evaluate(() => window.__sp.setP(0.6)); await page.click('#kfAdd');
-  await setze('k.o', 100); await setze('k.s', 100); await setze('k.x', 0); await setze('k.y', 0); await setze('k.r', 0);
-  await setze('k.t', 70);
+  await setze('k.o', 100); await setze('k.w', g.w); await setze('k.x', g.x); await setze('k.y', g.y); await setze('k.r', 0);
+  await setze('k.t', Math.round(0.7 * (await page.evaluate(() => window.__sp.SP('d')))));
   const e = await el(page, a.id);
   assert.deepStrictEqual(e.kf.map((k) => [k.t, k.o, k.s, k.x, k.y, k.r]), [[0.2, 0.2, 0.5, -100, 40, 90], [0.7, 1, 1, 0, 0, 0]]);
   const r = await page.evaluate((ks) => {

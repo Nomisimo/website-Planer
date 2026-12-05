@@ -101,6 +101,10 @@ bearbeitest du in Gutenberg. Rechts unter **Abschnitte** legst du einen neuen Ab
 - **Drehen:** runder Griff über dem Element, **Umschalt** = 15°-Schritte.
 - **Text:** Doppelklick. **Pfeiltasten** schieben (mit Umschalt 10 px).
 - **Desktop/Mobil:** Mobil wird automatisch geraten; verschiebst du ein Element dort, gilt es als „von Hand“.
+- **Gruppen:** Mehrere Elemente wählen (Umschalt+Klick oder Rahmen), rechts **Gruppe erstellen** (Strg+G). Klick wählt die Gruppe, Strg-/Cmd-Klick ein Element darin.
+- **Zoom:** Regler neben Desktop/Mobil für die Fläche, Regler in der Timeline-Leiste; jeweils auch Strg + Mausrad. In der Vorschau stellt **Breite** jede Bildschirmbreite ein.
+- **Keyframes:** Abspielkopf und Rauten rasten auf Keyframes anderer Elemente ein (Alt: frei). Umschalt+Klick wählt mehrere Rauten: Übergang und Werte gelten dann für alle, Ziehen verschiebt alle.
+- **Updates:** Liegt auf GitHub eine neuere Version, zeigt die App einen Hinweis mit **Herunterladen**. Klick auf die Versionsnummer oben zeigt „Was ist neu?“.
 - **Tour:** Knopf mit Fragezeichen oben oder Menü **Hilfe → Tour durch die App** erklärt alle Bereiche Schritt für Schritt.
 - **Animieren durch Ziehen:** Abspielkopf auf eine Stelle setzen und das Element verschieben, vergrößern oder drehen: Dort entsteht ein Keyframe (beim ersten Mal zusätzlich einer bei 0 % als Ausgangslage). Auf 0 % verschiebt Ziehen die Grundposition. Klick auf eine Raute springt zum Keyframe.
 - **Timeline:** Klick setzt den Abspielkopf, **K** oder „Keyframe setzen“, Rauten ziehen, Doppelklick in eine Spur.

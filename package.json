@@ -1,7 +1,7 @@
 {
   "name": "scrollplaner",
   "productName": "Website Planer",
-  "version": "0.0.1-beta-2",
+  "version": "0.0.1-beta-3",
   "desktopName": "scrollplaner.desktop",
   "description": "Scroll-Animationen gestalten und als Gutenberg-Blöcke nach WordPress bringen. Teil der Planer-Familie.",
   "main": "main.js",
@@ -30,6 +30,8 @@
       "preload.js",
       "wp.js",
       "projekt.js",
+      "CHANGELOG.md",
+      "update.js",
       "verbinden.js",
       "renderer/**/*",
       "build/icon.png"

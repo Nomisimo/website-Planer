@@ -1,0 +1,20 @@
+# Änderungen
+
+## [0.0.1-beta-3]
+- Update-Hinweis: Die App zeigt an, wenn auf GitHub eine neuere Version liegt. Klick auf die Versionsnummer zeigt „Was ist neu?“.
+- Tour durch die App (Knopf mit Fragezeichen oben, Menü Hilfe).
+- Timeline: Der Bildschirm-Rahmen bleibt beim Schieben im Bild, Klick auf einen Keyframe springt dorthin.
+- Animieren durch Ziehen: Verschieben, Griffe und Drehgriff ändern den Keyframe am Abspielkopf oder legen ihn an.
+- Gruppen: mehrere Elemente auswählen, rechts „Gruppe erstellen“ (Strg+G). SVG-Importe kommen als Gruppe.
+- Zoom für Fläche und Timeline, Vorschau in frei wählbarer Breite.
+- Keyframes rasten ein, Umschalt+Klick wählt mehrere.
+- Keyframes zeigen die direkte Lage (X, Y, Breite, Höhe, Drehung) statt Verschiebung.
+- Element im Bildschirm anheften: bleibt beim Scrollen stehen bis zum nächsten Keyframe.
+- Timeline in px Scroll statt Prozent; Keyframes bleiben an ihrer Stelle, wenn die Szene höher wird.
+- Elemente am linken oder rechten Rand festhalten oder mitwachsen lassen (breite Bildschirme).
+
+## [0.0.1-beta-2]
+- Mac-Build nur noch für Intel-Macs.
+
+## [0.0.1-beta-1]
+- Erste Beta: Szenen frei gestalten, beim Scrollen animieren, Szene anheften, normale Blöcke der ganzen Seite, Senden an WordPress.

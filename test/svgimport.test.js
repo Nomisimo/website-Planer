@@ -115,6 +115,7 @@ test('FA-91 SVG in der Szene: ein Block aus einzelnen Elementen, alle ausgewähl
     assert.deepStrictEqual(r.els.map((e) => e.type), ['box', 'box', 'box', 'h', 'img', 'img']);
     assert.ok(r.els.every((e) => e.kf.length === 0), 'keine automatische Animation');
     assert.deepStrictEqual(r.multi, r.els.map((e) => e.id), 'alle neuen Elemente sind ausgewählt');
+    assert.ok(r.els.length < 2 || (r.els[0].grp && r.els.every((e) => e.grp === r.els[0].grp)), 'alle Teile in einer Gruppe (ZUS-17)');
     assert.match(r.note, /„Plakat“ mit 6 Elementen eingefügt/);
     // 800 breit passt ohne Verkleinern in 1280: mittig, Lage relativ zueinander bleibt
     const [hg, karte, kreis, h, bild] = r.els;

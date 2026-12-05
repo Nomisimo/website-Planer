@@ -55,6 +55,7 @@ test('FA-34 Abspielen fährt den Abspielkopf in 7 s bis 100 % und scrollt die Fl
 });
 
 test('FA-35 Mobil: Keyframe-Zeiten verschoben, X/Y auf 60 %, gespeichert wird nur Desktop', async () => {
+  await box(100, 1500, 300, 500); await box(500, 1900, 300, 500); // Mobil lang genug zum Scrollen (px-Strecke, ZUS-22)
   const id = await box(800, 1200);
   await page.evaluate((id) => { const S = window.__sp, e = S.doc.els.find((x) => x.id === id); e.kf = [{ t: 0.3, o: 0, x: 100, y: -50, s: 1, r: 0, e: 0 }, { t: 0.5, o: 1, x: 0, y: 0, s: 1, r: 0, e: 0 }]; S.guess(); S.commit(); }, id);
   const r = await page.evaluate((id) => { const S = window.__sp, e = S.doc.els.find((x) => x.id === id); return { sh: S.entr(e, 'm') - S.entr(e, 'd'), m: S.kfsFor(e, 'm'), packed: S.pack().a[id] }; }, id);
@@ -65,10 +66,12 @@ test('FA-35 Mobil: Keyframe-Zeiten verschoben, X/Y auf 60 %, gespeichert wird nu
   // Zeitpunkt in der Mobil-Ansicht ändern: gespeichert wird die Desktop-Zeit
   await page.click('#bpM');
   await page.click(`#side [data-kf="0"]`);
+  // Zeitpunkt in px Scroll der Mobil-Ansicht (ZUS-22)
+  const spm = await page.evaluate(() => window.__sp.SP('m'));
   const anzeige = +(await page.inputValue('#side [data-k="k.t"]'));
-  assert.ok(Math.abs(anzeige - r3(0.3 + r.sh) * 100) < 0.11, `Anzeige mobil ${anzeige}`);
-  await page.fill('#side [data-k="k.t"]', String(Math.round(anzeige + 5))); await page.press('#side [data-k="k.t"]', 'Tab');
+  assert.ok(Math.abs(anzeige - r3(0.3 + r.sh) * spm) <= 1, `Anzeige mobil ${anzeige}`);
+  await page.fill('#side [data-k="k.t"]', String(anzeige + 5)); await page.press('#side [data-k="k.t"]', 'Tab');
   const t = (await el(page, id)).kf[0].t;
-  assert.ok(Math.abs(t - (Math.round(anzeige + 5) / 100 - r.sh)) < 0.002, `Desktop-Zeit ${t}`);
+  assert.ok(Math.abs(t - ((anzeige + 5) / spm - r.sh)) < 0.002, `Desktop-Zeit ${t}`);
   assert.deepStrictEqual(E.fehler, []);
 });

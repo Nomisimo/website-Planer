@@ -6,6 +6,10 @@ Ehrlicher Stand nach jeder Phase (neuester Eintrag oben). Je Eintrag:
 - **Nicht geprüft:** was Claude in der Cloud nicht testen konnte (z. B. echte Hardware, Mac-/Windows-Builds, Zahlungsanbieter).
 - **Spec-Abdeckung:** Ausgabe von `npm run spec:abdeckung`.
 
+## 05.12.2026 – Update-Hinweis, Gruppen, Zoom, Keyframes einrasten und mehrfach wählen
+- **Fertig:** Update-Hinweis und „Was ist neu?“ wie in der Planer-Familie (ZUS-16), Gruppen (ZUS-17), Zoom für Fläche, Timeline und Vorschau-Breite (ZUS-18), Einrasten auf Keyframes und Umschalt-Mehrfachauswahl von Keyframes (ZUS-19). Version 0.0.1-beta-3.
+- **Offen:** Update-Hinweis sieht keine Releases, solange das Repo privat ist (D-62). Keyframe-Werte absolut, Elemente im Bildschirm anheften, Timeline in px, Rand-Verankerung warten auf Momos Antworten.
+
 ## 05.12.2026 – Tour, erste Keyframes per Ziehen
 - **Fertig:** Tour durch die App mit 14 Schritten (13 im Browser), Knopf oben und im Menü Hilfe (ZUS-15). Ziehen legt jetzt auch ohne vorhandene Keyframes die Animation an, wenn der Abspielkopf nicht auf 0 % steht (D-61).
 - **Geprüft:** Unit-Tests inklusive Tour auf breitem und schmalem Fenster (Karte immer im Fenster, Tasten gehen nicht an den Editor).

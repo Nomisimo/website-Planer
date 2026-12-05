@@ -73,6 +73,14 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-13 Ganze Seite in der App, normale Blöcke ohne Szene · 05.12.2026, test/editor-seite.test.js, test/blockvalidierung.test.js, test/e2e/wordpress.test.js, test/e2e/echtes-wp.test.js
 - [x] ZUS-14 Timeline-Bedienung: Rahmen folgt, Ziehen ändert den Keyframe · 05.12.2026, test/editor-keyframe-ziehen.test.js
 - [x] ZUS-15 Tour durch die App · 05.12.2026, test/editor-tour.test.js
+- [x] ZUS-16 Update-Hinweis und „Was ist neu?“ · 05.12.2026, test/update.test.js, test/e2e/app.test.js
+- [x] ZUS-17 Gruppen · 05.12.2026, test/editor-gruppen.test.js
+- [x] ZUS-18 Zoom für Fläche, Timeline, Vorschau · 05.12.2026, test/editor-zoom.test.js
+- [x] ZUS-19 Keyframes einrasten, mehrere wählen · 05.12.2026, test/editor-keyframes-mehrere.test.js
+- [x] ZUS-20 Element im Bildschirm anheften (Keyframe A bis B) · 05.12.2026, test/editor-element-anheften.test.js; SVG-Import wird als Gruppe angelegt (test/svgimport.test.js)
+- [x] ZUS-21 Keyframes zeigen und setzen die direkte Lage · 05.12.2026, test/editor-keyframe-direkt.test.js
+- [x] ZUS-22 Timeline in px ab Szenenanfang · 05.12.2026, test/editor-timeline-px.test.js
+- [x] ZUS-23 Am Rand festhalten (links, rechts, mitwachsen) · 05.12.2026, test/editor-timeline-px.test.js
 - [x] Release 0.0.1-beta-1: Version, Release-Schritt im Build-Workflow (Pre-Release mit allen Builds und Plugin-ZIP) · 05.12.2026
 
 ## Phase X – Abschluss

@@ -47,7 +47,7 @@ test('ZUS-14 Klick auf Keyframe setzt den Abspielkopf, Verschieben ändert x/y d
   assert.deepStrictEqual([e.d.x, e.d.y], [200, 200], 'Grundposition bleibt');
   assert.deepStrictEqual([e.kf[1].x, e.kf[1].y], [80, 40], 'Keyframe bei 100 % verschoben');
   assert.deepStrictEqual([e.kf[0].x, e.kf[0].y], [0, 0], 'anderer Keyframe bleibt');
-  assert.strictEqual(await page.inputValue('#side [data-k="k.x"]'), '80');
+  assert.strictEqual(await page.inputValue('#side [data-k="k.x"]'), '280', 'Panel zeigt die direkte Lage (ZUS-21)');
   // Rahmen sitzt am sichtbaren Element
   const box = await page.locator('.selbox').boundingBox(), sichtbar = await page.locator(`.el[data-id="${a.id}"]`).boundingBox();
   assert.ok(Math.abs(box.x - sichtbar.x) < 2 && Math.abs(box.y - sichtbar.y) < 2, 'Griffe am sichtbaren Element');
@@ -98,6 +98,6 @@ test('ZUS-14 Element ohne Animation: auf 0 % verschiebt Ziehen die Position, an 
   e = await el(page, a.id);
   assert.strictEqual(e.d.x, a.d.x + 40, 'Grundposition bleibt');
   assert.deepStrictEqual(e.kf.map((k) => [Math.round(k.t * 100), k.x, k.y]), [[0, 0, 0], [60, 0, 64]]);
-  assert.match(await page.textContent('#note'), /Animation angelegt: Keyframes bei 0 % und 60 %/);
+  assert.match(await page.textContent('#note'), /Animation angelegt: Keyframes bei 0 und \d+ px Scroll/);
   assert.deepStrictEqual(E.fehler, []);
 });
