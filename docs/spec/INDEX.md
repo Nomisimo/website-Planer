@@ -16,3 +16,4 @@ Die Spec entstand aus Momos Wünschen im Chat (Dezember 2026), siehe ENTSCHEIDUN
 | 06-app.md | 6. Desktop-App | FA-50 FA-51 FA-52 FA-53 FA-54 FA-55 | 945 |
 | 07-qualitaet.md | 7. Qualität, Sicherheit, Oberfläche | NFA-01 NFA-02 NFA-03 NFA-04 NFA-05 NFA-06 UI-01 UI-02 UI-03 UI-04 | 1421 |
 | 08-ausbau.md | 8. Ausbau | FA-60 FA-61 FA-62 FA-63 FA-64 FA-65 UI-10 NFA-10 | 1027 |
+| 09-slider.md | 9. Slider-Block | FA-70 FA-71 FA-72 FA-73 FA-74 FA-75 FA-76 FA-77 FA-78 FA-79 NFA-20 | 4373 |
