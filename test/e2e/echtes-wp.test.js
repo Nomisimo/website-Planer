@@ -272,6 +272,37 @@ test('ZUS-12 Echtes WordPress: angeheftete Szene steht beim Scrollen im Theme, B
   assert.ok(nach.b < -300, `danach normaler Scroll: ${nach.b}`);
 });
 
+test('ZUS-13 Echtes WordPress: ganze Seite mit normalen Blöcken und Szene laden, Absatz in der App ändern, ganze Seite senden, alles gültig', { skip }, async () => {
+  const c = require('../../wp').client({ url: site, user: WP_USER, pass: WP_APP_PASSWORD });
+  const szene = await A.w.evaluate(() => { const S = window.__sp; S.scenes = null; S.sel = null; S.sample(); S.guess(); return S.buildBlocks(); });
+  const spalten = '<!-- wp:columns -->\n<div class="wp-block-columns"><!-- wp:column -->\n<div class="wp-block-column"><!-- wp:paragraph -->\n<p>Linke Spalte</p>\n<!-- /wp:paragraph --></div>\n<!-- /wp:column -->\n\n<!-- wp:column -->\n<div class="wp-block-column"><!-- wp:paragraph -->\n<p>Rechte Spalte</p>\n<!-- /wp:paragraph --></div>\n<!-- /wp:column --></div>\n<!-- /wp:columns -->';
+  const start = '<!-- wp:heading -->\n<h2 class="wp-block-heading">Ganze Seite</h2>\n<!-- /wp:heading -->\n\n<!-- wp:paragraph -->\n<p>Vorher</p>\n<!-- /wp:paragraph -->\n\n' + szene + '\n\n' + spalten;
+  const neu = await c.push({ pageId: null, title: 'Website-Planer-Test Ganze Seite ' + new Date().toISOString().slice(0, 16), inhalt: start });
+  seiten.push(neu.id);
+  const roh = (await rest(`/pages/${neu.id}?context=edit`)).content.raw;
+  // in der App: Seite laden wie „Laden“, Absatz ändern, ganze Seite bauen wie „Senden“
+  const r = await A.w.evaluate((raw) => {
+    const S = window.__sp, items = S.ladeSeite(raw, { page: 1 });
+    S.scenes = items; S.doc = items[0];
+    const p = S.doc.bl.find((b) => b.t === 'p'); p.text = 'In der App geändert';
+    const keep = S.doc, html = items.map((d) => { S.doc = d; S.guess(); return S.buildBlocks(); }).join('\n\n'); S.doc = keep; S.guess();
+    return { arten: items.map((d) => (d.kind || 'szene') + ':' + (d.bl ? d.bl.map((b) => b.t).join(',') : '')), html };
+  }, roh);
+  assert.deepStrictEqual(r.arten, ['bloecke:h,p', 'szene:', 'bloecke:raw']);
+  await c.push({ pageId: neu.id, inhalt: r.html });
+  const zurueck = (await rest(`/pages/${neu.id}?context=edit`)).content.raw;
+  assert.ok(zurueck.includes('<p>In der App geändert</p>') && !zurueck.includes('<p>Vorher</p>'), 'Änderung aus der App angekommen');
+  assert.ok(zurueck.trim().endsWith(spalten), 'Spalten-Block Zeichen für Zeichen unverändert');
+  assert.strictEqual((zurueck.match(/class="pl-data"/g) || []).length, 1, 'Szene genau einmal');
+  if (editorZugang) {
+    const { p, r: e } = await editorPruefen(neu.id);
+    await p.close();
+    assert.deepStrictEqual(e.alle.filter((b) => !b.valid), []);
+    assert.strictEqual(e.warnungen, 0);
+    assert.ok(['core/heading', 'core/paragraph', 'core/group', 'core/columns'].every((n) => e.alle.some((b) => b.name === n)), e.alle.map((b) => b.name).join(','));
+  }
+});
+
 test('ZUS-05 Mitarbeiter ohne Admin-Rechte kann über Plugin-Block kein Script und kein fremdes CSS einschleusen, Einstellungen gesperrt', { skip }, async (t) => {
   if (!editorZugang) return t.skip('keine Anmeldung im Browser (WP_PASSWORD oder Proxy)');
   await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'active' }) });

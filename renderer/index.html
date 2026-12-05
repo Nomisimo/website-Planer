@@ -105,6 +105,11 @@ h3.sub{font-size:14px;font-weight:600;margin:20px 0 4px}
 .empty{grid-column:1/-1;padding:18px 12px;color:var(--mute);font-size:13px}
 .modal{position:fixed;inset:0;background:#0008;display:grid;place-items:center;z-index:100;padding:16px}
 .pinlbl{position:absolute;right:8px;top:8px;background:var(--acc,#ff5a36);color:#fff;font-size:calc(12px/var(--z,1));padding:2px 8px;border-radius:4px;pointer-events:none;z-index:9}
+.flow{padding:56px 96px 72px;font:18px/1.6 system-ui,sans-serif;color:#1d1f24}.flow.m{padding:28px 20px 40px;font-size:16px}
+.fb{margin:0 0 18px;cursor:pointer;border-radius:4px;outline-offset:calc(4px/var(--z))}.fb:hover{outline:calc(1px/var(--z)) solid var(--sel)}.fb.on{outline:calc(2px/var(--z)) solid var(--sel)}
+.fh{font-weight:700;line-height:1.15}.fh1{font-size:2.6em}.fh2{font-size:2em}.fh3{font-size:1.6em}.fh4{font-size:1.3em}.fh5{font-size:1.1em}.fh6{font-size:1em}
+.fb img,.fb video{display:block;max-width:100%;height:auto}.fbtn{display:inline-block;padding:.6em 1.3em;border-radius:999px;background:#1d1f24;color:#fff;font-weight:600}
+.fraw{display:block;font-size:12px;color:#8a8f98;margin-bottom:4px}.fb iframe{display:block;width:100%;border:0;pointer-events:none;min-height:24px;background:#fff}.fleer{color:#8a8f98}
 .modal[hidden],.mbd [hidden]{display:none!important}
 .mbox{background:var(--bg);color:var(--ink);border-radius:14px;width:min(900px,100%);max-height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;box-shadow:0 20px 60px #0006}
 .mbox.big{width:100%;height:100%}
@@ -389,6 +394,7 @@ function elHTML(e,i){
 }
 function renderCanvas(){
   if(editing)return;
+  if(FLOW())return renderFlow();
   if(bp==='m')guess();
   const w=W[bp],h=HH(bp),avail=stage.clientWidth-(innerWidth<860?32:64);
   z=Math.min(1,Math.max(.2,avail/w));
@@ -426,6 +432,7 @@ function vidNode(e){
 /* ---------- Timeline ---------- */
 const tpos=t=>`calc(8px + ${t} * (100% - 16px))`;
 function renderTL(){
+  if(FLOW()){tlg.innerHTML='<p class="empty">Normale Blöcke haben keine Animation. Für Animationen eine Szene nutzen (Plus neben der Szenen-Auswahl).</p>';$('#pOut').textContent='';return}
   const ticks=[0,10,20,30,40,50,60,70,80,90,100].map(v=>`<b style="left:${tpos(v/100)}">${v%20===0?`<span>${v} %</span>`:''}</b>`).join('');
   const rows=doc.els.slice().reverse().map(e=>{
     const ks=kfsFor(e,bp),on=selIds().includes(e.id)?' on':'';
@@ -476,6 +483,7 @@ const F=(lab,k,v,type='number',x='')=>`<label class="f"><span>${lab}</span><inpu
 const S=(lab,k,v,opts)=>`<label class="f"><span>${lab}</span><select data-k="${k}">${opts.map(([val,t])=>`<option value="${val}"${String(val)===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
 let panelSel;
 function renderPanel(){
+  if(FLOW())return renderFlowPanel();
   const e=sel&&byId(sel);if(panelSel!==sel){panelSel=sel;side.scrollTop=0}
   if(isMulti()){side.innerHTML=`<div class="sec"><h2>${selIds().length} Elemente ausgewählt</h2><div class="r2"><button data-act="dup" title="Strg+D">Duplizieren</button><button data-act="del" class="dz">Löschen</button></div><p class="tip">Ziehen verschiebt alle gemeinsam und rastet an Kanten und Mitten anderer Elemente ein (Alt: frei), Pfeiltasten verschieben auch. Umschalt+Klick nimmt ein Element dazu oder heraus, Esc hebt die Auswahl auf.</p></div>`;return}
   if(!e){side.innerHTML=`<div class="sec"><h2>Seite</h2><p class="tip">Nichts ausgewählt. Klicke ein Element auf der Fläche oder in der Timeline an.</p></div>
@@ -484,7 +492,7 @@ function renderPanel(){
   <p class="tip">${PIN()?`Die Szene bleibt stehen, solange du ${doc.h} px scrollst. In dieser Zeit läuft die Timeline von 0 bis 100 %, auch Videos per Scroll. Danach geht der normale Scroll weiter. Die Fläche ist ein Bildschirm (${W[bp]} × ${VH[bp]} px).`:'Angeheftet bleibt die Szene stehen, während gescrollt wird, und der Scroll spielt die Animation ab.'}</p>
   <p class="tip">${PIN()?'':doc.els.length?`Mobil-Höhe ergibt sich automatisch: ${doc.mh} px.`:'Die Mobil-Höhe ergibt sich automatisch, sobald Elemente da sind.'}${PIN()?'':' '}Umschaltpunkt: unter ${BP} px Breite gilt die Mobil-Ansicht.</p></div>
   <div class="sec"><h3>Mobil-Ansicht</h3><p class="tip">${doc.els.length?`${doc.els.filter(x=>!x.mAuto).length} von ${doc.els.length} Elementen sind von Hand platziert, der Rest wird geraten.`:'Die Mobil-Anordnung wird automatisch geraten. Verschiebst du ein Element in der Mobil-Ansicht, bleibt es dort, wo du es hinlegst.'}</p><button data-act="reguess">Alles neu raten lassen</button></div>
-  <div class="sec"><h3>Szenen</h3><p class="tip">Szene ${cur+1} von ${scenes?scenes.length:1}. Alle Szenen eines Projekts stehen auf der Website untereinander, jede wird einzeln gesendet.</p><div class="r3"><button data-act="scUp"${cur?'':' disabled'}>Nach oben</button><button data-act="scDown"${scenes&&cur<scenes.length-1?'':' disabled'}>Nach unten</button><button data-act="scDel" class="dz"${scenes&&scenes.length>1?'':' disabled'}>Szene löschen</button></div></div>
+  ${scSec()}
   <div class="sec"><h3>Projekt</h3><div class="r2"><button data-act="sample">Beispiel laden</button><button data-act="blank">Leere Szene</button></div><p class="tip">Wird automatisch in diesem Browser gespeichert.</p></div>`;return}
   const g=e[bp],st=e.st,txt=e.type!=='box'&&e.type!=='img'&&e.type!=='vid',fnt=txt;
   let h=`<div class="sec"><h2>${TYPES[e.type]}</h2><div class="r3"><button data-act="dup" title="Strg+D">Duplizieren</button><button data-act="fwd">Nach vorn</button><button data-act="back">Nach hinten</button></div><button data-act="del" class="dz">Element löschen</button></div><div class="sec"><h3>Inhalt</h3>`;
@@ -519,6 +527,7 @@ function renderPanelKF(){
 }
 function setKey(k,t){
   const e=sel&&byId(sel),v=t.type==='checkbox'?t.checked:t.type==='number'?parseFloat(t.value):t.value;
+  if(k.startsWith('b.'))return flowSet(k.slice(2),v);
   if(t.type==='number'&&!Number.isFinite(v))return;
   const[a,b]=k.split('.');
   if(a==='doc'){doc[b]=b==='h'?Math.max(400,v):b==='pin'?!!v:v;if(b==='pin'||b==='h')guess();return}
@@ -535,7 +544,9 @@ function setKey(k,t){
 side.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.k;if(!k)return;setKey(k,t);renderCanvas();renderTL()});
 side.addEventListener('change',ev=>{const t=ev.target,k=t.dataset.k;if(!k)return;setKey(k,t);commit();renderAll()});
 side.addEventListener('click',ev=>{
-  const b=ev.target.closest('button');if(!b)return;const e=sel&&byId(sel);
+  const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.act==='flAdd')return addFlow();
+  if(FLOW()&&flowSideClick(b))return;const e=sel&&byId(sel);
   if(b.dataset.al){e.st.al=b.dataset.al;commit();return renderAll()}
   if(b.dataset.kf){selK=e.kf[+b.dataset.kf];setP(clamp(selK.t+shift(e),0,1));return renderAll()}
   const a=b.dataset.act;
@@ -548,7 +559,7 @@ side.addEventListener('click',ev=>{
   if(a==='kfclear'){e.kf=[];selK=null;commit();renderAll()}
   if(a==='reguess'){doc.els.forEach(x=>x.mAuto=true);commit();renderAll()}
   if(a==='scUp')moveScene(-1);if(a==='scDown')moveScene(1);
-  if(a==='scDel'){if(b.dataset.sure){delScene()}else{b.dataset.sure='1';b.textContent='Wirklich löschen?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Szene löschen'}},4000)}return}
+  if(a==='scDel'){if(b.dataset.sure){delScene()}else{b.dataset.sure='1';b.textContent='Wirklich löschen?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Löschen'}},4000)}return}
   if(a==='sample'){sel=null;sample();commit();renderAll();flash('Beispielinhalt: Keramik-Werkstatt. Doppelklick bearbeitet Text, Alt-Taste schaltet das Raster aus.')}
   if(a==='blank'){sel=null;blank();commit();renderAll();flash('Leere Szene. Oben eine Überschrift, einen Text oder ein Bild hinzufügen. Doppelklick bearbeitet Text.')}
 });
@@ -556,8 +567,8 @@ function dup(){const ids=selIds();if(!ids.length)return;const neu=ids.map(id=>{c
   multi=neu.length>1?neu:[];sel=neu[neu.length-1];selK=null;commit();renderAll()}
 function del(){const ids=selIds();doc.els=doc.els.filter(x=>!ids.includes(x.id));sel=null;multi=[];selK=null;commit();renderAll()}
 function renderAll(){renderCanvas();renderTL();renderPanel();$('#docName').value=doc.name;renderScenes()}
-function renderScenes(){const s=$('#scSel');if(!s||!scenes)return;s.innerHTML=scenes.map((d,i)=>`<option value="${i}"${i===cur?' selected':''}>${i+1}. ${esc(i===cur?doc.name:d.name)}</option>`).join('');$('#scGrp').classList.toggle('one',scenes.length<2)}
-function goScene(i){syncScene();if(i===cur||!scenes[i])return;cur=i;doc=scenes[i];sel=null;multi=[];selK=null;mcache.clear();guess();hist=[];fut=[];last=JSON.stringify(doc);ubtn();save();renderAll();flash(`Szene ${i+1} von ${scenes.length}: ${doc.name}`)}
+function renderScenes(){const s=$('#scSel');if(!s||!scenes)return;s.innerHTML=scenes.map((d,i)=>`<option value="${i}"${i===cur?' selected':''}>${i+1}. ${(i===cur?doc:d).kind==='bloecke'?'Blöcke: ':''}${esc(i===cur?doc.name:d.name)}</option>`).join('');$('#scGrp').classList.toggle('one',scenes.length<2)}
+function goScene(i){syncScene();if(i===cur||!scenes[i])return;cur=i;doc=scenes[i];sel=null;selB=null;multi=[];selK=null;mcache.clear();guess();hist=[];fut=[];last=JSON.stringify(doc);ubtn();save();renderAll();flash(`Szene ${i+1} von ${scenes.length}: ${doc.name}`)}
 function addScene(){syncScene();blank();doc.name='Szene '+(scenes.length+1);scenes.push(doc);cur=scenes.length-1;sel=null;multi=[];selK=null;hist=[];fut=[];last='';commit();renderAll();flash(`Neue Szene ${cur+1} angelegt. Sie steht auf der Website unter der vorherigen.`)}
 function delScene(){if(!scenes||scenes.length<2)return;scenes.splice(cur,1);cur=Math.min(cur,scenes.length-1);doc=scenes[cur];sel=null;multi=[];selK=null;hist=[];fut=[];last=JSON.stringify(doc);ubtn();save();setDirty(true);renderAll();flash('Szene gelöscht.')}
 function moveScene(d){syncScene();const j=cur+d;if(j<0||j>=scenes.length)return;[scenes[cur],scenes[j]]=[scenes[j],scenes[cur]];cur=j;save();setDirty(true);renderAll()}
@@ -567,6 +578,7 @@ function buildAll(plugin){syncScene();const keep=doc,out=scenes.map(d=>{doc=d;re
 /* ---------- Ziehen und Größe ändern ---------- */
 stage.addEventListener('pointerdown',ev=>{
   if(editing||ev.button>0)return;
+  if(FLOW()){const f=ev.target.closest('.fb');selB=f?f.dataset.fb:null;return renderAll()}
   const hd=ev.target.closest('.selbox i'),el=ev.target.closest('.el');
   if(!hd&&!el){if(ev.target===stage||ev.target===sizer||ev.target===canvas||ev.target.closest('.note')||ev.target.closest('.vpf')){
       sel=null;multi=[];selK=null;renderAll();
@@ -640,6 +652,7 @@ stage.addEventListener('pointerup',()=>{if(!drag||drag.tl)return;
     multi=ids.length>1?ids:[];sel=ids[ids.length-1]||null;selK=null;return renderAll()}
   const m=drag.moved;drag=null;guides=[];if(m){commit();renderAll()}});
 stage.addEventListener('dblclick',ev=>{
+  if(FLOW())return;
   const el=ev.target.closest('.el');if(!el)return;const e=byId(el.dataset.id);if(isText(e)||e.type==='btn'){
     const n=e.type==='btn'?el.querySelector('.bt'):el;
     try{n.contentEditable='plaintext-only'}catch(_){n.contentEditable='true'}
@@ -654,6 +667,7 @@ let vidTarget=null;
 $('#vidFile').addEventListener('change',ev=>{
   const f=ev.target.files[0];ev.target.value='';if(!f)return;
   let src;try{src=NB?NB.fileURL(f):URL.createObjectURL(f)}catch(_){src=URL.createObjectURL(f)}
+  if(FLOW()){flowMedia('vid',src,f.name.replace(/\.[^.]+$/,''),vidTarget);vidTarget=null;return}
   let e=vidTarget==='new'?null:sel&&byId(sel);
   if(!e||e.type!=='vid'){e=mk('vid',bp==='d'?160:20,Math.round(stage.scrollTop/z)+80);doc.els.push(e);sel=e.id}
   e.src=src;e.dur=0;e.alt=e.alt||f.name.replace(/\.[^.]+$/,'');vidTarget=null;
@@ -672,6 +686,7 @@ $('#imgFile').addEventListener('change',ev=>{
     const im=new Image();im.onload=()=>{
       let src=rd.result,w=im.naturalWidth||800,h=im.naturalHeight||600;
       if(!/svg/.test(f.type)&&Math.max(w,h)>1600){const s=1600/Math.max(w,h),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);src=c.toDataURL('image/jpeg',.85)}
+      if(FLOW()){flowMedia('img',src,f.name.replace(/\.[^.]+$/,''),imgTarget);imgTarget=null;return}
       let e=imgTarget==='new'?null:sel&&byId(sel);
       if(!e||e.type!=='img'){e=mk('img',Math.round(stage.scrollLeft/z)+120,Math.round(stage.scrollTop/z)+80);e.d.h=Math.round(e.d.w*h/w);doc.els.push(e);sel=e.id}
       e.src=src;e.alt=e.alt||f.name.replace(/\.[^.]+$/,'');imgTarget=null;commit();renderAll()};
@@ -682,6 +697,7 @@ $('#imgFile').addEventListener('change',ev=>{
 /* ---------- Werkzeugleiste ---------- */
 $('#adds').addEventListener('click',ev=>{
   const b=ev.target.closest('[data-add]');if(!b)return;const t=b.dataset.add;
+  if(FLOW())return flowAdd(t);
   if(t==='img'){imgTarget='new';return $('#imgFile').click()}
   if(t==='vid'){vidTarget='new';return $('#vidFile').click()}
   let x=bp==='d'?160:20,y=Math.round(stage.scrollTop/z)+120;
@@ -715,6 +731,7 @@ addEventListener('keydown',ev=>{
   const mod=ev.metaKey||ev.ctrlKey,k=ev.key.toLowerCase();
   if(mod&&k==='z'){ev.preventDefault();return ev.shiftKey?redo():undo()}
   if(mod&&k==='y'){ev.preventDefault();return redo()}
+  if(FLOW()){if((k==='delete'||k==='backspace')&&selB){ev.preventDefault();flowDel()}return}
   const e=sel&&byId(sel);if(!e)return;
   if(mod&&k==='d'){ev.preventDefault();return dup()}
   if(k==='delete'||k==='backspace'){ev.preventDefault();return selK&&!isMulti()?(e.kf=e.kf.filter(x=>x!==selK),selK=null,commit(),renderAll()):del()}
@@ -724,6 +741,136 @@ addEventListener('keydown',ev=>{
   if(k==='escape'&&(sel||multi.length)){sel=null;multi=[];selK=null;renderAll()}
 });
 new ResizeObserver(()=>renderCanvas()).observe(stage);
+
+/* ---------- Normale Blöcke (ZUS-13): Abschnitte ohne Szene, ganz normale Gutenberg-Blöcke ---------- */
+const FLOW=()=>!!(doc&&doc.kind==='bloecke');
+const BT={h:'Überschrift',p:'Absatz',img:'Bild',vid:'Video',btn:'Button',raw:'Block aus WordPress'};
+const hexOr=v=>/^#[0-9a-f]{3,8}$/i.test(v||'')?v:'';
+let selB=null;
+function cleanBl(list){const seen=new Set();return(Array.isArray(list)?list:[]).slice(0,1000).filter(b=>b&&BT[b.t]).map(b=>{
+  let i=String(b.id||'').replace(/[^a-z0-9]/gi,'').slice(0,12)||uid();if(seen.has(i))i=uid();seen.add(i);const s=b.st||{},fw=Math.round((+s.fw||0)/100)*100;
+  return{id:i,t:b.t,text:String(b.text??'').slice(0,20000),lvl:[1,2,3,4,5,6].includes(+b.lvl)?+b.lvl:2,src:typeof b.src==='string'?b.src:'',alt:String(b.alt||''),href:String(b.href||''),
+    raw:b.t==='raw'?String(b.raw||'').slice(0,500000):'',name:b.t==='raw'?String(b.name||'').slice(0,80):'',
+    st:{color:hexOr(s.color),bg:hexOr(s.bg),al:['left','center','right'].includes(s.al)?s.al:'',fw:fw>=100&&fw<=900?fw:0}}})}
+function neuBloecke(name){return{id:uid(),kind:'bloecke',name:name||'Blöcke',bg:'#ffffff',h:400,mh:400,els:[],bl:[]}}
+/* ein Block genau so, wie Gutenberg ihn speichert (Ausrichtung im Format von WordPress 6.4, siehe D-51) */
+function fbBlock(b){
+  const st=b.st,txt=b.t==='h'||b.t==='p',col=(txt||b.t==='btn')&&(st.color||st.bg)?{...(st.color?{text:st.color}:{}),...(st.bg?{background:st.bg}:{})}:null;
+  const style={},css=[];
+  if(col){style.color=col;if(col.text)css.push('color:'+col.text);if(col.background)css.push('background-color:'+col.background)}
+  if(txt&&st.fw){style.typography={fontWeight:String(st.fw)};css.push('font-weight:'+st.fw)}
+  const sa=Object.keys(style).length?{style}:{},sc=css.length?` style="${css.join(';')}"`:'',cc=(col&&col.text?' has-text-color':'')+(col&&col.background?' has-background':'');
+  if(b.t==='h'){const cls=('wp-block-heading'+(st.al?' has-text-align-'+st.al:'')+cc);return blk('heading',{...(st.al?{textAlign:st.al}:{}),...(b.lvl!==2?{level:b.lvl}:{}),...sa},`<h${b.lvl} class="${cls}"${sc}>${br(b.text)}</h${b.lvl}>`)}
+  if(b.t==='p'){const cls=((st.al?'has-text-align-'+st.al:'')+cc).trim();return blk('paragraph',{...(st.al?{align:st.al}:{}),...sa},`<p${cls?` class="${cls}"`:''}${sc}>${br(b.text)}</p>`)}
+  if(b.t==='img')return blk('image',null,`<figure class="wp-block-image"><img src="${esc(b.src)}" alt="${esc(b.alt)}"/></figure>`);
+  if(b.t==='vid')return blk('video',null,`<figure class="wp-block-video"><video controls src="${esc(b.src)}"></video></figure>`);
+  if(b.t==='btn')return blk('buttons',null,`<div class="wp-block-buttons">${blk('button',Object.keys(sa).length?sa:null,`<div class="wp-block-button"><a class="wp-block-button__link${cc} wp-element-button"${b.href?` href="${esc(b.href)}"`:''}${sc}>${esc(b.text)}</a></div>`)}</div>`);
+  return b.raw;
+}
+const flowBlocks=()=>doc.bl.map(fbBlock).join('\n\n');
+/* Inhalt einer Seite in oberste Blöcke zerlegen; Text zwischen Blöcken (klassischer Inhalt) wird ein eigener Block */
+function teile(raw){
+  raw=String(raw||'');const re=/<!--\s+(\/)?wp:([a-z][a-z0-9_-]*\/)?([a-z][a-z0-9_-]*)(\s+(\{[\s\S]*?\}))?\s+(\/)?-->/g,pj=s=>{try{return s?JSON.parse(s):{}}catch(_){return{}}};
+  const out=[];let m,d=0,start=0,name='',attrs=null,last=0;
+  const frei=s=>{if(s.trim())out.push({name:'core/freeform',attrs:{},raw:s.trim()})};
+  while((m=re.exec(raw))){const close=!!m[1],self=!!m[6],nm=(m[2]||'core/')+m[3];
+    if(!d){if(close)continue;frei(raw.slice(last,m.index));
+      if(self){out.push({name:nm,attrs:pj(m[5]),raw:m[0]});last=re.lastIndex;continue}
+      start=m.index;name=nm;attrs=pj(m[5]);d=1;continue}
+    if(self)continue;if(close){if(!--d){out.push({name,attrs,raw:raw.slice(start,re.lastIndex)});last=re.lastIndex}}else d++}
+  if(d)out.push({name,attrs,raw:raw.slice(start).trim()});else frei(raw.slice(last));
+  return out;
+}
+const istSzene=b=>b.name==='scrollplaner/szene'||(b.name==='core/group'&&/(^|\s)pl-scene(\s|$)/.test(String(b.attrs&&b.attrs.className||'')));
+const fbNorm=s=>String(s).replace(/\r\n/g,'\n').replace(/&quot;/g,'"').replace(/&#0?39;|&#x27;/g,"'").replace(/&gt;/g,'>').trim();
+/* Block aus WordPress übernehmen: bearbeitbar nur, wenn er beim Zurückschreiben Zeichen für Zeichen gleich bleibt, sonst unverändert (raw) */
+function zuBlock(b){
+  const raw=b.raw.trim(),a=b.attrs||{},sy=a.style||{},col=sy.color||{},ty=sy.typography||{};
+  const txt=s=>new DOMParser().parseFromString('<body>'+s.replace(/<br\s*\/?>/gi,'\n')+'</body>','text/html').body.textContent;
+  const stOf=al=>({color:col.text||'',bg:col.background||'',al:al||'',fw:+ty.fontWeight||0}),dom=()=>new DOMParser().parseFromString(raw,'text/html');
+  const nurText=s=>!/<(?!br\s*\/?>)/i.test(s);let c=null,m;
+  if(b.name==='core/heading'&&(m=/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/i.exec(raw))&&nurText(m[2]))c={t:'h',lvl:+m[1],text:txt(m[2]),st:stOf(a.textAlign)};
+  else if(b.name==='core/paragraph'&&(m=/<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(raw))&&nurText(m[1]))c={t:'p',text:txt(m[1]),st:stOf(a.align)};
+  else if(b.name==='core/image'){const im=dom().querySelector('img');if(im)c={t:'img',src:im.getAttribute('src')||'',alt:im.getAttribute('alt')||'',st:{}}}
+  else if(b.name==='core/video'){const v=dom().querySelector('video');if(v)c={t:'vid',src:v.getAttribute('src')||'',st:{}}}
+  else if(b.name==='core/buttons'){const as=dom().querySelectorAll('a'),ba=/<!-- wp:button (\{[\s\S]*?\}) -->/.exec(raw);let bs={};try{bs=ba?JSON.parse(ba[1]).style||{}:{}}catch(_){}
+    if(as.length===1)c={t:'btn',text:as[0].textContent,href:as[0].getAttribute('href')||'',st:{color:(bs.color||{}).text||'',bg:(bs.color||{}).background||''}}}
+  if(c){c=cleanBl([c])[0];if(fbNorm(fbBlock(c))===fbNorm(raw))return c}
+  return cleanBl([{t:'raw',raw,name:b.name}])[0];
+}
+/* ganze Seite in Abschnitte: Szenen und dazwischen normale Blöcke (ZUS-13) */
+function ladeSeite(raw,link){
+  const out=[],keep=doc;let fl=null;
+  try{for(const b of teile(raw)){
+    if(istSzene(b)){fl=null;importText(b.raw);doc.wp={...link};out.push(doc);continue}
+    if(!fl){fl=neuBloecke();fl.wp={...link};out.push(fl)}
+    fl.bl.push(zuBlock(b))}}finally{doc=keep}
+  out.forEach(d=>{if(d.kind!=='bloecke')return;const h=d.bl.find(x=>x.t==='h'&&x.text);d.name=h?h.text.split('\n')[0].slice(0,40):'Blöcke'});
+  return out;
+}
+/* Anzeige in der App: eigene Blöcke als Text, Blöcke aus WordPress nur in einem abgeschotteten Rahmen (kein Script, keine Formulare) */
+function fbStyle(st){return(st.al?`text-align:${st.al};`:'')+(st.color?`color:${st.color};`:'')+(st.bg?`background:${st.bg};padding:.4em .6em;`:'')+(st.fw?`font-weight:${st.fw};`:'')}
+function fbHTML(b,i){
+  let inner;const s=fbStyle(b.st);
+  if(b.t==='h')inner=`<div class="fh fh${b.lvl}" style="${s}">${br(b.text)||'<i>Überschrift</i>'}</div>`;
+  else if(b.t==='p')inner=`<div class="fp" style="${s}">${br(b.text)||'<i>Absatz</i>'}</div>`;
+  else if(b.t==='img')inner=b.src?`<img src="${esc(b.src)}" alt="">`:'<span class="noimg">Bild wählen im Bereich rechts</span>';
+  else if(b.t==='vid')inner=b.src?`<video src="${esc(b.src)}" muted preload="metadata"></video>`:'<span class="noimg">Video wählen im Bereich rechts</span>';
+  else if(b.t==='btn')inner=`<span class="fbtn" style="${b.st.bg?`background:${b.st.bg};`:''}${b.st.color?`color:${b.st.color};`:''}">${esc(b.text)||'Button'}</span>`;
+  else inner=`<small class="fraw">${esc(b.name||'Block')} · aus WordPress, dort bearbeiten</small><iframe sandbox="allow-same-origin" data-i="${i}" tabindex="-1" title="${esc(b.name)}"></iframe>`;
+  return `<div class="fb${b.id===selB?' on':''}" data-fb="${b.id}">${inner}</div>`;
+}
+function fbDoc(raw){const site=wpSite||'';return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: http: data:; media-src https: http:; style-src 'unsafe-inline'">${/^https?:\/\//.test(site)?`<base href="${esc(site.replace(/\/*$/,'/'))}">`:''}<style>body{margin:0;font:16px/1.55 system-ui,sans-serif;color:#1d1f24}img,video,iframe{max-width:100%;height:auto}figure{margin:0}a{color:inherit}</style></head><body>${String(raw).replace(/<!--[\s\S]*?-->/g,'')}</body></html>`}
+function renderFlow(){
+  const w=W[bp],avail=stage.clientWidth-(innerWidth<860?32:64);z=Math.min(1,Math.max(.2,avail/w));
+  canvas.style.cssText=`width:${w}px;height:auto;min-height:240px;background:#fff;transform:scale(${z});--z:${z}`;
+  canvas.innerHTML=`<div class="flow ${bp}">${doc.bl.map(fbHTML).join('')||'<p class="fleer">Noch keine Blöcke. Oben Überschrift, Text, Bild, Video oder Button hinzufügen.</p>'}</div>`;
+  const fit=()=>{sizer.style.width=w*z+'px';sizer.style.height=canvas.offsetHeight*z+'px'};
+  canvas.querySelectorAll('iframe[data-i]').forEach(f=>{f.onload=()=>{try{f.style.height=f.contentDocument.documentElement.scrollHeight+'px'}catch(_){}fit()};f.srcdoc=fbDoc(doc.bl[+f.dataset.i].raw)});
+  canvas.querySelectorAll('img').forEach(im=>{im.onload=fit;im.onerror=()=>{im.replaceWith(Object.assign(document.createElement('span'),{className:'noimg',textContent:'Bild aus WordPress: wird erst auf der Website angezeigt'}));fit()}});
+  fit();
+}
+function scSec(){return `<div class="sec"><h3>Abschnitte</h3><p class="tip">Abschnitt ${cur+1} von ${scenes?scenes.length:1}. Szenen und Abschnitte mit normalen Blöcken stehen auf der Website in dieser Reihenfolge untereinander.</p><div class="r3"><button data-act="scUp"${cur?'':' disabled'}>Nach oben</button><button data-act="scDown"${scenes&&cur<scenes.length-1?'':' disabled'}>Nach unten</button><button data-act="scDel" class="dz"${scenes&&scenes.length>1?'':' disabled'}>Löschen</button></div><button data-act="flAdd">Abschnitt mit normalen Blöcken hinzufügen</button></div>`}
+function renderFlowPanel(){
+  const b=selB&&doc.bl.find(x=>x.id===selB);if(!b)selB=null;
+  if(!b){side.innerHTML=`<div class="sec"><h2>Normale Blöcke</h2><p class="tip">Ganz normale Gutenberg-Blöcke ohne Szene und ohne Animation. Oben Überschrift, Text, Bild, Video oder Button hinzufügen, einen Block anklicken zum Bearbeiten. Blöcke aus WordPress, die die App nicht selbst bearbeiten kann, zeigt sie an und sendet sie unverändert zurück.</p></div>${scSec()}`;return}
+  const st=b.st,txt=b.t==='h'||b.t==='p';
+  let h=`<div class="sec"><h2>${BT[b.t]}</h2><div class="r3"><button data-act="fbUp">Nach oben</button><button data-act="fbDown">Nach unten</button><button data-act="fbDel" class="dz">Löschen</button></div></div><div class="sec">`;
+  if(b.t==='raw')h+=`<p class="tip">Dieser Block (${esc(b.name)}) kommt aus WordPress. Die App sendet ihn unverändert zurück. Bearbeiten im Block-Editor von WordPress.</p></div>`;
+  else{
+    if(txt||b.t==='btn')h+=`<label class="f"><span>Text</span><textarea data-k="b.text" rows="3">${esc(b.text)}</textarea></label>`;
+    if(b.t==='h')h+=S('Ebene','b.lvl',b.lvl,[1,2,3,4,5,6].map(n=>[n,'H'+n]));
+    if(b.t==='btn')h+=F('Link','b.href',b.href,'url','placeholder="https://…"');
+    if(b.t==='img')h+=`<button data-act="fbImg">${b.src?'Bild ersetzen':'Bild wählen'}</button>`+F('Alternativtext','b.alt',b.alt,'text');
+    if(b.t==='vid')h+=`<button data-act="fbVid">${b.src?'Video ersetzen':'Video wählen'}</button>`;
+    h+='</div>';
+    if(txt||b.t==='btn'){h+=`<div class="sec"><h3>Block-Einstellungen</h3><p class="tip">Leer heißt: wie im Theme.</p>`;
+      if(txt)h+=S('Ausrichtung','b.al',st.al,[['','Wie im Theme'],['left','Links'],['center','Mitte'],['right','Rechts']])+S('Schriftstärke','b.fw',st.fw,[[0,'Wie im Theme'],[400,'Normal'],[500,'Mittel'],[600,'Halbfett'],[700,'Fett'],[800,'Extrafett']]);
+      h+=`<div class="r2"><label class="chk"><input type="checkbox" data-k="b.colorOn"${st.color?' checked':''}>Textfarbe</label><label class="chk"><input type="checkbox" data-k="b.bgOn"${st.bg?' checked':''}>Hintergrund</label></div><div class="r2">${st.color?F('Textfarbe','b.color',st.color,'color'):'<span></span>'}${st.bg?F('Hintergrund','b.bg',st.bg,'color'):''}</div></div>`}}
+  side.innerHTML=h+scSec();
+}
+function flowSet(k,v){const b=selB&&doc.bl.find(x=>x.id===selB);if(!b)return;
+  if(k==='text'||k==='href'||k==='alt')b[k]=String(v);else if(k==='lvl')b.lvl=+v;
+  else if(k==='al')b.st.al=v;else if(k==='fw')b.st.fw=+v;else if(k==='color')b.st.color=hexOr(v);else if(k==='bg')b.st.bg=hexOr(v);
+  else if(k==='colorOn')b.st.color=v?'#1d1f24':'';else if(k==='bgOn')b.st.bg=v?'#f1ede6':''}
+function flowAdd(t){
+  if(t==='box')return flash('Flächen gibt es nur in Szenen. Hier sind es normale Blöcke.');
+  if(t==='img'){imgTarget='flow';return $('#imgFile').click()}
+  if(t==='vid'){vidTarget='flow';return $('#vidFile').click()}
+  const b=cleanBl([{t,text:t==='btn'?'Mehr erfahren':t==='h'?'Neue Überschrift':'Neuer Absatz',lvl:2}])[0];flowInsert(b);
+}
+function flowInsert(b){const i=selB?doc.bl.findIndex(x=>x.id===selB):-1;doc.bl.splice(i<0?doc.bl.length:i+1,0,b);selB=b.id;commit();renderAll()}
+function flowMedia(t,src,name,ziel){const b=ziel==='flow'?null:selB&&doc.bl.find(x=>x.id===selB&&x.t===t);
+  if(b){b.src=src;if(t==='img'&&!b.alt)b.alt=name;commit();return renderAll()}
+  flowInsert(cleanBl([{t,src,alt:t==='img'?name:''}])[0])}
+function flowSideClick(b){const a=b.dataset.act,i=doc.bl.findIndex(x=>x.id===selB);
+  if(a==='fbUp'||a==='fbDown'){const j=i+(a==='fbUp'?-1:1);if(i<0||j<0||j>=doc.bl.length)return true;[doc.bl[i],doc.bl[j]]=[doc.bl[j],doc.bl[i]];commit();renderAll();return true}
+  if(a==='fbDel'){flowDel();return true}
+  if(a==='fbImg'){imgTarget=null;$('#imgFile').click();return true}
+  if(a==='fbVid'){vidTarget=null;$('#vidFile').click();return true}
+  return false}
+function flowDel(){doc.bl=doc.bl.filter(x=>x.id!==selB);selB=null;commit();renderAll()}
+function addFlow(){syncScene();const d=neuBloecke('Blöcke '+(scenes.length+1));if(doc.wp&&doc.wp.ganz)d.wp={...doc.wp};scenes.splice(cur+1,0,d);cur++;doc=d;sel=null;selB=null;multi=[];selK=null;hist=[];fut=[];last='';commit();renderAll();flash('Abschnitt mit normalen Blöcken angelegt. Er steht auf der Website unter dem vorherigen Abschnitt.')}
 
 /* ---------- Export ---------- */
 const U=n=>`calc(var(--u)*${r3(n)})`;
@@ -773,6 +920,7 @@ function nativ(e){
 }
 /* plugin=true: eigener Block scrollplaner/szene (FA-64), CSS und Daten als Block-Attribute, Laufzeit liefert das Plugin */
 function buildBlocks(plugin){
+  if(FLOW())return flowBlocks();
   const css=buildCSS(),data=JSON.stringify(pack()).replace(/</g,'\\u003c').replace(/&/g,'\\u0026');
   const run=`(function(){var plInterp=${plInterp.toString()};var plRun=${plRun.toString()};document.querySelectorAll('.pl-scene').forEach(function(s){if(!s.getAttribute('data-pl-on')){s.setAttribute('data-pl-on','1');try{plRun(s)}catch(e){}}})})();`;
   const parts=doc.els.map(e=>{
@@ -823,7 +971,8 @@ function loadProject(j){
   scenes=list.map(d=>{const c=cleanDoc(d);if(seen.has(c.id))c.id=uid();seen.add(c.id);return c});
   cur=clamp(Math.round(+j.cur||0),0,scenes.length-1);doc=scenes[cur];mcache.clear();guess();
 }
-function cleanDoc(d){
+function cleanDoc(d){const o=cleanDoc0(d);if(d&&d.kind==='bloecke'){o.kind='bloecke';o.els=[];delete o.pin;o.bl=cleanBl(d.bl);o.h=400;o.mh=400}if(o.wp&&d.wp&&d.wp.ganz)o.wp.ganz=true;return o}
+function cleanDoc0(d){
   const col=(v,f)=>/^#[0-9a-f]{3,8}$/i.test(v||'')?v:f,num=(v,f)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:f,id=v=>String(v||'').replace(/[^a-z0-9]/gi,'').slice(0,12)||uid();
   const geo=g=>g?{x:num(g.x,0),y:num(g.y,0),w:Math.max(8,num(g.w,100)),h:Math.max(8,num(g.h,100)),fs:clamp(num(g.fs,18),6,400)}:null;
   const seen=new Set();
@@ -882,6 +1031,7 @@ $('#openPv').onclick=()=>{
   openModal('Vorschau',`<div class="seg" id="pvBp"><button data-b="d" aria-pressed="${bp==='d'}">Desktop</button><button data-b="m" aria-pressed="${bp==='m'}">Mobil</button></div><span class="msg">Scrollen zum Testen</span>`,`<div class="pvs" id="pvs"></div>`,true);
   const show=b=>{if(pvStop)pvStop();const pv=$('#pvs');pv.className='pvs'+(b==='m'?' m':'');
     $('#pvBp').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.b===b));
+    if(FLOW()){pv.innerHTML=`<div class="flow ${b}">${doc.bl.map(fbHTML).join('')}</div>`;pv.querySelectorAll('iframe[data-i]').forEach(f=>{f.onload=()=>{try{f.style.height=f.contentDocument.documentElement.scrollHeight+'px'}catch(_){}};f.srcdoc=fbDoc(doc.bl[+f.dataset.i].raw)});return}
     pv.innerHTML=buildBlocks();pv.scrollTop=0;pvStop=plRun(pv.querySelector('.pl-scene'),pv)};
   $('#pvBp').onclick=ev=>{const b=ev.target.closest('button');if(b)show(b.dataset.b)};show(bp);
 };
@@ -987,35 +1137,50 @@ async function openWp(){
 }
 function wpSiteWahl(){const s=$('#wpSite');if(s)s.onchange=async()=>{if(!s.value){wpAdd=true;return openWp()}wpAdd=false;await NB.wp.use(s.value);openWp()}}
 const wpLink=(id,type,r)=>({page:id,type,link:r.link,title:r.title,site:wpSite,status:r.status||'',date:r.date||'',mod:r.mod||''});
+const gleicheSeite=(a,b)=>!!(a&&b&&a.page===b.page&&(a.type||'page')===(b.type||'page')&&(a.site||'')===(b.site||''));
+/* ZUS-13: Seite ganz laden – Szenen und alle anderen Blöcke als Abschnitte mit normalen Blöcken, in der Reihenfolge der Seite */
 async function wpPull(id,type='page'){
   wpMsg('Lade …');
-  try{const r=await NB.wp.pull(id,type),link=wpLink(id,type,r);
-    if(/class="pl-data"|<!-- wp:scrollplaner\/szene /.test(r.raw)){if(dirty&&!(await NB.ask('Ungesicherte Änderungen verwerfen und die Szene aus WordPress laden?')))return wpMsg('');sel=null;selK=null;importText(r.raw);doc.wp=link;commit();renderAll();closeModal();flash('Aus WordPress geladen: '+r.title)}
-    else{doc.wp=link;commit();openWp();setTimeout(()=>wpMsg(type==='post'?'Beitrag verknüpft. Beim Senden wird die Szene unten an den Beitrag angefügt.':'Seite verknüpft. Beim Senden wird die Szene unten an die Seite angefügt.'),50)}
+  try{const r=await NB.wp.pull(id,type),link={...wpLink(id,type,r),ganz:true},hatSzene=/class="pl-data"|<!-- wp:scrollplaner\/szene /.test(r.raw);
+    if(hatSzene&&dirty&&!(await NB.ask('Ungesicherte Änderungen verwerfen und die Szene aus WordPress laden?')))return wpMsg('');
+    syncScene();const vorher=doc.id,teil=ladeSeite(r.raw,link);sel=null;selK=null;selB=null;multi=[];
+    /* Projekt = Seite: Laden ersetzt das Projekt durch die Seite */
+    if(hatSzene){scenes=teil;let i=scenes.findIndex(d=>d.id===vorher);if(i<0)i=Math.max(0,scenes.findIndex(d=>d.kind!=='bloecke'));
+      cur=i;doc=scenes[cur];mcache.clear();guess();hist=[];fut=[];last='';commit();renderAll();closeModal();
+      flash('Aus WordPress geladen: '+r.title+(teil.length>1?` (${teil.length} Abschnitte)`:''));return}
+    /* Seite ohne Szene: ihre Blöcke kommen als normale Blöcke vor die Abschnitte des Projekts, alles gehört jetzt zu dieser Seite */
+    /* Blöcke einer anderen, früher geladenen Seite gehören nicht hierher; Szenen und in der App angelegte Blöcke bleiben */
+    scenes=scenes.filter(d=>d===doc||!(d.kind==='bloecke'&&d.wp&&d.wp.ganz&&!gleicheSeite(d.wp,link)));scenes.forEach(d=>d.wp={...link});scenes.unshift(...teil);cur=scenes.indexOf(doc);commit();renderAll();openWp();
+    setTimeout(()=>wpMsg(type==='post'?'Beitrag verknüpft. Beim Senden wird die Szene unten an den Beitrag angefügt.':'Seite verknüpft. Beim Senden wird die Szene unten an die Seite angefügt.'),50)
   }catch(err){wpMsg(errMsg(err),true)}
 }
 async function wpHatPlugin(){if(wpPlug===null)wpPlug=NB.wp.hasPlugin?await NB.wp.hasPlugin().catch(()=>false):false;return wpPlug}
 async function wpPush(asNew,force){
   try{
     $('#wpKonf').hidden=true;
-    const media=doc.els.filter(e=>(e.type==='img'||e.type==='vid')&&e.src&&!/^https?:/i.test(e.src));
+    /* ganze Seite (ZUS-13): alle Abschnitte dieser Seite bzw. beim neuen Entwurf das ganze Projekt, wenn es normale Blöcke enthält */
+    syncScene();
+    const ganz=asNew?scenes.some(d=>d.kind==='bloecke'):!!(doc.wp&&doc.wp.ganz),items=!ganz?[doc]:asNew?scenes.slice():scenes.filter(d=>d===doc||gleicheSeite(d.wp,doc.wp));
+    const media=items.flatMap(d=>d.kind==='bloecke'?d.bl.filter(b=>b.t==='img'||b.t==='vid'):d.els.filter(e=>e.type==='img'||e.type==='vid')).filter(e=>e.src&&!/^https?:/i.test(e.src));
     for(const [i,e] of media.entries()){
-      if(e.src.startsWith('blob:'))throw new Error(`Das Video „${label(e)}“ bitte über „Video wählen“ neu auswählen.`);
+      if(e.src.startsWith('blob:'))throw new Error(`Das Video „${e.alt||'Video'}“ bitte über „Video wählen“ neu auswählen.`);
       wpMsg(`Lade Medien hoch (${i+1} von ${media.length}) …`);
       const src=/^data:image\/svg/.test(e.src)?await rasterize(e.src):e.src;
-      const r=await NB.wp.upload({src,name:e.alt||TYPES[e.type]});e.src=r.url;commit();
+      const r=await NB.wp.upload({src,name:e.alt||(e.type==='vid'||e.t==='vid'?'Video':'Bild')});e.src=r.url;commit();
     }
     const type=asNew?(wpKind||'page'):(doc.wp&&doc.wp.type)||'page';
     wpMsg('Sende …');
     /* mit Plugin eigener Block, sonst HTML-Block (FA-64) */
     const plug=await wpHatPlugin();
-    const r=await NB.wp.push({pageId:asNew?null:doc.wp&&doc.wp.page,type,title:doc.name,block:buildBlocks(plug),sceneId:doc.id,seit:asNew?null:doc.wp&&doc.wp.mod,force:!!force});
+    let inhalt;if(ganz){const keep=doc;try{inhalt=items.map(d=>{doc=d;guess();return buildBlocks(plug)}).join('\n\n')}finally{doc=keep;guess()}}
+    const r=await NB.wp.push({pageId:asNew?null:doc.wp&&doc.wp.page,type,title:ganz&&asNew?(items.find(d=>d.kind!=='bloecke')||doc).name:doc.name,block:ganz?undefined:buildBlocks(plug),inhalt,sceneId:doc.id,seit:asNew?null:doc.wp&&doc.wp.mod,force:!!force});
     if(r.konflikt){/* ZUS-10: Seite wurde seit dem Laden in WordPress geändert */
       wpMsg(`${type==='post'?'Der Beitrag':'Die Seite'} wurde seit dem Laden in WordPress geändert${r.konflikt.von?' von '+r.konflikt.von:''} (${wpDatum(r.konflikt.am+'Z')}). Wenn du jetzt sendest, gehen die dortigen Änderungen an der Szene verloren.`,true);
       const k=$('#wpKonf');k.hidden=false;k.innerHTML='<button class="pri" id="wpForce">Trotzdem senden</button><button id="wpReload">Zuerst neu laden</button><button id="wpAbbr">Abbrechen</button>';
       $('#wpForce').onclick=()=>wpPush(false,true);$('#wpReload').onclick=()=>wpPull(doc.wp.page,doc.wp.type);$('#wpAbbr').onclick=()=>{k.hidden=true;wpMsg('')};
       return}
-    doc.wp=wpLink(r.id,type,r);commit();renderCanvas();
+    if(ganz){const l={...wpLink(r.id,type,r),ganz:true};items.forEach(d=>d.wp={...l})}else doc.wp=wpLink(r.id,type,r);
+    commit();save();renderCanvas();
     if(plug)NB.wp.sperre(r.id,'setzen').catch(()=>{});
     await openWp();wpMsg(`Gesendet${r.created?' als neuer Entwurf':''}: „${r.title}“.`+(plug?' Mit dem Website-Planer-Block.':''));
   }catch(err){wpMsg(errMsg(err),true)}
@@ -1048,7 +1213,7 @@ P=.06;renderAll();
 
 /* ---------- Testzugang (nur lesen/aufrufen, keine eigene Logik) ---------- */
 window.__sp={get doc(){return doc},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
-  mk,guess,kfsFor,entr,applyPreset,videoScrub,buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP};
+  mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP};
 }
 </script>
 </body>
