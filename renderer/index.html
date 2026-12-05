@@ -622,6 +622,15 @@ function guess(){
 /* Scroll-Zeit: Keyframes werden für Mobil an die neue Position verschoben */
 const entr=(e,b)=>PIN()?0:clamp((e[b].y-VH[b])/Math.max(1,HH(b)-VH[b]),0,1);
 const shift=e=>bp==='m'?entr(e,'m')-entr(e,'d'):0;
+// ZUS-21: Keyframe-Werte direkt (sichtbare Lage auf der Fläche), gespeichert bleibt der Versatz zur Grundposition
+const kfF=()=>bp==='m'?.6:1;
+function kfDirekt(e,k){const g=e[bp],hh=hOf(e,bp),f=kfF(),s=k.s;return{x:Math.round(g.x+Math.round(k.x*f)+g.w*(1-s)/2),y:Math.round(g.y+Math.round(k.y*f)+hh*(1-s)/2),w:Math.round(g.w*s),h:Math.round(hh*s),r:Math.round(((e.st.rot||0)+k.r)*10)/10,o:Math.round(k.o*100)}}
+function kfDirektSetzen(e,k,b,v){const g=e[bp],hh=hOf(e,bp),f=kfF(),d=kfDirekt(e,k);
+  if(b==='w'||b==='h'){k.s=Math.max(.01,r3(v/(b==='w'?g.w:hh)))}
+  const X=b==='x'?v:d.x,Y=b==='y'?v:d.y;
+  if(b==='x'||b==='y'||b==='w'||b==='h'){k.x=Math.round((X-g.x-g.w*(1-k.s)/2)/f);k.y=Math.round((Y-g.y-hh*(1-k.s)/2)/f)}
+  if(b==='r')k.r=Math.round((v-(e.st.rot||0))*10)/10;
+  if(b==='o')k.o=clamp(v/100,0,1)}
 const kfsFor=(e,b)=>{if(b==='d')return e.kf;const s=entr(e,'m')-entr(e,'d');return e.kf.map(k=>({...k,t:r3(clamp(k.t+s,0,1)),x:Math.round(k.x*.6),y:Math.round(k.y*.6)}))};
 function videoScrub(e){
   if(PIN()){e.kf=[{...KF0,t:0,v:0,e:0},{...KF0,t:1,v:r3(e.dur||10),e:0}];e.vmode='scroll';return}
@@ -829,6 +838,7 @@ function renderPanel(){
   if(e.type==='box')h+=`<p class="tip">Farbfläche. Liegt sie hinter anderen Elementen, wird sie auf Mobil zum Abschnitts-Hintergrund.</p>`;
   h+=`</div><div class="sec"><h3>Position ${bp==='d'?'Desktop':'Mobil'}</h3>`;
   if(bp==='m')h+=`<label class="chk"><input type="checkbox" data-k="mAuto" ${e.mAuto?'checked':''}>Automatisch platzieren</label>${e.mAuto?'':'<p class="tip">Von Hand platziert. Häkchen setzen, damit das Programm die Position wieder rät.</p>'}`;
+  if(e.kf.length&&bp==='d')h+=`<p class="tip">Grundposition ohne Animation. Wo das Element beim Scrollen steht, bestimmen die Keyframes unten; sie bleiben stehen, wenn du die Grundposition änderst.</p>`;
   h+=`<div class="r2">${F('X','g.x',Math.round(g.x))}${F('Y','g.y',Math.round(g.y))}${F('Breite','g.w',Math.round(g.w),'number','min="8"')}${isText(e)?`<label class="f"><span>Höhe (automatisch)</span><input value="${hOf(e,bp)}" disabled title="Ergibt sich aus Text und Breite"></label>`:F('Höhe','g.h',Math.round(g.h),'number','min="8"')}</div></div><div class="sec"><h3>Stil</h3>`;
   if(fnt)h+=`<div class="r2">${F('Schriftgröße','g.fs',g.fs,'number','min="6"')}${S('Stärke','st.fw',st.fw,[[400,'Normal'],[500,'Medium'],[600,'Halbfett'],[700,'Fett'],[800,'Extrafett']])}</div>${S('Schrift','st.ff',st.ff,Object.entries(FONTS).map(([k,v])=>[k,v[0]]))}`;
   if(isText(e))h+=`<div class="seg" role="group" aria-label="Ausrichtung">${[['left','Links'],['center','Mitte'],['right','Rechts']].map(([v,t])=>`<button data-al="${v}" aria-pressed="${st.al===v}">${t}</button>`).join('')}</div>`;
@@ -844,13 +854,13 @@ function renderPanelKF(){
   if(!e.kf.length)h+=`<p class="tip">Noch keine Animation. Abspielkopf in der Timeline setzen und „Keyframe setzen“ drücken, oder unten eine Vorlage wählen.</p>`;
   else h+=`<div class="chips">${e.kf.map((k,i)=>`<button data-kf="${i}" class="${k===selK?'on':''}">${Math.round(clamp(k.t+sh,0,1)*100)} %</button>`).join('')}</div>`;
   const km=kfMulti();
-  if(km.length){const gl=f=>{const w=km.map(q=>f(q.k));return w.every(x=>x===w[0])?w[0]:''},G=(lab,k,v,x='')=>F(lab,k,v,'number',x+(v===''?' placeholder="gemischt"':''));
-    h+=`<p class="tip"><b>${km.length} Keyframes ausgewählt</b> (Umschalt+Klick auf Rauten). Werte hier gelten für alle, Ziehen einer Raute verschiebt alle gemeinsam.</p><div class="r3">${G('Deckkraft %','k.o',gl(k=>Math.round(k.o*100)),'min="0" max="100" step="5"')}${G('Größe %','k.s',gl(k=>Math.round(k.s*100)),'step="5"')}${G('Drehung °','k.r',gl(k=>k.r))}${G('Verschieben X','k.x',gl(k=>k.x))}${G('Verschieben Y','k.y',gl(k=>k.y))}</div>
-    ${S('Übergang zum nächsten','k.e',gl(k=>k.e),[...(gl(k=>k.e)===''?[['','gemischt']]:[]),...EASE.map((t,i)=>[i,t])])}<div class="r2"><button data-act="kfdel" class="dz">${km.length} Keyframes löschen</button></div>`}
-  else if(selK&&e.kf.includes(selK)){const k=selK;
-    h+=`<div class="r3">${F('Zeitpunkt %','k.t',Math.round(clamp(k.t+sh,0,1)*1000)/10,'number','step="0.5" min="0" max="100"')}${F('Deckkraft %','k.o',Math.round(k.o*100),'number','min="0" max="100" step="5"')}${F('Größe %','k.s',Math.round(k.s*100),'number','step="5"')}${F('Verschieben X','k.x',k.x)}${F('Verschieben Y','k.y',k.y)}${F('Drehung °','k.r',k.r)}${e.type==='vid'&&e.vmode==='scroll'?F('Videozeit s','k.v',k.v??'','number','step="0.1" min="0"'):''}</div>
+  if(km.length){const gl=f=>{const w=km.map(q=>f(q));return w.every(x=>x===w[0])?w[0]:''},G=(lab,k,v,x='')=>F(lab,k,v,'number',x+(v===''?' placeholder="gemischt"':''));
+    h+=`<p class="tip"><b>${km.length} Keyframes ausgewählt</b> (Umschalt+Klick auf Rauten). Werte hier gelten für alle, Ziehen einer Raute verschiebt alle gemeinsam.</p><div class="r3">${G('X','k.x',gl(q=>kfDirekt(q.e,q.k).x))}${G('Y','k.y',gl(q=>kfDirekt(q.e,q.k).y))}${G('Breite','k.w',gl(q=>kfDirekt(q.e,q.k).w),'min="1"')}${G('Höhe','k.h',gl(q=>kfDirekt(q.e,q.k).h),'min="1"')}${G('Drehung °','k.r',gl(q=>kfDirekt(q.e,q.k).r))}${G('Deckkraft %','k.o',gl(q=>Math.round(q.k.o*100)),'min="0" max="100" step="5"')}</div>
+    ${S('Übergang zum nächsten','k.e',gl(q=>q.k.e),[...(gl(q=>q.k.e)===''?[['','gemischt']]:[]),...EASE.map((t,i)=>[i,t])])}<div class="r2"><button data-act="kfdel" class="dz">${km.length} Keyframes löschen</button></div>`}
+  else if(selK&&e.kf.includes(selK)){const k=selK,dk=kfDirekt(e,k);
+    h+=`<div class="r3">${F('Zeitpunkt %','k.t',Math.round(clamp(k.t+sh,0,1)*1000)/10,'number','step="0.5" min="0" max="100"')}${F('Deckkraft %','k.o',dk.o,'number','min="0" max="100" step="5"')}${F('X','k.x',dk.x)}${F('Y','k.y',dk.y)}${F('Breite','k.w',dk.w,'number','min="1"')}${F('Höhe','k.h',dk.h,'number','min="1"')}${F('Drehung °','k.r',dk.r)}${e.type==='vid'&&e.vmode==='scroll'?F('Videozeit s','k.v',k.v??'','number','step="0.1" min="0"'):''}</div>
     ${S('Übergang zum nächsten','k.e',k.e,EASE.map((t,i)=>[i,t]))}${PIN()?'':`<label class="chk"><input type="checkbox" data-k="k.pin"${k.pin?' checked':''}${e.kf.indexOf(k)<e.kf.length-1?'':' disabled'}>Im Bildschirm anheften bis zum nächsten Keyframe</label>${e.kf.indexOf(k)<e.kf.length-1?'':'<p class="tip">Zum Anheften braucht es einen späteren Keyframe, an dem das Element wieder normal mitscrollt.</p>'}`}<div class="r2"><button data-act="kfdel" class="dz">Keyframe löschen</button><button data-act="kfclear">Alle entfernen</button></div>`;
-    if(bp==='m')h+=`<p class="tip">Auf Mobil wird die Zeit automatisch an die neue Position angepasst und die Bewegung auf 60 % verkleinert. Änderungen gelten für beide Ansichten.</p>`}
+    if(bp==='m')h+=`<p class="tip">Werte zeigen die Lage in der Mobil-Ansicht. Die Zeit wird automatisch an die neue Position angepasst und die Bewegung auf 60 % verkleinert. Änderungen gelten für beide Ansichten.</p>`}
   else if(e.kf.length)h+=`<button data-act="kfclear">Animation entfernen</button>`;
   box.innerHTML=h;
 }
@@ -862,15 +872,17 @@ function setKey(k,t){
   if(a==='grp'){const g=selGruppe();if(g){const x=(doc.gruppen||[]).find(y=>y.id===g);if(x)x.name=String(v).slice(0,60)||'Gruppe'}return}
   if(a==='doc'){doc[b]=b==='h'?Math.max(400,v):b==='pin'?!!v:v;if(b==='pin'||b==='h')guess();return}
   if(!e)return;
-  if(a==='g'){if(bp==='m')e.mAuto=false;e[bp][b]=b==='w'||b==='h'?Math.max(8,v):b==='fs'?Math.max(6,v):v;if(b==='fs'&&bp==='d')mcache.clear();return}
-  if(a==='st'){e.st[b]=b==='rot'?wrapDeg(+v):b==='fw'||b==='rad'?+v:v;return}
+  if(a==='g'){if(bp==='m')e.mAuto=false;const fest=bp==='d'&&'xywh'.includes(b)?e.kf.map(k=>kfDirekt(e,k)):null;e[bp][b]=b==='w'||b==='h'?Math.max(8,v):b==='fs'?Math.max(6,v):v;if(b==='fs'&&bp==='d')mcache.clear();
+    if(fest)e.kf.forEach((k,i)=>{kfDirektSetzen(e,k,'w',fest[i].w);kfDirektSetzen(e,k,'x',fest[i].x);kfDirektSetzen(e,k,'y',fest[i].y)});return}
+  if(a==='st'){const r0=e.st.rot||0;e.st[b]=b==='rot'?wrapDeg(+v):b==='fw'||b==='rad'?+v:v;if(b==='rot')e.kf.forEach(k=>{k.r=Math.round((k.r-(e.st.rot-r0))*10)/10});return}
   if(a==='vmode'){e.vmode=v;if(v!=='scroll')e.kf.forEach(k=>delete k.v);return}
   if(a==='mAuto'){e.mAuto=v;return}
   if(a==='nobg'){e.st.bg=v?'':'#ffffff';return}
   if(a==='lvl'){e.lvl=+v;return}
-  if(a==='k'&&kfMulti().length){if(b==='t'||(t.value===''))return;const km=kfMulti();km.forEach(q=>{q.k[b]=b==='o'?clamp(v/100,0,1):b==='s'?Math.max(0,v/100):b==='e'?+v:v});return}
+  if(a==='k'&&kfMulti().length){if(b==='t'||(t.value===''))return;const km=kfMulti();km.forEach(q=>{if(b==='e')q.k.e=+v;else kfDirektSetzen(q.e,q.k,b,v)});return}
   if(a==='k'&&selK&&b==='pin'){if(v)selK.pin=1;else delete selK.pin;return}
-  if(a==='k'&&selK){const sh=shift(e);selK[b]=b==='t'?r3(clamp(v/100-sh,0,1)):b==='o'?clamp(v/100,0,1):b==='s'?Math.max(0,v/100):b==='e'?+v:b==='v'?Math.max(0,v):v;if(b==='t')e.kf.sort((x,y)=>x.t-y.t);return}
+  if(a==='k'&&selK&&'xywhro'.includes(b)){kfDirektSetzen(e,selK,b,v);return}
+  if(a==='k'&&selK){const sh=shift(e);selK[b]=b==='t'?r3(clamp(v/100-sh,0,1)):b==='e'?+v:b==='v'?Math.max(0,v):v;if(b==='t')e.kf.sort((x,y)=>x.t-y.t);return}
   e[k]=v;
 }
 side.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.k;if(!k)return;setKey(k,t);renderCanvas();renderTL()});

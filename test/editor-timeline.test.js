@@ -77,11 +77,13 @@ test('FA-31 Keyframe per Knopf, Taste K, Doppelklick; vorhandener (±0,6 %) wird
 test('FA-32 Werte je Keyframe und Interpolation (Linear, Weich, Auslaufen), vor erstem/nach letztem gilt dessen Wert', async () => {
   const a = await neu(page, 'box');
   await page.evaluate(() => window.__sp.setP(0.2)); await page.click('#kfAdd');
-  await setze('k.o', 20); await setze('k.s', 50); await setze('k.x', -100); await setze('k.y', 40); await setze('k.r', 90);
+  const g = (await el(page, a.id)).d;
+  // Werte direkt (ZUS-21): halbe Breite, Lage 100 px links / 40 px tiefer als die verkleinerte Box an der Grundposition
+  await setze('k.o', 20); await setze('k.w', g.w / 2); await setze('k.x', g.x + g.w / 4 - 100); await setze('k.y', g.y + g.h / 4 + 40); await setze('k.r', 90);
   assert.deepStrictEqual(await page.locator('#side [data-k="k.e"] option').allTextContents(), ['Linear', 'Weich', 'Auslaufen']);
   await page.selectOption('#side [data-k="k.e"]', '0');
   await page.evaluate(() => window.__sp.setP(0.6)); await page.click('#kfAdd');
-  await setze('k.o', 100); await setze('k.s', 100); await setze('k.x', 0); await setze('k.y', 0); await setze('k.r', 0);
+  await setze('k.o', 100); await setze('k.w', g.w); await setze('k.x', g.x); await setze('k.y', g.y); await setze('k.r', 0);
   await setze('k.t', 70);
   const e = await el(page, a.id);
   assert.deepStrictEqual(e.kf.map((k) => [k.t, k.o, k.s, k.x, k.y, k.r]), [[0.2, 0.2, 0.5, -100, 40, 90], [0.7, 1, 1, 0, 0, 0]]);
