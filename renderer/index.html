@@ -151,6 +151,7 @@ body{overflow:auto}
     <button data-add="p" title="Text hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Text</button>
     <button data-add="box" title="Farbfläche hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>Fläche</button>
     <button data-add="img" title="Bild hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 5 5 2-2 6 6"/><circle cx="15.5" cy="9" r="1.5"/></svg>Bild</button>
+    <button data-add="svg" title="SVG importieren: wird in einzelne Elemente zerlegt, die du einzeln animieren kannst"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l5-14 5 9 3-5 3 10z"/><circle cx="18" cy="5" r="1.6"/></svg>SVG</button>
     <button data-add="vid" title="Video hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Video</button>
     <button data-add="btn" title="Button hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="5"/></svg>Button</button>
   </div>
@@ -196,6 +197,271 @@ body{overflow:auto}
 <div class="modal" id="modal" hidden><div class="mbox" id="mbox"><div class="mhd" id="mhd"></div><div class="mbd" id="mbd"></div></div></div>
 <input type="file" id="imgFile" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden>
 <input type="file" id="vidFile" accept="video/mp4,video/webm,video/quicktime" hidden>
+<input type="file" id="svgFile" accept="image/svg+xml,.svg" hidden>
+
+<script id="svgimport">
+/* SVGIMPORT START: Kopie von renderer/svgimport.js, nur über npm run svg:einbetten ändern */
+/* SVG-Import (FA-90 bis FA-93): ein SVG sicher einlesen und in einzelne Teile zerlegen.
+ * Läuft im Editor (renderer/index.html, eingebettete Kopie) und im Fenster „Blöcke bauen“ (renderer/bloecke.html).
+ * Sicherheit: nur erlaubte Elemente und Attribute werden neu aufgebaut. Skripte, Ereignisse (on…), foreignObject,
+ * externe Links und externe CSS-Ressourcen fallen weg. Verweise sind nur intern (#id) oder eingebettete Rasterbilder.
+ * Ergebnis: { breite, hoehe, teile:[{ art:'flaeche'|'text'|'bild', x, y, w, h, … }] } in SVG-Einheiten (1 Einheit = 1 px). */
+(function ( wurzel, fabrik ) {
+	if ( typeof module === 'object' && module.exports ) module.exports = fabrik();
+	else wurzel.SvgImport = fabrik();
+}( typeof self !== 'undefined' ? self : this, function () {
+	'use strict';
+	var NS = 'http://www.w3.org/2000/svg';
+	var MAX_BYTES = 2 * 1024 * 1024, MAX_TEILE = 60, MAX_KNOTEN = 5000;
+	var ELEMENTE = {};
+	( 'svg g defs symbol use path rect circle ellipse line polyline polygon text tspan textPath image ' +
+		'linearGradient radialGradient stop clipPath mask pattern marker title desc style' ).split( ' ' ).forEach( function ( n ) { ELEMENTE[ n.toLowerCase() ] = n; } );
+	var DARSTELLUNG = ( 'fill fill-opacity fill-rule stroke stroke-width stroke-linecap stroke-linejoin stroke-dasharray stroke-dashoffset ' +
+		'stroke-miterlimit stroke-opacity opacity clip-path clip-rule mask display visibility stop-color stop-opacity ' +
+		'font-family font-size font-weight font-style text-anchor dominant-baseline letter-spacing text-decoration ' +
+		'marker-start marker-mid marker-end paint-order vector-effect' ).split( ' ' );
+	var GEOMETRIE = ( 'id x y width height rx ry cx cy r fx fy x1 y1 x2 y2 points d transform viewBox preserveAspectRatio ' +
+		'offset gradientUnits gradientTransform spreadMethod clipPathUnits maskUnits maskContentUnits patternUnits ' +
+		'patternContentUnits patternTransform markerWidth markerHeight markerUnits refX refY orient dx dy rotate ' +
+		'textLength lengthAdjust startOffset pathLength' ).split( ' ' );
+	var ERLAUBT = {};
+	DARSTELLUNG.concat( GEOMETRIE ).forEach( function ( a ) { ERLAUBT[ a.toLowerCase() ] = a; } );
+	var BERECHNET = [ 'fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray',
+		'stroke-dashoffset', 'stroke-miterlimit', 'stroke-opacity', 'opacity', 'stop-color', 'stop-opacity', 'font-family', 'font-size',
+		'font-weight', 'font-style', 'text-anchor', 'dominant-baseline', 'letter-spacing', 'clip-path', 'mask', 'paint-order' ];
+	var RASTER = /^data:image\/(?:png|jpeg|jpg|gif|webp);base64,[a-z0-9+\/=\s]+$/i;
+
+	function fehler( text ) { var e = new Error( text ); e.svgImport = true; return e; }
+
+	// Wert eines Attributs oder einer CSS-Angabe: keine externen Ressourcen, kein Code
+	function sichererWert( v ) {
+		v = String( v );
+		if ( /[<>\\]|javascript:|expression\s*\(|@import|behavior\s*:/i.test( v ) ) return null;
+		var urls = v.match( /url\s*\(/gi );
+		if ( urls && ! /^\s*url\(\s*["']?#[\w.:-]+["']?\s*\)(\s+\S+)?\s*$/i.test( v ) ) return null;
+		return v.trim().slice( 0, 4000 );
+	}
+	// <style>: Regeln ohne @-Regeln, Kommentare und externe URLs; wird nur zum Messen gebraucht und danach als Attribute übernommen
+	function sichererStil( css ) {
+		css = String( css ).replace( /\/\*[\s\S]*?\*\//g, '' );
+		if ( /@|[<\\]|javascript:|expression\s*\(/i.test( css ) ) return '';
+		if ( /url\s*\(\s*["']?(?!#)/i.test( css ) ) return '';
+		return css.slice( 0, 20000 );
+	}
+	function styleAttribut( v ) {
+		var out = [];
+		String( v ).split( ';' ).forEach( function ( d ) {
+			var i = d.indexOf( ':' ); if ( i < 1 ) return;
+			var k = d.slice( 0, i ).trim().toLowerCase(), w = sichererWert( d.slice( i + 1 ) );
+			if ( DARSTELLUNG.indexOf( k ) >= 0 && w !== null && w !== '' ) out.push( [ k, w ] );
+		} );
+		return out;
+	}
+
+	// Baut aus dem fremden Baum einen neuen, nur aus erlaubten Teilen (Allowlist)
+	function bereinigen( quelle, ziel, z ) {
+		var n = quelle.localName ? quelle.localName.toLowerCase() : '';
+		// Links und Schalter werden zu einfachen Gruppen (Inhalt bleibt, das Ziel fällt weg)
+		if ( n === 'a' || n === 'switch' ) n = 'g';
+		if ( quelle.namespaceURI !== NS || ! ELEMENTE[ n ] ) return null;
+		if ( ++z.n > MAX_KNOTEN ) throw fehler( 'Das SVG ist zu groß (mehr als ' + MAX_KNOTEN + ' Teile). In einem Grafikprogramm vereinfachen und neu exportieren.' );
+		var el = ziel.createElementNS( NS, ELEMENTE[ n ] );
+		if ( n === 'style' ) { el.textContent = sichererStil( quelle.textContent ); return el; }
+		for ( var i = 0; i < quelle.attributes.length; i++ ) {
+			var a = quelle.attributes[ i ], name = a.localName.toLowerCase(), w;
+			if ( quelle.localName.toLowerCase() === 'a' && ( name === 'href' || name === 'target' ) ) continue;
+			if ( name === 'href' && ( ! a.namespaceURI || a.namespaceURI === 'http://www.w3.org/1999/xlink' ) ) {
+				w = a.value.trim();
+				if ( /^#[\w.:-]+$/.test( w ) || ( n === 'image' && RASTER.test( w ) ) ) el.setAttribute( 'href', w );
+				continue;
+			}
+			if ( a.namespaceURI && a.namespaceURI !== NS ) continue;
+			if ( name === 'class' ) { w = a.value.replace( /[^\w\s-]/g, '' ).slice( 0, 200 ); if ( w ) el.setAttribute( 'class', w ); continue; }
+			if ( name === 'style' ) { styleAttribut( a.value ).forEach( function ( p ) { el.setAttribute( p[ 0 ], p[ 1 ] ); } ); continue; }
+			if ( ! ERLAUBT[ name ] ) continue;
+			w = sichererWert( a.value );
+			if ( w !== null ) el.setAttribute( ERLAUBT[ name ], w );
+		}
+		if ( n === 'image' && ! el.getAttribute( 'href' ) ) return null;
+		for ( var k = quelle.firstChild; k; k = k.nextSibling ) {
+			if ( k.nodeType === 1 ) { var c = bereinigen( k, ziel, z ); if ( c ) el.appendChild( c ); }
+			else if ( k.nodeType === 3 && ( n === 'text' || n === 'tspan' || n === 'textpath' || n === 'title' || n === 'desc' ) ) el.appendChild( ziel.createTextNode( k.data ) );
+		}
+		return el;
+	}
+
+	// Text einlesen und bereinigen (ohne Messen). Liefert das neue <svg>-Element in einem eigenen XML-Dokument.
+	function lesen( text ) {
+		if ( typeof text !== 'string' || ! text.trim() ) throw fehler( 'Die Datei ist leer. Ein SVG aus Illustrator, Figma oder Inkscape wählen.' );
+		if ( text.length > MAX_BYTES ) throw fehler( 'Das SVG ist größer als 2 MB. Eingebettete Bilder entfernen oder die Grafik vereinfachen.' );
+		// DOCTYPE mit Entitäten nicht auflösen lassen
+		text = text.replace( /<!DOCTYPE[^>[]*(\[[\s\S]*?\])?\s*>/i, '' );
+		var roh = new DOMParser().parseFromString( text, 'image/svg+xml' ), w = roh.documentElement;
+		if ( ! w || roh.getElementsByTagName( 'parsererror' ).length || w.localName !== 'svg' ) {
+			throw fehler( 'Die Datei ist kein gültiges SVG. In Illustrator, Figma oder Inkscape als SVG neu exportieren.' );
+		}
+		var ziel = document.implementation.createDocument( NS, 'svg', null );
+		var sauber = bereinigen( w, ziel, { n: 0 } );
+		ziel.replaceChild( sauber, ziel.documentElement );
+		return sauber;
+	}
+
+	function zahl( v ) { var n = parseFloat( v ); return isFinite( n ) ? n : null; }
+	function masse( svg ) {
+		var vb = ( svg.getAttribute( 'viewBox' ) || '' ).trim().split( /[\s,]+/ ).map( Number );
+		var w = zahl( svg.getAttribute( 'width' ) ), h = zahl( svg.getAttribute( 'height' ) );
+		if ( /%/.test( svg.getAttribute( 'width' ) || '' ) ) w = null;
+		if ( /%/.test( svg.getAttribute( 'height' ) || '' ) ) h = null;
+		if ( vb.length === 4 && vb.every( isFinite ) && vb[ 2 ] > 0 && vb[ 3 ] > 0 ) return { x: vb[ 0 ], y: vb[ 1 ], w: vb[ 2 ], h: vb[ 3 ] };
+		return { x: 0, y: 0, w: w > 0 ? w : 800, h: h > 0 ? h : 600 };
+	}
+	function hex( c ) {
+		var m = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s\/]+([\d.]+%?))?\s*\)$/.exec( c || '' );
+		if ( ! m ) return null;
+		if ( m[ 4 ] !== undefined && parseFloat( m[ 4 ] ) < ( /%/.test( m[ 4 ] ) ? 100 : 1 ) ) return null;
+		return '#' + [ m[ 1 ], m[ 2 ], m[ 3 ] ].map( function ( x ) { return ( '0' + Math.round( +x ).toString( 16 ) ).slice( -2 ); } ).join( '' );
+	}
+	function schriftArt( f ) {
+		f = String( f || '' ).toLowerCase();
+		if ( /mono|courier|consolas|menlo/.test( f ) ) return 'mono';
+		if ( /serif/.test( f ) && ! /sans/.test( f ) || /georgia|times|garamond|playfair|merriweather/.test( f ) ) return 'serif';
+		return 'sans';
+	}
+	// Gruppe ohne eigene Wirkung (Maske, Beschnitt, Deckkraft)
+	function wirkungslos( g ) {
+		return g.localName === 'g' && ! /url/.test( ( g.getAttribute( 'mask' ) || '' ) + ( g.getAttribute( 'clip-path' ) || '' ) ) && ( g.getAttribute( 'opacity' ) || '1' ) === '1';
+	}
+	var NUR_DEKO = { defs: 1, title: 1, desc: 1, style: 1, metadata: 1, lineargradient: 1, radialgradient: 1, clippath: 1, mask: 1, pattern: 1, marker: 1, symbol: 1 };
+
+	// Zerlegen: misst im Dokument (unsichtbar) und liefert die Teile
+	function zerlegen( text, opt ) {
+		opt = opt || {};
+		var svg = lesen( text ), m = masse( svg );
+		var halter = document.createElement( 'div' );
+		halter.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + m.w + 'px;height:' + m.h + 'px;visibility:hidden;pointer-events:none';
+		var bild = document.importNode( svg, true );
+		bild.setAttribute( 'viewBox', m.x + ' ' + m.y + ' ' + m.w + ' ' + m.h );
+		bild.setAttribute( 'width', m.w ); bild.setAttribute( 'height', m.h );
+		bild.setAttribute( 'preserveAspectRatio', 'none' );
+		bild.style.display = 'block';
+		halter.appendChild( bild ); document.body.appendChild( halter );
+		try {
+			// berechnete Darstellung (auch aus <style>-Klassen und Vererbung) als Attribute festschreiben
+			var alle = bild.querySelectorAll( '*' );
+			for ( var i = 0; i < alle.length; i++ ) {
+				var el = alle[ i ], ln = el.localName;
+				if ( ln === 'style' || ln === 'title' || ln === 'desc' ) continue;
+				var cs = getComputedStyle( el );
+				BERECHNET.forEach( function ( p ) {
+					var v = cs.getPropertyValue( p );
+					if ( v && sichererWert( v ) !== null ) el.setAttribute( p, v.replace( /url\("(#[^"]+)"\)/g, 'url($1)' ).replace( /url\([^)]*?(#[\w.:-]+)\)/g, 'url($1)' ) );
+				} );
+				if ( cs.display === 'none' ) el.setAttribute( 'display', 'none' );
+			}
+			var stile = bild.querySelectorAll( 'style' );
+			for ( var s = 0; s < stile.length; s++ ) stile[ s ].parentNode.removeChild( stile[ s ] );
+			for ( var j = 0; j < alle.length; j++ ) alle[ j ].removeAttribute( 'class' );
+
+			var defs = '', ser = new XMLSerializer();
+			Array.prototype.forEach.call( bild.querySelectorAll( 'defs,linearGradient,radialGradient,clipPath,mask,pattern,marker,symbol' ), function ( d ) {
+				if ( d.parentNode === bild || d.parentNode.localName !== 'defs' ) defs += ser.serializeToString( d );
+			} );
+
+			// Teile: Kinder der Wurzel; eine einzelne Gruppe ohne eigene Wirkung wird aufgeklappt
+			var ebene = bild;
+			for ( ;; ) {
+				var kinder = Array.prototype.filter.call( ebene.children, function ( k ) { return ! NUR_DEKO[ k.localName.toLowerCase() ]; } );
+				if ( kinder.length === 1 && wirkungslos( kinder[ 0 ] ) ) ebene = kinder[ 0 ];
+				else break;
+			}
+			var kandidaten = Array.prototype.filter.call( ebene.children, function ( k ) { return ! NUR_DEKO[ k.localName.toLowerCase() ] && k.getAttribute( 'display' ) !== 'none'; } );
+			var rahmen = bild.getBoundingClientRect(), wurzelM = bild.getScreenCTM().inverse();
+			var teile = [];
+			kandidaten.forEach( function ( k ) {
+				var r = k.getBoundingClientRect();
+				if ( ! ( r.width > 0.01 || r.height > 0.01 ) ) return;
+				var strich = k.getAttribute( 'stroke' ) && k.getAttribute( 'stroke' ) !== 'none' ? ( zahl( k.getAttribute( 'stroke-width' ) ) || 1 ) / 2 : 0;
+				var b = { x: r.left - rahmen.left + m.x - strich, y: r.top - rahmen.top + m.y - strich, w: r.width + 2 * strich, h: r.height + 2 * strich };
+				teile.push( { k: k, b: b } );
+			} );
+			if ( ! teile.length ) throw fehler( 'Im SVG ist nichts Sichtbares. Grafik prüfen und neu exportieren.' );
+
+			function rund( v ) { return Math.round( v * 100 ) / 100; }
+			function bildTeil( liste, b ) {
+				var inhalt = '';
+				liste.forEach( function ( k ) {
+					var pm = wurzelM.multiply( k.parentNode.getScreenCTM() );
+					var t = [ pm.a, pm.b, pm.c, pm.d, pm.e, pm.f ].map( function ( x ) { return rund( x ); } ).join( ' ' );
+					inhalt += '<g transform="matrix(' + t + ')">' + ser.serializeToString( k ).replace( / xmlns="[^"]*"/g, '' ) + '</g>';
+				} );
+				var vb = [ b.x, b.y, b.w, b.h ].map( rund ).join( ' ' );
+				return '<svg xmlns="' + NS + '" viewBox="' + vb + '" width="' + rund( b.w ) + '" height="' + rund( b.h ) + '">' + ( defs ? '<defs>' + defs.replace( /<defs[^>]*>|<\/defs>/g, '' ).replace( / xmlns="[^"]*"/g, '' ) + '</defs>' : '' ) + inhalt + '</svg>';
+			}
+			function gerade( k ) {
+				var c = wurzelM.multiply( k.getScreenCTM() );
+				return Math.abs( c.b ) < 1e-6 && Math.abs( c.c ) < 1e-6 && c.a > 0 && c.d > 0 ? c : null;
+			}
+			function einfarbig( k ) {
+				var f = hex( k.getAttribute( 'fill' ) );
+				if ( ! f ) return null;
+				if ( ( k.getAttribute( 'stroke' ) || 'none' ) !== 'none' ) return null;
+				if ( +( k.getAttribute( 'opacity' ) || 1 ) < 1 || +( k.getAttribute( 'fill-opacity' ) || 1 ) < 1 ) return null;
+				if ( /url/.test( ( k.getAttribute( 'clip-path' ) || '' ) + ( k.getAttribute( 'mask' ) || '' ) ) ) return null;
+				return f;
+			}
+			function deuten( k, b ) {
+				// Gruppe mit nur einem Teil (z. B. aus einem Link): das Teil selbst deuten
+				while ( wirkungslos( k ) ) {
+					var nur = Array.prototype.filter.call( k.children, function ( x ) { return ! NUR_DEKO[ x.localName.toLowerCase() ]; } );
+					if ( nur.length !== 1 ) break;
+					k = nur[ 0 ];
+				}
+				var ln = k.localName, c, f;
+				if ( ( ln === 'rect' || ln === 'circle' || ln === 'ellipse' ) && ( c = gerade( k ) ) && ( f = einfarbig( k ) ) ) {
+					var rad = 0;
+					if ( ln === 'rect' ) rad = Math.min( zahl( k.getAttribute( 'rx' ) ) || zahl( k.getAttribute( 'ry' ) ) || 0, b.w / 2, b.h / 2 ) * c.a;
+					else if ( Math.abs( b.w - b.h ) < 0.5 ) rad = b.w / 2;
+					else return null;
+					return { art: 'flaeche', farbe: f, rund: rund( rad ) };
+				}
+				if ( ln === 'text' && ( c = gerade( k ) ) && Math.abs( c.a - c.d ) < 1e-6 ) {
+					var zeilen = k.querySelectorAll( 'tspan[y],tspan[dy],textPath' );
+					if ( zeilen.length > 1 || k.querySelector( 'textPath' ) ) return null;
+					var t = k.textContent.replace( /\s+/g, ' ' ).trim();
+					f = hex( k.getAttribute( 'fill' ) );
+					if ( ! t || ! f || +( k.getAttribute( 'opacity' ) || 1 ) < 1 ) return null;
+					var fw = k.getAttribute( 'font-weight' ) || '400';
+					fw = fw === 'bold' ? 700 : fw === 'normal' ? 400 : Math.round( ( zahl( fw ) || 400 ) / 100 ) * 100;
+					var anker = k.getAttribute( 'text-anchor' );
+					return { art: 'text', text: t.slice( 0, 2000 ), farbe: f, groesse: rund( ( zahl( k.getAttribute( 'font-size' ) ) || 16 ) * c.a ),
+						gewicht: Math.max( 100, Math.min( 900, fw ) ), schrift: schriftArt( k.getAttribute( 'font-family' ) ),
+						ausrichtung: anker === 'middle' ? 'center' : anker === 'end' ? 'right' : 'left' };
+				}
+				return null;
+			}
+
+			var max = opt.maxTeile || MAX_TEILE, rest = teile.length > max ? teile.splice( max - 1 ) : [];
+			var out = teile.map( function ( t, i ) {
+				var d = opt.alsBild ? null : deuten( t.k, t.b ), o = { nr: i + 1, x: rund( t.b.x - m.x ), y: rund( t.b.y - m.y ), w: rund( t.b.w ), h: rund( t.b.h ) };
+				if ( d ) { for ( var key in d ) o[ key ] = d[ key ]; return o; }
+				o.art = 'bild'; o.svg = bildTeil( [ t.k ], t.b ); return o;
+			} );
+			if ( rest.length ) {
+				var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+				rest.forEach( function ( t ) { x0 = Math.min( x0, t.b.x ); y0 = Math.min( y0, t.b.y ); x1 = Math.max( x1, t.b.x + t.b.w ); y1 = Math.max( y1, t.b.y + t.b.h ); } );
+				var bb = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+				out.push( { nr: out.length + 1, art: 'bild', zusammen: rest.length, x: rund( bb.x - m.x ), y: rund( bb.y - m.y ), w: rund( bb.w ), h: rund( bb.h ), svg: bildTeil( rest.map( function ( t ) { return t.k; } ), bb ) } );
+			}
+			return { breite: rund( m.w ), hoehe: rund( m.h ), teile: out, ganz: bildTeil( kandidaten, { x: m.x, y: m.y, w: m.w, h: m.h } ) };
+		} finally {
+			document.body.removeChild( halter );
+		}
+	}
+
+	return { lesen: lesen, zerlegen: zerlegen, sichererWert: sichererWert, MAX_TEILE: MAX_TEILE };
+} ) );
+/* SVGIMPORT ENDE */
+</script>
 
 <script>
 /* Laufzeit: wird 1:1 in den WordPress-Export kopiert. Kein Zeichen "<" verwenden (Vergleiche mit >):
@@ -728,9 +994,38 @@ $('#imgFile').addEventListener('change',ev=>{
   rd.readAsDataURL(f);
 });
 
+/* ---------- SVG-Import (FA-91): ein Block aus einzelnen Elementen, ohne Animation ---------- */
+/* Flächen und Texte werden echte Elemente (in WordPress normale Blöcke), alles andere Bildteile (beim Senden PNG wie jedes SVG-Bild). */
+function svgEinfuegen(text,name){
+  name=String(name||'Grafik').slice(0,60);
+  let r;try{r=SvgImport.zerlegen(text)}catch(err){flash(err&&err.svgImport?err.message:'Das SVG ließ sich nicht lesen. In einem Grafikprogramm als SVG neu exportieren und erneut wählen.');return null}
+  if(FLOW()){flowMedia('img',svgURI(r.ganz),name,'flow');return []}
+  const s=Math.min(1,(W.d-160)/r.breite),x0=Math.round((W.d-r.breite*s)/2),y0=bp==='d'?Math.round(stage.scrollTop/z)+80:80,ids=[];
+  r.teile.forEach(t=>{
+    const g={x:Math.round(x0+t.x*s),y:Math.round(y0+t.y*s),w:Math.max(8,Math.round(t.w*s)),h:Math.max(8,Math.round(t.h*s))};let e;
+    if(t.art==='flaeche'){e=mk('box',g.x,g.y);Object.assign(e.d,{w:g.w,h:g.h});Object.assign(e.st,{bg:t.farbe,rad:Math.round(t.rund*s)})}
+    else if(t.art==='text'){
+      const fs=Math.max(6,Math.round(t.groesse*s));e=mk(fs>=28?'h':'p',g.x,g.y);e.text=t.text;
+      /* etwas breiter als im SVG, weil die Webschrift anders laufen kann; Zeilenhöhe oben ausgleichen */
+      const w=Math.ceil(g.w*1.15)+8,lh=e.type==='h'?1.1:1.55;
+      Object.assign(e.d,{w,fs,x:t.ausrichtung==='center'?g.x-Math.round((w-g.w)/2):t.ausrichtung==='right'?g.x-(w-g.w):g.x,y:Math.round(g.y-(lh-1)*fs/2)});
+      Object.assign(e.st,{color:t.farbe,fw:t.gewicht,ff:FONTS[t.schrift]?t.schrift:'theme',al:t.ausrichtung})}
+    else{e=mk('img',g.x,g.y);Object.assign(e.d,{w:g.w,h:g.h});e.src=svgURI(t.svg);e.alt=`${name} – Teil ${t.nr}`;e.st.rad=0}
+    e.kf=[];doc.els.push(e);ids.push(e.id)});
+  if(!PIN()){const unten=y0+Math.ceil(r.hoehe*s)+80;if(unten>doc.h)doc.h=unten}
+  multi=ids.slice();sel=ids[0]||null;commit();renderAll();
+  flash(`„${name}“ mit ${ids.length} Elementen eingefügt. Alle sind ausgewählt und lassen sich zusammen verschieben. Animationen setzt du je Element in der Timeline.`);
+  return ids;
+}
+$('#svgFile').addEventListener('change',ev=>{
+  const f=ev.target.files[0];ev.target.value='';if(!f)return;
+  const rd=new FileReader();rd.onload=()=>svgEinfuegen(String(rd.result),f.name.replace(/\.[^.]+$/,''));rd.readAsText(f);
+});
+
 /* ---------- Werkzeugleiste ---------- */
 $('#adds').addEventListener('click',ev=>{
   const b=ev.target.closest('[data-add]');if(!b)return;const t=b.dataset.add;
+  if(t==='svg')return $('#svgFile').click();
   if(FLOW())return flowAdd(t);
   if(t==='img'){imgTarget='new';return $('#imgFile').click()}
   if(t==='vid'){vidTarget='new';return $('#vidFile').click()}
@@ -1302,7 +1597,7 @@ addEventListener('resize',()=>{if(tourL)tourZeigen()});
 try{if(!localStorage.getItem(KEY+'-tour'))$('#tour').classList.add('neu')}catch(_){}
 
 window.__sp={get doc(){return doc},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
-  mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP};
+  mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP,svgEinfuegen,get multi(){return multi}};
 }
 </script>
 </body>

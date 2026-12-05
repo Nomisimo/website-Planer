@@ -59,6 +59,8 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 	<label class="feld" style="margin:0;display:flex;gap:6px;align-items:center"><span style="margin:0">Vorlage</span>
 		<select id="vorlage" aria-label="Vorlage"></select></label>
 	<button id="neu">Neu aus Vorlage</button>
+	<button id="svgStart" title="SVG öffnen: Flächen werden Gruppen, Texte Überschriften und Text, Grafiken Bild-Platzhalter">Aus SVG …</button>
+	<input type="file" id="svgDatei" accept="image/svg+xml,.svg" hidden>
 	<button id="oeffnen">Datei öffnen …</button>
 	<button id="speichern">Datei speichern …</button>
 	<span class="luecke"></span>
@@ -109,6 +111,7 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 </main>
 <footer><p class="msg" id="msg" role="status" aria-live="polite"></p></footer>
 <script src="bauplan.js"></script>
+<script src="svgimport.js"></script>
 <script>
 'use strict';
 ( function () {
@@ -335,6 +338,20 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 		var a = document.createElement( 'a' ); a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent( text ); a.download = plan.name + '.json'; document.body.appendChild( a ); a.click(); a.remove();
 		msg( 'Bauplan als Datei heruntergeladen.' );
 	} );
+	// ---------- SVG als Startpunkt (FA-92) ----------
+	function ausSvg( t, dateiname ) {
+		var r;
+		try { r = window.SvgImport.zerlegen( t, { maxTeile: 200 } ); } catch ( e ) { msg( e && e.svgImport ? e.message : 'Das SVG ließ sich nicht lesen. In einem Grafikprogramm als SVG neu exportieren und erneut wählen.', true ); return false; }
+		var roh = B.ausSvg( r, dateiname ), bilder = 0;
+		( function such( k ) { if ( k.typ === 'bild' ) bilder++; ( k.kinder || [] ).forEach( such ); } )( roh.wurzel );
+		return setzePlan( roh, 'Bauplan aus „' + dateiname + '“ erzeugt. Aufbau und Farben prüfen' + ( bilder ? ', die ' + bilder + ' Bild-Platzhalter füllst du in WordPress' : '' ) + '. Dann Name anpassen und an WordPress senden.' );
+	}
+	$( 'svgStart' ).addEventListener( 'click', function () { $( 'svgDatei' ).click(); } );
+	$( 'svgDatei' ).addEventListener( 'change', function () {
+		var f = $( 'svgDatei' ).files[ 0 ]; $( 'svgDatei' ).value = ''; if ( ! f ) return;
+		f.text().then( function ( t ) { ausSvg( t, f.name.replace( /\.[^.]+$/, '' ) ); } );
+	} );
+
 	$( 'oeffnen' ).addEventListener( 'click', function () {
 		if ( NB ) { NB.bausteine.oeffnen().then( function ( t ) { if ( t ) setzePlan( t, 'Bauplan geöffnet.' ); } ).catch( function ( e ) { msg( e.message, true ); } ); return; }
 		var i = document.createElement( 'input' ); i.type = 'file'; i.accept = '.json,application/json';

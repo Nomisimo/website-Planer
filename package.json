@@ -15,7 +15,8 @@
     "dist:mac": "electron-builder --mac",
     "dist:win": "electron-builder --win",
     "dist:linux": "electron-builder --linux",
-    "plugin:zip": "bash scripts/plugin-zip.sh"
+    "plugin:zip": "bash scripts/plugin-zip.sh",
+    "svg:einbetten": "node scripts/svg-einbetten.js"
   },
   "devDependencies": {
     "electron": "45.6.1",

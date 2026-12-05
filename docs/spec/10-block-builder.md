@@ -19,5 +19,5 @@ Konzept: Claude-Doc „Scrollplaner: Slider-Block und Block-Builder“, von Momo
 - **B-01** Builder als eigene Datei `renderer/bloecke.html` statt im Szenen-Editor: kollidiert nicht mit dem Editor, bleibt eine Datei ohne Build und läuft auch im Browser.
 - **B-02** Kein freies CSS in Version 1 (nur Stilwerte aus der Liste). Feinschliff pro Stelle über die normalen WordPress-Einstellungen. Freies CSS mit Filter wie bei Szenen kann später kommen.
 - **B-03** Deko (Linie, Punkt, Nummer) als CSS-Pseudo-Elemente, damit der Block nur aus Kern-Blöcken besteht.
-- **B-04** SVG-Import kommt in Phase 3 (nicht in 1.3).
+- **B-04** SVG-Import siehe `11-svg-import.md` (FA-92).
 - **B-05** Theme-Werte liefert das Plugin über `scrollplaner/v1/theme` (Palette, Schriftgrößen aus `wp_get_global_settings()`), weil `/wp/v2/global-styles` Rechte für das Theme braucht.
