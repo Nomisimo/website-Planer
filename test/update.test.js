@@ -26,7 +26,8 @@ test('ZUS-16 neuere Version aus der Releases-Liste, Entwürfe zählen nicht, nur
 test('ZUS-16 „Was ist neu?“ liest den Abschnitt der Version aus CHANGELOG.md', () => {
   const md = require('fs').readFileSync(require('path').join(__dirname, '..', 'CHANGELOG.md'), 'utf8');
   const v = require('../package.json').version;
-  assert.match(u.changelogAbschnitt(md, v), /Update-Hinweis/, 'CHANGELOG hat einen Abschnitt für die aktuelle Version');
+  assert.match(u.changelogAbschnitt(md, v), /^- \S/, 'CHANGELOG hat einen Abschnitt für die aktuelle Version');
+  assert.match(u.changelogAbschnitt(md, '0.0.1-beta-3'), /Update-Hinweis/);
   assert.strictEqual(u.changelogAbschnitt('## [1.0.0]\n- a\n## [0.9]\n- b', '1.0.0'), '- a');
   assert.strictEqual(u.changelogAbschnitt('', '1.0.0'), '');
 });
