@@ -60,8 +60,11 @@ async function editor(id) {
   p.on('pageerror', (e) => fehler.push(e.message));
   await p.goto(`${site}/wp-admin/post.php?post=${id}&action=edit`, { waitUntil: 'domcontentloaded' });
   await p.waitForFunction(() => window.wp && wp.data && wp.data.select('core/block-editor') && wp.data.select('core/editor').getCurrentPostId(), null, { timeout: 60000 });
-  await p.evaluate(() => { try { wp.data.dispatch('core/preferences').set('core/edit-post', 'welcomeGuide', false); } catch (_) {} });
+  await p.evaluate(() => { try { const pr = wp.data.dispatch('core/preferences'); pr.set('core/edit-post', 'welcomeGuide', false); pr.set('core', 'enableChoosePatternModal', false); } catch (_) {} });
+  // Ab WordPress 7 öffnet eine neue Seite das Fenster „Muster wählen“ und verdeckt die Seitenleiste
+  await p.locator('.components-modal__screen-overlay').waitFor({ timeout: 3000 }).then(() => p.keyboard.press('Escape')).catch(() => {});
   await p.keyboard.press('Escape').catch(() => {});
+  await p.locator('.components-modal__screen-overlay').waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
   return { p, fehler };
 }
 const ungueltig = (p) => p.evaluate(() => {
@@ -96,8 +99,7 @@ test('FA-79 Slider im echten Block-Editor einfügen, einstellen, speichern: gül
   const text = await leiste.innerText();
   for (const w of ['Verhalten', 'Übergang', 'Ansicht', 'Pfeile', 'Navigation', 'Alle Folien', 'Barrierefreiheit']) assert.ok(text.includes(w), `Bereich ${w}`);
   // Übergang über die Oberfläche auf Blenden stellen
-  // Bereichs-Knopf über seinen Text; ab WordPress 7 findet getByRole ihn nicht zuverlässig (CI mit 7.1)
-  try { await leiste.locator('button.components-panel__body-toggle', { hasText: 'Übergang' }).first().click({ timeout: 15000 }); } catch (e) {
+  try { await leiste.getByRole('button', { name: 'Übergang' }).click({ timeout: 15000 }); } catch (e) {
     // Hilfe bei der Fehlersuche (CI): welche Knöpfe hat die Seitenleiste, Bild nach e2e/artefakte
     console.log('# Knöpfe der Seitenleiste:', JSON.stringify(await leiste.locator('button').evaluateAll((l) => l.map((x) => (x.getAttribute('aria-label') || x.textContent || '').trim().slice(0, 40) + (x.offsetParent ? '' : ' (versteckt)')))));
     fs.mkdirSync(path.join(__dirname, '..', '..', 'e2e', 'artefakte'), { recursive: true });
