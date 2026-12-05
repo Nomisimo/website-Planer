@@ -1,6 +1,12 @@
 # Änderungen
 
 ## [Unveröffentlicht]
+- Fertig abspielen und Nur einmal abspielen gelten für die ganze Szene; die Animation passt sich dem Scroll-Tempo an, ohne Scrollen läuft sie in der eingestellten Dauer (Szene oder Keyframe).
+- Timeline: mehrere Elemente mit Umschalt/Strg wählen und gemeinsam einstellen, Keyframes per Rahmen wählen, Zoom bis 1 %.
+- Rechtsklick-Menü „Block hier einfügen“ und „/“-Befehl in Texten.
+- Vorschau für diese Szene oder die ganze Seite.
+- Timeline-Höhe und rechte Leiste mit der Maus ziehbar.
+- Programmtext lässt sich nicht mehr versehentlich markieren, Strg/Cmd+A wählt alle Elemente.
 - Plugin: Im Block-Editor lässt sich die Animation einer Szene Schritt für Schritt durchschalten, damit übereinanderliegende Texte bearbeitbar sind.
 
 ## [0.0.1-beta-4]

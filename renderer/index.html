@@ -18,7 +18,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:14px/1.4 "Instrument Sans",system-ui,sans-serif;overflow:hidden}
-.app{display:grid;height:100%;grid-template-rows:auto minmax(0,1fr) 236px;grid-template-columns:minmax(0,1fr) 296px;grid-template-areas:"top top" "stage side" "tl tl"}
+.app{display:grid;height:100%;grid-template-rows:auto minmax(0,1fr) var(--tlh,236px);grid-template-columns:minmax(0,1fr) var(--sw,296px);grid-template-areas:"top top" "stage side" "tl tl"}
 .top{grid-area:top;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 12px;border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:6px;font-weight:700}
 .brand svg{width:26px;height:26px;flex:none}
@@ -91,7 +91,13 @@ h3.sub{font-size:14px;font-weight:600;margin:20px 0 4px}
 .tn,.tt,.ruler,.hd{height:30px;border-bottom:1px solid var(--line)}
 .tn,.hd{display:flex;align-items:center;gap:7px;padding:0 12px;font-size:13px;white-space:nowrap;overflow:hidden;cursor:pointer;position:sticky;left:0;background:var(--bg);z-index:2;border-right:1px solid var(--line)}
 .tn span{overflow:hidden;text-overflow:ellipsis}.pinsp{position:absolute;top:11px;height:8px;border-radius:4px;background:repeating-linear-gradient(135deg,var(--sel) 0 4px,transparent 4px 8px);opacity:.55;pointer-events:none}.tn .tg{font-style:normal;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 4px}
-.tn.gr{font-weight:600}.tt.gr{background:color-mix(in srgb,var(--sel) 5%,transparent)}
+/* ZUS-32: Programmtext nicht markierbar, nur Eingaben und bearbeitbarer Text */
+body{-webkit-user-select:none;user-select:none}input,textarea,select,[contenteditable],[contenteditable] *,.sel-text{-webkit-user-select:text;user-select:text}
+/* ZUS-34: Timeline-Höhe und rechte Leiste ziehbar */
+.split{position:relative;z-index:30;touch-action:none}.split.h{grid-area:tl;align-self:start;height:7px;margin-top:-4px;cursor:ns-resize}.split.v{grid-area:side;justify-self:start;width:7px;margin-left:-4px;cursor:ew-resize}.split:hover,.split.on{background:color-mix(in srgb,var(--sel) 35%,transparent)}
+@media (max-width:900px){.split{display:none}}
+.ctx{position:fixed;z-index:10000;min-width:200px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #0003;padding:6px;display:grid}.ctx button{all:unset;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:13px}.ctx button:hover,.ctx button:focus{background:color-mix(in srgb,var(--sel) 14%,transparent)}.ctx button[disabled]{opacity:.45}.ctx p{margin:4px 10px 2px;font-size:12px;color:var(--mute)}.ctx hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+#kfband{position:fixed;z-index:9999;border:1px solid var(--sel);background:color-mix(in srgb,var(--sel) 12%,transparent);pointer-events:none}.tn.gr{font-weight:600}.tt.gr{background:color-mix(in srgb,var(--sel) 5%,transparent)}
 .hd,.ruler{position:sticky;top:0;z-index:4;background:var(--bg);color:var(--mute)}
 .hd{z-index:5;left:0}
 .ruler{cursor:col-resize}
@@ -188,6 +194,8 @@ body{overflow:auto}
 </main>
 
 <aside class="side" id="side" aria-label="Eigenschaften"></aside>
+<div class="split v" id="splitV" role="separator" aria-orientation="vertical" aria-label="Breite der Eigenschaften ändern" title="Ziehen: Breite ändern, Doppelklick: zurücksetzen"></div>
+<div class="split h" id="splitH" role="separator" aria-orientation="horizontal" aria-label="Höhe der Timeline ändern" title="Ziehen: Höhe ändern, Doppelklick: zurücksetzen"></div>
 
 <section class="tl" aria-label="Scroll-Timeline">
   <div class="tlbar">
@@ -196,7 +204,7 @@ body{overflow:auto}
     <button id="kfAdd" title="Keyframe am Abspielkopf setzen (K)"><svg class="i" viewBox="0 0 24 24"><path d="M12 4l8 8-8 8-8-8z"/></svg>Keyframe setzen</button>
     <select id="preset" aria-label="Animations-Vorlage"><option value="">Vorlage anwenden …</option></select>
     <label class="chk"><input type="checkbox" id="showAnim" checked>Animation auf der Fläche zeigen</label>
-    <label class="zm" title="Zoom der Timeline (Strg + Mausrad über der Timeline)">Zoom <input type="range" id="zmT" min="100" max="800" step="25" value="100" aria-label="Zoom der Timeline"><output id="zmTo" for="zmT">100 %</output></label>
+    <label class="zm" title="Zoom der Timeline (Strg + Mausrad über der Timeline)">Zoom <input type="range" id="zmT" min="1" max="800" step="1" value="100" aria-label="Zoom der Timeline"><output id="zmTo" for="zmT">100 %</output></label>
   </div>
   <div class="tlbody" id="tlBody"><div class="tlg" id="tlg"></div></div>
 </section>
@@ -483,7 +491,7 @@ function plInterp(ks,p){
   return ks[ks.length-1];
 }
 function plRun(sc,scroller){
-  var D=JSON.parse(sc.querySelector('.pl-data').textContent),A=D.a,mode='d',u=1,raf=0,els={},Q={},M={},T0=0;
+  var D=JSON.parse(sc.querySelector('.pl-data').textContent),A=D.a,mode='d',u=1,raf=0,els={},Q={},M={},T0=0,PL=-1,VS=0;
   var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   for(var k in A){if(!/^[a-z0-9]+$/i.test(k))continue;var n=sc.querySelector('.pl-e'+k);if(n){els[k]=n;n._v=n.tagName=='VIDEO'?n:n.querySelector('video')}}
   var bu=D.pin?sc.querySelector('.pl-buehne'):null;
@@ -497,12 +505,18 @@ function plRun(sc,scroller){
     var span=r.height-vh,p=span>0?-top/span:(0>top?1:0);
     /* ZUS-22: ohne angeheftete Szene zählt die Timeline Design-px ab Szenenanfang (Strecke = Höhe minus angenommene Fensterhöhe); höhere Fenster stauchen, damit das Ende erreicht wird */
     if(!bu){var L=D[mode],sd=L.h-Math.max(L.vh,vh/u);if(sd>0){span=sd*u;p=-top/span}}p=Math.max(0,Math.min(1,p));
-    var now=Date.now(),dt=T0?now-T0:0,weiter=false;
-    for(var k in els){var a=A[k],ks=a[mode],q=p,o=0,i;
-      /* ZUS-25: fertig abspielen = Ziel ist der nächste Keyframe, dorthin gleitet die Animation in der Zeit; ZUS-26: nur einmal = nie zurück */
-      if(a.sn&&ks.length){q=ks[ks.length-1].t;for(i=0;ks.length>i;i++){if(ks[i].t>=p){q=ks[i].t;break}}}
-      if(a.on){if(M[k]!=null&&M[k]>q)q=M[k];M[k]=q}
-      if(a.sn&&Q[k]!=null){var c=Q[k],d=q-c;if(Math.abs(d)>.0005){weiter=true;q=c+d*Math.min(1,dt/140)}}
+    var now=Date.now(),dt=T0?Math.min(64,now-T0):16,weiter=false;
+    /* Scroll-Tempo (Anteil je ms), geglättet; ohne Scrollen klingt es ab */
+    if(PL>=0)VS=VS*.6+Math.abs(p-PL)/dt*.4;PL=p;
+    for(var k in els){var a=A[k],ks=a[mode],q=p,o=0,i,sn=a.sn||D.sn,on1=a.on||D.on;
+      /* ZUS-25: fertig abspielen = Ziel ist der nächste Keyframe; ZUS-26: nur einmal = nie zurück */
+      if(sn&&ks.length){q=ks[ks.length-1].t;for(i=0;ks.length>i;i++){if(ks[i].t>=p){q=ks[i].t;break}}}
+      if(on1){if(M[k]!=null&&M[k]>q)q=M[k];M[k]=q}
+      if(sn&&Q[k]!=null){var c=Q[k],d=q-c;if(Math.abs(d)>.0005){weiter=true;
+        /* ZUS-29: mindestens so schnell wie gescrollt wird; sonst Dauer je Abschnitt (Keyframe, dann Szene, sonst 0,6 s) */
+        var j=0,lo=Math.min(c,q);for(i=0;ks.length>i;i++){if(lo+1e-9>=ks[i].t)j=i}
+        var nb=ks[j+1]||ks[j],len=Math.max(.001,nb.t-ks[j].t),du=ks[j].du>0?ks[j].du:D.du>0?D.du:.6,rate=Math.max(len/(du*1e3),VS),st=rate*dt;
+        q=Math.abs(d)>st?c+(d>0?st:-st):q}}
       Q[k]=q;var v=plInterp(ks,q),n=els[k],G=a.g&&D.g?D.g[a.g]:null,gv=G?plInterp(G[mode],p):null;
       if(!v&&!gv){n.style.opacity='';n.style.transform='';continue}
       /* ZUS-27: Gruppen-Animation um die Gruppenmitte, die eigene Animation des Elements kommt dazu */
@@ -513,7 +527,7 @@ function plRun(sc,scroller){
       if(!bu)for(i=0;ks.length-1>i;i++){if(ks[i].pin&&p>ks[i].t)o+=Math.min(p,ks[i+1].t)-ks[i].t}
       n.style.opacity=v.o;n.style.transform='translate('+(v.x*u)+'px,'+(v.y*u+o*span)+'px) scale('+v.s+') rotate('+v.r+'deg)';
       var vd=n._v;if(vd&&v.v!=null&&vd.readyState>=1){var tv=Math.max(0,Math.min(v.v,(vd.duration||1e9)-.05));if(Math.abs(vd.currentTime-tv)>.04){vd.pause();vd.currentTime=tv}}}
-    T0=weiter?now:0;if(weiter&&!raf)raf=requestAnimationFrame(tick)}
+    T0=now;if(weiter&&!raf)raf=requestAnimationFrame(tick)}
   function on(){if(!raf)raf=requestAnimationFrame(tick)}
   var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});
   var ro=new ResizeObserver(size);ro.observe(sc);if(bu)window.addEventListener('resize',size);size();
@@ -774,7 +788,7 @@ const SP=b=>PIN()?doc.h:Math.max(1,HH(b)-Math.min(VH[b],HH(b))),px=t=>Math.round
 function hoeheSetzen(h){const s0=SP('d');doc.h=h;if(!PIN())guess();const s1=SP('d');if(s0!==s1)[...doc.els,...(doc.gruppen||[])].forEach(e=>(e.kf||[]).forEach(k=>{k.t=Math.min(1,Math.round(k.t*s0/s1*1e5)/1e5)}))}
 function renderTL(){
   if(FLOW()){tlg.innerHTML='<p class="empty">Normale Blöcke haben keine Animation. Für Animationen eine Szene nutzen (Plus neben der Szenen-Auswahl).</p>';$('#pOut').textContent='';return}
-  const sp=SP(bp),lab=[10,20,25,50,100,200,250,500,1000,2000,5000,10000].find(n=>n>=sp/(5*zoomT))||10000,st=lab/(zoomT>=2?5:2),tk=[];for(let v=0;v<=sp;v+=st)tk.push(v);
+  const sp=SP(bp),lab=[10,20,25,50,100,200,250,500,1000,2000,5000,10000,20000,50000,100000].find(n=>n>=sp/(5*Math.max(zoomT,.2)))||100000,st=lab/(zoomT>=2?5:2),tk=[];for(let v=0;v<=sp;v+=st)tk.push(v);
   const ticks=tk.map(v=>`<b style="left:${tpos(r5(v/sp))}">${v%lab===0?`<span>${v} px</span>`:''}</b>`).join('');
   const rows=doc.els.slice().reverse().map(e=>{
     const ks=kfsFor(e,bp),on=selIds().includes(e.id)?' on':'';
@@ -786,7 +800,7 @@ function renderTL(){
     const span=ks.length>1?`<b class="span" style="left:${tpos(ks[0].t)};width:calc(${r3(ks[ks.length-1].t-ks[0].t)} * (100% - 16px))"></b>`:'';
     const dots=ks.map((k,i)=>`<i class="kf gkf${gk&&gk.g===G.id&&gk.k===G.kf[i]?' on':''}" data-g="${G.id}" data-i="${i}" style="left:${tpos(k.t)}" title="${px(k.t)} px"></i>`).join('');
     return `<div class="tn gr${on}" data-g="${G.id}"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span>Gruppe: ${esc(G.name)}</span></div><div class="tt gr${on}" data-g="${G.id}">${span}${dots}</div>`}).join('');
-  tlg.style.width=zoomT>1?`calc(180px + ${zoomT} * (100% - 180px))`:'';
+  tlg.style.width=zoomT!==1?`calc(180px + ${zoomT} * (100% - 180px))`:'';
   tlg.innerHTML=`<div class="hd">Ebenen, oben liegt vorn</div><div class="ruler" data-r="1">${ticks}</div>${grows}${rows||'<p class="empty">Noch keine Elemente. Oben eine Überschrift, einen Text oder ein Bild hinzufügen.</p>'}<div class="ph" id="ph"></div>`;
   phPos();
 }
@@ -813,6 +827,9 @@ tlg.addEventListener('pointerdown',ev=>{
     if(gkf){const k=G.kf[+gkf.dataset.i];selGK={g:G.id,k};setP(clamp(k.t+sh,0,1));renderAll();drag={tl:'gkf',G,k,sh,moved:false,pid:ev.pointerId};ev.preventDefault();return}
     selGK=null;if(grow.classList.contains('tt')){setP(tFromX(ev.clientX,grow));drag={tl:'scrub',ref:grow,pid:ev.pointerId}}renderAll();return}
   const kf=ev.target.closest('.kf'),row=ev.target.closest('.tt,.tn'),ru=ev.target.closest('.ruler');
+  /* ZUS-30: Umschalt- oder Strg-/Cmd-Klick auf eine Zeile nimmt das Element zur Auswahl dazu oder heraus */
+  if(!kf&&row&&row.dataset.id&&(ev.shiftKey||ev.metaKey||ev.ctrlKey)){const id=row.dataset.id,ids=selIds(),i=ids.indexOf(id);if(i>=0)ids.splice(i,1);else ids.push(id);
+    multi=ids.length>1?ids:[];sel=i>=0?(ids[ids.length-1]||null):id;selK=null;kfSel=[];renderAll();ev.preventDefault();return}
   if(kf){const e=byId(kf.dataset.id),k=e.kf[+kf.dataset.i];
     if(ev.shiftKey){const alt=kfMulti().length?kfMulti():(selK&&sel&&byId(sel)&&byId(sel).kf.includes(selK)?[{e:byId(sel),k:selK}]:[]),i=alt.findIndex(q=>q.k===k);
       if(i>=0){alt.splice(i,1);kfSel=alt;if(k===selK){const n=alt[alt.length-1];if(n){sel=n.e.id;selK=n.k}else selK=null}}
@@ -823,7 +840,8 @@ tlg.addEventListener('pointerdown',ev=>{
     const track=tlg.querySelector(`.tt[data-id="${e.id}"]`),grp=kfMulti().map(q=>({...q,t0:q.k.t}));
     drag={tl:'kf',e,k,track,sh,t0:k.t,grp,moved:false,pid:ev.pointerId};ev.preventDefault();return}
   if(ru||row&&row.classList.contains('tt')){const ref=ru||row;if(row){sel=row.dataset.id;selK=null}setP(tFromX(ev.clientX,ref));renderCanvas();renderPanel();markTL();
-    drag={tl:'scrub',ref,pid:ev.pointerId};return}
+    /* ZUS-31: Ziehen auf einer Spur zieht einen Rahmen auf und wählt die Keyframes darin; Lineal (und Alt auf der Spur) schiebt den Abspielkopf */
+    drag=ru||ev.altKey?{tl:'scrub',ref,pid:ev.pointerId}:{tl:'band',ref,x0:ev.clientX,y0:ev.clientY,pid:ev.pointerId};return}
   if(row){sel=row.dataset.id;selK=null;renderAll()}
 });
 tlg.addEventListener('pointermove',ev=>{
@@ -831,6 +849,10 @@ tlg.addEventListener('pointermove',ev=>{
   /* erst beim Ziehen einfangen, damit Doppelklick in die Spur ankommt (FA-31) */
   if(!drag.cap){drag.cap=1;try{tlg.setPointerCapture(drag.pid)}catch(_){}}
   if(drag.tl==='scrub')return setP(rasteT(tFromX(ev.clientX,drag.ref),drag.ref,[],ev.altKey));
+  if(drag.tl==='band'){const x1=Math.min(drag.x0,ev.clientX),x2=Math.max(drag.x0,ev.clientX),y1=Math.min(drag.y0,ev.clientY),y2=Math.max(drag.y0,ev.clientY);
+    if(!drag.on&&x2-x1<5&&y2-y1<5)return;drag.on=true;let b=$('#kfband');if(!b){b=document.createElement('div');b.id='kfband';document.body.appendChild(b)}
+    Object.assign(b.style,{left:x1+'px',top:y1+'px',width:(x2-x1)+'px',height:(y2-y1)+'px'});
+    drag.treffer=[...tlg.querySelectorAll('.kf:not(.gkf)')].filter(n=>{const r=n.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,t=cx>=x1&&cx<=x2&&cy>=y1&&cy<=y2;n.classList.toggle('on',t);return t});return}
   if(drag.tl==='gkf'){const tr=tlg.querySelector(`.tt.gr[data-g="${drag.G.id}"]`);if(!tr)return;const t=rasteT(tFromX(ev.clientX,tr),tr,[],ev.altKey);drag.moved=true;
     drag.k.t=r3(clamp(t-drag.sh,0,1));drag.G.kf.sort((a,b)=>a.t-b.t);P=t;renderTL();phPos();renderCanvas();renderPanel();return}
   /* renderTL baut die Spur neu: jedes Mal frisch holen (FA-31) */
@@ -843,7 +865,10 @@ tlg.addEventListener('pointermove',ev=>{
   else{drag.k.t=r3(clamp(t-drag.sh,0,1));drag.e.kf.sort((a,b)=>a.t-b.t);P=t}
   renderTL();phPos();renderCanvas();renderPanelKF();
 });
-tlg.addEventListener('pointerup',()=>{if(drag&&(drag.tl==='kf'||drag.tl==='gkf')&&drag.moved)commit();if(drag&&drag.tl)drag=null});
+tlg.addEventListener('pointerup',()=>{
+  if(drag&&drag.tl==='band'){const b=$('#kfband');if(b)b.remove();if(drag.on){const l=(drag.treffer||[]).map(n=>{const e=byId(n.dataset.id);return e&&{e,k:e.kf[+n.dataset.i]}}).filter(q=>q&&q.k);
+    kfSel=l.length>1?l:[];multi=[];if(l.length){const q=l[l.length-1];sel=q.e.id;selK=q.k}else selK=null;renderAll()}drag=null;return}
+  if(drag&&(drag.tl==='kf'||drag.tl==='gkf')&&drag.moved)commit();if(drag&&drag.tl)drag=null});
 tlg.addEventListener('dblclick',ev=>{const row=ev.target.closest('.tt');if(!row||ev.target.closest('.kf'))return;
   if(row.dataset.g){const G=grpObj(row.dataset.g);if(!G)return;multi=doc.els.filter(e=>e.grp===G.id).map(e=>e.id);sel=multi[0];setP(tFromX(ev.clientX,row));return addKF()}sel=row.dataset.id;setP(tFromX(ev.clientX,row));addKF()});
 
@@ -853,6 +878,7 @@ function kfAnP(e,neu){const t=r3(clamp(P-shift(e),0,1));let k=e.kf.find(x=>Math.
   return k||null}
 function addKF(){
   const sg=selGruppe();if(sg){const G=grpObj(sg),ex=grpKfAnP(G,false);selGK={g:sg,k:ex||grpKfAnP(G,true)};if(!ex)commit();return renderAll()}
+  if(isMulti()){selIds().forEach(id=>{const o=byId(id);if(o&&!kfAnP(o,false))kfAnP(o,true)});selK=null;commit();return renderAll()}
   const e=sel&&byId(sel);if(!e)return;
   const ex=kfAnP(e,false);
   if(ex){selK=ex}else{selK=kfAnP(e,true);commit()}
@@ -866,10 +892,14 @@ let panelSel;
 function renderPanel(){
   if(FLOW())return renderFlowPanel();
   const e=sel&&byId(sel);if(panelSel!==sel){panelSel=sel;side.scrollTop=0}
-  if(isMulti()){const sg=selGruppe();side.innerHTML=`<div class="sec"><h2>${sg?esc(grpName(sg))+` <span>${selIds().length} Elemente</span>`:selIds().length+' Elemente ausgewählt'}</h2>${sg?F('Name der Gruppe','grp.name',grpName(sg),'text','maxlength="60"'):''}<div class="r2">${sg?'<button data-act="ungrp" title="Strg+Umschalt+G">Gruppe auflösen</button>':'<button data-act="grp" class="pri" title="Strg+G">Gruppe erstellen</button>'}<button data-act="dup" title="Strg+D">Duplizieren</button></div><div class="r2"><button data-act="del" class="dz">Löschen</button></div><p class="tip">Ziehen verschiebt alle gemeinsam und rastet an Kanten und Mitten anderer Elemente ein (Alt: frei), Pfeiltasten verschieben auch. Umschalt+Klick nimmt ein Element dazu oder heraus, Esc hebt die Auswahl auf.</p></div>${sg?grpAnimSec(grpObj(sg)):''}`;return}
+  if(isMulti()){const sg=selGruppe();side.innerHTML=`<div class="sec"><h2>${sg?esc(grpName(sg))+` <span>${selIds().length} Elemente</span>`:selIds().length+' Elemente ausgewählt'}</h2>${sg?F('Name der Gruppe','grp.name',grpName(sg),'text','maxlength="60"'):''}<div class="r2">${sg?'<button data-act="ungrp" title="Strg+Umschalt+G">Gruppe auflösen</button>':'<button data-act="grp" class="pri" title="Strg+G">Gruppe erstellen</button>'}<button data-act="dup" title="Strg+D">Duplizieren</button></div><div class="r2"><button data-act="del" class="dz">Löschen</button></div><p class="tip">Ziehen verschiebt alle gemeinsam und rastet an Kanten und Mitten anderer Elemente ein (Alt: frei), Pfeiltasten verschieben auch. Umschalt+Klick nimmt ein Element dazu oder heraus, Esc hebt die Auswahl auf.</p></div>${gemeinsamSec()}${sg?grpAnimSec(grpObj(sg)):''}`;return}
   if(!e){side.innerHTML=`<div class="sec"><h2>Seite</h2><p class="tip">Nichts ausgewählt. Klicke ein Element auf der Fläche oder in der Timeline an.</p></div>
   <div class="sec"><div class="r2">${F('Hintergrund','doc.bg',doc.bg,'color')}${F(PIN()?'Scrolldauer (px)':'Höhe Desktop (px)','doc.h',doc.h,'number','min="400" step="40"')}</div>
   <label class="chk"><input type="checkbox" data-k="doc.pin"${PIN()?' checked':''}>Szene anheften</label>
+  <label class="chk"><input type="checkbox" data-k="doc.sn"${doc.sn?' checked':''}>Fertig abspielen: Ist ein Abschnitt angefangen, läuft er von selbst bis zum nächsten Keyframe</label>
+  ${doc.sn?F('Dauer je Abschnitt ohne Scrollen (s, leer = automatisch)','doc.du',doc.du||'','number','step="0.1" min="0.05" max="60" placeholder="automatisch"'):''}
+  <label class="chk"><input type="checkbox" data-k="doc.on"${doc.on?' checked':''}>Nur einmal abspielen: Beim Hochscrollen läuft nichts zurück</label>
+  ${doc.sn||doc.on?'<p class="tip">Wirkt in der Vorschau und auf der Website für die ganze Szene. Wird schnell gescrollt, läuft die Animation mindestens so schnell mit. Die Fläche zeigt weiter genau die Stelle am Abspielkopf.</p>':''}
   <p class="tip">${PIN()?`Die Szene bleibt stehen, solange du ${doc.h} px scrollst. In dieser Zeit läuft die Timeline von 0 bis 100 %, auch Videos per Scroll. Danach geht der normale Scroll weiter. Die Fläche ist ein Bildschirm (${W[bp]} × ${VH[bp]} px).`:'Angeheftet bleibt die Szene stehen, während gescrollt wird, und der Scroll spielt die Animation ab.'}</p>
   <p class="tip">${PIN()?'':doc.els.length?`Mobil-Höhe ergibt sich automatisch: ${doc.mh} px.`:'Die Mobil-Höhe ergibt sich automatisch, sobald Elemente da sind.'}${PIN()?'':' '}Umschaltpunkt: unter ${BP} px Breite gilt die Mobil-Ansicht.</p></div>
   <div class="sec"><h3>Mobil-Ansicht</h3><p class="tip">${doc.els.length?`${doc.els.filter(x=>!x.mAuto).length} von ${doc.els.length} Elementen sind von Hand platziert, der Rest wird geraten.`:'Die Mobil-Anordnung wird automatisch geraten. Verschiebst du ein Element in der Mobil-Ansicht, bleibt es dort, wo du es hinlegst.'}</p><button data-act="reguess">Alles neu raten lassen</button></div>
@@ -895,6 +925,14 @@ function renderPanel(){
   h+=`</div><div class="sec" id="kfSec"></div>`;
   side.innerHTML=h;renderPanelKF();
 }
+/* ZUS-30: Einstellungen für alle ausgewählten Elemente; verschiedene Werte stehen als „gemischt“ da */
+function gemeinsamSec(){const els=selIds().map(byId).filter(Boolean);if(els.length<2)return'';
+  const gl=f=>{const w=els.map(f).filter(v=>v!==undefined);return w.length&&w.every(x=>x===w[0])?w[0]:''},N=(lab,k,v,x='')=>F(lab,'m.'+k,v,'number',x+(v===''?' placeholder="gemischt"':''));
+  const txt=els.filter(isText),fl=els.filter(e=>!isText(e));
+  let h=`<div class="sec" id="mSec"><h3>Für alle ausgewählten <span>${els.length} Elemente</span></h3><div class="r2">${N('Breite','g.w',gl(e=>Math.round(e[bp].w)),'min="8"')}${N('Drehung °','st.rot',gl(e=>e.st.rot||0),'min="-180" max="180"')}</div>`;
+  if(txt.length)h+=`<div class="r2">${N('Schriftgröße','g.fs',gl(e=>isText(e)?e[bp].fs:undefined),'min="6"')}${F('Textfarbe','m.st.color',gl(e=>isText(e)?e.st.color:undefined)||txt[0].st.color,'color')}</div>`;
+  if(fl.some(e=>e.type!=='img'&&e.type!=='vid'))h+=`<div class="r2">${F('Farbe','m.st.bg',gl(e=>e.type!=='img'&&e.type!=='vid'?e.st.bg:undefined)||'#ffffff','color')}${N('Eckenradius','st.rad',gl(e=>isText(e)?undefined:e.st.rad),'min="0"')}</div>`;
+  return h+`<p class="tip">Animation für alle: oben in der Timeline eine Vorlage wählen oder „Keyframe setzen“ (K) setzt bei allen einen Keyframe am Abspielkopf. Strg-/Cmd- oder Umschalt-Klick auf Zeilen in der Timeline nimmt Elemente dazu.</p></div>`}
 /* ZUS-27: Animation der ganzen Gruppe; die Elemente darin behalten ihre eigenen Keyframes */
 function grpAnimSec(G){const ks=G.kf||[],sh=grpShift(G),gk=gkOk();
   let h=`<div class="sec" id="gkSec"><h3>Animation der Gruppe <span>${ks.length} Keyframes</span></h3>`;
@@ -912,23 +950,25 @@ function renderPanelKF(){
   const km=kfMulti();
   if(km.length){const gl=f=>{const w=km.map(q=>f(q));return w.every(x=>x===w[0])?w[0]:''},G=(lab,k,v,x='')=>F(lab,k,v,'number',x+(v===''?' placeholder="gemischt"':''));
     h+=`<p class="tip"><b>${km.length} Keyframes ausgewählt</b> (Umschalt+Klick auf Rauten). Werte hier gelten für alle, Ziehen einer Raute verschiebt alle gemeinsam.</p><div class="r3">${G('X','k.x',gl(q=>kfDirekt(q.e,q.k).x))}${G('Y','k.y',gl(q=>kfDirekt(q.e,q.k).y))}${G('Breite','k.w',gl(q=>kfDirekt(q.e,q.k).w),'min="1"')}${G('Höhe','k.h',gl(q=>kfDirekt(q.e,q.k).h),'min="1"')}${G('Drehung °','k.r',gl(q=>kfDirekt(q.e,q.k).r))}${G('Deckkraft %','k.o',gl(q=>Math.round(q.k.o*100)),'min="0" max="100" step="5"')}</div>
-    ${S('Übergang zum nächsten','k.e',gl(q=>q.k.e),[...(gl(q=>q.k.e)===''?[['','gemischt']]:[]),...EASE.map((t,i)=>[i,t])])}<div class="r2"><button data-act="kfdel" class="dz">${km.length} Keyframes löschen</button></div>`}
+    ${doc.sn?G('Dauer bis zum nächsten Keyframe (s)','k.du',gl(q=>q.k.du||''),'step="0.1" min="0.05" max="60"'):''}${S('Übergang zum nächsten','k.e',gl(q=>q.k.e),[...(gl(q=>q.k.e)===''?[['','gemischt']]:[]),...EASE.map((t,i)=>[i,t])])}<div class="r2"><button data-act="kfdel" class="dz">${km.length} Keyframes löschen</button></div>`}
   else if(selK&&e.kf.includes(selK)){const k=selK,dk=kfDirekt(e,k);
     h+=`<div class="r3">${F('Zeitpunkt (px Scroll)','k.t',px(clamp(k.t+sh,0,1)),'number',`step="10" min="0" max="${SP(bp)}"`)}${F('Deckkraft %','k.o',dk.o,'number','min="0" max="100" step="5"')}${F('X','k.x',dk.x)}${F('Y','k.y',dk.y)}${F('Breite','k.w',dk.w,'number','min="1"')}${F('Höhe','k.h',dk.h,'number','min="1"')}${F('Drehung °','k.r',dk.r)}${e.type==='vid'&&e.vmode==='scroll'?F('Videozeit s','k.v',k.v??'','number','step="0.1" min="0"'):''}</div>
-    ${S('Übergang zum nächsten','k.e',k.e,EASE.map((t,i)=>[i,t]))}${PIN()?'':`<label class="chk"><input type="checkbox" data-k="k.pin"${k.pin?' checked':''}${e.kf.indexOf(k)<e.kf.length-1?'':' disabled'}>Im Bildschirm anheften bis zum nächsten Keyframe</label>${e.kf.indexOf(k)<e.kf.length-1?'':'<p class="tip">Zum Anheften braucht es einen späteren Keyframe, an dem das Element wieder normal mitscrollt.</p>'}`}<div class="r2"><button data-act="kfdel" class="dz">Keyframe löschen</button><button data-act="kfclear">Alle entfernen</button></div>`;
+    ${S('Übergang zum nächsten','k.e',k.e,EASE.map((t,i)=>[i,t]))}${doc.sn?F('Dauer bis zum nächsten Keyframe (s, leer = wie Szene)','k.du',k.du||'','number','step="0.1" min="0.05" max="60" placeholder="wie Szene"'):''}${PIN()?'':`<label class="chk"><input type="checkbox" data-k="k.pin"${k.pin?' checked':''}${e.kf.indexOf(k)<e.kf.length-1?'':' disabled'}>Im Bildschirm anheften bis zum nächsten Keyframe</label>${e.kf.indexOf(k)<e.kf.length-1?'':'<p class="tip">Zum Anheften braucht es einen späteren Keyframe, an dem das Element wieder normal mitscrollt.</p>'}`}<div class="r2"><button data-act="kfdel" class="dz">Keyframe löschen</button><button data-act="kfclear">Alle entfernen</button></div>`;
     if(bp==='m')h+=`<p class="tip">Werte zeigen die Lage in der Mobil-Ansicht. Die Zeit wird automatisch an die neue Position angepasst und die Bewegung auf 60 % verkleinert. Änderungen gelten für beide Ansichten.</p>`}
   else if(e.kf.length)h+=`<button data-act="kfclear">Animation entfernen</button>`;
-  if(e.kf.length)h+=`<label class="chk"><input type="checkbox" data-k="snap"${e.snap?' checked':''}>Fertig abspielen: Ist ein Abschnitt angefangen, läuft er von selbst bis zum nächsten Keyframe</label><label class="chk"><input type="checkbox" data-k="once"${e.once?' checked':''}>Nur einmal abspielen: Beim Hochscrollen läuft nichts zurück</label><p class="tip">Wirkt auf der Website und in der Vorschau. Die Fläche zeigt weiter genau die Stelle am Abspielkopf.</p>`;
   box.innerHTML=h;
 }
 function setKey(k,t){
   const e=sel&&byId(sel),v=t.type==='checkbox'?t.checked:t.type==='number'?parseFloat(t.value):t.value;
   if(k.startsWith('b.'))return flowSet(k.slice(2),v);
+  if(k.startsWith('m.')){if(t.type==='number'&&t.value==='')return;const alt=sel;selIds().forEach(id=>{const o=byId(id);if(!o)return;const kk=k.slice(2);if(kk==='g.fs'&&!isText(o))return;if(kk==='st.rad'&&isText(o))return;if(kk==='st.bg'&&(o.type==='img'||o.type==='vid'))return;if(kk==='st.color'&&!isText(o)&&o.type!=='btn')return;sel=id;setKey(kk,t)});sel=alt;return}
+  if(k==='doc.du'){if(Number.isFinite(v)&&v>0)doc.du=clamp(v,.05,60);else delete doc.du;return}
+  if(k==='k.du'){const ziel=kfMulti().length?kfMulti().map(q=>q.k):selK?[selK]:[];ziel.forEach(x=>{if(Number.isFinite(v)&&v>0)x.du=clamp(v,.05,60);else delete x.du});return}
   if(t.type==='number'&&!Number.isFinite(v))return;
   const[a,b]=k.split('.');
   if(a==='gk'){const q=gkOk();if(!q)return;const k=q.k,G=grpObj(q.g);if(b==='t'){k.t=r5(clamp(v/SP(bp)-grpShift(G),0,1));G.kf.sort((x,y)=>x.t-y.t)}else k[b]=b==='o'?clamp(v/100,0,1):b==='s'?Math.max(.01,v/100):b==='e'?+v:v;return}
   if(a==='grp'){const g=selGruppe();if(g){const x=(doc.gruppen||[]).find(y=>y.id===g);if(x)x.name=String(v).slice(0,60)||'Gruppe'}return}
-  if(a==='doc'){if(b==='h')return hoeheSetzen(Math.max(400,v));doc[b]=b==='pin'?!!v:v;if(b==='pin')guess();return}
+  if(a==='doc'){if(b==='h')return hoeheSetzen(Math.max(400,v));if(b==='sn'||b==='on'){if(v)doc[b]=true;else delete doc[b];return}doc[b]=b==='pin'?!!v:v;if(b==='pin')guess();return}
   if(!e)return;
   if(a==='g'){if(bp==='m')e.mAuto=false;const fest=bp==='d'&&'xywh'.includes(b)?e.kf.map(k=>kfDirekt(e,k)):null;e[bp][b]=b==='w'||b==='h'?Math.max(8,v):b==='fs'?Math.max(6,v):v;if(b==='fs'&&bp==='d')mcache.clear();
     if(fest)e.kf.forEach((k,i)=>{kfDirektSetzen(e,k,'w',fest[i].w);kfDirektSetzen(e,k,'x',fest[i].x);kfDirektSetzen(e,k,'y',fest[i].y)});return}
@@ -1082,6 +1122,36 @@ stage.addEventListener('pointerup',()=>{if(!drag||drag.tl)return;
     const ids=doc.els.filter(o=>{const g=o[bp],h=hOf(o,bp);return g.x<b.x+b.w&&g.x+g.w>b.x&&g.y<b.y+b.h&&g.y+h>b.y}).map(o=>o.id);
     multi=ids.length>1?ids:[];sel=ids[ids.length-1]||null;selK=null;return renderAll()}
   const m=drag.moved;drag=null;guides=[];if(m){commit();renderAll()}});
+/* ZUS-35: Block an einer Stelle einfügen (Rechtsklick-Menü, „/“-Befehl). Bild und Video öffnen die Dateiauswahl */
+let neuPos=null;
+const ALIAS={h:['überschrift','ueberschrift','heading','titel','h'],p:['text','absatz','paragraph','p'],img:['bild','image','foto','img'],vid:['video','film','vid'],btn:['button','knopf','link'],box:['fläche','flaeche','box','form','rechteck']};
+function einfuegen(t,x,y,ersetze){if(FLOW())return flowAdd(t);x=Math.max(0,Math.round(x));y=Math.max(0,Math.round(y));
+  if(ersetze){doc.els=doc.els.filter(o=>o!==ersetze)}
+  if(t==='img'||t==='vid'){neuPos={x,y};if(ersetze){commit();renderAll()}if(t==='img'){imgTarget='new';return $('#imgFile').click()}vidTarget='new';return $('#vidFile').click()}
+  const e=mk(t,x,y);if(bp==='m'){e.m={x,y,w:Math.min(e.d.w,350),h:e.d.h,fs:Math.min(e.d.fs,36)};e.mAuto=false;e.d.y=Math.round(y*doc.h/Math.max(doc.mh,1))}
+  doc.els.push(e);sel=e.id;multi=[];selK=null;commit();renderAll();return e}
+function ctxZu(){const m=$('#ctx');if(m)m.remove()}
+function ctxAuf(cx,cy,eintraege,fokus=true){ctxZu();const m=document.createElement('div');m.id='ctx';m.className='ctx';m.setAttribute('role','menu');
+  m.innerHTML=eintraege.map((x,i)=>x==='-'?'<hr>':x.kopf?`<p>${esc(x.kopf)}</p>`:`<button role="menuitem" data-i="${i}"${x.aus?' disabled':''}>${esc(x.t)}</button>`).join('');
+  document.body.appendChild(m);const r=m.getBoundingClientRect();m.style.left=Math.min(cx,innerWidth-r.width-8)+'px';m.style.top=Math.min(cy,innerHeight-r.height-8)+'px';
+  m.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const x=eintraege[+b.dataset.i];ctxZu();x.f()});
+  const f=fokus&&m.querySelector('button:not([disabled])');if(f)f.focus();return m}
+addEventListener('pointerdown',ev=>{if(!ev.target.closest('#ctx'))ctxZu()},true);
+addEventListener('keydown',ev=>{const m=$('#ctx');if(!m)return;if(ev.key==='Escape'){ctxZu();ev.stopPropagation();ev.preventDefault();return}
+  if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){const b=[...m.querySelectorAll('button:not([disabled])')],i=b.indexOf(document.activeElement);b[(i+(ev.key==='ArrowDown'?1:-1)+b.length)%b.length].focus();ev.preventDefault();ev.stopPropagation()}},true);
+stage.addEventListener('contextmenu',ev=>{if(FLOW())return;ev.preventDefault();
+  const r=canvas.getBoundingClientRect(),x=(ev.clientX-r.left)/z,y=(ev.clientY-r.top)/z,el=ev.target.closest('.el'),e=el&&byId(el.dataset.id);
+  const neu=Object.keys(TYPES).map(t=>({t:TYPES[t],f:()=>einfuegen(t,x,y)}));
+  if(e){if(!selIds().includes(e.id)){sel=e.id;multi=[];selK=null;renderAll()}
+    ctxAuf(ev.clientX,ev.clientY,[{t:'Duplizieren',f:dup},{t:'Nach vorn',f:()=>{const i=doc.els.indexOf(e);doc.els.splice(i,1);doc.els.splice(Math.min(i+1,doc.els.length),0,e);commit();renderAll()}},{t:'Nach hinten',f:()=>{const i=doc.els.indexOf(e);doc.els.splice(i,1);doc.els.splice(Math.max(i-1,0),0,e);commit();renderAll()}},...(isMulti()?[{t:selGruppe()?'Gruppe auflösen':'Gruppe erstellen',f:()=>selGruppe()?aufloesen():gruppieren()}]:[]),{t:'Löschen',f:del},'-',{kopf:'Hier einfügen'},...neu])}
+  else ctxAuf(ev.clientX,ev.clientY,[{kopf:'Block hier einfügen'},...neu]);
+});
+/* „/“ in einem Text: Vorschläge wie im Block-Editor, Enter oder Klick setzt den Block an die Stelle des Textes */
+function slashPruefen(n,e){const tx=n.innerText.replace(/\n+$/,'').trim();if(!/^\/\S*$/.test(tx)){ctxZu();return}
+  const q=tx.slice(1).toLowerCase(),tr=Object.keys(TYPES).filter(t=>!q||ALIAS[t].some(a=>a.startsWith(q))||TYPES[t].toLowerCase().startsWith(q));
+  const r=n.getBoundingClientRect(),g=e[bp];
+  if(!tr.length){ctxAuf(r.left,r.bottom+4,[{kopf:'Kein Block gefunden'}],false);return}
+  const m=ctxAuf(r.left,r.bottom+4,[{kopf:'Block einfügen'},...tr.map(t=>({t:TYPES[t],f:()=>{editing=null;einfuegen(t,g.x,g.y,e)}}))],false);m.dataset.erst=tr[0]}
 stage.addEventListener('dblclick',ev=>{
   if(FLOW())return;
   const el=ev.target.closest('.el');if(!el)return;const e=byId(el.dataset.id);if(isText(e)||e.type==='btn'){
@@ -1089,8 +1159,10 @@ stage.addEventListener('dblclick',ev=>{
     try{n.contentEditable='plaintext-only'}catch(_){n.contentEditable='true'}
     if(n.contentEditable!=='plaintext-only')n.contentEditable='true';
     editing=e;n.focus();const r=document.createRange();r.selectNodeContents(n);const s=getSelection();s.removeAllRanges();s.addRange(r);
-    n.addEventListener('keydown',k=>{if(k.key==='Escape'||(k.key==='Enter'&&(k.metaKey||k.ctrlKey)))n.blur()});
-    n.addEventListener('blur',()=>{e.text=n.innerText.replace(/\n+$/,'');editing=null;if(e.type==='btn')e.text=e.text.replace(/\n/g,' ');commit();renderAll()},{once:true})}
+    n.addEventListener('keydown',k=>{const m=$('#ctx');if(m&&m.dataset.erst&&k.key==='Enter'&&!k.shiftKey){k.preventDefault();const t=m.dataset.erst,g=e[bp];ctxZu();weg=true;editing=null;einfuegen(t,g.x,g.y,e);return}
+      if(k.key==='Escape'||(k.key==='Enter'&&(k.metaKey||k.ctrlKey)))n.blur()});
+    let weg=false;n.addEventListener('input',()=>slashPruefen(n,e));
+    n.addEventListener('blur',()=>{if(weg||!doc.els.includes(e))return;e.text=n.innerText.replace(/\n+$/,'');editing=null;if(e.type==='btn')e.text=e.text.replace(/\n/g,' ');commit();renderAll()},{once:true})}
   else if(e.type==='img')$('#imgFile').click();
   else if(e.type==='vid')$('#vidFile').click();
 });
@@ -1100,7 +1172,7 @@ $('#vidFile').addEventListener('change',ev=>{
   let src;try{src=NB?NB.fileURL(f):URL.createObjectURL(f)}catch(_){src=URL.createObjectURL(f)}
   if(FLOW()){flowMedia('vid',src,f.name.replace(/\.[^.]+$/,''),vidTarget);vidTarget=null;return}
   let e=vidTarget==='new'?null:sel&&byId(sel);
-  if(!e||e.type!=='vid'){e=mk('vid',bp==='d'?160:20,Math.round(stage.scrollTop/z)+80);doc.els.push(e);sel=e.id}
+  if(!e||e.type!=='vid'){const np=neuPos||{x:bp==='d'?160:20,y:Math.round(stage.scrollTop/z)+80};neuPos=null;e=mk('vid',np.x,np.y);doc.els.push(e);sel=e.id}
   e.src=src;e.dur=0;e.alt=e.alt||f.name.replace(/\.[^.]+$/,'');vidTarget=null;
   const probe=document.createElement('video');probe.preload='metadata';probe.muted=true;probe.src=src;
   probe.onloadedmetadata=()=>{e.dur=r3(probe.duration||0);if(probe.videoWidth)e.d.h=Math.round(e.d.w*probe.videoHeight/probe.videoWidth);if(e.vmode==='scroll'&&!e.kf.length)videoScrub(e);commit();renderAll()};
@@ -1119,7 +1191,7 @@ $('#imgFile').addEventListener('change',ev=>{
       if(!/svg/.test(f.type)&&Math.max(w,h)>1600){const s=1600/Math.max(w,h),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);src=c.toDataURL('image/jpeg',.85)}
       if(FLOW()){flowMedia('img',src,f.name.replace(/\.[^.]+$/,''),imgTarget);imgTarget=null;return}
       let e=imgTarget==='new'?null:sel&&byId(sel);
-      if(!e||e.type!=='img'){e=mk('img',Math.round(stage.scrollLeft/z)+120,Math.round(stage.scrollTop/z)+80);e.d.h=Math.round(e.d.w*h/w);doc.els.push(e);sel=e.id}
+      if(!e||e.type!=='img'){const np=neuPos||{x:Math.round(stage.scrollLeft/z)+120,y:Math.round(stage.scrollTop/z)+80};neuPos=null;e=mk('img',np.x,np.y);e.d.h=Math.round(e.d.w*h/w);doc.els.push(e);sel=e.id}
       e.src=src;e.alt=e.alt||f.name.replace(/\.[^.]+$/,'');imgTarget=null;commit();renderAll()};
     im.src=rd.result};
   rd.readAsDataURL(f);
@@ -1175,7 +1247,7 @@ $('#docName').addEventListener('change',ev=>{doc.name=ev.target.value.trim()||'S
 $('#showAnim').addEventListener('change',renderCanvas);
 $('#kfAdd').onclick=addKF;
 $('#preset').innerHTML+=Object.entries(PRESETS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
-$('#preset').addEventListener('change',ev=>{const k=ev.target.value;ev.target.value='';const e=sel&&byId(sel);if(!k)return;if(!e)return flash('Erst ein Element auswählen.');applyPreset(e,k);selK=e.kf[0];commit();renderAll()});
+$('#preset').addEventListener('change',ev=>{const k=ev.target.value;ev.target.value='';const e=sel&&byId(sel);if(!k)return;if(!e)return flash('Erst ein Element auswählen.');selIds().forEach(id=>{const o=byId(id);if(o&&o!==e)applyPreset(o,k)});applyPreset(e,k);selK=e.kf[0];commit();renderAll()});
 function flash(t){$('#note').textContent=t}
 $('#play').onclick=()=>{
   if(playing){cancelAnimationFrame(playing);playing=0;playIc(false);return}
@@ -1192,6 +1264,7 @@ addEventListener('keydown',ev=>{
   if(mod&&k==='z'){ev.preventDefault();return ev.shiftKey?redo():undo()}
   if(mod&&k==='y'){ev.preventDefault();return redo()}
   if(FLOW()){if((k==='delete'||k==='backspace')&&selB){ev.preventDefault();flowDel()}return}
+  if(mod&&k==='a'){ev.preventDefault();const ids=doc.els.map(x=>x.id);multi=ids.length>1?ids:[];sel=ids[ids.length-1]||null;selK=null;kfSel=[];return renderAll()}
   const e=sel&&byId(sel);if(!e)return;
   if(mod&&k==='d'){ev.preventDefault();return dup()}
   if(mod&&k==='g'){ev.preventDefault();return ev.shiftKey?aufloesen():gruppieren()}
@@ -1366,7 +1439,7 @@ function pack(){
   (doc.gruppen||[]).forEach(x=>{if(x.kf&&x.kf.length&&doc.els.some(e=>e.grp===x.id)){const m=grpKfs(x,'m');g[x.id]={d:x.kf.map(k=>({...k})),m,c:{d:grpMitte(x.id,'d'),m:grpMitte(x.id,'m')}}}});
   doc.els.forEach(e=>{const ga=e.grp&&g[e.grp];if(e.kf.length||ga)a[e.id]={d:e.kf.map(k=>({...k})),m:kfsFor(e,'m'),...(e.snap?{sn:1}:{}),...(e.once?{on:1}:{}),...(ga?{g:e.grp,c:{d:elMitte(e,'d'),m:elMitte(e,'m')}}:{})}});
   const slim=JSON.parse(JSON.stringify(doc));slim.els.forEach(e=>{delete e.src;delete e.text});
-  return{v:1,ns:1,bp:BP,...(PIN()?{pin:1}:{}),...(Object.keys(g).length?{g}:{}),d:{w:W.d,h:doc.h,vh:VH.d},m:{w:W.m,h:doc.mh,vh:VH.m},a,doc:slim};
+  return{v:1,ns:1,bp:BP,...(PIN()?{pin:1}:{}),...(doc.sn?{sn:1}:{}),...(doc.on?{on:1}:{}),...(doc.du>0?{du:doc.du}:{}),...(Object.keys(g).length?{g}:{}),d:{w:W.d,h:doc.h,vh:VH.d},m:{w:W.m,h:doc.mh,vh:VH.m},a,doc:slim};
 }
 /* Block-Attribute wie serializeAttributes() in WordPress kodieren (sonst zerbricht „--“ den Kommentar) */
 const attrJSON=at=>JSON.stringify(at).replace(/--/g,'\\u002d\\u002d').replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026').replace(/\\"/g,'\\u0022');
@@ -1443,11 +1516,11 @@ function cleanDoc0(d){
   const col=(v,f)=>/^#[0-9a-f]{3,8}$/i.test(v||'')?v:f,num=(v,f)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:f,id=v=>String(v||'').replace(/[^a-z0-9]/gi,'').slice(0,12)||uid();
   const geo=g=>g?{x:num(g.x,0),y:num(g.y,0),w:Math.max(8,num(g.w,100)),h:Math.max(8,num(g.h,100)),fs:clamp(num(g.fs,18),6,400)}:null;
   const seen=new Set();
-  return{id:id(d.id),wp:d.wp&&+d.wp.page?{page:+d.wp.page,type:d.wp.type==='post'?'post':'page',link:String(d.wp.link||''),title:String(d.wp.title||''),site:/^https?:\/\//i.test(d.wp.site||'')?String(d.wp.site):'',status:/^[a-z-]{1,20}$/.test(d.wp.status||'')?d.wp.status:'',date:String(d.wp.date||'').slice(0,25),mod:String(d.wp.mod||'').slice(0,25)}:null,name:String(d.name||'Szene').slice(0,80),bg:col(d.bg,'#ffffff'),...(d.pin?{pin:true}:{}),h:clamp(num(d.h,2000),400,40000),mh:num(d.mh,1000),
+  return{id:id(d.id),wp:d.wp&&+d.wp.page?{page:+d.wp.page,type:d.wp.type==='post'?'post':'page',link:String(d.wp.link||''),title:String(d.wp.title||''),site:/^https?:\/\//i.test(d.wp.site||'')?String(d.wp.site):'',status:/^[a-z-]{1,20}$/.test(d.wp.status||'')?d.wp.status:'',date:String(d.wp.date||'').slice(0,25),mod:String(d.wp.mod||'').slice(0,25)}:null,name:String(d.name||'Szene').slice(0,80),bg:col(d.bg,'#ffffff'),...(d.pin?{pin:true}:{}),...(d.sn?{sn:true}:{}),...(d.on?{on:true}:{}),...(num(d.du,0)>0?{du:clamp(num(d.du,0),.05,60)}:{}),h:clamp(num(d.h,2000),400,40000),mh:num(d.mh,1000),
     els:(d.els||[]).filter(e=>e&&TYPES[e.type]).map(e=>{let i=id(e.id);if(seen.has(i))i=uid();seen.add(i);const s=e.st||{};
       return{id:i,type:e.type,vmode:VMODE.some(x=>x[0]===e.vmode)?e.vmode:'scroll',dur:Math.max(0,num(e.dur,0)),text:String(e.text??''),lvl:[1,2,3].includes(+e.lvl)?+e.lvl:2,href:String(e.href||''),src:typeof e.src==='string'?e.src:'',alt:String(e.alt||''),d:geo(e.d)||geo({}),m:geo(e.m),mAuto:e.mAuto!==false||!e.m,
         st:{color:col(s.color,'#1d1f24'),bg:s.bg?col(s.bg,''):'',ff:FONTS[s.ff]?s.ff:'theme',fw:clamp(Math.round(num(s.fw,400)/100)*100,100,900),al:['left','center','right'].includes(s.al)?s.al:'left',rad:clamp(num(s.rad,0),0,999),rot:clamp(num(s.rot,0),-360,360)},
-        ...(['l','r','s'].includes(e.an)?{an:e.an}:{}),...(e.snap?{snap:true}:{}),...(e.once?{once:true}:{}),...(e.grp?{grp:String(e.grp).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),kf:(Array.isArray(e.kf)?e.kf:[]).map(k=>({t:clamp(num(k.t,0),0,1),o:clamp(num(k.o,1),0,1),x:num(k.x,0),y:num(k.y,0),s:clamp(num(k.s,1),0,20),r:num(k.r,0),e:[0,1,2].includes(+k.e)?+k.e:1,...(k.pin?{pin:1}:{}),...(k.v!=null&&Number.isFinite(+k.v)?{v:Math.max(0,+k.v)}:{})})).sort((a,b)=>a.t-b.t)}})};
+        ...(['l','r','s'].includes(e.an)?{an:e.an}:{}),...(e.snap?{snap:true}:{}),...(e.once?{once:true}:{}),...(e.grp?{grp:String(e.grp).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),kf:(Array.isArray(e.kf)?e.kf:[]).map(k=>({t:clamp(num(k.t,0),0,1),o:clamp(num(k.o,1),0,1),x:num(k.x,0),y:num(k.y,0),s:clamp(num(k.s,1),0,20),r:num(k.r,0),e:[0,1,2].includes(+k.e)?+k.e:1,...(k.pin?{pin:1}:{}),...(num(k.du,0)>0?{du:clamp(num(k.du,0),.05,60)}:{}),...(k.v!=null&&Number.isFinite(+k.v)?{v:Math.max(0,+k.v)}:{})})).sort((a,b)=>a.t-b.t)}})};
 }
 /* ZUS-07: in WordPress geänderte Block-Einstellungen zurücklesen (nur Hex-Farben; Farben aus der Theme-Palette bleiben wie in der App) */
 function stileAus(e,n){
@@ -1495,14 +1568,20 @@ function importText(txt,prefer){
   return `${doc.els.length} Elemente übernommen`+(added?`, ${added} neue aus WordPress unten angefügt`:'')+(gone?`, ${gone} in WordPress gelöschte entfernt`:'')+'.';
 }
 $('#openPv').onclick=()=>{
-  openModal('Vorschau',`<div class="seg" id="pvBp"><button data-b="d" aria-pressed="${bp==='d'}">Desktop</button><button data-b="m" aria-pressed="${bp==='m'}">Mobil</button></div><label class="zm" title="Bildschirmbreite der Vorschau">Breite <input type="range" id="pvW" min="320" max="2560" step="10" value="${W[bp]}" aria-label="Breite der Vorschau"><output id="pvWo">${W[bp]} px</output></label><span class="msg">Scrollen zum Testen</span>`,`<div class="pvs" id="pvs"></div>`,true);
+  openModal('Vorschau',`<div class="seg" id="pvBp"><button data-b="d" aria-pressed="${bp==='d'}">Desktop</button><button data-b="m" aria-pressed="${bp==='m'}">Mobil</button></div><label class="zm" title="Bildschirmbreite der Vorschau">Breite <input type="range" id="pvW" min="320" max="2560" step="10" value="${W[bp]}" aria-label="Breite der Vorschau"><output id="pvWo">${W[bp]} px</output></label><div class="seg" id="pvUmf" role="group" aria-label="Umfang der Vorschau"><button data-u="s" aria-pressed="true">Diese Szene</button><button data-u="g" aria-pressed="false">Ganze Seite</button></div><span class="msg">Scrollen zum Testen</span>`,`<div class="pvs" id="pvs"></div>`,true);
   /* ZUS-18: Vorschau in beliebiger Breite; breiter als der Dialog wird verkleinert dargestellt */
-  let pvB=bp,pvW=W[bp];
+  let pvB=bp,pvW=W[bp],pvU='s';
+  /* ZUS-33: ganze Seite = alle Abschnitte dieser Seite (bzw. alle noch unverknüpften) in Reihenfolge */
+  const seite=()=>{syncScene();return doc.wp?scenes.filter(d=>d===doc||gleicheSeite(d.wp,doc.wp)):scenes.filter(d=>!d.wp)};
   const groesse=()=>{const pv=$('#pvs'),box=$('#mbd'),sc=Math.min(1,(box.clientWidth-2)/pvW);pv.style.width=pvW+'px';pv.style.maxWidth='none';pv.style.transformOrigin='top center';pv.style.transform=sc<1?`scale(${sc})`:'';pv.style.height=Math.round(box.clientHeight/sc)+'px';$('#pvWo').textContent=pvW+' px'+(sc<1?` (${Math.round(sc*100)} %)`:'')};
   const show=b=>{if(pvStop)pvStop();const pv=$('#pvs');pv.className='pvs'+(b==='m'?' m':'');groesse();
     $('#pvBp').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.b===b));
-    if(FLOW()){pv.innerHTML=`<div class="flow ${b}">${doc.bl.map(fbHTML).join('')}</div>`;pv.querySelectorAll('iframe[data-i]').forEach(f=>{f.onload=()=>{try{f.style.height=f.contentDocument.documentElement.scrollHeight+'px'}catch(_){}};f.srcdoc=fbDoc(doc.bl[+f.dataset.i].raw)});return}
-    pv.innerHTML=buildBlocks();pv.scrollTop=0;pvStop=plRun(pv.querySelector('.pl-scene'),pv)};
+    const teile=pvU==='g'?seite():[doc],keep=doc;let html='';
+    try{teile.forEach((d,si)=>{doc=d;if(d.kind==='bloecke')html+=`<div class="flow ${b}" data-s="${si}">${d.bl.map(fbHTML).join('')}</div>`;else{guess();html+=buildBlocks()}})}finally{doc=keep;guess()}
+    pv.innerHTML=html;pv.scrollTop=0;
+    pv.querySelectorAll('.flow[data-s]').forEach(fl=>{const d=teile[+fl.dataset.s];fl.querySelectorAll('iframe[data-i]').forEach(f=>{f.onload=()=>{try{f.style.height=f.contentDocument.documentElement.scrollHeight+'px'}catch(_){}};f.srcdoc=fbDoc(d.bl[+f.dataset.i].raw)})});
+    const stops=[...pv.querySelectorAll('.pl-scene')].map(sc=>plRun(sc,pv));pvStop=()=>stops.forEach(f=>f())};
+  $('#pvUmf').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;pvU=b.dataset.u;$('#pvUmf').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));show(pvB)};
   $('#pvBp').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;pvB=b.dataset.b;pvW=W[pvB];$('#pvW').value=pvW;show(pvB)};
   $('#pvW').addEventListener('input',ev=>{pvW=+ev.target.value;const nb=pvW<BP?'m':'d';groesse();if(nb!==pvB){pvB=nb;show(nb)}});
   $('#pvW').addEventListener('change',()=>show(pvB));show(bp);
@@ -1692,14 +1771,25 @@ P=.06;renderAll();
 /* ---------- Zoom für Fläche und Timeline (ZUS-18) ---------- */
 function setZoomF(v){zoomF=v?clamp(Math.round(v/10)*10,20,200):0;$('#zmF').value=zoomF||Math.round(z*100);renderCanvas();$('#zmF').value=Math.round(z*100);$('#zmFo').textContent=Math.round(z*100)+' %'}
 /* Timeline-Zoom: der Abspielkopf bleibt in der Mitte des sichtbaren Bereichs */
+/* ZUS-34: Größen der Bereiche ziehen, gemerkt im Browser-Speicher */
+const LKEY='scrollplaner-layout',appEl=document.querySelector('.app');
+function setLayout(o,merken=true){const st=appEl.style;if(o.tlh)st.setProperty('--tlh',clamp(Math.round(o.tlh),120,Math.max(160,innerHeight*.75))+'px');else if(o.tlh===0)st.removeProperty('--tlh');
+  if(o.sw)st.setProperty('--sw',clamp(Math.round(o.sw),220,Math.max(260,innerWidth*.5))+'px');else if(o.sw===0)st.removeProperty('--sw');
+  if(merken)try{localStorage.setItem(LKEY,JSON.stringify({tlh:parseInt(st.getPropertyValue("--tlh"))||0,sw:parseInt(st.getPropertyValue("--sw"))||0}))}catch(_){}try{renderCanvas()}catch(_){}}
+try{const l=JSON.parse(localStorage.getItem(LKEY)||'{}');setLayout({tlh:+l.tlh||0,sw:+l.sw||0},false)}catch(_){}
+[['#splitH',ev=>({tlh:innerHeight-ev.clientY})],['#splitV',ev=>({sw:innerWidth-ev.clientX})]].forEach(([s,f])=>{const n=$(s);
+  n.addEventListener('pointerdown',ev=>{n.setPointerCapture(ev.pointerId);n.classList.add('on');ev.preventDefault()});
+  n.addEventListener('pointermove',ev=>{if(n.hasPointerCapture(ev.pointerId))setLayout(f(ev),false)});
+  n.addEventListener('pointerup',ev=>{n.classList.remove('on');setLayout({},true)});
+  n.addEventListener('dblclick',()=>setLayout(s==='#splitH'?{tlh:0}:{sw:0}))});
 function setZoomT(v){const alt=zoomT,b=$('#tlBody');
-  zoomT=clamp(Math.round(v/25)*25,100,800)/100;$('#zmT').value=zoomT*100;$('#zmTo').textContent=Math.round(zoomT*100)+' %';renderTL();
+  zoomT=clamp(Math.round(v),1,800)/100;$('#zmT').value=zoomT*100;$('#zmTo').textContent=Math.round(zoomT*100)+' %';renderTL();
   if(alt!==zoomT){const spur=b.scrollWidth-180-16;b.scrollLeft=Math.max(0,180+8+P*spur-(180+(b.clientWidth-180)/2))}}
 $('#zmF').addEventListener('input',ev=>setZoomF(+ev.target.value));
 $('#zmFit').onclick=()=>setZoomF(0);
 $('#zmT').addEventListener('input',ev=>setZoomT(+ev.target.value));
 stage.addEventListener('wheel',ev=>{if(!(ev.ctrlKey||ev.metaKey))return;ev.preventDefault();setZoomF((zoomF||Math.round(z*100))+(ev.deltaY<0?10:-10))},{passive:false});
-$('#tlBody').addEventListener('wheel',ev=>{if(!(ev.ctrlKey||ev.metaKey))return;ev.preventDefault();setZoomT(zoomT*100+(ev.deltaY<0?25:-25))},{passive:false});
+$('#tlBody').addEventListener('wheel',ev=>{if(!(ev.ctrlKey||ev.metaKey))return;ev.preventDefault();setZoomT(zoomT*100*(ev.deltaY<0?1.25:.8))},{passive:false});
 $('#zmF').value=Math.round(z*100);$('#zmFo').textContent=Math.round(z*100)+' %';
 
 /* ---------- Tour durch die App (ZUS-15) ---------- */
