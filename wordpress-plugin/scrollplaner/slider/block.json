@@ -1,0 +1,157 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "scrollplaner/slider",
+	"title": "Scrollplaner-Slider",
+	"category": "design",
+	"icon": "slides",
+	"description": "Slider mit Folien: manuell, mit Autoplay oder beim Scrollen. Pfeile, Navigation, Übergänge und Design stellst du in der Seitenleiste ein.",
+	"keywords": [
+		"slider",
+		"karussell",
+		"galerie",
+		"folien"
+	],
+	"textdomain": "scrollplaner",
+	"attributes": {
+		"modus": {
+			"type": "string"
+		},
+		"autoplay": {
+			"type": "boolean"
+		},
+		"intervall": {
+			"type": "number"
+		},
+		"loop": {
+			"type": "boolean"
+		},
+		"ziehen": {
+			"type": "boolean"
+		},
+		"scrollLaenge": {
+			"type": "number"
+		},
+		"proD": {
+			"type": "number"
+		},
+		"proT": {
+			"type": "number"
+		},
+		"proM": {
+			"type": "number"
+		},
+		"abstand": {
+			"type": "number"
+		},
+		"anschnitt": {
+			"type": "number"
+		},
+		"hoehe": {
+			"type": "string"
+		},
+		"hoehePx": {
+			"type": "number"
+		},
+		"verhaeltnis": {
+			"type": "string"
+		},
+		"uebergang": {
+			"type": "string"
+		},
+		"dauer": {
+			"type": "number"
+		},
+		"kurve": {
+			"type": "string"
+		},
+		"pfeile": {
+			"type": "boolean"
+		},
+		"pfeilStil": {
+			"type": "string"
+		},
+		"pfeilGroesse": {
+			"type": "number"
+		},
+		"pfeilPos": {
+			"type": "string"
+		},
+		"pfeilFarbe": {
+			"type": "string"
+		},
+		"pfeilHg": {
+			"type": "string"
+		},
+		"nav": {
+			"type": "string"
+		},
+		"navPos": {
+			"type": "string"
+		},
+		"navGroesse": {
+			"type": "number"
+		},
+		"navFarbe": {
+			"type": "string"
+		},
+		"navAktiv": {
+			"type": "string"
+		},
+		"rundung": {
+			"type": "number"
+		},
+		"schatten": {
+			"type": "string"
+		},
+		"rahmen": {
+			"type": "number"
+		},
+		"rahmenFarbe": {
+			"type": "string"
+		},
+		"innen": {
+			"type": "number"
+		},
+		"folieHg": {
+			"type": "string"
+		},
+		"label": {
+			"type": "string"
+		},
+		"align": {
+			"type": "string"
+		}
+	},
+	"supports": {
+		"align": [
+			"wide",
+			"full"
+		],
+		"anchor": true,
+		"html": false,
+		"reusable": true,
+		"color": {
+			"background": true,
+			"text": true,
+			"gradients": true,
+			"link": true
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true
+		},
+		"__experimentalBorder": {
+			"radius": true,
+			"color": true,
+			"width": true,
+			"style": true
+		}
+	},
+	"editorScript": "scrollplaner-slider-editor",
+	"style": "scrollplaner-slider"
+}

@@ -1,0 +1,217 @@
+/* Scrollplaner-Slider (FA-70 bis FA-78). Website und Block-Editor.
+   Werte kommen als CSS-Variablen vom Server (render_callback) bzw. aus der Vorschau im Editor.
+   Standardfarben aus dem Theme (--wp--preset--color--*), alles mit niedriger Spezifität, damit Theme-CSS leicht übersteuert. */
+
+/* Basis: Folien pro Ansicht nach Breite */
+.spl { --spl-pv: var(--spl-pv-d, 1); }
+@media (max-width: 1024px) { .spl { --spl-pv: var(--spl-pv-t, 1); } }
+@media (max-width: 600px) { .spl { --spl-pv: var(--spl-pv-m, 1); } }
+
+:where(.spl) {
+	position: relative;
+	box-sizing: border-box;
+	--spl-farbe: var(--wp--preset--color--contrast, currentColor);
+	--spl-grund: var(--wp--preset--color--base, #fff);
+	--spl-fokus: var(--spl-nav-aktiv, var(--wp--preset--color--primary, #2f5bff));
+}
+:where(.spl) *, :where(.spl) *::before, :where(.spl) *::after { box-sizing: border-box; }
+:where(.spl .spl-rahmen) { position: relative; }
+
+/* Bahn: Folien nebeneinander, einrastend (auch ohne JavaScript) */
+:where(.spl .spl-bahn) {
+	display: flex;
+	gap: var(--spl-gap, 16px);
+	overflow-x: auto;
+	overflow-y: hidden;
+	scroll-snap-type: x mandatory;
+	scroll-padding-inline: var(--spl-peek, 0px);
+	padding-inline: var(--spl-peek, 0px);
+	overscroll-behavior-x: contain;
+	scrollbar-width: thin;
+	outline: none;
+}
+:where(.spl-an .spl-bahn) { scrollbar-width: none; }
+.spl-an .spl-bahn::-webkit-scrollbar { display: none; }
+:where(.spl .spl-bahn):focus-visible { outline: 2px solid var(--spl-fokus); outline-offset: 2px; }
+.spl-s-leicht .spl-bahn { padding-block: 4px 8px; }
+.spl-s-mittel .spl-bahn { padding-block: 8px 24px; }
+.spl-s-stark .spl-bahn { padding-block: 16px 44px; }
+
+:where(.spl .spl-folie) {
+	flex: 0 0 calc((100% - (var(--spl-pv) - 1) * var(--spl-gap, 16px)) / var(--spl-pv));
+	min-width: 0;
+	margin: 0;
+	scroll-snap-align: start;
+	display: flex;
+	flex-direction: column;
+	padding: var(--spl-innen, 0px);
+	background: var(--spl-f-hg, var(--spl-folie-hg, transparent));
+	border: var(--spl-rahmen, 0px) solid var(--spl-rahmen-farbe, currentColor);
+	border-radius: var(--spl-rund, 0px);
+	overflow: hidden;
+}
+.spl-s-leicht .spl-folie { box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 1px 2px rgba(0, 0, 0, .08); }
+.spl-s-mittel .spl-folie { box-shadow: 0 6px 20px rgba(0, 0, 0, .14); }
+.spl-s-stark .spl-folie { box-shadow: 0 18px 40px rgba(0, 0, 0, .24); }
+:where(.spl .spl-a-mitte) { justify-content: center; }
+:where(.spl .spl-a-unten) { justify-content: flex-end; }
+
+/* Inhalte einer Folie: Abstände wie im Theme, Bild oder Cover allein füllt die Folie */
+:where(.spl .spl-folie-inhalt) { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+:where(.spl-a-mitte .spl-folie-inhalt) { justify-content: center; }
+:where(.spl-a-unten .spl-folie-inhalt) { justify-content: flex-end; }
+:where(.spl .spl-folie-inhalt > *) { margin-block: 0; }
+:where(.spl .spl-folie-inhalt > * + *) { margin-block-start: var(--wp--style--block-gap, 1em); }
+:where(.spl .spl-folie-inhalt > :is(.wp-block-image, .wp-block-cover, .wp-block-video):only-child) { flex: 1 1 auto; margin: 0; min-height: 0; }
+:where(.spl .spl-folie-inhalt > .wp-block-image:only-child img) { display: block; width: 100%; height: auto; }
+:where(.spl:is(.spl-h-fest, .spl-h-verhaeltnis) .spl-folie-inhalt > .wp-block-image:only-child img) { height: 100%; object-fit: cover; }
+:where(.spl-h-fest .spl-folie) { height: var(--spl-h, 480px); }
+:where(.spl-h-verhaeltnis .spl-folie) { aspect-ratio: var(--spl-ratio, 16/9); }
+
+/* Ohne JavaScript: Bedienelemente aus, Bahn bleibt scrollbar */
+.spl:not(.spl-an) :is(.spl-pfeil, .spl-leiste, .spl-pause) { display: none; }
+
+/* Übergänge Blenden, Zoom, Stapeln: Folien übereinander */
+.spl-an:is(.spl-u-blenden, .spl-u-zoom, .spl-u-stapel) .spl-bahn {
+	display: grid;
+	overflow: hidden;
+	scroll-snap-type: none;
+	padding-inline: 0;
+	touch-action: pan-y;
+}
+.spl-an:is(.spl-u-blenden, .spl-u-zoom, .spl-u-stapel) .spl-folie {
+	grid-area: 1 / 1;
+	opacity: 0;
+	visibility: hidden;
+	transition: opacity var(--spl-dauer, 500ms) var(--spl-kurve, ease), transform var(--spl-dauer, 500ms) var(--spl-kurve, ease), visibility 0s linear var(--spl-dauer, 500ms);
+}
+.spl-an:is(.spl-u-blenden, .spl-u-zoom, .spl-u-stapel) .spl-folie.spl-aktiv {
+	opacity: 1;
+	visibility: visible;
+	z-index: 1;
+	transform: none;
+	transition-delay: 0s;
+}
+.spl-an.spl-u-zoom .spl-folie { transform: scale(1.08); }
+.spl-an.spl-u-zoom .spl-folie.spl-vorher { transform: scale(.94); }
+.spl-an.spl-u-stapel .spl-folie { transform: translateX(12%); }
+.spl-an.spl-u-stapel .spl-folie.spl-vorher { transform: scale(.92); }
+
+/* Ziehen mit der Maus */
+.spl-ziehen .spl-bahn { cursor: grab; }
+.spl-zieht .spl-bahn { cursor: grabbing; scroll-snap-type: none; user-select: none; -webkit-user-select: none; }
+
+/* Pfeile */
+:where(.spl .spl-pfeil) {
+	appearance: none;
+	-webkit-appearance: none;
+	display: inline-grid;
+	place-items: center;
+	width: var(--spl-pfeil, 44px);
+	height: var(--spl-pfeil, 44px);
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	color: var(--spl-pfeil-farbe, var(--spl-farbe));
+	background: var(--spl-pfeil-hg, var(--spl-grund));
+	box-shadow: 0 1px 4px rgba(0, 0, 0, .2);
+	cursor: pointer;
+	transition: opacity .2s, scale .2s;
+}
+:where(.spl .spl-pfeil svg) { width: 50%; height: 50%; display: block; }
+:where(.spl .spl-pfeil):hover { scale: 1.06; }
+:where(.spl .spl-pfeil):focus-visible, :where(.spl .spl-punkt):focus-visible, :where(.spl .spl-pause):focus-visible { outline: 2px solid var(--spl-fokus); outline-offset: 2px; }
+:where(.spl .spl-pfeil):disabled { opacity: .35; cursor: default; scale: 1; }
+:where(.spl-ps-quadrat .spl-pfeil) { border-radius: 6px; }
+:where(.spl-ps-symbol .spl-pfeil) { background: var(--spl-pfeil-hg, transparent); box-shadow: none; }
+:where(.spl-ps-symbol .spl-pfeil svg) { width: 80%; height: 80%; }
+
+.spl-p-innen .spl-rahmen > .spl-pfeil, .spl-p-aussen .spl-rahmen > .spl-pfeil { position: absolute; top: 50%; translate: 0 -50%; z-index: 3; }
+.spl-p-innen .spl-rahmen > .spl-zurueck { left: 12px; }
+.spl-p-innen .spl-rahmen > .spl-weiter { right: 12px; }
+.spl-p-aussen .spl-rahmen { padding-inline: calc(var(--spl-pfeil, 44px) + 12px); }
+.spl-p-aussen .spl-rahmen > .spl-zurueck { left: 0; }
+.spl-p-aussen .spl-rahmen > .spl-weiter { right: 0; }
+@media (max-width: 600px) {
+	.spl-p-aussen .spl-rahmen { padding-inline: 0; }
+	.spl-p-aussen .spl-rahmen > .spl-zurueck { left: 8px; }
+	.spl-p-aussen .spl-rahmen > .spl-weiter { right: 8px; }
+}
+
+/* Leiste unter oder in der Bahn: Pause, Pfeile (Position unten), Navigation */
+:where(.spl .spl-leiste) { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 16px; color: var(--spl-nav-farbe, var(--spl-farbe)); }
+:where(.spl .spl-leiste-innen) { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0; z-index: 3; pointer-events: none; }
+:where(.spl .spl-leiste-innen > *) { pointer-events: auto; }
+:where(.spl .spl-leiste .spl-pause) { order: -2; }
+:where(.spl .spl-leiste .spl-zurueck) { order: -1; }
+:where(.spl .spl-leiste .spl-weiter) { order: 1; }
+
+/* Navigation */
+:where(.spl .spl-nav) { display: flex; align-items: center; gap: calc(var(--spl-nav, 10px) * .8); }
+:where(.spl .spl-punkt) {
+	appearance: none;
+	-webkit-appearance: none;
+	position: relative;
+	width: var(--spl-nav, 10px);
+	height: var(--spl-nav, 10px);
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: var(--spl-nav-farbe, var(--spl-farbe));
+	opacity: .35;
+	cursor: pointer;
+	transition: opacity .2s, width .2s;
+}
+:where(.spl .spl-punkt)::after { content: ""; position: absolute; inset: -8px; }
+:where(.spl .spl-punkt)[aria-current="true"] { opacity: 1; background: var(--spl-nav-aktiv, var(--spl-nav-farbe, var(--spl-farbe))); }
+:where(.spl-n-striche .spl-punkt) { width: calc(var(--spl-nav, 10px) * 2.4); height: max(3px, calc(var(--spl-nav, 10px) * .4)); border-radius: 99px; }
+:where(.spl-n-striche .spl-punkt)[aria-current="true"] { width: calc(var(--spl-nav, 10px) * 4.4); }
+:where(.spl .spl-zahl) { font-variant-numeric: tabular-nums; font-size: max(13px, calc(var(--spl-nav, 10px) * 1.5)); line-height: 1; }
+:where(.spl .spl-akt) { color: var(--spl-nav-aktiv, inherit); font-weight: 600; }
+:where(.spl .spl-balken) { position: relative; width: min(240px, 60%); height: max(3px, calc(var(--spl-nav, 10px) * .4)); border-radius: 99px; overflow: hidden; }
+:where(.spl .spl-balken)::before { content: ""; position: absolute; inset: 0; background: var(--spl-nav-farbe, var(--spl-farbe)); opacity: .25; }
+:where(.spl .spl-balken > span) { position: absolute; left: 0; top: 0; bottom: 0; width: var(--spl-fortschritt, 0%); background: var(--spl-nav-aktiv, var(--spl-nav-farbe, var(--spl-farbe))); transition: width var(--spl-dauer, 500ms) var(--spl-kurve, ease); }
+
+/* Pause-Knopf (Autoplay) */
+:where(.spl .spl-pause) {
+	appearance: none;
+	-webkit-appearance: none;
+	display: inline-grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	margin: 0;
+	padding: 0;
+	border: 1.5px solid currentColor;
+	border-radius: 50%;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+}
+:where(.spl .spl-pause svg) { width: 55%; height: 55%; }
+
+/* Modus „Beim Scrollen“: Bühne bleibt stehen, Höhe setzt die Laufzeit */
+.spl-scroll .spl-buehne {
+	position: sticky;
+	top: var(--wp-admin--admin-bar--height, 0px);
+	min-height: calc(100vh - var(--wp-admin--admin-bar--height, 0px));
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+}
+.spl-scroll .spl-bahn { overflow: hidden; scroll-snap-type: none; }
+
+/* Nur für Screenreader */
+.spl-ansage { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+	.spl *, .spl *::before, .spl *::after { transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Block-Editor: Folien nebeneinander zum Bearbeiten */
+.spl-editor .spl-bahn { scrollbar-width: thin; scroll-snap-type: x proximity; }
+.spl-editor .spl-bahn > .spl-folie { min-height: 120px; }
+.spl-editor .spl-folie.is-selected, .spl-editor .spl-folie.has-child-selected { outline: 1px dashed var(--wp-admin-theme-color, #2f5bff); outline-offset: -1px; }
+.spl-editor-neu { margin-top: 8px; display: flex; justify-content: center; }

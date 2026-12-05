@@ -15,6 +15,7 @@ const { playwright } = require('../hilfe');
 const { WP_URL, WP_USER, WP_APP_PASSWORD, WP_PASSWORD } = process.env;
 const skip = WP_URL && WP_USER && WP_APP_PASSWORD ? false : 'kein echtes WordPress (WP_URL, WP_USER, WP_APP_PASSWORD)';
 const site = (WP_URL || '').replace(/\/+$/, '');
+const VERSION = /Version:\s+([\d.]+)/.exec(require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'wordpress-plugin', 'scrollplaner', 'scrollplaner.php'), 'utf8'))[1];
 const auth = 'Basic ' + Buffer.from(`${WP_USER}:${String(WP_APP_PASSWORD || '').replace(/\s+/g, '')}`).toString('base64');
 const rest = async (p, opt = {}) => {
   const [route, q] = p.split('?');
@@ -163,7 +164,7 @@ test('ZUS-01 Plugin als ZIP über „Plugin hochladen“ installieren, aktiviere
   execFileSync('bash', [path.join(ROOT, 'scripts', 'plugin-zip.sh')], { stdio: 'ignore' });
   // Ältere Version vorher entfernen: WordPress bietet „Ersetzen“ nicht immer an („Der Zielordner existiert bereits“)
   const alt = await rest('/plugins/scrollplaner/scrollplaner').catch(() => null);
-  if (alt && alt.version !== '1.0.0') {
+  if (alt && alt.version !== VERSION) {
     await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'inactive' }) });
     await rest('/plugins/scrollplaner/scrollplaner', { method: 'DELETE' });
   }
@@ -176,12 +177,12 @@ test('ZUS-01 Plugin als ZIP über „Plugin hochladen“ installieren, aktiviere
   assert.match(await p.textContent('#wpbody-content'), /Plugin (installed|updated) successfully|Plugin (wurde )?erfolgreich (installiert|aktualisiert)/);
   await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'active' }) });
   const plug = await rest('/plugins/scrollplaner/scrollplaner');
-  assert.strictEqual(plug.version, '1.0.0');
+  assert.strictEqual(plug.version, VERSION);
   await p.goto(`${site}/wp-admin/plugins.php`);
   assert.ok(await p.locator('tr[data-slug="scrollplaner"] a[href*="options-general.php?page=scrollplaner"]').count(), 'Link „Einstellungen“');
   await p.goto(`${site}/wp-admin/options-general.php?page=scrollplaner`);
   const text = await p.textContent('#scrollplaner-seite');
-  assert.match(text, /Plugin-Version\s*1\.0\.0/);
+  assert.ok(new RegExp('Plugin-Version\\s*' + VERSION.replace(/\./g, '\\.')).test(text), 'Version auf der Einstellungsseite');
   assert.match(text, /Anwendungspasswörter\s*verfügbar/);
   assert.match(text, /HTTPS\s*(aktiv|lokale Testumgebung)/);
   await p.close();
