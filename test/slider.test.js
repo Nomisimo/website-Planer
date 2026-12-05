@@ -321,6 +321,32 @@ test('FA-77 Design: Theme-Farben und eigene Farben, Pfeilstil und -position, Nav
   await S.close(); await T.close();
 });
 
+test('FA-77 Handy: Pfeile, Pause und Navigation liegen unter den Folien, nie über dem Inhalt', { skip: ohnePhp }, async () => {
+  const faelle = [
+    { pfeilPos: 'innen', navPos: 'innen', autoplay: true },
+    { pfeilPos: 'aussen', navPos: 'unten', nav: 'zahlen' },
+    { pfeilPos: 'innen', navPos: 'unten', nav: 'striche', modus: 'scroll' },
+  ];
+  for (const a of faelle) {
+    const S = await seite(html5(a), { width: 390, height: 800 });
+    const m = await S.p.evaluate(() => {
+      const box = (e) => e.getBoundingClientRect(), b = box(document.querySelector('.spl-bahn'));
+      const teile = [...document.querySelectorAll('.spl-pfeil, .spl-pause, .spl-nav')].filter((e) => e.offsetParent !== null).map(box);
+      return { teile: teile.length, ueber: teile.filter((t) => t.top < b.bottom - 0.5 && t.bottom > b.top + 0.5).length,
+        breit: Math.round(b.width), aussen: teile.filter((t) => t.left < -0.5 || t.right > innerWidth + 0.5).length };
+    });
+    assert.ok(m.teile >= 3, JSON.stringify(a) + ' ' + JSON.stringify(m));
+    assert.strictEqual(m.ueber, 0, 'Bedienelemente über den Folien: ' + JSON.stringify(a));
+    assert.strictEqual(m.aussen, 0, 'Bedienelemente außerhalb des Bildschirms: ' + JSON.stringify(a));
+    assert.strictEqual(m.breit, 390, 'Folien nutzen die ganze Breite');
+    await S.close();
+  }
+  // Desktop unverändert: Pfeile innen liegen auf der Bahn
+  const D = await seite(html5({ pfeilPos: 'innen' }));
+  assert.ok(await D.p.evaluate(() => { const b = document.querySelector('.spl-bahn').getBoundingClientRect(), a = document.querySelector('.spl-weiter').getBoundingClientRect(); return a.top > b.top && a.bottom < b.bottom && a.right < b.right; }));
+  await D.close();
+});
+
 test('FA-78 Ohne JavaScript scrollbar ohne Bedienelemente, bei reduzierter Bewegung kein Autoplay und kein Scroll-Modus', { skip: ohnePhp }, async () => {
   let S = await seite(html5({ autoplay: true, uebergang: 'blenden' }), { js: false });
   const ohne = await S.p.evaluate(() => ({ pfeil: getComputedStyle(document.querySelector('.spl-pfeil')).display, nav: getComputedStyle(document.querySelector('.spl-leiste')).display, bahn: getComputedStyle(document.querySelector('.spl-bahn')).overflowX, snap: getComputedStyle(document.querySelector('.spl-bahn')).scrollSnapType }));

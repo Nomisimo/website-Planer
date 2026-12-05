@@ -2,7 +2,7 @@
 Requires at least: 6.3
 Tested up to: 6.4
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPL-2.0-or-later
 
 Blöcke „Scrollplaner-Szene“ (scroll-animierte Abschnitte aus der Scrollplaner-App) und „Scrollplaner-Slider“.
@@ -33,6 +33,8 @@ Mit dem Plugin sendet die Scrollplaner-App Szenen als eigenen Block statt als HT
 Das Plugin hinterlässt keine Daten. Seiten mit Szenen oder Slidern behalten Texte, Bilder und Buttons als normale Blöcke.
 
 == Changelog ==
+= 1.2.1 =
+* Slider auf dem Handy: Pfeile, Pause und Navigation stehen unter den Folien statt über dem Inhalt.
 = 1.2.0 =
 * Bearbeitungssperre für die App (gleichzeitiges Bearbeiten), Route scrollplaner/v1/sperre.
 = 1.1.0 =
