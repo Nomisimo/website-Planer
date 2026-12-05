@@ -315,9 +315,14 @@ test('ZUS-36 Echtes WordPress: alle Core-Blöcke aus dem Block-Editor der App se
   assert.strictEqual(zurueck, bloecke, 'WordPress speichert die Blöcke Zeichen für Zeichen');
   if (editorZugang) {
     const { p, r: e } = await editorPruefen(neu.id);
+    const wpv = /(?:^|\s)branch-(\d+)-(\d+)/.exec(await p.evaluate(() => document.body.className));
     await p.close();
-    assert.deepStrictEqual(e.alle.filter((b) => !b.valid).map((b) => b.name), [], 'keine ungültigen Blöcke');
-    assert.strictEqual(e.warnungen, 0);
+    // Der Block-Editor der App speichert wie WordPress 7.0. Ältere Versionen erwarten beim Cover anderes Markup (D-70);
+    // alle anderen Blöcke müssen auch dort gültig sein.
+    const alt = wpv ? +wpv[1] < 7 : false, erlaubt = alt ? ['core/cover'] : [];
+    const ungueltig = e.alle.filter((b) => !b.valid).map((b) => b.name);
+    assert.deepStrictEqual(ungueltig.filter((n) => !erlaubt.includes(n)), [], 'keine ungültigen Blöcke');
+    assert.strictEqual(e.warnungen, ungueltig.length);
     for (const n of ['core/table', 'core/cover', 'core/gallery', 'core/details', 'core/media-text', 'core/query']) assert.ok(e.alle.some((b) => b.name === n), n + ' fehlt im Editor');
   }
 });
