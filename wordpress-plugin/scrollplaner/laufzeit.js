@@ -9,7 +9,7 @@ function plInterp(ks,p){
   return ks[ks.length-1];
 }
 function plRun(sc,scroller){
-  var D=JSON.parse(sc.querySelector('.pl-data').textContent),A=D.a,mode='d',u=1,raf=0,els={};
+  var D=JSON.parse(sc.querySelector('.pl-data').textContent),A=D.a,mode='d',u=1,raf=0,els={},Q={},M={},T0=0;
   var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   for(var k in A){if(!/^[a-z0-9]+$/i.test(k))continue;var n=sc.querySelector('.pl-e'+k);if(n){els[k]=n;n._v=n.tagName=='VIDEO'?n:n.querySelector('video')}}
   var bu=D.pin?sc.querySelector('.pl-buehne'):null;
@@ -23,12 +23,19 @@ function plRun(sc,scroller){
     var span=r.height-vh,p=span>0?-top/span:(0>top?1:0);
     /* ZUS-22: ohne angeheftete Szene zählt die Timeline Design-px ab Szenenanfang (Strecke = Höhe minus angenommene Fensterhöhe); höhere Fenster stauchen, damit das Ende erreicht wird */
     if(!bu){var L=D[mode],sd=L.h-Math.max(L.vh,vh/u);if(sd>0){span=sd*u;p=-top/span}}p=Math.max(0,Math.min(1,p));
-    for(var k in els){var ks=A[k][mode],v=plInterp(ks,p),n=els[k],o=0;
+    var now=Date.now(),dt=T0?now-T0:0,weiter=false;
+    for(var k in els){var a=A[k],ks=a[mode],q=p,o=0,i;
+      /* ZUS-25: fertig abspielen = Ziel ist der nächste Keyframe, dorthin gleitet die Animation in der Zeit; ZUS-26: nur einmal = nie zurück */
+      if(a.sn&&ks.length){q=ks[ks.length-1].t;for(i=0;ks.length>i;i++){if(ks[i].t>=p){q=ks[i].t;break}}}
+      if(a.on){if(M[k]!=null&&M[k]>q)q=M[k];M[k]=q}
+      if(a.sn&&Q[k]!=null){var c=Q[k],d=q-c;if(Math.abs(d)>.0005){weiter=true;q=c+d*Math.min(1,dt/140)}}
+      Q[k]=q;var v=plInterp(ks,q),n=els[k];
       if(!v){n.style.opacity='';n.style.transform='';continue}
       /* ZUS-20: angeheftet von Keyframe i bis i+1 = mit dem Scroll mitlaufen, danach normal weiter */
-      if(!bu)for(var i=0;ks.length-1>i;i++){if(ks[i].pin&&p>ks[i].t)o+=Math.min(p,ks[i+1].t)-ks[i].t}
+      if(!bu)for(i=0;ks.length-1>i;i++){if(ks[i].pin&&p>ks[i].t)o+=Math.min(p,ks[i+1].t)-ks[i].t}
       n.style.opacity=v.o;n.style.transform='translate('+(v.x*u)+'px,'+(v.y*u+o*span)+'px) scale('+v.s+') rotate('+v.r+'deg)';
-      var vd=n._v;if(vd&&v.v!=null&&vd.readyState>=1){var tv=Math.max(0,Math.min(v.v,(vd.duration||1e9)-.05));if(Math.abs(vd.currentTime-tv)>.04){vd.pause();vd.currentTime=tv}}}}
+      var vd=n._v;if(vd&&v.v!=null&&vd.readyState>=1){var tv=Math.max(0,Math.min(v.v,(vd.duration||1e9)-.05));if(Math.abs(vd.currentTime-tv)>.04){vd.pause();vd.currentTime=tv}}}
+    T0=weiter?now:0;if(weiter&&!raf)raf=requestAnimationFrame(tick)}
   function on(){if(!raf)raf=requestAnimationFrame(tick)}
   var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});
   var ro=new ResizeObserver(size);ro.observe(sc);if(bu)window.addEventListener('resize',size);size();
