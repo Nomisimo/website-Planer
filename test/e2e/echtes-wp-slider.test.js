@@ -1,5 +1,6 @@
 // Slider-Block im echten WordPress (FA-70, FA-77, FA-79): Block-Editor einfügen, einstellen, speichern, gültig, auf der Seite bedienbar.
 // Braucht WP_URL, WP_USER, WP_APP_PASSWORD und WP_PASSWORD (Anmeldung im Browser), z. B. aus scripts/wp-lokal.sh.
+// Am Testserver mit Proxy-Anmeldung: NODE_USE_ENV_PROXY=1 WP_APP_PASSWORD=dummy, ohne WP_PASSWORD.
 // Mit WP_PLUGIN_DIR (lokales WordPress) kopiert der Test das Plugin hinein. Ohne (fremder Server) läuft er nur, wenn der Slider dort schon installiert ist,
 // und ändert keine Plugins. Angelegte Seiten tragen das Präfix „Scrollplaner-Test Slider“ und werden danach gelöscht.
 'use strict';
@@ -9,7 +10,7 @@ const fs = require('fs'), path = require('path');
 const { playwright } = require('../hilfe');
 
 const { WP_URL, WP_USER, WP_APP_PASSWORD, WP_PASSWORD, WP_PLUGIN_DIR } = process.env;
-const skip = WP_URL && WP_USER && WP_APP_PASSWORD && WP_PASSWORD ? false : 'kein echtes WordPress mit Anmeldung (WP_URL, WP_USER, WP_APP_PASSWORD, WP_PASSWORD)';
+const skip = WP_URL && WP_USER && WP_APP_PASSWORD ? false : 'kein echtes WordPress (WP_URL, WP_USER, WP_APP_PASSWORD)';
 const site = (WP_URL || '').replace(/\/+$/, '');
 const auth = 'Basic ' + Buffer.from(`${WP_USER}:${String(WP_APP_PASSWORD || '').replace(/\s+/g, '')}`).toString('base64');
 const rest = async (p, opt = {}) => {
@@ -19,7 +20,7 @@ const rest = async (p, opt = {}) => {
 };
 const PLUGIN = path.join(__dirname, '..', '..', 'wordpress-plugin', 'scrollplaner');
 
-let B, ctx, sliderDa = false, kopiert = false;
+let B, ctx, sliderDa = false, kopiert = false, angemeldet = false;
 const seiten = [];
 before(async () => {
   if (skip) return;
@@ -31,12 +32,18 @@ before(async () => {
   }
   sliderDa = !!(await rest('/block-types/scrollplaner/slider').catch(() => null));
   const { chromium } = playwright();
-  B = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
+  const opt = process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {};
+  if (process.env.HTTPS_PROXY) opt.proxy = { server: process.env.HTTPS_PROXY }; // Testserver: Proxy meldet den Browser an
+  B = await chromium.launch(opt);
   ctx = await B.newContext({ viewport: { width: 1440, height: 900 } });
+  await ctx.route(/gravatar\.com/, (r) => r.abort());
   const p = await ctx.newPage();
-  await p.goto(`${site}/wp-login.php`);
-  await p.fill('#user_login', WP_USER); await p.fill('#user_pass', WP_PASSWORD);
-  await Promise.all([p.waitForURL(/wp-admin/), p.click('#wp-submit')]);
+  if (WP_PASSWORD) {
+    await p.goto(`${site}/wp-login.php`);
+    await p.fill('#user_login', WP_USER); await p.fill('#user_pass', WP_PASSWORD);
+    await Promise.all([p.waitForURL(/wp-admin/), p.click('#wp-submit')]);
+  } else await p.goto(`${site}/wp-admin/`, { waitUntil: 'domcontentloaded' });
+  angemeldet = /\/wp-admin\//.test(p.url()) && !/wp-login\.php/.test(p.url());
   await p.close();
 });
 after(async () => {
@@ -51,7 +58,7 @@ after(async () => {
 async function editor(id) {
   const p = await ctx.newPage(), fehler = [];
   p.on('pageerror', (e) => fehler.push(e.message));
-  await p.goto(`${site}/wp-admin/post.php?post=${id}&action=edit`);
+  await p.goto(`${site}/wp-admin/post.php?post=${id}&action=edit`, { waitUntil: 'domcontentloaded' });
   await p.waitForFunction(() => window.wp && wp.data && wp.data.select('core/block-editor') && wp.data.select('core/editor').getCurrentPostId(), null, { timeout: 60000 });
   await p.evaluate(() => { try { wp.data.dispatch('core/preferences').set('core/edit-post', 'welcomeGuide', false); } catch (_) {} });
   await p.keyboard.press('Escape').catch(() => {});
@@ -64,6 +71,7 @@ const ungueltig = (p) => p.evaluate(() => {
 
 test('FA-79 Slider im echten Block-Editor einfügen, einstellen, speichern: gültig, normale Block-Einstellungen, Ausgabe auf der Seite', { skip }, async (t) => {
   if (!sliderDa) return t.skip('Slider-Block auf diesem WordPress nicht installiert (Plugin 1.1)');
+  if (!angemeldet) return t.skip('keine Anmeldung im Browser (WP_PASSWORD oder Proxy)');
   const seite = await rest('/pages', { method: 'POST', body: JSON.stringify({ title: 'Scrollplaner-Test Slider ' + new Date().toISOString().slice(0, 16), status: 'publish', content: '' }) });
   seiten.push(seite.id);
   let { p, fehler } = await editor(seite.id);
