@@ -33,6 +33,21 @@ function createWindow() {
   win.on('closed', () => { win = null; });
 }
 
+/* Fenster „Blöcke bauen“ (FA-88): eigene Gutenberg-Blöcke aus Bauplänen */
+let bloeckeWin = null;
+function openBloecke() {
+  if (bloeckeWin) { bloeckeWin.focus(); return; }
+  bloeckeWin = new BrowserWindow({
+    width: 1360, height: 880, minWidth: 960, minHeight: 600, title: 'Blöcke bauen – Website Planer', backgroundColor: nativeTheme.shouldUseDarkColors ? '#0d0e10' : '#e3e1dc', show: false,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true },
+  });
+  bloeckeWin.loadFile(path.join(__dirname, 'renderer', 'bloecke.html'));
+  bloeckeWin.once('ready-to-show', () => bloeckeWin.show());
+  bloeckeWin.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  bloeckeWin.webContents.on('will-navigate', (e, url) => { e.preventDefault(); if (/^https?:/i.test(url)) shell.openExternal(url); });
+  bloeckeWin.on('closed', () => { bloeckeWin = null; });
+}
+
 function openPath(p) {
   try { win.webContents.send('open-file', { path: p, text: projekt.aufloesen(fs.readFileSync(p, 'utf8'), p) }); }
   catch (e) { dialog.showErrorBox('Datei konnte nicht geöffnet werden', String(e.message)); }
@@ -54,7 +69,7 @@ function buildMenu() {
       item('Rückgängig', 'undo', 'CmdOrCtrl+Z'), item('Wiederholen', 'redo', isMac ? 'Cmd+Shift+Z' : 'Ctrl+Y'), { type: 'separator' },
       { role: 'cut', label: 'Ausschneiden' }, { role: 'copy', label: 'Kopieren' }, { role: 'paste', label: 'Einfügen' }, { role: 'selectAll', label: 'Alles auswählen' },
     ] },
-    { label: 'WordPress', submenu: [item('Verbindung und Seiten …', 'wp', 'CmdOrCtrl+Shift+W'), item('Code-Export anzeigen …', 'export')] },
+    { label: 'WordPress', submenu: [item('Verbindung und Seiten …', 'wp', 'CmdOrCtrl+Shift+W'), item('Code-Export anzeigen …', 'export'), { type: 'separator' }, { label: 'Blöcke bauen …', accelerator: 'CmdOrCtrl+Shift+B', click: () => openBloecke() }] },
     { label: 'Ansicht', submenu: [
       item('Vorschau', 'preview', 'CmdOrCtrl+P'), { type: 'separator' },
       { label: 'Erscheinungsbild', submenu: [['themeSystem', 'Wie System', 'system'], ['themeLight', 'Hell', 'light'], ['themeDark', 'Dunkel', 'dark']].map(([c, l, t]) => ({ label: l, type: 'radio', checked: nativeTheme.themeSource === t, click: () => send(c) })) },
@@ -108,6 +123,25 @@ ipcMain.handle('project:save', async (_e, text, p, name) => {
   fs.writeFileSync(p, projekt.portabel(text, p), 'utf8'); // Medien nach <name>-medien/ (FA-63)
   app.addRecentDocument(p);
   return p;
+});
+/* Baupläne eigener Blöcke (FA-81, FA-88): nur über das Plugin, Prüfung macht der Server */
+const fensterVon = (e) => BrowserWindow.fromWebContents(e.sender) || win;
+ipcMain.handle('bausteine:liste', async () => wpClient().bausteine());
+ipcMain.handle('bausteine:senden', async (_e, b) => wpClient().bausteinSenden(b));
+ipcMain.handle('bausteine:loeschen', async (_e, name) => wpClient().bausteinLoeschen(String(name)));
+ipcMain.handle('bausteine:theme', async () => wpClient().theme());
+ipcMain.handle('bausteine:oeffnen', async (e) => {
+  const r = await dialog.showOpenDialog(fensterVon(e), { properties: ['openFile'], filters: [{ name: 'Bauplan', extensions: ['json'] }] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const st = fs.statSync(r.filePaths[0]);
+  if (st.size > 200000) throw new Error('Die Datei ist zu groß für einen Bauplan. Eine andere Datei wählen.');
+  return fs.readFileSync(r.filePaths[0], 'utf8');
+});
+ipcMain.handle('bausteine:speichern', async (e, name, text) => {
+  const r = await dialog.showSaveDialog(fensterVon(e), { defaultPath: String(name).replace(/[^a-z0-9-]/gi, '') + '.json', filters: [{ name: 'Bauplan', extensions: ['json'] }] });
+  if (r.canceled || !r.filePath) return null;
+  fs.writeFileSync(r.filePath, String(text), 'utf8');
+  return r.filePath;
 });
 ipcMain.handle('file:saveText', async (_e, name, text) => {
   const r = await dialog.showSaveDialog(win, { defaultPath: name, filters: [{ name: 'HTML', extensions: ['html'] }, { name: 'Text', extensions: ['txt'] }] });

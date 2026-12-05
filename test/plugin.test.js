@@ -178,7 +178,7 @@ function wp_set_post_lock($id) { $GLOBALS['meta'][$id]['_edit_lock'] = time() . 
   fs.writeFileSync(f, `<?php define('ABSPATH', ${JSON.stringify(tmp + '/')});
 function wp_json_file_decode($f, $o = array()) { return json_decode(file_get_contents($f), !empty($o['associative'])); }
 $GLOBALS['routen'] = array(); $in = json_decode(file_get_contents('php://stdin'), true); $GLOBALS['meta'] = $in['meta']; $GLOBALS['ich'] = $in['ich'];
-function add_action($h, $f) { if ($h === 'rest_api_init') $GLOBALS['init'] = $f; } function add_filter() {} function plugin_basename($f) { return basename($f); }
+function add_action($h, $f) { if ($h === 'rest_api_init' && $f === 'scrollplaner_sperre_routen') $GLOBALS['init'] = $f; } function add_filter() {} function plugin_basename($f) { return basename($f); }
 function register_rest_route($ns, $r, $a) { $GLOBALS['routen'][$ns . $r] = $a; } function absint($v) { return abs((int) $v); }
 class WP_REST_Request implements ArrayAccess { public $p; function __construct($p) { $this->p = $p; } function offsetExists($k): bool { return isset($this->p[$k]); } #[\\ReturnTypeWillChange] function offsetGet($k) { return $this->p[$k]; } function offsetSet($k, $v): void {} function offsetUnset($k): void {} }
 function get_post($id) { return in_array((int) $id, array(7, 8), true) ? (object) array('ID' => (int) $id, 'post_type' => $id == 8 ? 'attachment' : 'page') : null; }

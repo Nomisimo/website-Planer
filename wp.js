@@ -101,6 +101,11 @@ function client({ url, user, pass }, fetchImpl = fetch) {
     sperre: (id) => req(`/sperre/${+id}`, {}, true, 'scrollplaner/v1'),
     sperreSetzen: (id) => req(`/sperre/${+id}`, { method: 'POST' }, true, 'scrollplaner/v1'),
     sperreFrei: (id) => req(`/sperre/${+id}`, { method: 'DELETE' }, true, 'scrollplaner/v1'),
+    /* Baupläne eigener Blöcke (FA-81): lesen, speichern (nur Administratoren), löschen; Theme-Farben und Schriftgrößen */
+    bausteine: () => req('/bausteine', {}, true, 'scrollplaner/v1'),
+    bausteinSenden: (b) => req('/bausteine', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }, true, 'scrollplaner/v1'),
+    bausteinLoeschen: (name) => req(`/bausteine/${encodeURIComponent(name)}`, { method: 'DELETE' }, true, 'scrollplaner/v1'),
+    theme: () => req('/theme', {}, true, 'scrollplaner/v1'),
     async upload({ src, name }) {
       const { buf, mime, file } = readMedia(src, name);
       const j = await req('/media', { method: 'POST', headers: { 'Content-Type': mime, 'Content-Disposition': `attachment; filename="${file}"` }, body: buf });

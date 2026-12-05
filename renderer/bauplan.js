@@ -1,0 +1,303 @@
+/* Baupläne für eigene Blöcke (Block-Builder, FA-80 bis FA-87, NFA-21).
+   Gleiche Prüfung und gleiches CSS wie wordpress-plugin/scrollplaner/bausteine/bausteine.php (Test vergleicht beide).
+   Läuft im Fenster „Blöcke bauen“ (window.Bauplan) und in Node (module.exports). Keine Abhängigkeiten. */
+( function ( global ) {
+	'use strict';
+
+	// Muss identisch mit bausteine/regeln.json sein (Test FA-80).
+	var REGELN = {
+		v: 1,
+		typen: [ 'gruppe', 'ueberschrift', 'text', 'bild', 'button', 'wiederholung' ],
+		symbole: [ 'block-default', 'list-view', 'grid-view', 'clock', 'calendar-alt', 'star-filled', 'format-quote', 'editor-help', 'chart-bar', 'groups', 'admin-site', 'images-alt2' ],
+		animationen: [ 'keine', 'einblenden', 'von-unten', 'linie' ],
+		grenzen: { tiefe: 6, knoten: 80, bytes: 60000, titel: 60, beschreibung: 200, platzhalter: 80 },
+		stil: {
+			layout: { typ: 'wahl', werte: [ 'stapel', 'reihe', 'raster' ], std: 'stapel' },
+			spalten: { typ: 'zahl', min: 1, max: 6, std: 3 },
+			mobil: { typ: 'wahl', werte: [ 'stapel', 'gleich' ], std: 'stapel' },
+			abstand: { typ: 'zahl', min: 0, max: 120, std: 16 },
+			innen: { typ: 'zahl', min: 0, max: 120, std: 0 },
+			ausrichten: { typ: 'wahl', werte: [ 'strecken', 'start', 'mitte', 'ende' ], std: 'strecken' },
+			breite: { typ: 'zahl', min: 0, max: 1600, std: 0 },
+			hg: { typ: 'farbe', std: '' },
+			farbe: { typ: 'farbe', std: '' },
+			rundung: { typ: 'zahl', min: 0, max: 64, std: 0 },
+			rahmen: { typ: 'zahl', min: 0, max: 8, std: 0 },
+			rahmenFarbe: { typ: 'farbe', std: '' },
+			schatten: { typ: 'wahl', werte: [ 'kein', 'leicht', 'mittel', 'stark' ], std: 'kein' },
+			schrift: { typ: 'slug', std: '' },
+			textAusrichtung: { typ: 'wahl', werte: [ '', 'links', 'mitte', 'rechts' ], std: '' },
+			deko: { typ: 'wahl', werte: [ 'keine', 'linie', 'linie-mitte', 'punkt', 'nummer' ], std: 'keine' },
+			dekoFarbe: { typ: 'farbe', std: '' },
+			dekoGroesse: { typ: 'zahl', min: 6, max: 48, std: 14 }
+		}
+	};
+	var R = REGELN;
+
+	function fehler( code, text ) { return { __fehler: code, text: text }; }
+	function istFehler( x ) { return !! ( x && typeof x === 'object' && x.__fehler ); }
+	function istObjekt( x ) { return !! x && typeof x === 'object'; }
+	function bytes( s ) { return unescape( encodeURIComponent( s ) ).length; }
+	// PHP trim(): nur " \t\n\r\0\x0B"
+	function phpTrim( s ) { return s.replace( /^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, '' ); }
+
+	function text( v, max, std ) {
+		if ( typeof v !== 'string' ) return std === undefined ? '' : std;
+		v = v.replace( /[\x00-\x1f\x7f<>"`]/g, '' ).replace( /^ +| +$/g, '' );
+		return Array.from( v ).slice( 0, max ).join( '' );
+	}
+
+	var WS = '[ \\t\\n\\x0B\\f\\r]';
+	var N = WS + '*\\d{1,3}(?:\\.\\d+)?%?' + WS + '*';
+	var RE_HEX = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+	var RE_RGB = new RegExp( '^rgba?\\(' + N + ',' + N + ',' + N + '(?:,' + WS + '*(?:0|1|0?\\.\\d+)' + WS + '*)?\\)$', 'i' );
+	var RE_VAR = /^var\(--wp--preset--color--[a-z0-9-]{1,60}\)$/;
+	function farbe( v ) {
+		if ( typeof v !== 'string' || bytes( v ) > 80 ) return '';
+		v = phpTrim( v );
+		return RE_HEX.test( v ) || RE_RGB.test( v ) || RE_VAR.test( v ) ? v : '';
+	}
+
+	function stil( s ) {
+		s = istObjekt( s ) && ! Array.isArray( s ) ? s : {};
+		var out = {};
+		Object.keys( R.stil ).forEach( function ( k ) {
+			var r = R.stil[ k ], v = Object.prototype.hasOwnProperty.call( s, k ) ? s[ k ] : null;
+			if ( r.typ === 'wahl' ) v = typeof v === 'string' && r.werte.indexOf( v ) >= 0 ? v : r.std;
+			else if ( r.typ === 'zahl' ) v = typeof v === 'number' && isFinite( v ) ? Math.round( Math.max( r.min, Math.min( r.max, v ) ) ) : r.std;
+			else if ( r.typ === 'farbe' ) v = farbe( v );
+			else if ( r.typ === 'slug' ) v = typeof v === 'string' && /^[a-z0-9-]{1,40}$/.test( v ) ? v : '';
+			if ( v !== r.std ) out[ k ] = v;
+		} );
+		return out;
+	}
+
+	function knoten( k, tiefe, inWdh, z, ids ) {
+		if ( ! istObjekt( k ) ) return fehler( 'baustein_knoten', 'Ein Teil des Bauplans ist kein Objekt. Bauplan in der App neu speichern.' );
+		if ( tiefe > R.grenzen.tiefe ) return fehler( 'baustein_tiefe', 'Der Bauplan ist zu tief verschachtelt (höchstens ' + R.grenzen.tiefe + ' Ebenen). Gruppen zusammenfassen.' );
+		if ( ++z.n > R.grenzen.knoten ) return fehler( 'baustein_knoten', 'Der Bauplan hat zu viele Teile (höchstens ' + R.grenzen.knoten + '). Teile entfernen.' );
+		var typ = k.typ;
+		if ( typeof typ !== 'string' || R.typen.indexOf( typ ) < 0 ) return fehler( 'baustein_typ', 'Unbekannter Bauteil-Typ. Erlaubt sind Gruppe, Überschrift, Text, Bild, Button und Wiederholung.' );
+		var id = k.id;
+		if ( typeof id !== 'string' || ! /^[a-z0-9]{1,12}$/.test( id ) || ids[ id ] ) return fehler( 'baustein_id', 'Ein Bauteil hat keine gültige oder eine doppelte Kennung. Bauplan in der App neu speichern.' );
+		ids[ id ] = true;
+		if ( typ === 'wiederholung' && inWdh ) return fehler( 'baustein_wdh', 'Eine Wiederholung darf nicht in einer anderen Wiederholung stehen.' );
+		var out = { id: id, typ: typ, stil: stil( k.stil ) };
+		if ( typ === 'ueberschrift' ) {
+			var e = k.ebene === undefined ? 3 : k.ebene;
+			out.ebene = Number.isInteger( e ) && e >= 1 && e <= 6 ? e : 3;
+		}
+		if ( typ === 'ueberschrift' || typ === 'text' || typ === 'button' ) out.platzhalter = text( k.platzhalter === undefined ? '' : k.platzhalter, R.grenzen.platzhalter );
+		if ( typ === 'wiederholung' ) {
+			var a = k.anzahl === undefined ? 3 : k.anzahl;
+			out.anzahl = Number.isInteger( a ) && a >= 1 && a <= 12 ? a : 3;
+			out.titel = text( k.titel === undefined ? '' : k.titel, 40, 'Eintrag' ) || 'Eintrag';
+		}
+		if ( typ === 'gruppe' || typ === 'wiederholung' ) {
+			out.kinder = [];
+			var kinder = istObjekt( k.kinder ) ? ( Array.isArray( k.kinder ) ? k.kinder : Object.keys( k.kinder ).map( function ( x ) { return k.kinder[ x ]; } ) ) : [];
+			for ( var i = 0; i < kinder.length; i++ ) {
+				var x = knoten( kinder[ i ], tiefe + 1, inWdh || typ === 'wiederholung', z, ids );
+				if ( istFehler( x ) ) return x;
+				out.kinder.push( x );
+			}
+			if ( typ === 'wiederholung' && ! out.kinder.length ) return fehler( 'baustein_leer', 'Eine Wiederholung braucht mindestens ein Bauteil (z. B. Überschrift und Text).' );
+		}
+		return out;
+	}
+
+	function pruefen( roh ) {
+		if ( typeof roh === 'string' ) {
+			if ( bytes( roh ) > R.grenzen.bytes ) return fehler( 'baustein_gross', 'Der Bauplan ist zu groß. Teile entfernen.' );
+			try { roh = JSON.parse( roh ); } catch ( e ) { roh = null; }
+		}
+		if ( ! istObjekt( roh ) ) return fehler( 'baustein_format', 'Der Bauplan ist kein gültiges JSON-Objekt. Datei in der App neu speichern.' );
+		if ( bytes( JSON.stringify( roh ) ) > R.grenzen.bytes ) return fehler( 'baustein_gross', 'Der Bauplan ist zu groß. Teile entfernen.' );
+		var name = roh.name;
+		if ( typeof name !== 'string' || ! /^[a-z][a-z0-9-]{1,39}$/.test( name ) || name.indexOf( '--' ) >= 0 || name.slice( -1 ) === '-' ) {
+			return fehler( 'baustein_name', 'Der Name darf nur Kleinbuchstaben, Ziffern und einzelne Bindestriche enthalten, beginnt mit einem Buchstaben und hat 2 bis 40 Zeichen.' );
+		}
+		var wurz = knoten( roh.wurzel === undefined ? null : roh.wurzel, 1, false, { n: 0 }, {} );
+		if ( istFehler( wurz ) ) return wurz;
+		if ( wurz.typ !== 'gruppe' ) return fehler( 'baustein_wurzel', 'Der oberste Teil eines Blocks muss eine Gruppe sein.' );
+		var titel = text( roh.titel === undefined ? '' : roh.titel, R.grenzen.titel );
+		return {
+			v: 1,
+			name: name,
+			titel: titel !== '' ? titel : name,
+			beschreibung: text( roh.beschreibung === undefined ? '' : roh.beschreibung, R.grenzen.beschreibung ),
+			symbol: typeof roh.symbol === 'string' && R.symbole.indexOf( roh.symbol ) >= 0 ? roh.symbol : 'block-default',
+			anim: typeof roh.anim === 'string' && R.animationen.indexOf( roh.anim ) >= 0 ? roh.anim : 'keine',
+			wurzel: wurz
+		};
+	}
+
+	// ---------- CSS (wie scrollplaner_baustein_css) ----------
+	function voll( s ) {
+		var out = {};
+		Object.keys( R.stil ).forEach( function ( k ) { out[ k ] = Object.prototype.hasOwnProperty.call( s, k ) ? s[ k ] : R.stil[ k ].std; } );
+		return out;
+	}
+	function cssContainer( s ) {
+		var d = [], l = s.deko === 'linie-mitte' ? 'stapel' : s.layout;
+		if ( l === 'stapel' ) d.push( 'display:flex', 'flex-direction:column' );
+		else if ( l === 'reihe' ) d.push( 'display:flex', 'flex-direction:row', 'flex-wrap:wrap' );
+		else d.push( 'display:grid', 'grid-template-columns:repeat(' + s.spalten + ',minmax(0,1fr))' );
+		d.push( 'gap:' + s.abstand + 'px' );
+		var a = { start: 'flex-start', mitte: 'center', ende: 'flex-end' };
+		if ( a[ s.ausrichten ] ) d.push( 'align-items:' + a[ s.ausrichten ] );
+		return d;
+	}
+	function cssBox( s ) {
+		var d = [];
+		if ( s.innen > 0 ) d.push( 'padding:' + s.innen + 'px' );
+		if ( s.breite > 0 ) d.push( 'max-width:' + s.breite + 'px', 'margin-inline:auto' );
+		if ( s.hg !== '' ) d.push( 'background:' + s.hg );
+		if ( s.farbe !== '' ) d.push( 'color:' + s.farbe );
+		if ( s.rundung > 0 ) d.push( 'border-radius:' + s.rundung + 'px' );
+		if ( s.rahmen > 0 ) d.push( 'border:' + s.rahmen + 'px solid ' + ( s.rahmenFarbe !== '' ? s.rahmenFarbe : 'currentColor' ) );
+		var sch = { leicht: '0 1px 3px rgba(0,0,0,.12)', mittel: '0 6px 20px rgba(0,0,0,.14)', stark: '0 18px 40px rgba(0,0,0,.24)' };
+		if ( sch[ s.schatten ] ) d.push( 'box-shadow:' + sch[ s.schatten ] );
+		if ( s.schrift !== '' ) d.push( 'font-size:var(--wp--preset--font-size--' + s.schrift + ')' );
+		var ta = { links: 'left', mitte: 'center', rechts: 'right' };
+		if ( ta[ s.textAusrichtung ] ) d.push( 'text-align:' + ta[ s.textAusrichtung ] );
+		return d;
+	}
+	function regel( out, sel, d ) { if ( d.length ) out.push( sel + '{' + d.join( ';' ) + '}' ); }
+	function cssKnoten( k, root, n, istWurzel, out ) {
+		var s = voll( k.stil ), sel = istWurzel ? root : root + ' .plb-' + n + '__' + k.id;
+		if ( k.typ === 'gruppe' ) {
+			regel( out, sel, cssContainer( s ).concat( cssBox( s ) ) );
+			out.push( sel + '>*{margin-block:0}' );
+			if ( s.layout === 'reihe' ) out.push( sel + '>*{flex:1 1 0;min-width:0}' );
+			if ( s.mobil === 'stapel' && s.layout !== 'stapel' ) out.push( '@media (max-width:600px){' + sel + '{display:flex;flex-direction:column}}' );
+		} else if ( k.typ === 'wiederholung' ) {
+			var L = sel + '-liste', E = sel, dl = cssContainer( s );
+			if ( s.deko !== 'keine' ) {
+				dl.push( '--plb-g:' + s.dekoGroesse + 'px' );
+				dl.push( '--plb-f:' + ( s.dekoFarbe !== '' ? s.dekoFarbe : 'currentColor' ) );
+			}
+			regel( out, L, dl );
+			out.push( L + '>*{margin-block:0}' );
+			if ( s.layout === 'reihe' && s.deko !== 'linie-mitte' ) out.push( L + '>*{flex:1 1 0;min-width:0}' );
+			if ( s.mobil === 'stapel' && s.layout !== 'stapel' && s.deko !== 'linie-mitte' ) out.push( '@media (max-width:600px){' + L + '{display:flex;flex-direction:column}}' );
+			regel( out, E, [ 'display:flex', 'flex-direction:column', 'gap:' + Math.min( s.abstand, 16 ) + 'px' ].concat( cssBox( s ) ) );
+			out.push( E + '>*{margin-block:0}' );
+			var punkt = 'content:"";position:absolute;top:.4em;width:var(--plb-g);height:var(--plb-g);border-radius:50%;background:var(--plb-f,currentColor)';
+			if ( s.deko === 'linie' ) {
+				out.push( L + '{position:relative;padding-left:calc(var(--plb-g)*2)}' );
+				out.push( L + '::before{content:"";position:absolute;left:calc(var(--plb-g) - 1px);top:0;bottom:0;width:2px;background:var(--plb-f,currentColor);transform-origin:top;transform:scaleY(var(--plb-p,1))}' );
+				out.push( E + '{position:relative}' );
+				out.push( E + '::before{' + punkt + ';left:calc(var(--plb-g)*-1.5)}' );
+			} else if ( s.deko === 'linie-mitte' ) {
+				out.push( L + '{position:relative}' );
+				out.push( L + '::before{content:"";position:absolute;left:calc(50% - 1px);top:0;bottom:0;width:2px;background:var(--plb-f,currentColor);transform-origin:top;transform:scaleY(var(--plb-p,1))}' );
+				out.push( E + '{position:relative;width:calc(50% - var(--plb-g)*1.5)}' );
+				out.push( E + ':nth-child(odd){align-self:flex-start}' );
+				out.push( E + ':nth-child(even){align-self:flex-end}' );
+				out.push( E + '::before{' + punkt + '}' );
+				out.push( E + ':nth-child(odd)::before{right:calc(var(--plb-g)*-2)}' );
+				out.push( E + ':nth-child(even)::before{left:calc(var(--plb-g)*-2)}' );
+				out.push( '@media (max-width:600px){' + L + '{padding-left:calc(var(--plb-g)*2)}' + L + '::before{left:calc(var(--plb-g) - 1px)}'
+					+ E + ',' + E + ':nth-child(n){width:auto;align-self:stretch}' + E + ':nth-child(n)::before{left:calc(var(--plb-g)*-1.5);right:auto}}' );
+			} else if ( s.deko === 'punkt' ) {
+				out.push( E + '{position:relative;padding-left:calc(var(--plb-g)*2)}' );
+				out.push( E + '::before{' + punkt + ';left:0}' );
+			} else if ( s.deko === 'nummer' ) {
+				out.push( L + '{counter-reset:plb}' );
+				out.push( E + '{position:relative;counter-increment:plb;padding-left:calc(var(--plb-g)*3)}' );
+				out.push( E + '::before{content:counter(plb);position:absolute;left:0;top:0;width:calc(var(--plb-g)*2);height:calc(var(--plb-g)*2);border-radius:50%;background:var(--plb-f,currentColor);color:#fff;display:grid;place-items:center;font-size:var(--plb-g);font-weight:600;line-height:1}' );
+			}
+		} else if ( k.typ === 'button' ) {
+			var ta = { links: 'flex-start', mitte: 'center', rechts: 'flex-end' };
+			if ( ta[ s.textAusrichtung ] ) out.push( sel + '{justify-content:' + ta[ s.textAusrichtung ] + '}' );
+			s.textAusrichtung = '';
+			s.breite = 0;
+			regel( out, sel + ' .wp-block-button__link', cssBox( s ) );
+		} else {
+			regel( out, sel, cssBox( s ) );
+			if ( k.typ === 'bild' && s.rundung > 0 ) out.push( sel + ' img{border-radius:inherit}' );
+		}
+		( k.kinder || [] ).forEach( function ( c ) { cssKnoten( c, root, n, false, out ); } );
+	}
+	function css( b ) {
+		var out = [];
+		cssKnoten( b.wurzel, '.plb-' + b.name, b.name, true, out );
+		return out.join( '\n' );
+	}
+
+	// ---------- Vorschau-Markup wie WordPress es ausgibt (Kern-Blöcke mit className) ----------
+	function esc( s ) { return String( s ).replace( /[&<>"']/g, function ( c ) { return '&#' + c.charCodeAt( 0 ) + ';'; } ); }
+	var BILD = 'data:image/svg+xml,' + encodeURIComponent( '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9"><rect width="16" height="9" fill="#c9ced6"/><path d="M0 9l5-5 4 4 2-2 5 3z" fill="#9aa3ae"/></svg>' );
+	function vorschauKnoten( k, n, i ) {
+		var kl = 'plb-' + n + '__' + k.id, inhalt = ( k.kinder || [] ).map( function ( c ) { return vorschauKnoten( c, n, i ); } ).join( '' );
+		var nr = i ? ' ' + i : '';
+		switch ( k.typ ) {
+			case 'gruppe': return '<div class="wp-block-group ' + kl + '">' + inhalt + '</div>';
+			case 'ueberschrift': return '<h' + k.ebene + ' class="wp-block-heading ' + kl + '">' + esc( ( k.platzhalter || 'Überschrift' ) + nr ) + '</h' + k.ebene + '>';
+			case 'text': return '<p class="' + kl + '">' + esc( k.platzhalter || 'Text' ) + '</p>';
+			case 'bild': return '<figure class="wp-block-image ' + kl + '"><img src="' + BILD + '" alt=""></figure>';
+			case 'button': return '<div class="wp-block-buttons ' + kl + '"><div class="wp-block-button"><a class="wp-block-button__link wp-element-button">' + esc( k.platzhalter || 'Button' ) + '</a></div></div>';
+			case 'wiederholung':
+				var e = [];
+				for ( var j = 1; j <= k.anzahl; j++ ) {
+					e.push( '<div class="plb-eintrag ' + kl + '">' + ( k.kinder || [] ).map( function ( c ) { return vorschauKnoten( c, n, j ); } ).join( '' ) + '</div>' );
+				}
+				return '<div class="plb-liste ' + kl + '-liste">' + e.join( '' ) + '</div>';
+		}
+		return '';
+	}
+	function vorschau( b ) {
+		return '<div class="plb plb-' + b.name + '"' + ( b.anim !== 'keine' ? ' data-plb-anim="' + b.anim + '"' : '' ) + '>'
+			+ ( b.wurzel.kinder || [] ).map( function ( c ) { return vorschauKnoten( c, b.name, 0 ); } ).join( '' ) + '</div>';
+	}
+
+	// ---------- Vorlagen (FA-87) ----------
+	var VORLAGEN = {
+		zeitstrahl: {
+			name: 'zeitstrahl', titel: 'Zeitstrahl', beschreibung: 'Stationen untereinander an einer Linie, abwechselnd links und rechts.', symbol: 'clock', anim: 'linie',
+			wurzel: { id: 'w', typ: 'gruppe', stil: { abstand: 24 }, kinder: [
+				{ id: 'kopf', typ: 'ueberschrift', ebene: 2, platzhalter: 'Unsere Geschichte', stil: { textAusrichtung: 'mitte' } },
+				{ id: 'st', typ: 'wiederholung', titel: 'Station', anzahl: 4, stil: { abstand: 32, deko: 'linie-mitte', dekoFarbe: 'var(--wp--preset--color--contrast)', innen: 20, rundung: 12, schatten: 'leicht', hg: 'var(--wp--preset--color--base)' }, kinder: [
+					{ id: 'jahr', typ: 'text', platzhalter: '2026', stil: { schrift: 'small' } },
+					{ id: 'ti', typ: 'ueberschrift', ebene: 3, platzhalter: 'Meilenstein' },
+					{ id: 'tx', typ: 'text', platzhalter: 'Was in diesem Jahr passiert ist.' }
+				] }
+			] }
+		},
+		karten: {
+			name: 'karten', titel: 'Karten-Raster', beschreibung: 'Karten mit Bild, Titel, Text und Button im Raster.', symbol: 'grid-view', anim: 'von-unten',
+			wurzel: { id: 'w', typ: 'gruppe', kinder: [
+				{ id: 'k', typ: 'wiederholung', titel: 'Karte', anzahl: 3, stil: { layout: 'raster', spalten: 3, abstand: 24, innen: 16, rundung: 12, schatten: 'mittel', hg: 'var(--wp--preset--color--base)' }, kinder: [
+					{ id: 'bi', typ: 'bild', stil: { rundung: 8 } },
+					{ id: 'ti', typ: 'ueberschrift', ebene: 3, platzhalter: 'Titel' },
+					{ id: 'tx', typ: 'text', platzhalter: 'Kurzer Text zur Karte.' },
+					{ id: 'bt', typ: 'button', platzhalter: 'Mehr erfahren' }
+				] }
+			] }
+		},
+		faq: {
+			name: 'faq', titel: 'Fragen und Antworten', beschreibung: 'Nummerierte Fragen mit Antworten.', symbol: 'editor-help', anim: 'einblenden',
+			wurzel: { id: 'w', typ: 'gruppe', stil: { breite: 760 }, kinder: [
+				{ id: 'kopf', typ: 'ueberschrift', ebene: 2, platzhalter: 'Häufige Fragen' },
+				{ id: 'f', typ: 'wiederholung', titel: 'Frage', anzahl: 4, stil: { abstand: 20, deko: 'nummer', dekoFarbe: 'var(--wp--preset--color--contrast)' }, kinder: [
+					{ id: 'fr', typ: 'ueberschrift', ebene: 3, platzhalter: 'Frage' },
+					{ id: 'an', typ: 'text', platzhalter: 'Antwort.' }
+				] }
+			] }
+		},
+		zahlen: {
+			name: 'zahlen', titel: 'Zahlen und Fakten', beschreibung: 'Große Kennzahlen nebeneinander.', symbol: 'chart-bar', anim: 'von-unten',
+			wurzel: { id: 'w', typ: 'gruppe', kinder: [
+				{ id: 'z', typ: 'wiederholung', titel: 'Kennzahl', anzahl: 3, stil: { layout: 'reihe', abstand: 24, innen: 24, rundung: 16, textAusrichtung: 'mitte', rahmen: 1, rahmenFarbe: 'var(--wp--preset--color--contrast)' }, kinder: [
+					{ id: 'za', typ: 'ueberschrift', ebene: 2, platzhalter: '120+', stil: { schrift: 'xx-large' } },
+					{ id: 'be', typ: 'text', platzhalter: 'Projekte' }
+				] }
+			] }
+		}
+	};
+
+	var api = { REGELN: REGELN, text: text, farbe: farbe, stil: stil, pruefen: pruefen, css: css, vorschau: vorschau, istFehler: istFehler, VORLAGEN: VORLAGEN };
+	if ( typeof module === 'object' && module.exports ) module.exports = api;
+	else global.Bauplan = api;
+}( typeof window !== 'undefined' ? window : this ) );
