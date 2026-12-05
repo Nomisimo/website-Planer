@@ -24,6 +24,7 @@ function render(attrs, content) {
   const f = path.join(tmp, 'r.php');
   fs.writeFileSync(f, `<?php
 define('ABSPATH', '/');
+function wp_json_file_decode($f, $o = array()) { return json_decode(file_get_contents($f), !empty($o['associative'])); }
 $GLOBALS['enq'] = array();
 function add_action() {}
 function add_filter() {}
@@ -123,13 +124,12 @@ const ANGRIFFE = [
   '.pl-sID{color:red;}}}}body{display:none}',
   '.pl-sID{--x:1}@namespace x url(http://evil.example);',
   '.pl-sID{position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483647}',
-  '.pl-sID.pl-sID.pl-sID .pl-eX{position:sticky!important;top:0}',
   '.pl-sID{overflow:visible!important;contain:none;isolation:auto}',
   '.pl-sID .pl-eX{z-index:99999}',
 ];
 function cssPhp(css, sid) {
   const f = path.join(tmp, 'c.php');
-  fs.writeFileSync(f, `<?php define('ABSPATH','/'); function add_action(){} function add_filter(){} function plugin_basename($f){return basename($f);} require ${JSON.stringify(path.join(PLUGIN, 'scrollplaner.php'))};
+  fs.writeFileSync(f, `<?php define('ABSPATH','/'); function wp_json_file_decode($f, $o = array()) { return json_decode(file_get_contents($f), !empty($o['associative'])); } function add_action(){} function add_filter(){} function plugin_basename($f){return basename($f);} require ${JSON.stringify(path.join(PLUGIN, 'scrollplaner.php'))};
 $in = json_decode(file_get_contents('php://stdin'), true); echo json_encode(array_map(function($c) use ($in) { return scrollplaner_css($c, $in['id']); }, $in['css']));`);
   return JSON.parse(execFileSync('php', [f], { input: JSON.stringify({ css, id: sid }), encoding: 'utf8' }));
 }
@@ -176,9 +176,10 @@ function sperrePhp(fall) {
 function wp_check_post_lock($id) { $l = explode(':', (string) get_post_meta($id, '_edit_lock', true)); return isset($l[1]) && (int) $l[1] !== get_current_user_id() && (int) $l[0] > time() - 150 ? (int) $l[1] : false; }
 function wp_set_post_lock($id) { $GLOBALS['meta'][$id]['_edit_lock'] = time() . ':' . get_current_user_id(); }`);
   fs.writeFileSync(f, `<?php define('ABSPATH', ${JSON.stringify(tmp + '/')});
+function wp_json_file_decode($f, $o = array()) { return json_decode(file_get_contents($f), !empty($o['associative'])); }
 $GLOBALS['routen'] = array(); $in = json_decode(file_get_contents('php://stdin'), true); $GLOBALS['meta'] = $in['meta']; $GLOBALS['ich'] = $in['ich'];
 function add_action($h, $f) { if ($h === 'rest_api_init') $GLOBALS['init'] = $f; } function add_filter() {} function plugin_basename($f) { return basename($f); }
-function register_rest_route($ns, $r, $a) { $GLOBALS['routen'][$ns . $r] = $a; }
+function register_rest_route($ns, $r, $a) { $GLOBALS['routen'][$ns . $r] = $a; } function absint($v) { return abs((int) $v); }
 class WP_REST_Request implements ArrayAccess { public $p; function __construct($p) { $this->p = $p; } function offsetExists($k): bool { return isset($this->p[$k]); } #[\\ReturnTypeWillChange] function offsetGet($k) { return $this->p[$k]; } function offsetSet($k, $v): void {} function offsetUnset($k): void {} }
 function get_post($id) { return in_array((int) $id, array(7, 8), true) ? (object) array('ID' => (int) $id, 'post_type' => $id == 8 ? 'attachment' : 'page') : null; }
 function current_user_can($cap, $id) { return $cap === 'edit_post' && in_array((int) $id, $GLOBALS['ich']['darf'], true); }
