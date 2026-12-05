@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src 'self' about: data:; child-src 'self' about: data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blöcke bauen – Website Planer</title>
+<style>
+:root{color-scheme:light dark;--hg:light-dark(#ffffff,#18191c);--tisch:light-dark(#e3e1dc,#0d0e10);--text:light-dark(#15171c,#eceae6);--leise:light-dark(#5f626a,#9c9ea5);--linie:light-dark(#dcdad5,#2c2e33);--flaeche:light-dark(#f3f2ef,#222327);--blau:#2f5bff;--rot:#d3311b}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 system-ui,sans-serif;color:var(--text);background:var(--tisch);height:100vh;display:grid;grid-template-rows:auto 1fr auto;font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:var(--hg);border-bottom:1px solid var(--linie)}
+header h1{font-size:15px;margin:0 12px 0 0}
+.luecke{flex:1}
+button,select,input,textarea{font:inherit;color:inherit}
+button{height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--linie);background:var(--flaeche);cursor:pointer}
+button.haupt{background:var(--blau);border-color:var(--blau);color:#fff}
+button.rot{color:var(--rot)}
+button:disabled{opacity:.5;cursor:default}
+button.klein{height:30px;padding:0 9px}
+:focus-visible{outline:2px solid var(--blau);outline-offset:2px}
+main{display:grid;grid-template-columns:280px 1fr 300px;min-height:0}
+aside{background:var(--hg);overflow:auto;min-height:0}
+aside.links{border-right:1px solid var(--linie)}
+aside.rechts{border-left:1px solid var(--linie)}
+section{padding:14px 16px;border-bottom:1px solid var(--linie)}
+section h2{font-size:13px;font-weight:600;color:var(--leise);margin:0 0 10px}
+label.feld{display:block;margin-bottom:10px}
+label.feld>span{display:block;font-size:13px;color:var(--leise);margin-bottom:3px}
+label.feld input,label.feld select,label.feld textarea{width:100%;font-size:15px;padding:6px 8px;border-radius:7px;border:1px solid var(--linie);background:var(--hg)}
+.raster{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.hinweis{font-size:13px;color:var(--leise);margin:0 0 10px}
+#baum{list-style:none;margin:0;padding:0}
+#baum li{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:6px;cursor:pointer}
+#baum li[aria-selected="true"]{background:color-mix(in srgb,var(--blau) 14%,transparent);outline:1px solid var(--blau)}
+#baum .typ{font-size:13px;color:var(--leise)}
+.leiste{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.mitte{display:flex;flex-direction:column;min-width:0;min-height:0}
+.mitte .kopf{display:flex;gap:8px;align-items:center;padding:8px 12px}
+.segment{display:inline-flex;background:var(--flaeche);border:1px solid var(--linie);border-radius:8px;padding:2px}
+.segment button{height:30px;border:0;background:transparent}
+.segment button[aria-pressed="true"]{background:var(--hg);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.buehne{flex:1;overflow:auto;padding:0 12px 12px;display:flex;justify-content:center}
+#vorschau{border:0;background:#fff;width:100%;max-width:1200px;height:100%;min-height:400px;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,.12)}
+#vorschau.handy{width:390px}
+footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);min-height:32px}
+.msg{margin:0}
+.msg.bad{color:var(--rot)}
+.msg.bad::before{content:"Fehler: ";font-weight:600}
+.farbe{display:flex;gap:6px}
+.farbe select{flex:1}
+.farbe input{width:110px!important}
+@media (max-width:860px){main{grid-template-columns:1fr}body{height:auto}#vorschau{height:62vh}}
+</style>
+</head>
+<body>
+<header>
+	<h1>Blöcke bauen</h1>
+	<label class="feld" style="margin:0;display:flex;gap:6px;align-items:center"><span style="margin:0">Vorlage</span>
+		<select id="vorlage" aria-label="Vorlage"></select></label>
+	<button id="neu">Neu aus Vorlage</button>
+	<button id="oeffnen">Datei öffnen …</button>
+	<button id="speichern">Datei speichern …</button>
+	<span class="luecke"></span>
+	<label class="feld" style="margin:0;display:flex;gap:6px;align-items:center"><span style="margin:0">Auf der Website</span>
+		<select id="online" aria-label="Blöcke auf der Website"><option value="">Noch nicht geladen</option></select></label>
+	<button id="laden">Von WordPress laden</button>
+	<button id="loeschen" class="rot">Auf der Website löschen</button>
+	<button id="senden" class="haupt">An WordPress senden</button>
+</header>
+<main>
+	<aside class="links">
+		<section>
+			<h2>Block</h2>
+			<label class="feld"><span>Titel (im Block-Editor)</span><input id="b-titel" maxlength="60"></label>
+			<label class="feld"><span>Name (technisch, a–z, 0–9, Bindestrich)</span><input id="b-name" maxlength="40" spellcheck="false"></label>
+			<label class="feld"><span>Beschreibung</span><textarea id="b-beschreibung" rows="2" maxlength="200"></textarea></label>
+			<div class="raster">
+				<label class="feld"><span>Symbol</span><select id="b-symbol"></select></label>
+				<label class="feld"><span>Animation</span><select id="b-anim"></select></label>
+			</div>
+		</section>
+		<section>
+			<h2>Aufbau</h2>
+			<ul id="baum" role="listbox" aria-label="Teile des Blocks"></ul>
+			<div class="leiste">
+				<select id="neuTyp" aria-label="Neues Teil"></select>
+				<button id="hinzu" class="klein">Hinzufügen</button>
+			</div>
+			<div class="leiste">
+				<button id="hoch" class="klein" aria-label="Nach oben">Hoch</button>
+				<button id="runter" class="klein" aria-label="Nach unten">Runter</button>
+				<button id="entfernen" class="klein rot">Entfernen</button>
+			</div>
+			<p class="hinweis" style="margin-top:10px">Neue Teile kommen in die ausgewählte Gruppe oder Wiederholung, sonst daneben.</p>
+		</section>
+	</aside>
+	<div class="mitte">
+		<div class="kopf">
+			<div class="segment" role="group" aria-label="Ansicht">
+				<button id="v-desktop" aria-pressed="true">Desktop</button>
+				<button id="v-handy" aria-pressed="false">Handy</button>
+			</div>
+			<span class="hinweis" id="theme-info" style="margin:0">Farben und Schriftgrößen: Standard. Mit WordPress verbunden kommen sie aus dem Theme.</span>
+		</div>
+		<div class="buehne"><iframe id="vorschau" title="Vorschau des Blocks" sandbox=""></iframe></div>
+	</div>
+	<aside class="rechts" id="eigenschaften"></aside>
+</main>
+<footer><p class="msg" id="msg" role="status" aria-live="polite"></p></footer>
+<script src="bauplan.js"></script>
+<script>
+'use strict';
+( function () {
+	var NB = window.planer && window.planer.bausteine ? window.planer : null;
+	var B = window.Bauplan, R = B.REGELN, $ = function ( id ) { return document.getElementById( id ); };
+	var TYPEN = { gruppe: 'Gruppe', ueberschrift: 'Überschrift', text: 'Text', bild: 'Bild', button: 'Button', wiederholung: 'Wiederholung' };
+	var ANIM = { keine: 'Keine', einblenden: 'Einblenden', 'von-unten': 'Von unten einblenden', linie: 'Linie wächst mit (Zeitstrahl)' };
+	var SYMBOLE = { 'block-default': 'Block', 'list-view': 'Liste', 'grid-view': 'Raster', clock: 'Uhr', 'calendar-alt': 'Kalender', 'star-filled': 'Stern', 'format-quote': 'Zitat', 'editor-help': 'Frage', 'chart-bar': 'Diagramm', groups: 'Gruppe', 'admin-site': 'Welt', 'images-alt2': 'Bilder' };
+	var STIL = {
+		layout: [ 'Anordnung', { stapel: 'Untereinander', reihe: 'Nebeneinander', raster: 'Raster' } ],
+		spalten: [ 'Spalten (Raster)' ], mobil: [ 'Auf dem Handy', { stapel: 'Untereinander', gleich: 'Wie Desktop' } ],
+		abstand: [ 'Abstand (px)' ], innen: [ 'Innenabstand (px)' ],
+		ausrichten: [ 'Ausrichten', { strecken: 'Strecken', start: 'Anfang', mitte: 'Mitte', ende: 'Ende' } ],
+		breite: [ 'Höchstbreite (px, 0 = frei)' ], hg: [ 'Hintergrund' ], farbe: [ 'Textfarbe' ],
+		rundung: [ 'Rundung (px)' ], rahmen: [ 'Rahmen (px)' ], rahmenFarbe: [ 'Rahmenfarbe' ],
+		schatten: [ 'Schatten', { kein: 'Kein', leicht: 'Leicht', mittel: 'Mittel', stark: 'Stark' } ],
+		schrift: [ 'Schriftgröße' ], textAusrichtung: [ 'Textausrichtung', { '': 'Wie Theme', links: 'Links', mitte: 'Mitte', rechts: 'Rechts' } ],
+		deko: [ 'Schmuck an Einträgen', { keine: 'Keiner', linie: 'Linie links', 'linie-mitte': 'Linie in der Mitte (Zeitstrahl)', punkt: 'Punkt', nummer: 'Nummer' } ],
+		dekoFarbe: [ 'Farbe Schmuck' ], dekoGroesse: [ 'Größe Schmuck (px)' ]
+	};
+	// welche Stilwerte bei welchem Typ sinnvoll sind
+	var CONTAINER = [ 'layout', 'spalten', 'mobil', 'abstand', 'ausrichten' ], BOX = [ 'innen', 'breite', 'hg', 'farbe', 'rundung', 'rahmen', 'rahmenFarbe', 'schatten', 'schrift', 'textAusrichtung' ];
+	var JE_TYP = { gruppe: CONTAINER.concat( BOX ), wiederholung: CONTAINER.concat( BOX, [ 'deko', 'dekoFarbe', 'dekoGroesse' ] ), ueberschrift: BOX, text: BOX, bild: [ 'breite', 'rundung', 'rahmen', 'rahmenFarbe', 'schatten' ], button: [ 'innen', 'hg', 'farbe', 'rundung', 'rahmen', 'rahmenFarbe', 'schatten', 'schrift', 'textAusrichtung' ] };
+	var THEME = { farben: [ { slug: 'base', name: 'Grund', farbe: '#ffffff' }, { slug: 'contrast', name: 'Kontrast', farbe: '#111111' }, { slug: 'primary', name: 'Akzent', farbe: '#2f5bff' }, { slug: 'secondary', name: 'Akzent 2', farbe: '#ff5b2e' } ],
+		schriften: [ { slug: 'small', name: 'Klein', px: 13 }, { slug: 'medium', name: 'Mittel', px: 18 }, { slug: 'large', name: 'Groß', px: 26 }, { slug: 'x-large', name: 'Sehr groß', px: 36 }, { slug: 'xx-large', name: 'Riesig', px: 48 } ] };
+
+	var plan = null, auswahl = 'w', geaendert = false, handy = false;
+
+	function msg( t, schlecht ) { var m = $( 'msg' ); m.textContent = t || ''; m.className = 'msg' + ( schlecht ? ' bad' : '' ); }
+	function opts( sel, obj, wert ) {
+		sel.textContent = '';
+		Object.keys( obj ).forEach( function ( k ) { var o = document.createElement( 'option' ); o.value = k; o.textContent = obj[ k ]; if ( k === wert ) o.selected = true; sel.appendChild( o ); } );
+	}
+	function kopie( x ) { return JSON.parse( JSON.stringify( x ) ); }
+	function finde( k, id, eltern ) {
+		if ( k.id === id ) return { k: k, eltern: eltern };
+		for ( var i = 0; k.kinder && i < k.kinder.length; i++ ) { var r = finde( k.kinder[ i ], id, k ); if ( r ) return r; }
+		return null;
+	}
+	function neueId() {
+		var ids = {}; ( function such( k ) { ids[ k.id ] = 1; ( k.kinder || [] ).forEach( such ); } )( plan.wurzel );
+		for ( var i = 1; ; i++ ) { if ( ! ids[ 't' + i ] ) return 't' + i; }
+	}
+	function markiere() { geaendert = true; }
+
+	// ---------- Laden und Prüfen ----------
+	function setzePlan( roh, quelle ) {
+		var x = B.pruefen( roh );
+		if ( B.istFehler( x ) ) { msg( x.text, true ); return false; }
+		plan = x; auswahl = plan.wurzel.id; geaendert = false;
+		allesZeichnen();
+		if ( quelle ) msg( quelle );
+		return true;
+	}
+
+	// ---------- Zeichnen ----------
+	function allesZeichnen() { kopfZeichnen(); baumZeichnen(); eigenschaftenZeichnen(); vorschauZeichnen(); }
+	function kopfZeichnen() {
+		$( 'b-titel' ).value = plan.titel; $( 'b-name' ).value = plan.name; $( 'b-beschreibung' ).value = plan.beschreibung;
+		opts( $( 'b-symbol' ), SYMBOLE, plan.symbol ); opts( $( 'b-anim' ), ANIM, plan.anim );
+	}
+	function beschreibe( k ) {
+		var t = TYPEN[ k.typ ];
+		if ( k.typ === 'ueberschrift' ) t += ' H' + k.ebene;
+		if ( k.typ === 'wiederholung' ) t += ' ×' + k.anzahl;
+		return t;
+	}
+	function baumZeichnen() {
+		var ul = $( 'baum' ); ul.textContent = '';
+		( function zeile( k, tiefe ) {
+			var li = document.createElement( 'li' );
+			li.setAttribute( 'role', 'option' ); li.tabIndex = 0; li.dataset.id = k.id;
+			li.setAttribute( 'aria-selected', k.id === auswahl ? 'true' : 'false' );
+			li.style.paddingLeft = ( 6 + tiefe * 16 ) + 'px';
+			var name = document.createElement( 'span' ); name.textContent = k.platzhalter || k.titel || ( k.id === plan.wurzel.id ? plan.titel : TYPEN[ k.typ ] );
+			var typ = document.createElement( 'span' ); typ.className = 'typ'; typ.textContent = beschreibe( k );
+			li.appendChild( name ); li.appendChild( typ ); ul.appendChild( li );
+			( k.kinder || [] ).forEach( function ( c ) { zeile( c, tiefe + 1 ); } );
+		} )( plan.wurzel, 0 );
+		var sel = finde( plan.wurzel, auswahl, null );
+		$( 'hoch' ).disabled = $( 'runter' ).disabled = $( 'entfernen' ).disabled = ! sel || ! sel.eltern;
+		var moeglich = Object.assign( {}, TYPEN );
+		var innen = sel && ( sel.k.typ === 'gruppe' || sel.k.typ === 'wiederholung' ) ? sel.k : sel && sel.eltern;
+		var inWdh = false; ( function such( k, w ) { if ( k === innen ) inWdh = w || k.typ === 'wiederholung'; ( k.kinder || [] ).forEach( function ( c ) { such( c, w || k.typ === 'wiederholung' ); } ); } )( plan.wurzel, false );
+		if ( inWdh ) delete moeglich.wiederholung;
+		opts( $( 'neuTyp' ), moeglich, $( 'neuTyp' ).value || 'text' );
+	}
+	function feld( label, el ) {
+		var l = document.createElement( 'label' ); l.className = 'feld';
+		var s = document.createElement( 'span' ); s.textContent = label; l.appendChild( s ); l.appendChild( el ); return l;
+	}
+	function eingabe( typ, wert, bei ) {
+		var i = document.createElement( 'input' ); i.type = typ; i.value = wert;
+		i.addEventListener( 'change', function () { bei( typ === 'number' ? +i.value : i.value ); } );
+		return i;
+	}
+	function auswahlFeld( obj, wert, bei ) {
+		var s = document.createElement( 'select' ); opts( s, obj, wert );
+		s.addEventListener( 'change', function () { bei( s.value ); } ); return s;
+	}
+	function farbFeld( wert, bei ) {
+		var d = document.createElement( 'div' ); d.className = 'farbe';
+		var liste = { '': 'Keine' }; THEME.farben.forEach( function ( f ) { liste[ 'var(--wp--preset--color--' + f.slug + ')' ] = f.name + ' (Theme)'; } );
+		var eigen = wert && ! liste[ wert ] ? wert : '';
+		liste[ '#' ] = 'Eigene Farbe';
+		var s = auswahlFeld( liste, eigen ? '#' : wert, function ( v ) { if ( v === '#' ) { i.hidden = false; i.focus(); } else bei( v ); } );
+		var i = document.createElement( 'input' ); i.placeholder = '#2f5bff'; i.value = eigen; i.hidden = ! eigen; i.setAttribute( 'aria-label', 'Eigene Farbe als Hex-Wert' );
+		i.addEventListener( 'change', function () { var f = B.farbe( i.value ); if ( ! f ) { msg( 'Die Farbe „' + i.value + '“ ist ungültig. Als #rrggbb oder rgb(r, g, b) eingeben.', true ); return; } bei( f ); } );
+		d.appendChild( s ); d.appendChild( i ); return d;
+	}
+	function eigenschaftenZeichnen() {
+		var box = $( 'eigenschaften' ); box.textContent = '';
+		var f = finde( plan.wurzel, auswahl, null ); if ( ! f ) return;
+		var k = f.k, sec = document.createElement( 'section' ), h = document.createElement( 'h2' );
+		h.textContent = ( k.id === plan.wurzel.id ? 'Ganzer Block' : TYPEN[ k.typ ] ) + ' (' + k.id + ')'; sec.appendChild( h );
+		function setze( feldName, v ) { k[ feldName ] = v; neu(); }
+		if ( k.typ === 'ueberschrift' ) sec.appendChild( feld( 'Ebene', auswahlFeld( { 1: 'H1', 2: 'H2', 3: 'H3', 4: 'H4', 5: 'H5', 6: 'H6' }, String( k.ebene ), function ( v ) { setze( 'ebene', +v ); } ) ) );
+		if ( k.platzhalter !== undefined ) sec.appendChild( feld( 'Platzhalter im Block-Editor', eingabe( 'text', k.platzhalter, function ( v ) { setze( 'platzhalter', v ); } ) ) );
+		if ( k.typ === 'wiederholung' ) {
+			sec.appendChild( feld( 'Name eines Eintrags', eingabe( 'text', k.titel, function ( v ) { setze( 'titel', v ); } ) ) );
+			sec.appendChild( feld( 'Einträge am Anfang (1 bis 12)', eingabe( 'number', k.anzahl, function ( v ) { setze( 'anzahl', v ); } ) ) );
+			var p = document.createElement( 'p' ); p.className = 'hinweis'; p.textContent = 'Im Block-Editor fügst du weitere Einträge hinzu oder verschiebst sie.'; sec.appendChild( p );
+		}
+		if ( k.typ === 'bild' ) { var pb = document.createElement( 'p' ); pb.className = 'hinweis'; pb.textContent = 'Das Bild wählst du im Block-Editor aus der Mediathek.'; sec.appendChild( pb ); }
+		box.appendChild( sec );
+		var st = document.createElement( 'section' ), h2 = document.createElement( 'h2' ); h2.textContent = 'Gestaltung'; st.appendChild( h2 );
+		var raster = document.createElement( 'div' ); raster.className = 'raster';
+		JE_TYP[ k.typ ].forEach( function ( name ) {
+			var r = R.stil[ name ], wert = k.stil[ name ] !== undefined ? k.stil[ name ] : r.std, el;
+			var bei = function ( v ) { k.stil[ name ] = v; neu(); };
+			if ( name === 'spalten' && ( k.stil.layout || 'stapel' ) !== 'raster' ) return;
+			if ( /^deko(Farbe|Groesse)$/.test( name ) && ( k.stil.deko || 'keine' ) === 'keine' ) return;
+			if ( name === 'rahmenFarbe' && ! ( k.stil.rahmen > 0 ) ) return;
+			if ( r.typ === 'wahl' ) el = auswahlFeld( STIL[ name ][ 1 ], wert, bei );
+			else if ( r.typ === 'zahl' ) { el = eingabe( 'number', wert, bei ); el.min = r.min; el.max = r.max; }
+			else if ( r.typ === 'farbe' ) el = farbFeld( wert, bei );
+			else if ( r.typ === 'slug' ) { var s = { '': 'Wie Theme' }; THEME.schriften.forEach( function ( x ) { s[ x.slug ] = x.name; } ); el = auswahlFeld( s, wert, bei ); }
+			var l = feld( STIL[ name ][ 0 ], el );
+			if ( r.typ === 'farbe' || r.typ === 'wahl' && name !== 'schatten' && name !== 'mobil' ) l.style.gridColumn = '1 / -1';
+			raster.appendChild( l );
+		} );
+		st.appendChild( raster ); box.appendChild( st );
+	}
+	function themeCss() {
+		var d = THEME.farben.map( function ( f ) { return '--wp--preset--color--' + f.slug + ':' + f.farbe; } )
+			.concat( THEME.schriften.map( function ( s ) { return '--wp--preset--font-size--' + s.slug + ':' + ( s.px ? s.px + 'px' : 'var(--x)' ); } ) );
+		return 'body{' + d.join( ';' ) + '}';
+	}
+	var BASIS = ':where(.plb),:where(.plb) *{box-sizing:border-box}:where(.plb) img{max-width:100%;height:auto;display:block;width:100%}'
+		+ 'body{margin:0;padding:32px;font:17px/1.5 system-ui,sans-serif;color:var(--wp--preset--color--contrast,#111);background:var(--wp--preset--color--base,#fff)}'
+		+ '.wp-block-buttons{display:flex;flex-wrap:wrap;gap:8px}.wp-block-button__link{display:inline-block;padding:10px 20px;border-radius:6px;background:var(--wp--preset--color--contrast,#111);color:var(--wp--preset--color--base,#fff);text-decoration:none}'
+		+ 'h1,h2,h3,h4,h5,h6{line-height:1.2}figure{margin:0}';
+	function vorschauZeichnen() {
+		var b = B.pruefen( plan );
+		if ( B.istFehler( b ) ) { msg( b.text, true ); return; }
+		var doc = '<!doctype html><html><head><meta charset="utf-8"><style>' + themeCss() + BASIS + '</style><style>' + B.css( b ) + '</style></head><body>' + B.vorschau( b ) + '</body></html>';
+		$( 'vorschau' ).srcdoc = doc;
+	}
+	function neu() {
+		var x = B.pruefen( plan );
+		if ( B.istFehler( x ) ) { msg( x.text, true ); return; }
+		var alt = auswahl; plan = x; auswahl = finde( plan.wurzel, alt, null ) ? alt : plan.wurzel.id; markiere();
+		msg( '' ); baumZeichnen(); eigenschaftenZeichnen(); vorschauZeichnen();
+	}
+
+	// ---------- Bedienung ----------
+	$( 'baum' ).addEventListener( 'click', function ( e ) { var li = e.target.closest( 'li' ); if ( li ) { auswahl = li.dataset.id; baumZeichnen(); eigenschaftenZeichnen(); } } );
+	$( 'baum' ).addEventListener( 'keydown', function ( e ) {
+		var li = e.target.closest( 'li' ); if ( ! li ) return;
+		if ( e.key === 'ArrowDown' || e.key === 'ArrowUp' ) {
+			e.preventDefault(); var n = e.key === 'ArrowDown' ? li.nextElementSibling : li.previousElementSibling;
+			if ( n ) { auswahl = n.dataset.id; baumZeichnen(); eigenschaftenZeichnen(); var f = $( 'baum' ).querySelector( '[aria-selected="true"]' ); if ( f ) f.focus(); }
+		}
+	} );
+	[ 'titel', 'name', 'beschreibung', 'symbol', 'anim' ].forEach( function ( k ) {
+		$( 'b-' + k ).addEventListener( 'change', function () {
+			var alt = plan[ k ]; plan[ k ] = $( 'b-' + k ).value;
+			var x = B.pruefen( plan );
+			if ( B.istFehler( x ) ) { plan[ k ] = alt; msg( x.text, true ); $( 'b-' + k ).value = alt; return; }
+			neu();
+		} );
+	} );
+	$( 'hinzu' ).addEventListener( 'click', function () {
+		var f = finde( plan.wurzel, auswahl, null ), typ = $( 'neuTyp' ).value;
+		var ziel = f.k.typ === 'gruppe' || f.k.typ === 'wiederholung' ? f.k : f.eltern;
+		var k = { id: neueId(), typ: typ, stil: {} };
+		if ( typ === 'gruppe' ) k.kinder = [];
+		if ( typ === 'wiederholung' ) { k.kinder = [ { id: k.id + 'a', typ: 'ueberschrift', ebene: 3, platzhalter: 'Titel' }, { id: k.id + 'b', typ: 'text', platzhalter: 'Text' } ]; k.anzahl = 3; k.titel = 'Eintrag'; }
+		var pos = ziel === f.k ? ziel.kinder.length : ziel.kinder.indexOf( f.k ) + 1;
+		ziel.kinder.splice( pos, 0, k );
+		var x = B.pruefen( plan );
+		if ( B.istFehler( x ) ) { ziel.kinder.splice( pos, 1 ); msg( x.text, true ); return; }
+		auswahl = k.id; neu();
+	} );
+	function schiebe( d ) {
+		var f = finde( plan.wurzel, auswahl, null ); if ( ! f || ! f.eltern ) return;
+		var l = f.eltern.kinder, i = l.indexOf( f.k ), j = i + d; if ( j < 0 || j >= l.length ) return;
+		l.splice( i, 1 ); l.splice( j, 0, f.k ); neu();
+	}
+	$( 'hoch' ).addEventListener( 'click', function () { schiebe( -1 ); } );
+	$( 'runter' ).addEventListener( 'click', function () { schiebe( 1 ); } );
+	$( 'entfernen' ).addEventListener( 'click', function () {
+		var f = finde( plan.wurzel, auswahl, null ); if ( ! f || ! f.eltern ) return;
+		var l = f.eltern.kinder, i = l.indexOf( f.k ); l.splice( i, 1 );
+		var x = B.pruefen( plan );
+		if ( B.istFehler( x ) ) { l.splice( i, 0, f.k ); msg( x.text, true ); return; }
+		auswahl = f.eltern.id; neu();
+	} );
+	$( 'v-desktop' ).addEventListener( 'click', function () { handy = false; ansicht(); } );
+	$( 'v-handy' ).addEventListener( 'click', function () { handy = true; ansicht(); } );
+	function ansicht() { $( 'vorschau' ).className = handy ? 'handy' : ''; $( 'v-desktop' ).setAttribute( 'aria-pressed', String( ! handy ) ); $( 'v-handy' ).setAttribute( 'aria-pressed', String( handy ) ); }
+
+	var VNAMEN = {}; Object.keys( B.VORLAGEN ).forEach( function ( k ) { VNAMEN[ k ] = B.VORLAGEN[ k ].titel; } ); VNAMEN.leer = 'Leer';
+	opts( $( 'vorlage' ), VNAMEN, 'zeitstrahl' );
+	opts( $( 'b-anim' ), ANIM, 'keine' ); opts( $( 'b-symbol' ), SYMBOLE, 'block-default' );
+	$( 'neu' ).addEventListener( 'click', function () {
+		var v = $( 'vorlage' ).value;
+		var roh = v === 'leer' ? { name: 'mein-block', titel: 'Mein Block', wurzel: { id: 'w', typ: 'gruppe', kinder: [ { id: 't1', typ: 'ueberschrift', ebene: 2, platzhalter: 'Überschrift' }, { id: 't2', typ: 'text', platzhalter: 'Text' } ] } } : kopie( B.VORLAGEN[ v ] );
+		setzePlan( roh, 'Vorlage „' + VNAMEN[ v ] + '“ geladen. Name und Titel anpassen, dann an WordPress senden.' );
+	} );
+	$( 'speichern' ).addEventListener( 'click', function () {
+		var text = JSON.stringify( plan, null, 1 );
+		if ( NB ) { NB.bausteine.speichern( plan.name, text ).then( function ( p ) { if ( p ) msg( 'Gespeichert: ' + p ); } ).catch( function ( e ) { msg( 'Speichern fehlgeschlagen: ' + e.message + ' Anderen Ordner wählen.', true ); } ); return; }
+		var a = document.createElement( 'a' ); a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent( text ); a.download = plan.name + '.json'; document.body.appendChild( a ); a.click(); a.remove();
+		msg( 'Bauplan als Datei heruntergeladen.' );
+	} );
+	$( 'oeffnen' ).addEventListener( 'click', function () {
+		if ( NB ) { NB.bausteine.oeffnen().then( function ( t ) { if ( t ) setzePlan( t, 'Bauplan geöffnet.' ); } ).catch( function ( e ) { msg( e.message, true ); } ); return; }
+		var i = document.createElement( 'input' ); i.type = 'file'; i.accept = '.json,application/json';
+		i.addEventListener( 'change', function () { var f = i.files[ 0 ]; if ( ! f ) return; if ( f.size > 200000 ) { msg( 'Die Datei ist zu groß für einen Bauplan. Eine andere Datei wählen.', true ); return; } f.text().then( function ( t ) { setzePlan( t, 'Bauplan geöffnet.' ); } ); } );
+		i.click();
+	} );
+
+	// ---------- WordPress ----------
+	var online = [];
+	function wpFehler( e ) {
+		var t = String( e && e.message || e ).replace( /^Error invoking remote method '[^']+': (Error: )?/, '' );
+		if ( /rest_no_route|404/.test( t ) ) t = 'Das Plugin „Website Planer“ ab Version 1.3.0 fehlt auf der Website. Plugin installieren oder aktualisieren, dann erneut versuchen.';
+		msg( t, true );
+	}
+	function onlineZeichnen() {
+		var o = {}; if ( ! online.length ) o[ '' ] = 'Keine eigenen Blöcke';
+		online.forEach( function ( b ) { o[ b.name ] = b.titel + ' (' + b.name + ')'; } );
+		opts( $( 'online' ), o, plan && o[ plan.name ] ? plan.name : '' );
+	}
+	function ladeTheme() {
+		return NB.bausteine.theme().then( function ( t ) {
+			if ( t && Array.isArray( t.farben ) && t.farben.length ) {
+				THEME.farben = t.farben.map( function ( f ) { return { slug: String( f.slug ), name: B.text( f.name, 40 ), farbe: B.farbe( f.farbe ) }; } ).filter( function ( f ) { return f.farbe && /^[a-z0-9-]{1,60}$/.test( f.slug ); } );
+			}
+			if ( t && Array.isArray( t.schriften ) && t.schriften.length ) {
+				THEME.schriften = t.schriften.filter( function ( s ) { return /^[a-z0-9-]{1,40}$/.test( String( s.slug ) ); } ).map( function ( s ) { var alt = THEME.schriften.filter( function ( x ) { return x.slug === s.slug; } )[ 0 ]; return { slug: s.slug, name: B.text( s.name, 40 ), px: alt ? alt.px : 18 }; } );
+			}
+			$( 'theme-info' ).textContent = 'Farben und Schriftgrößen aus dem Theme der Website (' + THEME.farben.length + ' Farben).';
+			eigenschaftenZeichnen(); vorschauZeichnen();
+		} );
+	}
+	if ( ! NB ) {
+		[ 'laden', 'senden', 'loeschen', 'online' ].forEach( function ( id ) { $( id ).disabled = true; $( id ).title = 'Nur in der App „Website Planer“ mit verbundener Website.'; } );
+	}
+	$( 'laden' ).addEventListener( 'click', function () {
+		msg( 'Lade Blöcke und Theme von der Website …' );
+		NB.bausteine.liste().then( function ( l ) {
+			online = ( Array.isArray( l ) ? l : [] ).map( function ( b ) { return B.pruefen( b ); } ).filter( function ( b ) { return ! B.istFehler( b ); } );
+			onlineZeichnen();
+			return ladeTheme().then( function () { msg( online.length ? online.length + ' eigene Blöcke auf der Website. Zum Bearbeiten oben rechts auswählen.' : 'Auf der Website gibt es noch keine eigenen Blöcke.' ); } );
+		} ).catch( wpFehler );
+	} );
+	$( 'online' ).addEventListener( 'change', function () {
+		var b = online.filter( function ( x ) { return x.name === $( 'online' ).value; } )[ 0 ];
+		if ( b ) setzePlan( kopie( b ), 'Block „' + b.titel + '“ von der Website geladen.' );
+	} );
+	$( 'senden' ).addEventListener( 'click', function () {
+		var x = B.pruefen( plan ); if ( B.istFehler( x ) ) { msg( x.text, true ); return; }
+		var vorhanden = online.some( function ( b ) { return b.name === x.name; } );
+		var weiter = vorhanden && NB.ask ? NB.ask( 'Den Block „' + x.titel + '“ auf der Website ersetzen? Seiten mit diesem Block übernehmen die neue Gestaltung, ihre Inhalte bleiben.' ) : Promise.resolve( true );
+		Promise.resolve( weiter ).then( function ( ok ) {
+			if ( ! ok ) return;
+			msg( 'Sende an WordPress …' );
+			return NB.bausteine.senden( x ).then( function ( b ) {
+				online = online.filter( function ( o ) { return o.name !== b.name; } ).concat( [ B.pruefen( b ) ] ); onlineZeichnen(); geaendert = false;
+				msg( 'Block „' + b.titel + '“ ist auf der Website. Im Block-Editor unter „Design“ einfügen (Seite neu laden, falls sie offen ist).' );
+			} );
+		} ).catch( wpFehler );
+	} );
+	$( 'loeschen' ).addEventListener( 'click', function () {
+		var name = $( 'online' ).value; if ( ! name ) { msg( 'Erst oben rechts einen Block der Website auswählen.', true ); return; }
+		Promise.resolve( NB.ask( 'Den Block „' + name + '“ auf der Website löschen? Seiten, die ihn nutzen, behalten Texte und Bilder, verlieren aber die Gestaltung des Blocks.' ) ).then( function ( ok ) {
+			if ( ! ok ) return;
+			return NB.bausteine.loeschen( name ).then( function () { online = online.filter( function ( o ) { return o.name !== name; } ); onlineZeichnen(); msg( 'Block „' + name + '“ gelöscht.' ); } );
+		} ).catch( wpFehler );
+	} );
+
+	window.__bloecke = { plan: function () { return plan; }, auswahl: function ( id ) { auswahl = id; baumZeichnen(); eigenschaftenZeichnen(); }, setzePlan: setzePlan };
+	setzePlan( kopie( B.VORLAGEN.zeitstrahl ) );
+	msg( 'Vorlage „Zeitstrahl“ geladen. Teile links auswählen, rechts gestalten, dann an WordPress senden.' );
+}() );
+</script>
+</body>
+</html>

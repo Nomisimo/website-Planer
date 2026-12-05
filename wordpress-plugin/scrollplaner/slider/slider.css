@@ -78,6 +78,8 @@
 	scroll-snap-type: none;
 	padding-inline: 0;
 	touch-action: pan-y;
+	/* Gleiche Rundung wie die Folien: eine vergrößerte Folie (Zoom, Stapeln) wird sonst eckig abgeschnitten. */
+	border-radius: var(--spl-rund, 0px);
 }
 .spl-an:is(.spl-u-blenden, .spl-u-zoom, .spl-u-stapel) .spl-folie {
 	grid-area: 1 / 1;

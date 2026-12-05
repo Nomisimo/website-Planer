@@ -265,6 +265,24 @@ test('FA-74 Übergänge Blenden, Zoom, Stapeln: nur die aktive Folie sichtbar, D
   }
 });
 
+test('FA-74 Zoom und Stapeln: Folien bleiben während des Übergangs rund (keine eckigen Ecken)', { skip: ohnePhp }, async () => {
+  for (const uebergang of ['zoom', 'stapel']) {
+    const S = await seite(html5({ uebergang, dauer: 3000, rundung: 32, folieHg: '#00ff00', pfeilPos: 'unten', nav: 'keine' }), { davor: '<div style="height:40px"></div>' });
+    await S.p.click('.spl-weiter');
+    await S.p.waitForTimeout(400);
+    const r = await S.p.evaluate(() => { const b = document.querySelector('.spl-bahn').getBoundingClientRect(); return { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width) }; });
+    // Pixel ganz in der Ecke der Bühne: bei Rundung 32 px muss dort Hintergrund (weiß) sein, nicht die Folie (grün)
+    // Treffer ganz in der Ecke der Bühne: bei Rundung 32 px liegt dort keine Folie (Abschnitt folgt der Rundung)
+    const ecke = await S.p.evaluate(({ x, y }) => { const e = document.elementFromPoint(x + 2, y + 2); return !!(e && e.closest('.spl-folie')); }, r);
+    assert.strictEqual(ecke, false, uebergang + ': Folie ragt eckig in die Ecke');
+    const mitte = await S.p.evaluate(({ x, y, w }) => !!document.elementFromPoint(x + w / 2, y + 40).closest('.spl-folie'), r);
+    assert.ok(mitte);
+    const rund = await S.p.evaluate(() => getComputedStyle(document.querySelector('.spl-bahn')).borderTopLeftRadius);
+    assert.strictEqual(rund, '32px', uebergang);
+    await S.close();
+  }
+});
+
 test('FA-75 Beim Scrollen: Slider bleibt stehen, Scrollen der Seite schaltet die Folien, Pfeil scrollt die Seite', { skip: ohnePhp }, async () => {
   const S = await seite(html5({ modus: 'scroll', scrollLaenge: 1 }), { davor: '<div style="height:400px">Davor</div>', danach: '<div style="height:1200px">Danach</div>' });
   const { p } = S;
