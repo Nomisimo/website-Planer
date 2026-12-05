@@ -1,4 +1,4 @@
-// WordPress-Plugin „Scrollplaner“ mit eigenem Block (FA-64): Export-Format, Block-Validierung, Server-Ausgabe (PHP), Laufzeit, Import
+// WordPress-Plugin „Website Planer“ mit eigenem Block (FA-64): Export-Format, Block-Validierung, Server-Ausgabe (PHP), Laufzeit, Import
 'use strict';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
@@ -50,7 +50,7 @@ test('FA-64 Export für das Plugin: eigener Block mit CSS und Daten als Attribut
   assert.strictEqual(spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'plugin-laufzeit.js'), '--pruefen']).status, 0, 'laufzeit.js aktuell');
   const bj = JSON.parse(fs.readFileSync(path.join(PLUGIN, 'block.json'), 'utf8'));
   assert.strictEqual(bj.name, 'scrollplaner/szene');
-  assert.ok(/Plugin Name:\s+Scrollplaner/.test(fs.readFileSync(path.join(PLUGIN, 'scrollplaner.php'), 'utf8')));
+  assert.ok(/Plugin Name:\s+Website Planer/.test(fs.readFileSync(path.join(PLUGIN, 'scrollplaner.php'), 'utf8')));
 });
 
 test('FA-64 Plugin-Block und Inhalte sind im Block-Editor gültig (Validierung mit editor.js des Plugins)', { skip: toolDa || process.env.CI ? false : 'tools/blockpruefung nicht installiert' }, () => {

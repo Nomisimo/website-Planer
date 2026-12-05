@@ -37,7 +37,7 @@ test('ZUS-07 In WordPress geänderte Farbe, Ausrichtung, Stärke und Ecken komme
   assert.strictEqual(r.alt, '#123456', 'alter Export ohne Kennung: Stil aus den Daten');
 });
 
-test('ZUS-07 Scrollplaner-CSS überschreibt die nativen Einstellungen nicht', async () => {
+test('ZUS-07 Website-Planer-CSS überschreibt die nativen Einstellungen nicht', async () => {
   const css = await page.evaluate(() => {
     const S = window.__sp; S.doc.els = [];
     for (const t of ['h', 'p', 'btn', 'box', 'img']) { const e = S.mk(t, 1, 1); e.st.rad = 5; e.st.bg = '#ffffff'; S.doc.els.push(e); }
@@ -47,5 +47,5 @@ test('ZUS-07 Scrollplaner-CSS überschreibt die nativen Einstellungen nicht', as
   const regeln = [...css.matchAll(/\.pl-e\w+( \.wp-block-button__link)?\{([^}]*)\}/g)].map((m) => m[2]).join('\n');
   for (const p of [/(^|;)color:/m, /background:/, /text-align:/, /border-radius:calc\(var\(--u\)\*5\)/]) assert.ok(!p.test(regeln), `kein ${p}`);
   assert.match(css, /\.wp-block-button__link\{[^}]*font-weight:/, 'Button-Stärke bleibt im CSS (WordPress 6.4 setzt sie am Wrapper)');
-  assert.match(css, /border-radius:calc\(var\(--u\)\*7\)/, 'Video-Ecken bleiben im Scrollplaner-CSS (Video hat keine Rahmen-Einstellung)');
+  assert.match(css, /border-radius:calc\(var\(--u\)\*7\)/, 'Video-Ecken bleiben im Website-Planer-CSS (Video hat keine Rahmen-Einstellung)');
 });

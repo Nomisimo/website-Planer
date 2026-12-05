@@ -6,6 +6,9 @@ Ehrlicher Stand nach jeder Phase (neuester Eintrag oben). Je Eintrag:
 - **Nicht geprüft:** was Claude in der Cloud nicht testen konnte (z. B. echte Hardware, Mac-/Windows-Builds, Zahlungsanbieter).
 - **Spec-Abdeckung:** Ausgabe von `npm run spec:abdeckung`.
 
+## 05.12.2026 – Umbenennung in „Website Planer“
+- **Fertig:** App, Fenster, Menüs, Builds, Plugin (Name, Einstellungsseite, Block-Titel) und Doku heißen „Website Planer“ (ZUS-11). Technische Namen bleiben, damit Projekte, Verbindungen und Seiten weiter funktionieren (D-55). Ältere Einträge unten nennen noch den alten Namen.
+
 ## 05.12.2026 – Phase 7 (normale Block-Einstellungen, Status, mehrere Websites, gleichzeitiges Bearbeiten)
 - **Fertig:** Textfarbe, Hintergrund, Schriftstärke und Ausrichtung (Text), Farben und Ecken (Button), Hintergrund und Ecken (Fläche) und Ecken (Bild) sind jetzt ganz normale Gutenberg-Einstellungen. Was in WordPress geändert wird, kommt beim Laden in die App zurück (ZUS-07). Status aus der App: Entwurf, Veröffentlichen, Planen (ZUS-08). Mehrere Websites mit Auswahl, die verknüpfte Website ist vorausgewählt (ZUS-09). Warnung, wenn die Seite seit dem Laden geändert wurde; mit Plugin auch Hinweis und Sperre, wenn jemand die Seite gerade im Block-Editor offen hat (ZUS-10).
 - **Grenzen (ehrlich):** Schriftgröße, Schriftart, Position und Animation bleiben beim Scrollplaner. Die Schriftstärke beim Button bleibt im Scrollplaner-CSS, weil WordPress 6.4 und neuere Versionen sie an verschiedenen Stellen speichern. Ecken sind jetzt feste px und wachsen nicht mehr mit der Breite. Farben aus der Theme-Palette kommen beim Laden nicht zurück (nur eigene Farben). Die Ausrichtung nutzt das Format, das WordPress 6.4 kennt; neuere Versionen wandeln es beim Öffnen still um.

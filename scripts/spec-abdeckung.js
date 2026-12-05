@@ -12,7 +12,7 @@ const repos = (process.env.SPEC_REPOS || "")
   .split(":").filter(Boolean).map((r) => path.resolve(HAUPT, r)).filter((r) => fs.existsSync(r));
 repos.unshift(HAUPT);
 
-// Präfixe der Scrollplaner-Spec: FA Funktion, WP WordPress, NFA nicht-funktional, UI Oberfläche, ZUS Zusatz. Regeln mit Buchstaben-Zusatz (z. B. R-11a) werden mitgezählt.
+// Präfixe der Website-Planer-Spec: FA Funktion, WP WordPress, NFA nicht-funktional, UI Oberfläche, ZUS Zusatz. Regeln mit Buchstaben-Zusatz (z. B. R-11a) werden mitgezählt.
 const ID_PRAEFIXE = (process.env.SPEC_PRAEFIXE || "FA,WP,NFA,UI,ZUS").split(",").map((p) => p.trim()).filter(Boolean);
 const ID_RE = new RegExp(`\\b(?:${ID_PRAEFIXE.join("|")})-\\d+[a-z]?\\b`, "g");
 

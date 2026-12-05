@@ -2,7 +2,7 @@
 // Braucht WP_URL, WP_USER, WP_APP_PASSWORD und WP_PASSWORD (Anmeldung im Browser), z. B. aus scripts/wp-lokal.sh.
 // Am Testserver mit Proxy-Anmeldung: NODE_USE_ENV_PROXY=1 WP_APP_PASSWORD=dummy, ohne WP_PASSWORD.
 // Mit WP_PLUGIN_DIR (lokales WordPress) kopiert der Test das Plugin hinein. Ohne (fremder Server) läuft er nur, wenn der Slider dort schon installiert ist,
-// und ändert keine Plugins. Angelegte Seiten tragen das Präfix „Scrollplaner-Test Slider“ und werden danach gelöscht.
+// und ändert keine Plugins. Angelegte Seiten tragen das Präfix „Website-Planer-Test Slider“ und werden danach gelöscht.
 'use strict';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
@@ -72,7 +72,7 @@ const ungueltig = (p) => p.evaluate(() => {
 test('FA-79 Slider im echten Block-Editor einfügen, einstellen, speichern: gültig, normale Block-Einstellungen, Ausgabe auf der Seite', { skip }, async (t) => {
   if (!sliderDa) return t.skip('Slider-Block auf diesem WordPress nicht installiert (Plugin 1.1)');
   if (!angemeldet) return t.skip('keine Anmeldung im Browser (WP_PASSWORD oder Proxy)');
-  const seite = await rest('/pages', { method: 'POST', body: JSON.stringify({ title: 'Scrollplaner-Test Slider ' + new Date().toISOString().slice(0, 16), status: 'publish', content: '' }) });
+  const seite = await rest('/pages', { method: 'POST', body: JSON.stringify({ title: 'Website-Planer-Test Slider ' + new Date().toISOString().slice(0, 16), status: 'publish', content: '' }) });
   seiten.push(seite.id);
   let { p, fehler } = await editor(seite.id);
   // Neuer Slider wie über den Einfügen-Dialog: startet mit 3 Folien (Vorlage aus editor.js)

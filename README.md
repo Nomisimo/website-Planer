@@ -1,4 +1,4 @@
-# website-Planer: Scrollplaner
+# website-Planer: Website Planer
 
 Desktop-App (Electron) und Browser-Editor, um Webseiten-Abschnitte frei zu gestalten (Text, Bilder, Videos, Farbflächen, Buttons)
 und mit einer Keyframe-Timeline beim Scrollen zu animieren. Das Ergebnis sind **native Gutenberg-Blöcke**:
@@ -36,7 +36,7 @@ main.js, preload.js     Electron-Hauptprozess und sichere Brücke
 wp.js                   WordPress-REST-Anbindung
 verbinden.js            Direkt verbinden über die WordPress-Freigabe für Apps
 projekt.js              Portable Projekte (Medienordner neben der Projektdatei)
-wordpress-plugin/       WordPress-Plugin „Scrollplaner“ (Block, Einstellungsseite)
+wordpress-plugin/       WordPress-Plugin „Website Planer“ (Block, Einstellungsseite)
 scripts/                Plugin-Laufzeit und -ZIP, lokales WordPress zum Testen, Spec-Abdeckung
 test/                   Unit-Tests (npm test), Mock-WordPress, Ende-zu-Ende-Tests (test/e2e)
 CLAUDE.md               Projektregeln für Claude

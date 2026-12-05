@@ -1,4 +1,4 @@
-# Scrollplaner – Desktop-App
+# Website Planer – Desktop-App
 
 Scroll-Animationen frei gestalten (Text, Bilder, Videos, Farbflächen, Buttons) und als
 Gutenberg-Blöcke direkt nach WordPress schicken. Teil der Planer-Familie.
@@ -24,21 +24,21 @@ Selbst bauen geht auch, jeweils auf dem eigenen System:
 
 | System  | Befehl              | Ergebnis im Ordner `dist/`              |
 |---------|---------------------|-----------------------------------------|
-| macOS   | `npm run dist:mac`  | `Scrollplaner-0.2.0.dmg` und `.zip`     |
+| macOS   | `npm run dist:mac`  | `Website-Planer-0.2.0.dmg` und `.zip`     |
 | Windows | `npm run dist:win`  | Installer (`Setup.exe`) und Portable-Version |
-| Linux   | `npm run dist:linux`| `Scrollplaner-0.2.0.AppImage`           |
+| Linux   | `npm run dist:linux`| `Website-Planer-0.2.0.AppImage`           |
 | Plugin  | `npm run plugin:zip`| `scrollplaner-wordpress-plugin.zip`     |
 
 Die App ist nicht signiert: Auf dem Mac beim ersten Start **Rechtsklick → Öffnen**. Meldet macOS
-„beschädigt“, einmal im Terminal `xattr -cr /Applications/Scrollplaner.app` ausführen. Windows zeigt
+„beschädigt“, einmal im Terminal `xattr -cr /Applications/Website Planer.app` ausführen. Windows zeigt
 „Der Computer wurde durch Windows geschützt“: **Weitere Informationen → Trotzdem ausführen**.
 
 ## WordPress-Plugin (empfohlen)
 
 1. In WordPress **Plugins → Installieren → Plugin hochladen**, `scrollplaner-wordpress-plugin.zip` wählen, installieren, aktivieren.
-2. Unter **Einstellungen → Scrollplaner** prüfen: HTTPS und Anwendungspasswörter sollten grün sein.
+2. Unter **Einstellungen → Website Planer** prüfen: HTTPS und Anwendungspasswörter sollten grün sein.
 
-Mit Plugin sendet die App die Szene als eigenen Block „Scrollplaner-Szene“ mit Live-Vorschau im Block-Editor.
+Mit Plugin sendet die App die Szene als eigenen Block „Website-Planer-Szene“ mit Live-Vorschau im Block-Editor.
 Dann reicht ein Redakteurs-Konto, Administrator-Rechte braucht es nicht. Das Plugin speichert nichts und lädt nichts
 von fremden Servern. Stil und Animation einer Szene werden streng gefiltert und wirken nur auf die eigene Szene.
 
@@ -71,7 +71,7 @@ Beim Senden passiert:
   Auch die normalen Einstellungen in der Seitenleiste wirken: Textfarbe, Hintergrund, Schriftstärke und Ausrichtung,
   Button-Farben und -Ecken, Hintergrund und Ecken bei Flächen, Ecken bei Bildern.
   Beim nächsten **Laden** kommen diese Änderungen in die App zurück. Position, Größe, Schriftgröße und Animation
-  bleiben beim Scrollplaner (die Schrift wächst mit der Breite der Seite).
+  bleiben im Website Planer (die Schrift wächst mit der Breite der Seite).
 
 Voraussetzungen: WordPress ab 5.6 und HTTPS. Ohne Plugin braucht das Konto die **Administrator**-Rolle
 (der HTML-Block mit dem Animations-Script braucht das Recht „unfiltered_html“). Das Passwort wird mit der

@@ -2,9 +2,9 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "scrollplaner/szene",
-	"title": "Scrollplaner-Szene",
+	"title": "Website-Planer-Szene",
 	"category": "design",
-	"description": "Frei gestalteter, scroll-animierter Abschnitt aus Scrollplaner. Texte, Bilder und Buttons bearbeitest du hier, Layout und Animation in Scrollplaner.",
+	"description": "Frei gestalteter, scroll-animierter Abschnitt aus dem Website Planer. Texte, Bilder und Buttons bearbeitest du hier, Layout und Animation im Website Planer.",
 	"textdomain": "scrollplaner",
 	"attributes": {
 		"sceneId": { "type": "string", "default": "" },

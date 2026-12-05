@@ -1,4 +1,4 @@
-/* Scrollplaner-Slider (FA-70 bis FA-78). Website und Block-Editor.
+/* Website-Planer-Slider (FA-70 bis FA-78). Website und Block-Editor.
    Werte kommen als CSS-Variablen vom Server (render_callback) bzw. aus der Vorschau im Editor.
    Standardfarben aus dem Theme (--wp--preset--color--*), alles mit niedriger Spezifität, damit Theme-CSS leicht übersteuert. */
 

@@ -39,7 +39,7 @@ test('ZUS-02 Anfrage: Freigabe-URL mit App-Name, App-ID, Rücksprung auf scrollp
   const a = v.anfrage('https://seite.de', 'https://seite.de/wp-admin/authorize-application.php', 1000, 'Momos-Mac<script>');
   const u = new URL(a.url), q = u.searchParams;
   assert.strictEqual(u.origin + u.pathname, 'https://seite.de/wp-admin/authorize-application.php');
-  assert.strictEqual(q.get('app_name'), 'Scrollplaner (Momos-Macscript, 1970-01-01 00:00)', 'eindeutiger Name, Gerätename bereinigt');
+  assert.strictEqual(q.get('app_name'), 'Website Planer (Momos-Macscript, 1970-01-01 00:00)', 'eindeutiger Name, Gerätename bereinigt');
   assert.strictEqual(q.get('app_id'), v.APP_ID);
   assert.strictEqual(q.get('success_url'), `scrollplaner://verbunden?state=${a.offen.state}`);
   assert.strictEqual(q.get('reject_url'), `scrollplaner://abgelehnt?state=${a.offen.state}`);

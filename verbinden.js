@@ -49,13 +49,13 @@ async function finden(url, fetchImpl = fetch) {
 }
 
 // Anfrage anlegen: Einmal-Code und Freigabe-Adresse für den Browser
-// name: eindeutig je Verbindung, sonst lehnt WordPress ein zweites „Scrollplaner“ ab („Each application name should be unique“)
+// name: eindeutig je Verbindung, sonst lehnt WordPress ein zweites „Website Planer“ ab („Each application name should be unique“)
 function anfrage(site, auth, jetzt = Date.now(), geraet = '') {
   const state = crypto.randomBytes(24).toString('base64url');
   const u = new URL(auth);
   const zeit = new Date(jetzt).toISOString().slice(0, 16).replace('T', ' ');
   const g = String(geraet || '').replace(/[^\w .-]/g, '').slice(0, 40);
-  u.searchParams.set('app_name', `Scrollplaner (${g ? g + ', ' : ''}${zeit})`);
+  u.searchParams.set('app_name', `Website Planer (${g ? g + ', ' : ''}${zeit})`);
   u.searchParams.set('app_id', APP_ID);
   u.searchParams.set('success_url', `${SCHEMA}://verbunden?state=${state}`);
   u.searchParams.set('reject_url', `${SCHEMA}://abgelehnt?state=${state}`);

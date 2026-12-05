@@ -66,6 +66,8 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-09 Mehrere Websites · 05.12.2026, test/e2e/wordpress.test.js
 - [x] ZUS-10 Warnung bei Änderungen seit dem Laden, Sperre über das Plugin · 05.12.2026, test/wp.test.js, test/plugin.test.js, test/e2e/wordpress.test.js, test/e2e/echtes-wp.test.js
 
+- [x] ZUS-11 Umbenennung in „Website Planer“ · 05.12.2026, test/build.test.js
+
 ## Phase X – Abschluss
 - [x] Build-Workflow GitHub Actions: macOS dmg/zip, Windows nsis/portable, Linux AppImage als Artefakte (FA-55) · 04.12.2026, .github/workflows/build.yml, test/build.test.js, test/e2e/build.test.js (gebaute Linux-App gestartet); macOS/Windows nur in CI gebaut, nicht von Hand gestartet
 - [x] Alle Suiten grün, Endabnahme (`spec-pruefer` über die neuen IDs, Befunde behoben, D-48) · 04.12.2026

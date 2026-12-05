@@ -39,7 +39,7 @@ pkill -f "php -S localhost:$PORT" 2>/dev/null || true
 setsid -f php -S "localhost:$PORT" -t "$ZIEL" "$ZIEL/router.php" </dev/null >/tmp/wp-server.log 2>&1
 for i in $(seq 20); do curl -s -o /dev/null "http://localhost:$PORT/wp-login.php" && break; sleep 0.5; done
 PW=$(head -c 12 /dev/urandom | base64 | tr -dc A-Za-z0-9)Aa1
-curl -s -o /dev/null --data-urlencode weblog_title=Scrollplaner-Test --data-urlencode user_name=scrollplaner-test \
+curl -s -o /dev/null --data-urlencode weblog_title=Website-Planer-Test --data-urlencode user_name=scrollplaner-test \
   --data-urlencode admin_password="$PW" --data-urlencode admin_password2="$PW" --data-urlencode pw_weak=1 \
   --data-urlencode admin_email=test@example.org --data-urlencode blog_public=0 "http://localhost:$PORT/wp-admin/install.php?step=2"
 APP=$(php -r "\$_SERVER['HTTP_HOST']='localhost:$PORT'; require '$ZIEL/wp-load.php'; switch_theme('twentytwentyfour'); update_option('permalink_structure','/%postname%/');
