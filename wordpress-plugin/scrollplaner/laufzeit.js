@@ -29,8 +29,12 @@ function plRun(sc,scroller){
       if(a.sn&&ks.length){q=ks[ks.length-1].t;for(i=0;ks.length>i;i++){if(ks[i].t>=p){q=ks[i].t;break}}}
       if(a.on){if(M[k]!=null&&M[k]>q)q=M[k];M[k]=q}
       if(a.sn&&Q[k]!=null){var c=Q[k],d=q-c;if(Math.abs(d)>.0005){weiter=true;q=c+d*Math.min(1,dt/140)}}
-      Q[k]=q;var v=plInterp(ks,q),n=els[k];
-      if(!v){n.style.opacity='';n.style.transform='';continue}
+      Q[k]=q;var v=plInterp(ks,q),n=els[k],G=a.g&&D.g?D.g[a.g]:null,gv=G?plInterp(G[mode],p):null;
+      if(!v&&!gv){n.style.opacity='';n.style.transform='';continue}
+      /* ZUS-27: Gruppen-Animation um die Gruppenmitte, die eigene Animation des Elements kommt dazu */
+      if(!v)v={o:1,x:0,y:0,s:1,r:0};
+      if(gv){var ce=a.c[mode],cg=G.c[mode],gx=ce[0]+v.x-cg[0],gy=ce[1]+v.y-cg[1],gw=gv.r*Math.PI/180,gc=Math.cos(gw)*gv.s,gs=Math.sin(gw)*gv.s;
+        v={o:v.o*gv.o,x:cg[0]+gv.x+gc*gx-gs*gy-ce[0],y:cg[1]+gv.y+gs*gx+gc*gy-ce[1],s:v.s*gv.s,r:v.r+gv.r,v:v.v}}
       /* ZUS-20: angeheftet von Keyframe i bis i+1 = mit dem Scroll mitlaufen, danach normal weiter */
       if(!bu)for(i=0;ks.length-1>i;i++){if(ks[i].pin&&p>ks[i].t)o+=Math.min(p,ks[i+1].t)-ks[i].t}
       n.style.opacity=v.o;n.style.transform='translate('+(v.x*u)+'px,'+(v.y*u+o*span)+'px) scale('+v.s+') rotate('+v.r+'deg)';

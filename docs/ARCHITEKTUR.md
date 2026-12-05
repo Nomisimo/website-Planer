@@ -43,12 +43,12 @@ eigenes Modul auslagern, das die HTML-Datei per `<script src>` lädt (dann aber 
 
 ### 4.1 Datenmodell `doc`
 ```js
-doc = { id:'bx560', name, bg:'#f5efe6', h:2400 /*Desktop*/, mh /*Mobil, berechnet*/, wp:{page,link,title}|null, els:[Element] }
+doc = { id:'bx560', name, bg:'#f5efe6', h:2400 /*Desktop*/, mh /*Mobil, berechnet*/, wp:{page,link,title}|null, els:[Element], gruppen?:[{id,name,kf?}] /*ZUS-27*/ }
 Element = {
   id, type:'h'|'p'|'box'|'img'|'vid'|'btn', text, lvl(1–3), href, src, alt, vmode:'scroll'|'loop'|'controls', dur,
   d:{x,y,w,h,fs},  m:{x,y,w,h,fs}|null,  mAuto:true,      // Desktop / Mobil in Design-px, mAuto → guess() überschreibt m
   st:{color,bg,ff:'theme'|'sans'|'serif'|'mono',fw,al,rad,rot},
-  an?:'l'|'r'|'s',  grp?,                                 // Rand-Anker Desktop (ZUS-23), Gruppe (ZUS-17)
+  an?:'l'|'r'|'s',  grp?, snap?, once?,                   // Rand-Anker Desktop (ZUS-23), Gruppe (ZUS-17), fertig/einmal abspielen (ZUS-25/26)
   kf:[{t:0..1,o,x,y,s,r,e:0|1|2,v?,pin?}]                 // nach t sortiert; e = Übergang zum nächsten; v = Videozeit s; pin = angeheftet bis zum nächsten (ZUS-20)
   // t ist ein Anteil der Strecke SP(bp) = Höhe − angenommene Fensterhöhe; der Editor zeigt px (ZUS-22) und rechnet t bei Höhenänderung um.
   // x/y/s/r sind Versatz zur Grundposition; das Panel zeigt die direkte Lage (kfDirekt/kfDirektSetzen, ZUS-21).

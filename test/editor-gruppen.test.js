@@ -59,17 +59,17 @@ test('ZUS-17 Strg+G gruppiert, Strg+Umschalt+G löst auf, Duplizieren einer Grup
   assert.strictEqual((await page.evaluate(() => window.__sp.doc.els.filter((x) => x.grp).length)), 2, 'nur die Kopie aufgelöst');
 });
 
-test('ZUS-17 Gruppe animieren: Verschieben abseits von 0 % setzt bei allen den Keyframe am Abspielkopf, Export unverändert gültig', async () => {
+test('ZUS-17 ZUS-27 Gruppe animieren: Verschieben abseits von 0 setzt den Keyframe der Gruppe am Abspielkopf, Export unverändert gültig', async () => {
   const [a, b] = await zwei();
   await page.keyboard.press('Control+g');
   await page.evaluate(() => { window.__sp.setP(0.5); window.__sp.renderAll(); });
   await page.locator(`.el[data-id="${a.id}"]`).scrollIntoViewIfNeeded();
   const box = await page.locator(`.el[data-id="${a.id}"]`).boundingBox();
   await ziehe(page, ...mitte(box), 0, 80);
-  for (const id of [a.id, b.id]) {
-    const e = await el(page, id);
-    assert.deepStrictEqual(e.kf.map((k) => [Math.round(k.t * 100), k.y]), [[0, 0], [50, 80]], `Keyframes bei ${id}`);
-  }
+  // ZUS-27: die Bewegung landet in den Keyframes der Gruppe, die Elemente bleiben ohne eigene Keyframes
+  const G = await page.evaluate(() => window.__sp.doc.gruppen[0]);
+  assert.deepStrictEqual(G.kf.map((k) => [Math.round(k.t * 100), k.y]), [[0, 0], [50, 80]], 'Keyframes der Gruppe');
+  for (const id of [a.id, b.id]) assert.deepStrictEqual((await el(page, id)).kf, [], `keine eigenen Keyframes bei ${id}`);
   assert.deepStrictEqual([(await el(page, a.id)).d.x, (await el(page, b.id)).d.x], [100, 500], 'Grundposition bleibt');
   const r = await page.evaluate(() => { const S = window.__sp, html = S.buildBlocks(); S.importText(html); return { html, g: S.doc.els.map((x) => x.grp), n: (S.doc.gruppen || []).map((x) => x.name) }; });
   assert.ok(!/class="[^"]*grp/.test(r.html), 'keine Gruppen-Klassen in den Blöcken');
