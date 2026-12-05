@@ -19,11 +19,13 @@ const rest = async (p, opt = {}) => {
 };
 const PLUGIN = path.join(__dirname, '..', '..', 'wordpress-plugin', 'scrollplaner');
 
-let B, ctx, sliderDa = false;
+let B, ctx, sliderDa = false, kopiert = false;
 const seiten = [];
 before(async () => {
   if (skip) return;
-  if (WP_PLUGIN_DIR) {
+  // Nur kopieren, wenn das Plugin dort noch nicht liegt; danach wieder entfernen (andere Tests installieren es per ZIP-Upload)
+  if (WP_PLUGIN_DIR && !fs.existsSync(path.join(WP_PLUGIN_DIR, 'scrollplaner'))) {
+    kopiert = true;
     fs.cpSync(PLUGIN, path.join(WP_PLUGIN_DIR, 'scrollplaner'), { recursive: true });
     await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'active' }) });
   }
@@ -40,6 +42,10 @@ before(async () => {
 after(async () => {
   if (B) await B.close();
   for (const id of seiten) await rest(`/pages/${id}?force=true`, { method: 'DELETE' }).catch(() => {});
+  if (kopiert) {
+    await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'inactive' }) }).catch(() => {});
+    fs.rmSync(path.join(WP_PLUGIN_DIR, 'scrollplaner'), { recursive: true, force: true });
+  }
 });
 
 async function editor(id) {
