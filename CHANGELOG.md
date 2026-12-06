@@ -1,5 +1,19 @@
 # Änderungen
 
+## [0.0.1-beta-9]
+- Keyframes entstehen nur noch mit K. Ohne gewählten Keyframe verschiebst du das Element, die Animation wandert mit.
+- Breite und Höhe auch in vw, vh und %, Größe im rechten Feld ändert sich um die Mitte.
+- Ausrichten und Verteilen wie in Illustrator, an der Auswahl oder an der Scroll-Ansicht.
+- Lineal klebt ohne Ruckeln und verdeckt die Scroll-Marke nicht mehr. Hilfslinien rasten an Elementen und an der Mitte der Ansicht ein, der Cursor bleibt nicht mehr hängen.
+- Timeline: Feld für den Abspielkopf, Marken alle 100vh mit Einrasten, Fensterhöhe einstellbar. Alt+←/→ springt zwischen Keyframes, Alt+↑/↓ scrollt (Umschalt: weiter).
+- Ebenen: Liste in Stapelfolge (unten liegt vorn), Zeilen ziehen ändert Reihenfolge und Gruppe, Feld „Ebene“.
+- Gruppen: Gruppen in Gruppen, gemeinsame Griffe zum Skalieren und Drehen, Name statt „Gruppe:“, einzelne Elemente in der Timeline wählbar, „Fertig abspielen“ geht auch für Gruppen.
+- Bilder: Fokuspunkt und Zoom, Überlagerungsfarbe, Transparenz bleibt beim Import erhalten.
+- SVG: Farben änderbar (auch in „Blöcke bauen“), „Pfad zeichnen“ geht jetzt auch für gefüllte Linien.
+- Deckkraft als fester Wert ohne Keyframe, Ecken neu 0 px.
+- Block-Editor: Navigation und andere Blöcke mit Website-Daten laden über die Verbindung; offline erklärt ein Hinweis, warum sie leer bleiben.
+- Plugin 1.6.2 (Masken für SVG-Teile). Seiten nach dem Update neu senden.
+
 ## [0.0.1-beta-8]
 - Animationsgruppen: Elemente wählen, Rechtsklick „Animationsgruppe anlegen“. Die Gruppe spielt zusammen fertig ab (ein Element raus, das nächste rein). Links in der Timeline zeigt A1, A2 … wer dazugehört.
 - Rechtsklick-Menüs sind jetzt die nativen Menüs von macOS und Windows.
