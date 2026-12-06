@@ -749,7 +749,9 @@ function guess(){
   let mh=0;
   els.forEach(e=>{if(e.mAuto||!e.m){const p=pos.get(e.id)||{x:20,y:0,w:CW,h:e.d.h,fs:e.d.fs};e.m={...p}}
     if(isText(e))e.m.h=textH(e,e.m.w,e.m.fs);mh=Math.max(mh,e.m.y+e.m.h)});
-  doc.mh=PIN()?doc.h:Math.ceil(mh+48);
+  /* Scroll-Strecke auf Mobil nicht kürzer als auf Desktop, wenn etwas animiert ist (sonst springen Video und Keyframes in wenigen Pixeln durch) */
+  const anim=els.some(e=>e.kf.length||(e.type==='vid'&&e.vmode==='scroll'))||(doc.gruppen||[]).some(g=>g.kf&&g.kf.length);
+  doc.mh=PIN()?doc.h:Math.ceil(Math.max(mh+48,anim?VH.m+Math.max(0,doc.h-VH.d):0));
 }
 
 /* Scroll-Zeit: Keyframes werden für Mobil an die neue Position verschoben */

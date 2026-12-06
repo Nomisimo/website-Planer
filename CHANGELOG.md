@@ -1,5 +1,8 @@
 # Änderungen
 
+## [0.0.1-beta-8]
+- Handy: animierte Szenen (zum Beispiel Video per Scroll) behalten die Scroll-Strecke von Desktop. Vorher war die Szene auf dem Handy so kurz, dass das Video in wenigen Pixeln durchsprang. Seite nach dem Update neu senden.
+
 ## [0.0.1-beta-7]
 - Startbildschirm (Haus-Knopf, Umschalt+Cmd/Strg+H): Seiten mit ihren Szenen, zuletzt geöffnete Projekte. Szenen-Auswahl nach Seite gruppiert, Vorschau merkt sich „Alle Szenen der Seite“.
 - Videos per Scroll laufen ruhiger: kein Stau mehr beim schnellen Scrollen (Seite nach dem Update neu senden).

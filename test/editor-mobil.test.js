@@ -122,3 +122,16 @@ test('FA-25 Website: unter 768 px Mobil-Ansicht (auf 390 skaliert), darüber Des
   } finally { await ctx.close(); }
   assert.deepStrictEqual(E.fehler, []);
 });
+
+test('FA-21 Mobil-Höhe: animierte Szene behält auf dem Handy die Scroll-Strecke von Desktop (Video springt sonst durch)', async () => {
+  const r = await page.evaluate(() => {
+    const S = window.__sp; S.sel = null; S.blank(); S.doc.h = 1800;
+    const v = S.mk('vid', 300, 200); v.src = 'https://example.org/v.mp4'; v.vmode = 'scroll'; S.doc.els.push(v);
+    S.commit(); S.guess(); const mitVideo = S.doc.mh;
+    v.vmode = 'loop'; S.guess(); const ohne = S.doc.mh;
+    v.vmode = 'scroll'; S.guess(); return { mitVideo, ohne, sp: S.SP('m') };
+  });
+  assert.strictEqual(r.mitVideo, 760 + 1800 - 800, 'gleiche Scroll-Strecke wie Desktop');
+  assert.ok(r.sp >= 1000, 'Scroll-Strecke Mobil ' + r.sp);
+  assert.ok(r.ohne < 700, 'ohne Animation bleibt Mobil kompakt: ' + r.ohne);
+});
