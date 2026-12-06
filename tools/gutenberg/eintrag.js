@@ -12,6 +12,7 @@ import {
 import { SlotFillProvider, Popover } from '@wordpress/components';
 import { ShortcutProvider } from '@wordpress/keyboard-shortcuts';
 import apiFetch from '@wordpress/api-fetch';
+import { useRegistry } from '@wordpress/data';
 import { createPortal } from 'react-dom';
 
 // Ohne WordPress-Verbindung beantwortet die App Anfragen der Blöcke selbst mit leeren Daten,
@@ -33,12 +34,16 @@ function vorbereiten() {
 	registerCoreBlocks();
 }
 
-function Editor( { start, settings, onChange, inspektorEl } ) {
+// Gibt der App den Daten-Speicher des Block-Editors (Auswahl, Umbenennen, Einfügen; ZUS-45, ZUS-46).
+function Fang( { cb } ) { const r = useRegistry(); useEffect( () => { cb( r ); }, [ r ] ); return null; }
+
+function Editor( { start, settings, onChange, inspektorEl, onRegistry } ) {
 	const [ blocks, setBlocks ] = useState( start );
 	const aendern = ( b ) => { setBlocks( b ); onChange( b ); };
 	return h( ShortcutProvider, null,
 		h( SlotFillProvider, null,
 			h( BlockEditorProvider, { value: blocks, onInput: aendern, onChange: aendern, settings },
+				h( Fang, { cb: onRegistry } ),
 				h( 'div', { className: 'plg-flaeche editor-styles-wrapper is-root-container-wrap' },
 					h( BlockTools, null,
 						h( WritingFlow, null,
@@ -62,13 +67,15 @@ function oeffnen( el, opt ) {
 		allowedBlockTypes: true,
 	}, opt.settings || {} );
 	const root = createRoot( el );
+	let registry = null;
 	root.render( h( Editor, {
-		start: aktuell, settings, inspektorEl: opt.inspektor || null,
+		start: aktuell, settings, inspektorEl: opt.inspektor || null, onRegistry: ( r ) => { registry = r; if ( opt.onRegistry ) opt.onRegistry( r ); },
 		onChange: ( b ) => { aktuell = b; if ( opt.onChange ) opt.onChange( serialize( b ) ); },
 	} ) );
 	return {
 		html: () => serialize( aktuell ),
 		bloecke: () => aktuell,
+		daten: () => registry,
 		destroy: () => root.unmount(),
 	};
 }

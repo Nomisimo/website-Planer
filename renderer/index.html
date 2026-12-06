@@ -44,7 +44,7 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .el{position:absolute;cursor:move;user-select:none;-webkit-user-select:none;overflow-wrap:break-word}
 .el:hover{outline:calc(1px/var(--z)) solid var(--sel)}
 .el[contenteditable],.el [contenteditable]{cursor:text;user-select:text;-webkit-user-select:text;outline:calc(2px/var(--z)) solid var(--key)}
-.el.unsicht{pointer-events:none}.leerbild{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;height:100%;border:calc(2px/var(--z)) dashed #9aa0a8;background:#eef0f3;color:#5c6270;cursor:pointer;font-size:calc(14px/var(--z,1))}.leerbild .i{width:calc(32px/var(--z));height:calc(32px/var(--z))}.el.dropziel{outline:calc(3px/var(--z)) solid var(--sel)}
+.el.unsicht{pointer-events:none}.tn.eb{gap:4px}.tn.eb .tz{border:0;background:none;color:var(--mute);width:16px;padding:0;cursor:pointer;font-size:12px}.tn.eb .tzl{display:inline-block;width:16px;flex:none}.tn.eb .ebn{overflow:hidden;text-overflow:ellipsis;flex:1}.tn.eb .fa-i{flex:none;color:var(--sel)}.ebin{font:inherit;width:100%;padding:1px 4px;border:1px solid var(--sel);border-radius:4px;background:var(--bg);color:var(--ink)}.leerbild{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;height:100%;border:calc(2px/var(--z)) dashed #9aa0a8;background:#eef0f3;color:#5c6270;cursor:pointer;font-size:calc(14px/var(--z,1))}.leerbild .i{width:calc(32px/var(--z));height:calc(32px/var(--z))}.el.dropziel{outline:calc(3px/var(--z)) solid var(--sel)}
 .lin{position:absolute;z-index:5;background:var(--bg);color:var(--mute);font-size:10px;overflow:hidden;user-select:none}.lin.lo{left:0;top:-22px;height:20px;border-bottom:1px solid var(--line);cursor:row-resize}.lin.ll{top:0;left:-22px;width:20px;border-right:1px solid var(--line);cursor:col-resize}
 .lin b{position:absolute;background:var(--mute)}.lo b{bottom:0;width:1px}.ll b{right:0;height:1px}.lin span{position:absolute;line-height:1}.lo span{top:2px}.ll span{left:2px;writing-mode:vertical-rl;transform:rotate(180deg)}
 .hl{position:absolute;z-index:99996;background:#00b3d6}.hl.v{top:-100000px;bottom:-100000px;width:calc(1px/var(--z));cursor:col-resize}.hl.h{left:-100000px;right:-100000px;height:calc(1px/var(--z));cursor:row-resize}.hl::before{content:'';position:absolute;inset:calc(-4px/var(--z))}
@@ -888,12 +888,12 @@ function rasteT(t,el,ohne,alt){if(alt)return t;const w=(el.getBoundingClientRect
 function markTL(){const ids=selIds();tlg.querySelectorAll('.tn,.tt').forEach(n=>n.classList.toggle('on',ids.includes(n.dataset.id)));tlg.querySelectorAll('.kf.on').forEach(n=>n.classList.remove('on'))}
 /* ZUS-43: Rechtsklick auf einen Keyframe öffnet den Kurven-Editor */
 tlg.addEventListener('contextmenu',ev=>{const kf=ev.target.closest('.kf');if(!kf)return;ev.preventDefault();
-  if(kf.classList.contains('fkf')){const i=+kf.dataset.fa;if(i!==faI)faWahl(i);selFK=faKs[+kf.dataset.i];renderTLFlow();faSecMalen();return kurveAuf(ev.clientX+8,ev.clientY-360)}
+  if(kf.classList.contains('fkf')){faWahl(kf.dataset.m);selFK=faKs[+kf.dataset.i];renderTLFlow();faSecMalen();return kurveAuf(ev.clientX+8,ev.clientY-360)}
   if(kf.classList.contains('gkf')){const G=grpObj(kf.dataset.g);if(!G)return;selGK={g:G.id,k:G.kf[+kf.dataset.i]};selK=null;kfSel=[]}
   else{const e=byId(kf.dataset.id);if(!e)return;const k=e.kf[+kf.dataset.i];if(!kfIstSel(e,k)){sel=e.id;multi=[];kfSel=[];selGK=null}selK=k}
   renderAll();kurveAuf(ev.clientX+8,ev.clientY-360)});
 /* Tastatur: Enter/Leertaste auf dem Pfeil klappt ebenfalls */
-tlg.addEventListener('click',ev=>{const tz=ev.target.closest('.tz');if(tz&&ev.detail===0){const g=tz.dataset.g;tlZu.has(g)?tlZu.delete(g):tlZu.add(g);renderTL();const n=tlg.querySelector(`.tz[data-g="${g}"]`);if(n)n.focus()}});
+tlg.addEventListener('click',ev=>{const tz=ev.target.closest('.tz');if(tz&&ev.detail===0&&FLOW()){const c=tz.dataset.eb;ebZu.has(c)?ebZu.delete(c):ebZu.add(c);renderTLFlow();const n=tlg.querySelector(`[data-eb="${c}"]`);if(n)n.focus();return}if(tz&&ev.detail===0){const g=tz.dataset.g;tlZu.has(g)?tlZu.delete(g):tlZu.add(g);renderTL();const n=tlg.querySelector(`.tz[data-g="${g}"]`);if(n)n.focus()}});
 tlg.addEventListener('pointerdown',ev=>{
   if(FLOW()){if(GB)faTlDown(ev);return}
   const tz=ev.target.closest('.tz');if(tz){const g=tz.dataset.g;tlZu.has(g)?tlZu.delete(g):tlZu.add(g);renderTL();ev.preventDefault();return}
@@ -924,8 +924,9 @@ tlg.addEventListener('pointermove',ev=>{
   if(!drag||!drag.tl)return;
   /* erst beim Ziehen einfangen, damit Doppelklick in die Spur ankommt (FA-31) */
   if(!drag.cap){drag.cap=1;try{tlg.setPointerCapture(drag.pid)}catch(_){}}
-  if(drag.tl==='scrub'){if(FLOW()){drag.ref=tlg.querySelector(drag.ref.dataset.fa?`.tt[data-fa="${drag.ref.dataset.fa}"]`:'.ruler')||drag.ref;return setP(tFromX(ev.clientX,drag.ref))}return setP(rasteT(tFromX(ev.clientX,drag.ref),drag.ref,[],ev.altKey))}
-  if(drag.tl==='fkf'){const tr=tlg.querySelector(`.tt[data-fa="${faI}"]`)||drag.tr,t=rasteT(tFromX(ev.clientX,tr),tr,[],ev.altKey);drag.moved=true;drag.k.t=r3(t);P=t;renderTLFlow();faZeigen();faSecMalen();return}
+  if(drag.tl==='scrub'){if(FLOW()){drag.ref=tlg.querySelector(drag.ref.dataset.cid?`.tt[data-cid="${drag.ref.dataset.cid}"]`:'.ruler')||drag.ref;return setP(tFromX(ev.clientX,drag.ref))}return setP(rasteT(tFromX(ev.clientX,drag.ref),drag.ref,[],ev.altKey))}
+  if(drag.tl==='fkf'){const tr=tlg.querySelector(`.tt[data-m="${drag.m}"]`),t=rasteT(tFromX(ev.clientX,tr),tr,[],ev.altKey);drag.moved=true;drag.k.t=r3(t);P=t;
+    const d=drag;drag={tl:0};renderTLFlow();drag=d;phPos();faZeigen();faSecMalen();return}
   if(drag.tl==='band'){const x1=Math.min(drag.x0,ev.clientX),x2=Math.max(drag.x0,ev.clientX),y1=Math.min(drag.y0,ev.clientY),y2=Math.max(drag.y0,ev.clientY);
     if(!drag.on&&x2-x1<5&&y2-y1<5)return;drag.on=true;let b=$('#kfband');if(!b){b=document.createElement('div');b.id='kfband';document.body.appendChild(b)}
     Object.assign(b.style,{left:x1+'px',top:y1+'px',width:(x2-x1)+'px',height:(y2-y1)+'px'});
@@ -955,7 +956,7 @@ function kfAnP(e,neu){const t=r3(clamp(P-shift(e),0,1));let k=e.kf.find(x=>Math.
   if(!k&&neu){const v=plInterp(e.kf,t)||KF0;k={...KF0,o:r3(v.o),x:Math.round(v.x),y:Math.round(v.y),s:r3(v.s),r:Math.round(v.r),t};if(e.type==='vid')k.v=r3(v.v!=null?v.v:0);e.kf.push(k);e.kf.sort((a,b)=>a.t-b.t)}
   return k||null}
 function addKF(){
-  if(FLOW()){if(faI!=null)faKlick({dataset:{fa:'kf'}});return}
+  if(FLOW()){if(faCid)faKlick({dataset:{fa:'kf'}});return}
   const sg=selGruppe();if(sg){const G=grpObj(sg),ex=grpKfAnP(G,false);selGK={g:sg,k:ex||grpKfAnP(G,true)};if(!ex)commit();return renderAll()}
   if(isMulti()){selIds().forEach(id=>{const o=byId(id);if(o&&!kfAnP(o,false))kfAnP(o,true)});selK=null;commit();return renderAll()}
   const e=sel&&byId(sel);if(!e)return;
@@ -966,6 +967,7 @@ function addKF(){
 
 /* ---------- Eigenschaften ---------- */
 const F=(lab,k,v,type='number',x='')=>`<label class="f"><span>${lab}</span><input data-k="${k}" type="${type}" value="${esc(v)}" ${x}></label>`;
+const S2=(...a)=>S(...a);
 const S=(lab,k,v,opts)=>`<label class="f"><span>${lab}</span><select data-k="${k}">${opts.map(([val,t])=>`<option value="${val}"${String(val)===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
 let panelSel;
 function renderPanel(){
@@ -1253,9 +1255,9 @@ function kurveMalen(){const m=$('#kurve');if(!m)return;const z=kurveZiele();if(!
   const k=z[0],c=k.c||[];m.querySelector('.kgraph').innerHTML=kurveSVG(k,true);
   m.querySelectorAll('[data-kp]').forEach(b=>{const p=KPRESETS[+b.dataset.kp];b.setAttribute('aria-pressed',String(p[2]?!!k.c&&p[2].every((v,i)=>Math.abs(v-k.c[i])<.001):!k.c&&k.e===p[1]))});
   m.querySelectorAll('[data-kc]').forEach(n=>{if(document.activeElement!==n)n.value=c.length?c[+n.dataset.kc]:''})}
-let faT=0;function kurveSetzen(c,e){kurveZiele().forEach(k=>{if(c){k.c=kurveOk(c).c;k.e=0}else{delete k.c;k.e=e}});kurveMalen();
+function kurveSetzen(c,e){kurveZiele().forEach(k=>{if(c){k.c=kurveOk(c).c;k.e=0}else{delete k.c;k.e=e}});kurveMalen();
   /* Block-Animation: Markierung sofort aktualisieren, Block-Editor kurz danach neu aufbauen (sonst überschreibt er die Kurve) */
-  if(FLOW()&&faI!=null&&istAnim(doc.bl[faI])){doc.bl[faI].raw=animRaw(faKs);faZeigen();clearTimeout(faT);faT=setTimeout(()=>{if(FLOW())renderCanvas()},300);return}bewege()}
+  if(FLOW()&&faCid){const A=gbA();if(A)A.updateBlockAttributes(faCid,{k:faKs.map(k=>({...k}))});faZeigen();renderTLFlow();return}bewege()}
 function kurveAuf(x,y){kurveZu();const m=document.createElement('div');m.id='kurve';m.className='kurve';m.setAttribute('role','dialog');m.setAttribute('aria-label','Kurven-Editor');
   m.innerHTML=`<div class="khd"><h3>Übergang zum nächsten Keyframe</h3><button class="ib" data-kzu aria-label="Schließen" title="Schließen (Esc)">×</button></div><div class="kbody"><div class="kgraph"></div>
   <div class="kpre">${KPRESETS.map((p,i)=>`<button data-kp="${i}" title="${p[0]}">${kurveSVG({...KF0,e:p[1],...(p[2]?{c:p[2]}:{})})}<span>${p[0]}</span></button>`).join('')}</div>
@@ -1559,69 +1561,94 @@ function gbUebernehmen(html){
 function gbFlow(){
   const w=Math.max(320,Math.min(W[bp],stage.clientWidth-(innerWidth<860?32:64)));z=1;
   canvas.style.cssText=`width:${w}px;height:auto;min-height:240px;background:#fff;transform:none;--z:1`;
-  if(!gbHost){gbHost=document.createElement('div');gbHost.className='plg-root';const neuWahl=()=>setTimeout(()=>{if(FLOW()&&GB){const a=faI;faSecMalen();if(a!==faI)renderTLFlow()}},0);gbHost.addEventListener('click',neuWahl);gbHost.addEventListener('keyup',neuWahl);gbInsp=document.createElement('div');gbInsp.className='plg-root plg-insp'}
+  if(!gbHost){gbHost=document.createElement('div');gbHost.className='plg-root';gbInsp=document.createElement('div');gbInsp.className='plg-root plg-insp'}
   const stand=flowBlocks();
   if(!gbInst||gbInst.doc!==doc.id||gbInst.stand!==stand){
     if(gbInst)gbInst.ed.destroy();
     const h=document.createElement('div');gbHost.replaceChildren(h);const i2=document.createElement('div');gbInsp.replaceChildren(i2);
     gbInst={doc:doc.id,stand,ed:GB.oeffnen(h,{html:stand,inspektor:i2,mediaUpload:gbMedien,settings:{titlePlaceholder:'',bodyPlaceholder:'Tippe / für einen Block, zum Beispiel Tabelle, Spalten, Liste oder Galerie'},
+      onRegistry:reg=>{let w=0;reg.subscribe(()=>{if(w)return;w=requestAnimationFrame(()=>{w=0;if(!FLOW()||!GB)return;if(faCid&&!gbS().getBlock(faCid))faWahl(null);renderTLFlow();if(!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#faSec')))faSecMalen();faZeigen()})})},
       onChange:html=>{const d=doc.id;clearTimeout(gbT);gbT=setTimeout(()=>{if(doc.id===d&&FLOW())gbUebernehmen(html)},250)}})};
   }
   if(canvas.firstChild!==gbHost||canvas.childNodes.length!==1)canvas.replaceChildren(gbHost);
   sizer.style.width=w+'px';sizer.style.height='auto';faZeigen();
 }
-/* ---------- ZUS-45: Scroll-Animation für normale Blöcke ----------
-   Die Keyframes stehen im Inhalt selbst: ein Block scrollplaner/animation direkt vor dem animierten Block (übersteht WordPress und den Block-Editor).
-   Fortschritt 0 bis 1 = Block kommt unten ins Fenster bis Block verlässt es oben. */
+/* ---------- ZUS-45/46: Ebenen und Scroll-Animation für normale Blöcke ----------
+   Die Keyframes stehen im Inhalt selbst: ein Block scrollplaner/animation direkt vor dem animierten Block (auch in Gruppen und Spalten).
+   Fortschritt 0 bis 1 = Block kommt unten ins Fenster bis Block verlässt es oben. Gelesen und geschrieben wird über den Daten-Speicher
+   des Block-Editors (Auswahl, Einfügen, Umbenennen), gespeichert wie immer über serialize() in doc.bl. */
 const ANIM='scrollplaner/animation',istAnim=b=>!!b&&b.t==='raw'&&b.name===ANIM;
 const KFB=(t,o,y)=>({t,o,x:0,y,s:1,r:0,e:0});
-function animK(b){const m=/^<!--\s+wp:scrollplaner\/animation\s+(\{[\s\S]*\})\s+\/-->$/.exec(String(b.raw).trim());let a={};try{a=m?JSON.parse(m[1]):{}}catch(_){}
-  const n=(v,d)=>Number.isFinite(+v)?+v:d;return(Array.isArray(a.k)?a.k:[]).slice(0,50).filter(k=>k&&typeof k==='object').map(k=>({t:clamp(n(k.t,0),0,1),o:clamp(n(k.o,1),0,1),x:n(k.x,0),y:n(k.y,0),s:clamp(n(k.s,1),0,20),r:n(k.r,0),e:[0,1,2,3].includes(+k.e)?+k.e:0,...kurveOk(k.c)})).sort((x,y)=>x.t-y.t)}
-/* so wie Gutenberg den Block speichert (Attribut-JSON, „--“ und < > & maskiert) */
-const animRaw=k=>`<!-- wp:scrollplaner/animation ${JSON.stringify({k}).replace(/--/g,'\\u002d\\u002d').replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026')} /-->`;
-let faI=null,faKs=null,selFK=null;
-/* Markierung zum Block i: der Block selbst ist eine, oder sie steht direkt davor */
-const faZu=i=>i==null||i<0||!doc.bl[i]?null:istAnim(doc.bl[i])?i:istAnim(doc.bl[i-1])?i-1:null;
-function faWahl(i){faI=i;faKs=i==null?null:animK(doc.bl[i]);if(!faKs||!faKs.includes(selFK))selFK=null}
-function faSchreiben(){if(faI==null||!istAnim(doc.bl[faI]))return;faKs.sort((a,b)=>a.t-b.t);doc.bl[faI].raw=animRaw(faKs);commit();renderAll()}
-/* gewählter oberster Block im Block-Editor (DOM-Reihenfolge = Reihenfolge in doc.bl) */
-function gbAuswahl(){const root=gbHost&&gbHost.querySelector('.is-root-container');if(!root)return null;
-  const kids=[...root.children].filter(n=>n.classList.contains('wp-block')),i=kids.findIndex(n=>n.classList.contains('is-selected')||n.classList.contains('has-child-selected'));return i<0?null:i}
-const faName=i=>{const b=doc.bl[i];if(!b)return'Block';if(b.t==='raw')return(GB&&GB.blockTypen().find(x=>x.name===b.name)||{}).title||b.name;return(b.text||BT[b.t]||'Block').split('\n')[0].slice(0,40)};
+const kNorm=l=>{const n=(v,d)=>Number.isFinite(+v)?+v:d;return(Array.isArray(l)?l:[]).slice(0,50).filter(k=>k&&typeof k==='object').map(k=>({t:clamp(n(k.t,0),0,1),o:clamp(n(k.o,1),0,1),x:n(k.x,0),y:n(k.y,0),s:clamp(n(k.s,1),0,20),r:n(k.r,0),e:[0,1,2,3].includes(+k.e)?+k.e:0,...kurveOk(k.c)})).sort((x,y)=>x.t-y.t)};
+function animK(b){const m=/^<!--\s+wp:scrollplaner\/animation\s+(\{[\s\S]*\})\s+\/-->$/.exec(String(b.raw).trim());let a={};try{a=m?JSON.parse(m[1]):{}}catch(_){}return kNorm(a.k)}
+const gbR=()=>gbInst&&gbInst.ed.daten&&gbInst.ed.daten(),gbS=()=>{const r=gbR();return r&&r.select('core/block-editor')},gbA=()=>{const r=gbR();return r&&r.dispatch('core/block-editor')};
+let faCid=null,faKs=null,selFK=null,ebKlick={};const ebZu=new Set();
+/* Markierung zu einem Block: der Block selbst ist eine, oder sie steht direkt davor (gleiche Ebene) */
+function faZu(cid){const S=gbS();if(!S||!cid)return null;if(S.getBlockName(cid)===ANIM)return cid;const o=S.getBlockOrder(S.getBlockRootClientId(cid)),i=o.indexOf(cid);return i>0&&S.getBlockName(o[i-1])===ANIM?o[i-1]:null}
+const faZiel=m=>{const S=gbS();if(!S||!m)return null;const o=S.getBlockOrder(S.getBlockRootClientId(m));return o[o.indexOf(m)+1]||null};
+function faWahl(m){if(m===faCid&&faKs)return;faCid=m||null;const S=gbS();faKs=faCid&&S?kNorm((S.getBlockAttributes(faCid)||{}).k):null;selFK=null}
+function faSchreiben(){const A=gbA();if(!A||!faCid||!faKs)return;faKs.sort((a,b)=>a.t-b.t);A.updateBlockAttributes(faCid,{k:faKs.map(k=>({...k}))});renderTLFlow();faSecMalen();faZeigen()}
+/* Name einer Ebene: eigener Name (Umbenennen wie in WordPress, metadata.name), sonst Blocktyp und Textanfang */
+function ebName(b){const a=b.attributes||{},nm=a.metadata&&a.metadata.name;if(nm)return String(nm);const t=(window.wp.blocks.getBlockType(b.name)||{}).title||b.name;
+  const tx=String(a.content??a.text??'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim().slice(0,40);return tx?`${t}: ${tx}`:t}
+function ebBaum(){const S=gbS();if(!S)return[];const out=[];
+  const geh=(list,d)=>list.forEach((b,i)=>{if(b.name===ANIM)return;const v=list[i-1];out.push({cid:b.clientId,b,d,m:v&&v.name===ANIM?v.clientId:null,kids:b.innerBlocks.length});if(b.innerBlocks.length&&!ebZu.has(b.clientId))geh(b.innerBlocks,d+1)});
+  geh(S.getBlocks(),0);return out}
 function faSec(){
-  const gi=gbAuswahl(),mi=gi!=null?faZu(gi):faI;if(mi!==faI)faWahl(mi);
+  const S=gbS(),gi=S&&S.getSelectedBlockClientId(),mi=gi?faZu(gi):faCid&&S&&S.getBlock(faCid)?faCid:null;faWahl(mi);
   let h='<h3>Scroll-Animation</h3>';
-  if(faI==null){h+=gi==null?'<p class="tip">Block anklicken, dann hier eine Scroll-Animation hinzufügen. Sie bezieht sich auf die Lage des Blocks auf der Seite.</p>':`<p class="tip">Animiert „${esc(faName(gi))}“ beim Scrollen: 0 % = Block kommt unten ins Fenster, 100 % = Block verlässt es oben.</p><button data-fa="neu">Scroll-Animation hinzufügen</button>`;return h}
-  h+=`<p class="tip">Für „${esc(faName(faI+1))}“, ${faKs.length} Keyframes. Keyframes in der Timeline unten ziehen, Rechtsklick für die Kurve.</p><div class="r2"><button data-fa="kf">Keyframe am Abspielkopf</button><button data-fa="weg" class="dz">Animation entfernen</button></div>`;
-  const k=selFK;if(k){h+=`<h3 class="sub">Keyframe bei ${Math.round(k.t*100)} %</h3><div class="r3">${F('Zeitpunkt %','fk.t',Math.round(k.t*100),'number','min="0" max="100"')}${F('Deckkraft %','fk.o',Math.round(k.o*100),'number','min="0" max="100" step="5"')}${F('Größe %','fk.s',Math.round(k.s*100),'number','min="1" step="5"')}${F('X (px)','fk.x',k.x)}${F('Y (px)','fk.y',k.y)}${F('Drehung °','fk.r',k.r)}</div>${S('Übergang zum nächsten','fk.e',easeVal(k),easeOpts(k))}<div class="r2"><button data-act="kurve">Kurve bearbeiten …</button><button data-fa="kfweg" class="dz">Keyframe löschen</button></div>`}
+  if(!faCid){h+=!gi?'<p class="tip">Block anklicken (auf der Fläche oder in den Ebenen unten), dann hier eine Scroll-Animation hinzufügen. Sie bezieht sich auf die Lage des Blocks auf der Seite.</p>':`<p class="tip">Animiert „${esc(ebName(S.getBlock(gi)))}“ beim Scrollen: 0 % = Block kommt unten ins Fenster, 100 % = Block verlässt es oben.</p><button data-fa="neu">Scroll-Animation hinzufügen</button>`;return h}
+  const z=faZiel(faCid);
+  h+=`<p class="tip">Für „${esc(z?ebName(S.getBlock(z)):'Block')}“, ${faKs.length} Keyframes. Keyframes in der Timeline unten ziehen, Rechtsklick für die Kurve.</p><div class="r2"><button data-fa="kf">Keyframe am Abspielkopf</button><button data-fa="weg" class="dz">Animation entfernen</button></div>`;
+  const k=selFK;if(k){h+=`<h3 class="sub">Keyframe bei ${Math.round(k.t*100)} %</h3><div class="r3">${F('Zeitpunkt %','fk.t',Math.round(k.t*100),'number','min="0" max="100"')}${F('Deckkraft %','fk.o',Math.round(k.o*100),'number','min="0" max="100" step="5"')}${F('Größe %','fk.s',Math.round(k.s*100),'number','min="1" step="5"')}${F('X (px)','fk.x',k.x)}${F('Y (px)','fk.y',k.y)}${F('Drehung °','fk.r',k.r)}</div>${S2('Übergang zum nächsten','fk.e',easeVal(k),easeOpts(k))}<div class="r2"><button data-act="kurve">Kurve bearbeiten …</button><button data-fa="kfweg" class="dz">Keyframe löschen</button></div>`}
   return h}
 function faSecMalen(){const n=$('#faSec');if(n)n.innerHTML=faSec()}
-function faKlick(b){const a=b.dataset.fa;
-  if(a==='neu'){const gi=gbAuswahl();if(gi==null)return;doc.bl.splice(gi,0,cleanBl([{t:'raw',name:ANIM,raw:animRaw([KFB(0,0,60),KFB(.3,1,0)])}])[0]);faWahl(gi);selFK=faKs[0];commit();renderAll();return flash('Scroll-Animation angelegt: Block blendet von unten ein. Keyframes unten in der Timeline anpassen.')}
-  if(faI==null)return;
-  if(a==='weg'){doc.bl.splice(faI,1);faWahl(null);commit();return renderAll()}
-  if(a==='kf'){const ex=faKs.find(k=>Math.abs(k.t-P)<.005);if(ex){selFK=ex;return renderAll()}const v=plInterp(faKs,P)||KFB(0,1,0);selFK={t:r3(P),o:r3(v.o),x:Math.round(v.x),y:Math.round(v.y),s:r3(v.s),r:Math.round(v.r),e:0};faKs.push(selFK);return faSchreiben()}
+function faKlick(b){const a=b.dataset.fa,S=gbS(),A=gbA();if(!S||!A)return;
+  if(a==='neu'){const gi=S.getSelectedBlockClientId();if(!gi)return;const p=S.getBlockRootClientId(gi),i=S.getBlockOrder(p).indexOf(gi),nb=window.wp.blocks.createBlock(ANIM,{k:[KFB(0,0,60),KFB(.3,1,0)]});
+    A.insertBlock(nb,i,p||undefined,false);faCid=null;faWahl(nb.clientId);selFK=faKs[0];renderTLFlow();faSecMalen();faZeigen();return flash('Scroll-Animation angelegt: Block blendet von unten ein. Keyframes unten in der Timeline anpassen.')}
+  if(!faCid)return;
+  if(a==='weg'){const m=faCid;faWahl(null);A.removeBlock(m,false);renderTLFlow();faSecMalen();return faZeigen(true)}
+  if(a==='kf'){const ex=faKs.find(k=>Math.abs(k.t-P)<.005);if(ex){selFK=ex;renderTLFlow();return faSecMalen()}const v=plInterp(faKs,P)||KFB(0,1,0);selFK={t:r3(P),o:r3(v.o),x:Math.round(v.x),y:Math.round(v.y),s:r3(v.s),r:Math.round(v.r),e:0};faKs.push(selFK);return faSchreiben()}
   if(a==='kfweg'&&selFK){faKs=faKs.filter(k=>k!==selFK);selFK=null;return faSchreiben()}}
 function faSetzen(k,t){if(!selFK)return;const b=k.slice(3);if(b==='e'){if(t.value==='k')return;selFK.e=+t.value;delete selFK.c;return faSchreiben()}
-  const v=parseFloat(t.value);if(!Number.isFinite(v))return;selFK[b]=b==='t'?clamp(v/100,0,1):b==='o'?clamp(v/100,0,1):b==='s'?Math.max(.01,v/100):v;faSchreiben()}
-/* Vorschau im Block-Editor der App: Deckkraft und Lage am Abspielkopf */
-function faZeigen(){const root=gbHost&&gbHost.querySelector('.is-root-container');if(!root)return;const kids=[...root.children].filter(n=>n.classList.contains('wp-block')),an=$('#showAnim').checked;
-  doc.bl.forEach((b,i)=>{const n=kids[i+1];if(!istAnim(b)||!n)return;const v=an?plInterp(i===faI?faKs:animK(b),P):null;n.style.opacity=v?r3(v.o):'';n.style.transform=v?`translate(${r3(v.x)}px,${r3(v.y)}px) scale(${r3(v.s)}) rotate(${r3(v.r)}deg)`:''})}
+  const v=parseFloat(t.value);if(!Number.isFinite(v))return;selFK[b]=b==='t'||b==='o'?clamp(v/100,0,1):b==='s'?Math.max(.01,v/100):v;faSchreiben()}
+/* Vorschau im Block-Editor der App: Deckkraft und Lage am Abspielkopf (aus = Stil entfernen) */
+function faZeigen(aus){if(!gbHost)return;const S=gbS(),an=!aus&&$('#showAnim').checked;
+  gbHost.querySelectorAll('[data-pl-fa]').forEach(n=>{n.style.opacity='';n.style.transform='';n.removeAttribute('data-pl-fa')});if(!S||!an)return;
+  const geh=list=>list.forEach((b,i)=>{if(b.name===ANIM&&list[i+1]){const n=gbHost.querySelector(`[data-block="${list[i+1].clientId}"]`),v=n&&plInterp(b.clientId===faCid?faKs:kNorm(b.attributes.k),P);
+      if(v){n.setAttribute('data-pl-fa','1');n.style.opacity=r3(v.o);n.style.transform=`translate(${r3(v.x)}px,${r3(v.y)}px) scale(${r3(v.s)}) rotate(${r3(v.r)}deg)`}}if(b.innerBlocks.length)geh(b.innerBlocks)});geh(S.getBlocks())}
+/* ZUS-46: Ebenen-Manager = linke Spalte der Timeline: alle Blöcke als Ebenen (verschachtelt, einklappbar, umbenennbar), Spur mit Keyframes bei animierten */
 function renderTLFlow(){
+  if(drag&&drag.tl||tlg.querySelector('.ebin'))return;
   const ticks=[0,.25,.5,.75,1].map(v=>`<b style="left:${tpos(v)}"><span>${v===0?'unten rein':v===1?'oben raus':Math.round(v*100)+' %'}</span></b>`).join('');
-  const rows=doc.bl.map((b,i)=>{if(!istAnim(b))return'';const ks=i===faI?faKs:animK(b),on=i===faI?' on':'';
-    const span=ks.length>1?`<b class="span" style="left:${tpos(ks[0].t)};width:calc(${r3(ks[ks.length-1].t-ks[0].t)} * (100% - 16px))"></b>`:'';
-    const dots=ks.map((k,j)=>`<i class="kf fkf${i===faI&&k===selFK?' on':''}" data-fa="${i}" data-i="${j}" style="left:${tpos(k.t)}" title="${Math.round(k.t*100)} %"></i>`).join('');
-    return `<div class="tn${on}" data-fa="${i}"><svg class="i" viewBox="0 0 24 24"><path d="M4 18c4 0 5-12 8-12s4 12 8 12"/></svg><span>${esc(faName(i+1))}</span></div><div class="tt${on}" data-fa="${i}">${span}${dots}</div>`}).join('');
+  const S=gbS(),selC=S&&S.getSelectedBlockClientId();
+  const rows=ebBaum().map(q=>{const on=q.cid===selC||(q.m&&q.m===faCid)?' on':'';
+    const kk=!q.m?[]:q.m===faCid?faKs:kNorm((S.getBlockAttributes(q.m)||{}).k);
+    const span=kk.length>1?`<b class="span" style="left:${tpos(kk[0].t)};width:calc(${r3(kk[kk.length-1].t-kk[0].t)} * (100% - 16px))"></b>`:'';
+    const dots=kk.map((k,j)=>`<i class="kf fkf${q.m===faCid&&k===selFK?' on':''}" data-m="${q.m}" data-i="${j}" style="left:${tpos(k.t)}" title="${Math.round(k.t*100)} %"></i>`).join('');
+    const pf=q.kids?`<button class="tz" data-eb="${q.cid}" aria-expanded="${!ebZu.has(q.cid)}" title="${ebZu.has(q.cid)?'Aufklappen':'Einklappen'}">${ebZu.has(q.cid)?'&#9656;':'&#9662;'}</button>`:'<span class="tzl"></span>';
+    return `<div class="tn eb${on}" data-cid="${q.cid}" style="padding-left:${12+q.d*14}px" title="Doppelklick: umbenennen">${pf}<span class="ebn">${esc(ebName(q.b))}</span>${q.m?'<svg class="i fa-i" viewBox="0 0 24 24" aria-label="animiert"><path d="M4 18c4 0 5-12 8-12s4 12 8 12"/></svg>':''}</div><div class="tt${on}" data-cid="${q.cid}"${q.m?` data-m="${q.m}"`:''}>${span}${dots}</div>`}).join('');
   tlg.style.width=zoomT!==1?`calc(180px + ${zoomT} * (100% - 180px))`:'';
-  tlg.innerHTML=`<div class="hd">Blöcke mit Scroll-Animation</div><div class="ruler" data-r="1">${ticks}</div>${rows||'<p class="empty">Noch keine Block-Animation. Einen Block anklicken und rechts „Scroll-Animation hinzufügen“.</p>'}<div class="ph" id="ph"></div>`;
-  const ph=$('#ph');if(ph)ph.style.left=`calc(180px + 8px + ${P} * (100% - 196px))`;$('#pOut').textContent=`Fortschritt ${Math.round(P*100)} %`}
-/* Timeline: Zeile wählen, Raute wählen und ziehen, Spur klicken = Abspielkopf */
-function faTlDown(ev){const kf=ev.target.closest('.fkf'),row=ev.target.closest('[data-fa]'),ru=ev.target.closest('.ruler');
+  tlg.innerHTML=`<div class="hd">Ebenen</div><div class="ruler" data-r="1">${ticks}</div>${rows||'<p class="empty">Noch keine Blöcke. Oben einen Block einfügen oder auf der Fläche / tippen.</p>'}<div class="ph" id="ph"></div>`;
+  phPos()}
+/* Timeline: Ebene wählen (wählt den Block im Editor), Raute wählen und ziehen, Spur klicken = Abspielkopf, Pfeil klappt */
+function faTlDown(ev){const tz=ev.target.closest('[data-eb]'),kf=ev.target.closest('.fkf'),row=ev.target.closest('[data-cid]'),ru=ev.target.closest('.ruler'),S=gbS(),A=gbA();
+  if(tz){ev.preventDefault();const c=tz.dataset.eb;ebZu.has(c)?ebZu.delete(c):ebZu.add(c);return renderTLFlow()}
   if(ru){setP(tFromX(ev.clientX,ru));drag={tl:'scrub',ref:ru,pid:ev.pointerId};return}
-  if(!row)return;const i=+row.dataset.fa;if(i!==faI)faWahl(i);
-  if(kf){selFK=faKs[+kf.dataset.i];setP(selFK.t);renderTLFlow();faSecMalen();const tr=tlg.querySelector(`.tt[data-fa="${i}"]`);drag={tl:'fkf',tr,k:selFK,moved:false,pid:ev.pointerId};ev.preventDefault();return}
+  if(!row||!A)return;const cid=row.dataset.cid;
+  if(ev.target.closest('.ebn input'))return;
+  {const jetzt=performance.now(),zwei=row.classList.contains('tn')&&ebKlick.cid===cid&&jetzt-ebKlick.t<450;ebKlick={cid,t:jetzt};if(zwei){ev.preventDefault();ebKlick={};return setTimeout(()=>ebUmbenennen(cid),150)}}
+  if(S.getSelectedBlockClientId()!==cid){A.selectBlock(cid);const n=gbHost&&gbHost.querySelector(`[data-block="${cid}"]`);if(n)n.scrollIntoView({block:'nearest'})}
+  faWahl(faZu(cid));
+  if(kf){selFK=faKs[+kf.dataset.i];setP(selFK.t);renderTLFlow();faSecMalen();drag={tl:'fkf',m:faCid,k:selFK,moved:false,pid:ev.pointerId};ev.preventDefault();return}
   if(row.classList.contains('tt')){setP(tFromX(ev.clientX,row));drag={tl:'scrub',ref:row,pid:ev.pointerId}}renderTLFlow();faSecMalen()}
+/* Doppelklick auf eine Ebene: umbenennen (leer = Name entfernen) */
+/* (zweiter Klick kommt als pointerdown mit detail 2: die Zeile wird beim ersten Klick neu gebaut) */
+function ebUmbenennen(cid){const n=tlg.querySelector(`.tn.eb[data-cid="${cid}"]`),S=gbS(),A=gbA(),b=S&&S.getBlock(cid);if(!n||!b)return;
+  const sp=n.querySelector('.ebn'),md=b.attributes.metadata||{},inp=Object.assign(document.createElement('input'),{value:md.name||'',placeholder:ebName({...b,attributes:{...b.attributes,metadata:{}}}),className:'ebin'});inp.setAttribute('aria-label','Name der Ebene');
+  sp.replaceChildren(inp);inp.focus();inp.select();let fertig=false;
+  const ok=sichern=>{if(fertig)return;fertig=true;inp.remove();if(sichern){const v=inp.value.trim().slice(0,80),m={...md};if(v)m.name=v;else delete m.name;A.updateBlockAttributes(cid,{metadata:Object.keys(m).length?m:undefined})}renderTLFlow()};
+  inp.addEventListener('keydown',k=>{k.stopPropagation();if(k.key==='Enter')ok(true);if(k.key==='Escape')ok(false)});inp.addEventListener('blur',()=>ok(true))}
 function gbPanel(){
   side.innerHTML=`<div class="sec"><h2>Normale Blöcke</h2><p class="tip">Alle Blöcke von WordPress, bearbeitet wie im Block-Editor. Tippe / im Text für einen neuen Block. Hier rechts stehen die Einstellungen des gewählten Blocks.</p></div><div class="sec" id="faSec">${faSec()}</div><div class="sec" id="gbInspSec"></div>${scSec()}`;
   $('#gbInspSec').appendChild(gbInsp);

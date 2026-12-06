@@ -106,3 +106,4 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-41 Lineal (Umschalt+Cmd/Strg+R) und Hilfslinien mit Einrasten · 06.12.2026, test/editor-lineal.test.js
 - [x] ZUS-42 Leerer Bildrahmen, Bild hineinziehen oder hineinklicken · 06.12.2026, test/editor-bildrahmen.test.js
 - [x] ZUS-45 Eigene Keyframes je Block im Block-Editor (Plugin-Block scrollplaner/animation) · 06.12.2026, test/editor-block-animation.test.js
+- [x] ZUS-46 Ebenen-Manager im Block-Editor (alle Blöcke, umbenennen, einklappen) · 06.12.2026, test/editor-block-animation.test.js

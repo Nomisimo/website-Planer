@@ -9,6 +9,7 @@
 - „Bild“ legt einen leeren Bildrahmen an: Bild hineinziehen oder hineinklicken.
 - Abspielen und Abspielkopf laufen flüssiger.
 - Normale Blöcke bekommen eigene Scroll-Animationen: Block wählen, „Scroll-Animation hinzufügen“, Keyframes in der Timeline (relativ zur Lage des Blocks).
+- Block-Editor: Ebenen links in der Timeline mit allen Blöcken (verschachtelt, einklappbar), Doppelklick benennt um.
 - Plugin 1.5.0 (eigene Kurven, Videos, Block-Animation in der Laufzeit): nach dem Update auch das Plugin-ZIP installieren.
 
 ## [0.0.1-beta-5]
