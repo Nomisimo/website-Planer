@@ -1,6 +1,6 @@
 # Änderungen
 
-## [Unveröffentlicht]
+## [0.0.1-beta-6]
 - Normale Blöcke im echten Block-Editor von WordPress (alle Core-Blöcke, auch eigene Blöcke).
 - Klick auf der Fläche trifft immer ein sichtbares Element; unsichtbare bleiben über die Timeline wählbar.
 - Neue Keyframes laufen linear. Rechtsklick auf einen Keyframe öffnet den Kurven-Editor mit Presets (Halten, Weich, Überschwingen …) und eigener Kurve.
