@@ -46,6 +46,7 @@ Deleting the plugin removes the blueprints of custom blocks (option scrollplaner
 
 == Changelog ==
 = 1.6.0 =
+* Runtime: smoother scroll-driven videos (one seek at a time), SVG path drawing.
 * Custom blocks: keyframes per part (scroll animation relative to each part), runtime in laufzeit.js.
 * Custom blocks: new layout "free" for groups (parts placed by position and size, stacked on phones).
 = 1.5.0 =

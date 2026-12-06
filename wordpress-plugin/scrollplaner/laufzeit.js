@@ -11,6 +11,14 @@ function plInterp(ks,p){
       return{o:a.o+(b.o-a.o)*f,x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,s:a.s+(b.s-a.s)*f,r:a.r+(b.r-a.r)*f,v:a.v!=null&&b.v!=null?a.v+(b.v-a.v)*f:(a.v!=null?a.v:b.v),d:a.d!=null&&b.d!=null?a.d+(b.d-a.d)*f:(a.d!=null?a.d:b.d)}}}
   return ks[ks.length-1];
 }
+/* Video per Scroll: immer nur ein Sprung gleichzeitig, danach gleich zum neuesten Ziel. Sonst stauen sich Sprünge
+   beim schnellen Scrollen und das Bild ruckelt oder bleibt hängen. */
+function plSeek(vd){
+  if(!vd._an){vd._an=1;vd.pause();vd.addEventListener('seeked',function(){vd._busy=0;clearTimeout(vd._to);plSeek(vd)})}
+  if(vd._busy||vd._ziel==null||Math.abs(vd.currentTime-vd._ziel)>.04==false)return;
+  vd._busy=1;clearTimeout(vd._to);vd._to=setTimeout(function(){vd._busy=0},400);
+  try{if(!vd.paused)vd.pause();vd.currentTime=vd._ziel}catch(e){vd._busy=0}
+}
 function plRun(sc,scroller){
   var D=JSON.parse(sc.querySelector('.pl-data').textContent),A=D.a,mode='d',u=1,raf=0,els={},Q={},M={},T0=0,PL=-1,VS=0;
   var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -54,7 +62,7 @@ function plRun(sc,scroller){
   /* Videozeit; ZUS-40: ohne Videozeit-Keyframes (vk) läuft das Video über seinen Sichtbereich, Anteil mal echte Länge */
   function vz(n,a,v,p){var vd=n._v,t=v&&v.v!=null?v.v:null;if(!vd)return;
     if(a.vk){var w=plInterp(a.vk[mode],p);t=w&&vd.duration?w.v*vd.duration:null}
-    if(t!=null&&vd.readyState>=1){t=Math.max(0,Math.min(t,(vd.duration||1e9)-.05));if(Math.abs(vd.currentTime-t)>.04){vd.pause();vd.currentTime=t}}}
+    if(t!=null&&vd.readyState>=1){vd._ziel=Math.max(0,Math.min(t,(vd.duration||1e9)-.05));plSeek(vd)}}
   function on(){if(!raf)raf=requestAnimationFrame(tick)}
   var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});
   var ro=new ResizeObserver(size);ro.observe(sc);if(bu)window.addEventListener('resize',size);size();

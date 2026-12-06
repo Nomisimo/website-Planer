@@ -1,6 +1,7 @@
 # Änderungen
 
 ## [0.0.1-beta-7]
+- Videos per Scroll laufen ruhiger: kein Stau mehr beim schnellen Scrollen (Seite nach dem Update neu senden).
 - SVG-Linien zeichnen sich beim Scrollen: im Keyframe „Pfad zeichnen %“ setzen, „Richtung umkehren“ am Element.
 - „Blöcke bauen“: Keyframe-Timeline für jedes Teil (Deckkraft, Lage, Größe, Drehung, Übergänge, Vorlagen). Auf der Website läuft jedes Teil nach seiner Lage im Bild.
 - Timeline: Kurven-Spur unter einem Element aufklappen, Kurven direkt ziehen, Rechtsklick auf einen Anker wendet Presets an.

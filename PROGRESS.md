@@ -111,3 +111,4 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-48 Kurven-Spur unter der Keyframe-Spur mit Griffen und Presets per Rechtsklick · 06.12.2026, test/editor-kurvenspur.test.js
 - [x] ZUS-49 Keyframe-Timeline je Teil in Blöcke bauen, Laufzeit im Plugin · 06.12.2026, test/bloecke-keyframes.test.js, test/bausteine.test.js
 - [x] ZUS-50 SVG-Pfad zeichnen per Keyframe (Editor, Export, Laufzeit, Laden) · 06.12.2026, test/editor-pfad-zeichnen.test.js
+- [x] ZUS-51 Video per Scroll ohne Sprung-Stau · 06.12.2026, test/editor-video.test.js
