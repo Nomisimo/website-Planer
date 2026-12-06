@@ -160,6 +160,7 @@ function scrollplaner_baustein_knoten( $k, $tiefe, $in_wdh, &$z, &$ids ) {
 		'typ'  => $typ,
 		'stil' => scrollplaner_baustein_stil( isset( $k['stil'] ) ? $k['stil'] : null ),
 	);
+
 	$kf = scrollplaner_baustein_keyframes( isset( $k['k'] ) ? $k['k'] : null );
 	if ( $kf ) {
 		$out['k'] = $kf;
@@ -213,7 +214,7 @@ function scrollplaner_baustein_keyframes( $k ) {
 		return ( is_int( $v ) || is_float( $v ) ) && is_finite( $v ) ? max( $min, min( $max, $v ) ) : $std;
 	};
 	foreach ( array_slice( $k, 0, 20 ) as $a ) {
-		// nur Objekte mit Werten (eine Liste oder ein leeres Objekt ist kein Keyframe)
+		// Nur Objekte mit Werten (eine Liste oder ein leeres Objekt ist kein Keyframe).
 		if ( ! is_array( $a ) || ! $a || array_keys( $a ) === range( 0, count( $a ) - 1 ) ) {
 			continue;
 		}
