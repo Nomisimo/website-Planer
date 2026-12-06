@@ -72,7 +72,7 @@ function buildMenu() {
     ] },
     { label: 'WordPress', submenu: [item('Verbindung und Seiten …', 'wp', 'CmdOrCtrl+Shift+W'), item('Code-Export anzeigen …', 'export'), { type: 'separator' }, { label: 'Blöcke bauen …', accelerator: 'CmdOrCtrl+Shift+B', click: () => openBloecke() }] },
     { label: 'Ansicht', submenu: [
-      item('Vorschau', 'preview', 'CmdOrCtrl+P'), { type: 'separator' },
+      item('Vorschau', 'preview', 'CmdOrCtrl+P'), item('Lineal ein/aus', 'lineal', 'CmdOrCtrl+Shift+R'), { type: 'separator' },
       { label: 'Erscheinungsbild', submenu: [['themeSystem', 'Wie System', 'system'], ['themeLight', 'Hell', 'light'], ['themeDark', 'Dunkel', 'dark']].map(([c, l, t]) => ({ label: l, type: 'radio', checked: nativeTheme.themeSource === t, click: () => send(c) })) },
       { type: 'separator' },
       { role: 'resetZoom', label: 'Originalgröße' }, { role: 'zoomIn', label: 'Vergrößern' }, { role: 'zoomOut', label: 'Verkleinern' }, { type: 'separator' },

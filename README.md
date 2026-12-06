@@ -32,6 +32,8 @@ Die CI führt alles aus, auch den Test gegen echtes WordPress (Job `wordpress`).
 ## Aufbau
 ```
 renderer/index.html     Editor (eine Datei)
+renderer/vendor/        Gutenberg-Block-Editor für die Desktop-App (vorgebaut, siehe tools/gutenberg)
+tools/gutenberg/        Baut renderer/vendor/gutenberg.js aus den offiziellen WordPress-Paketen
 main.js, preload.js     Electron-Hauptprozess und sichere Brücke
 wp.js                   WordPress-REST-Anbindung
 verbinden.js            Direkt verbinden über die WordPress-Freigabe für Apps
@@ -57,3 +59,5 @@ Claude arbeitet dann den nächsten offenen Punkt aus `PROGRESS.md` ab. Hintergru
 
 ## Lizenzen
 Die Skills `caveman`, `caveman-commit`, `caveman-review`, `investigate-first`, `surgical-patch` und `verify-and-stop` stammen unverändert aus https://github.com/JuliusBrussee/caveman (Apache-2.0). Lizenz und Herkunft: `.claude/skills/caveman/LIZENZ/`.
+
+Der Block-Editor in `renderer/vendor/gutenberg.js` ist aus den offiziellen Gutenberg-Paketen von WordPress gebaut (GPL-2.0-or-later, React unter MIT). Herkunft und Versionen: `renderer/vendor/LIZENZ.md`, `tools/gutenberg/package.json`.

@@ -40,7 +40,13 @@ jobs:
           path: e2e/artefakte/
           if-no-files-found: ignore
   wordpress:
-    # Echtes WordPress (Ubuntu-Paket) mit Block-Editor: Senden, Gültigkeit, Animation, Plugin, Sicherheit
+    # Echtes WordPress mit Block-Editor: Senden, Gültigkeit, Animation, Plugin, Sicherheit.
+    # Zweimal: Ubuntu-Paket (ältere Version) und neueste Version von wordpress.org (ZUS-37).
+    strategy:
+      fail-fast: false
+      matrix:
+        quelle: [paket, aktuell]
+    name: wordpress (${{ matrix.quelle }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -62,8 +68,15 @@ jobs:
           npx -y playwright@1.63.0 install --with-deps chromium
           sudo apt-get install -y -qq xvfb
       - name: WordPress lokal
-        run: bash scripts/wp-lokal.sh "$RUNNER_TEMP/wp.env"
+        run: WP_QUELLE=${{ matrix.quelle }} bash scripts/wp-lokal.sh "$RUNNER_TEMP/wp.env"
       - name: Tests gegen echtes WordPress
         run: |
           set -a; . "$RUNNER_TEMP/wp.env"; set +a
           NODE_PATH=$(npm root -g) xvfb-run -a node --test --test-concurrency=1 test/e2e/echtes-wp*.test.js
+      - name: Bilder bei Fehlern
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-artefakte-wordpress-${{ matrix.quelle }}
+          path: e2e/artefakte/
+          if-no-files-found: ignore

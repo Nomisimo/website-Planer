@@ -42,7 +42,7 @@ test('ZUS-13 Normale Blöcke in der App: hinzufügen, bearbeiten, verschieben, l
   await page.evaluate(() => { const S = window.__sp; S.scenes = null; S.sel = null; S.sample(); S.commit(); S.renderAll(); });
   await page.click('#side [data-act="flAdd"]');
   assert.strictEqual(await page.evaluate(() => window.__sp.doc.kind), 'bloecke');
-  assert.match(await page.textContent('#tlg'), /Normale Blöcke haben keine Animation/);
+  assert.match(await page.textContent('#tlg'), /Scroll-Animationen für normale Blöcke gibt es im Block-Editor der App/);
   await page.click('[data-add="h"]'); await page.click('[data-add="p"]'); await page.click('[data-add="btn"]');
   await page.click('[data-add="box"]');
   assert.match(await page.textContent('#note'), /Flächen gibt es nur in Szenen/);

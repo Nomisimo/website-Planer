@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Lokales WordPress zum Testen (FA-41, FA-64, WP-04): Ubuntu-Pakete, MariaDB, PHP-Server auf localhost:8099.
-# Aufruf: bash scripts/wp-lokal.sh [env-datei]   → schreibt WP_URL, WP_USER, WP_APP_PASSWORD, WP_PASSWORD, WP_PLUGIN_DIR
+# Aufruf: bash scripts/wp-lokal.sh [env-datei]   (WP_QUELLE=aktuell: neueste Version von wordpress.org statt Ubuntu-Paket)
+#   → schreibt WP_URL, WP_USER, WP_APP_PASSWORD, WP_PASSWORD, WP_PLUGIN_DIR
 # Danach: set -a; . <env-datei>; set +a; xvfb-run -a node --test test/e2e/echtes-wp.test.js
 set -euo pipefail
 ZIEL=/opt/wp; PORT=8099; AUS="${1:-/tmp/wp-lokal.env}"
@@ -13,9 +14,16 @@ fi
 pgrep -x mariadbd >/dev/null || pgrep -x mysqld >/dev/null || { $SUDO setsid -f mysqld_safe --user=mysql </dev/null >/tmp/mysqld.log 2>&1; for i in $(seq 30); do $SUDO mysqladmin ping >/dev/null 2>&1 && break; sleep 1; done; }
 DBPW=$(head -c 12 /dev/urandom | base64 | tr -dc A-Za-z0-9)
 $SUDO mysql -uroot -e "CREATE DATABASE IF NOT EXISTS wptest; CREATE USER IF NOT EXISTS 'wp'@'localhost'; ALTER USER 'wp'@'localhost' IDENTIFIED BY '$DBPW'; GRANT ALL ON wptest.* TO 'wp'@'localhost'; FLUSH PRIVILEGES;"
-$SUDO rm -rf "$ZIEL"; $SUDO cp -rL /usr/share/wordpress "$ZIEL"; $SUDO chown -R "$(id -u):$(id -g)" "$ZIEL"
+$SUDO rm -rf "$ZIEL"
+if [ "${WP_QUELLE:-}" = aktuell ]; then
+  # Neueste Version (der Block-Editor der App erzeugt Markup wie WordPress 7.0, ZUS-37)
+  $SUDO mkdir -p "$ZIEL"; $SUDO chown "$(id -u):$(id -g)" "$ZIEL"
+  curl -fsSL https://wordpress.org/latest.tar.gz | tar -xz -C "$ZIEL" --strip-components=1
+else
+  $SUDO cp -rL /usr/share/wordpress "$ZIEL"; $SUDO chown -R "$(id -u):$(id -g)" "$ZIEL"
+fi
 rm -f "$ZIEL/wp-config.php"; mkdir -p "$ZIEL/wp-content/"{uploads,plugins,themes}
-cp -rL /usr/share/wordpress/wp-content/themes/twentytwentyfour "$ZIEL/wp-content/themes/" 2>/dev/null || cp -rL /var/lib/wordpress/wp-content/themes/twentytwentyfour "$ZIEL/wp-content/themes/"
+[ -d "$ZIEL/wp-content/themes/twentytwentyfour" ] || cp -rL /usr/share/wordpress/wp-content/themes/twentytwentyfour "$ZIEL/wp-content/themes/" 2>/dev/null || cp -rL /var/lib/wordpress/wp-content/themes/twentytwentyfour "$ZIEL/wp-content/themes/"
 cat > "$ZIEL/wp-config.php" <<PHP
 <?php
 define('DB_NAME','wptest');define('DB_USER','wp');define('DB_PASSWORD','$DBPW');define('DB_HOST','localhost');

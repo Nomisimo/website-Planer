@@ -13,15 +13,16 @@ const box = (id) => page.locator(`.el[data-id="${id}"]`).boundingBox();
 test('FA-01 Werkzeugleiste legt Überschrift, Text, Fläche, Bild, Video, Button an, neues Element ist ausgewählt', async () => {
   const typen = await page.locator('#adds [data-add]').evaluateAll((b) => b.map((x) => x.dataset.add));
   assert.deepStrictEqual(typen.sort(), ['btn', 'box', 'h', 'img', 'p', 'svg', 'vid'].sort());
-  for (const t of ['h', 'p', 'box', 'btn']) {
+  for (const t of ['h', 'p', 'box', 'btn', 'img']) {
     const e = await neu(page, t);
     assert.strictEqual(e.type, t);
     assert.strictEqual(await page.evaluate(() => window.__sp.sel), e.id, `${t} ausgewählt`);
     assert.strictEqual(await page.locator(`.el[data-id="${e.id}"]`).count(), 1);
     assert.strictEqual(await page.locator('.selbox').count(), 1);
   }
-  // Bild, Video und SVG öffnen die Dateiauswahl
-  for (const t of ['img', 'vid', 'svg']) {
+  // Bild ist ein leerer Rahmen (ZUS-42); Video und SVG öffnen die Dateiauswahl
+  assert.strictEqual(await page.locator('.el.t-img .leerbild').count(), 1);
+  for (const t of ['vid', 'svg']) {
     const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click(`[data-add="${t}"]`)]);
     assert.ok(fc, `${t}: Dateiauswahl`);
   }

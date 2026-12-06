@@ -1,0 +1,28 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "scrollplaner/animation",
+	"title": "Website-Planer-Scroll-Animation",
+	"category": "design",
+	"icon": "image-flip-vertical",
+	"description": "Animiert den nächsten Block beim Scrollen (Keyframes aus dem Website Planer). Auf der Website unsichtbar.",
+	"keywords": [
+		"animation",
+		"scroll",
+		"keyframes"
+	],
+	"textdomain": "scrollplaner",
+	"attributes": {
+		"k": {
+			"type": "array",
+			"default": []
+		}
+	},
+	"supports": {
+		"html": false,
+		"reusable": false,
+		"className": false,
+		"customClassName": false
+	},
+	"editorScript": "scrollplaner-animation-editor"
+}

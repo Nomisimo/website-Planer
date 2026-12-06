@@ -90,6 +90,7 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-30 bis ZUS-34 Bedienung (Mehrfachauswahl Timeline, Rahmen, Zoom 1 %, nicht markierbar, Vorschau ganze Seite, ziehbare Bereiche) · 05.12.2026, test/editor-bedienung2.test.js
 - [x] ZUS-35 Rechtsklick-Menü und „/“-Befehl · 05.12.2026, test/editor-einfuegen.test.js
 - [x] ZUS-36 Gruppen in der Timeline einklappbar · 05.12.2026, test/editor-timeline-gruppen.test.js
+- [x] ZUS-37 Alle Core-Blöcke mit eingebautem Gutenberg-Editor (nur Desktop-App), eigene Blöcke darin · 05.12.2026, test/editor-alle-bloecke.test.js, test/e2e/wordpress.test.js, test/e2e/echtes-wp.test.js (WordPress 7.1, 66 Blöcke gültig)
 - [x] Release 0.0.1-beta-1: Version, Release-Schritt im Build-Workflow (Pre-Release mit allen Builds und Plugin-ZIP) · 05.12.2026
 
 ## Phase X – Abschluss
@@ -97,3 +98,12 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] Alle Suiten grün, Endabnahme (`spec-pruefer` über die neuen IDs, Befunde behoben, D-48) · 04.12.2026
 - [x] README und LIESMICH.md vollständig, BERICHT.md final · 04.12.2026; Browser-Version (Artifact): Momo gefragt
 - [~] Signierte Builds und Auto-Update (NFA-10): braucht Zertifikate (Apple Developer ID, Windows-Codesignatur) von Momo
+- [x] ZUS-38 Klick trifft das sichtbare Element · 06.12.2026, test/editor-sichtbar.test.js
+- [x] ZUS-39 Standard-Übergang linear · 06.12.2026, test/editor-kurven.test.js
+- [x] ZUS-40 Videos laufen ohne Videozeit-Keyframes mit dem Scroll · 06.12.2026, test/editor-video.test.js
+- [x] ZUS-43 Kurven-Editor mit Presets und Griffen · 06.12.2026, test/editor-kurven.test.js
+- [x] ZUS-44 Abspielkopf ohne Neuaufbau der Fläche · 06.12.2026, test/editor-sichtbar.test.js
+- [x] ZUS-41 Lineal (Umschalt+Cmd/Strg+R) und Hilfslinien mit Einrasten · 06.12.2026, test/editor-lineal.test.js
+- [x] ZUS-42 Leerer Bildrahmen, Bild hineinziehen oder hineinklicken · 06.12.2026, test/editor-bildrahmen.test.js
+- [x] ZUS-45 Eigene Keyframes je Block im Block-Editor (Plugin-Block scrollplaner/animation) · 06.12.2026, test/editor-block-animation.test.js
+- [x] ZUS-46 Ebenen-Manager im Block-Editor (alle Blöcke, umbenennen, einklappen) · 06.12.2026, test/editor-block-animation.test.js

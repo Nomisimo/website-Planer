@@ -8,10 +8,10 @@ const lf = (t) => t.replace(/\r\n/g, '\n'); // Windows-Checkout mit CRLF
 const html = lf(fs.readFileSync(path.join(ROOT, 'renderer', 'index.html'), 'utf8'));
 const m = /<script>\n\/\* Laufzeit[\s\S]*?\*\/\n([\s\S]*?)<\/script>/.exec(html);
 if (!m) { console.error('Laufzeit im Editor nicht gefunden.'); process.exit(1); }
-const code = `/* Website-Planer-Laufzeit für den Block scrollplaner/szene. Erzeugt aus renderer/index.html, nicht von Hand ändern. */
+const code = `/* Website-Planer-Laufzeit für die Blöcke scrollplaner/szene und scrollplaner/animation. Erzeugt aus renderer/index.html, nicht von Hand ändern. */
 (function () {
 ${m[1].trim()}
-function plStart() { var l = document.querySelectorAll('.pl-scene'); for (var i = 0; l.length > i; i++) { var s = l[i]; if (!s.getAttribute('data-pl-on') && s.querySelector('.pl-data')) { s.setAttribute('data-pl-on', '1'); try { plRun(s); } catch (e) {} } } }
+function plStart() { var l = document.querySelectorAll('.pl-scene'); for (var i = 0; l.length > i; i++) { var s = l[i]; if (!s.getAttribute('data-pl-on') && s.querySelector('.pl-data')) { s.setAttribute('data-pl-on', '1'); try { plRun(s); } catch (e) {} } }  var b = document.querySelectorAll('.pl-anim'); for (var j = 0; b.length > j; j++) { if (!b[j].getAttribute('data-pl-on')) { b[j].setAttribute('data-pl-on', '1'); try { plBlock(b[j]); } catch (e) {} } } }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', plStart); else plStart();
 })();
 `;

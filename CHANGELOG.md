@@ -1,5 +1,17 @@
 # Änderungen
 
+## [0.0.1-beta-6]
+- Normale Blöcke im echten Block-Editor von WordPress (alle Core-Blöcke, auch eigene Blöcke).
+- Klick auf der Fläche trifft immer ein sichtbares Element; unsichtbare bleiben über die Timeline wählbar.
+- Neue Keyframes laufen linear. Rechtsklick auf einen Keyframe öffnet den Kurven-Editor mit Presets (Halten, Weich, Überschwingen …) und eigener Kurve.
+- Videos laufen mit dem Scroll, auch ohne Videozeit-Keyframes, im Editor und in der Vorschau.
+- Lineal mit Umschalt+Cmd/Strg+R, Hilfslinien aus dem Lineal ziehen, Elemente rasten daran ein.
+- „Bild“ legt einen leeren Bildrahmen an: Bild hineinziehen oder hineinklicken.
+- Abspielen und Abspielkopf laufen flüssiger.
+- Normale Blöcke bekommen eigene Scroll-Animationen: Block wählen, „Scroll-Animation hinzufügen“, Keyframes in der Timeline (relativ zur Lage des Blocks).
+- Block-Editor: Ebenen links in der Timeline mit allen Blöcken (verschachtelt, einklappbar), Doppelklick benennt um.
+- Plugin 1.5.0 (eigene Kurven, Videos, Block-Animation in der Laufzeit): nach dem Update auch das Plugin-ZIP installieren.
+
 ## [0.0.1-beta-5]
 - Plugin 1.4.0 gehört dazu: nach dem Update auch das Plugin-ZIP auf der Website installieren.
 - Timeline: Gruppen sind einklappbare Ordner, Mitglieder stehen eingerückt darunter und behalten eigene Keyframes.

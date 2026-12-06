@@ -303,6 +303,30 @@ test('ZUS-13 Echtes WordPress: ganze Seite mit normalen Blöcken und Szene laden
   }
 });
 
+test('ZUS-37 Echtes WordPress: alle Core-Blöcke aus dem Block-Editor der App senden, zurückladen, im Block-Editor von WordPress gültig', { skip }, async () => {
+  const c = require('../../wp').client({ url: site, user: WP_USER, pass: WP_APP_PASSWORD });
+  const bloecke = fs.readFileSync(path.join(__dirname, '..', 'daten', 'core-bloecke.html'), 'utf8').trim();
+  // wie in der App: Seite laden, Abschnitt bauen wie „Senden“
+  const html = await A.w.evaluate((raw) => { const S = window.__sp, items = S.ladeSeite(raw, { page: 1 }), keep = S.doc; try { return items.map((d) => { S.doc = d; S.guess(); return S.buildBlocks(); }).join('\n\n'); } finally { S.doc = keep; S.guess(); } }, bloecke);
+  assert.strictEqual(html, bloecke, 'App sendet alle Blöcke unverändert');
+  const neu = await c.push({ pageId: null, title: 'Website-Planer-Test Alle Blöcke ' + new Date().toISOString().slice(0, 16), inhalt: html });
+  seiten.push(neu.id);
+  const zurueck = (await rest(`/pages/${neu.id}?context=edit`)).content.raw.trim();
+  assert.strictEqual(zurueck, bloecke, 'WordPress speichert die Blöcke Zeichen für Zeichen');
+  if (editorZugang) {
+    const { p, r: e } = await editorPruefen(neu.id);
+    const wpv = /(?:^|\s)branch-(\d+)-(\d+)/.exec(await p.evaluate(() => document.body.className));
+    await p.close();
+    // Der Block-Editor der App speichert wie WordPress 7.0. Ältere Versionen erwarten beim Cover anderes Markup (D-75);
+    // alle anderen Blöcke müssen auch dort gültig sein.
+    const alt = wpv ? +wpv[1] < 7 : false, erlaubt = alt ? ['core/cover'] : [];
+    const ungueltig = e.alle.filter((b) => !b.valid).map((b) => b.name);
+    assert.deepStrictEqual(ungueltig.filter((n) => !erlaubt.includes(n)), [], 'keine ungültigen Blöcke');
+    assert.strictEqual(e.warnungen, ungueltig.length);
+    for (const n of ['core/table', 'core/cover', 'core/gallery', 'core/details', 'core/media-text', 'core/query']) assert.ok(e.alle.some((b) => b.name === n), n + ' fehlt im Editor');
+  }
+});
+
 test('ZUS-05 Mitarbeiter ohne Admin-Rechte kann über Plugin-Block kein Script und kein fremdes CSS einschleusen, Einstellungen gesperrt', { skip }, async (t) => {
   if (!editorZugang) return t.skip('keine Anmeldung im Browser (WP_PASSWORD oder Proxy)');
   await rest('/plugins/scrollplaner/scrollplaner', { method: 'POST', body: JSON.stringify({ status: 'active' }) });
