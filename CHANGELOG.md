@@ -1,8 +1,7 @@
 # Änderungen
 
-## [0.0.1-beta-5] – 06.12.2026
-
-Plugin 1.4.0 (Gutenberg-Schritte) gehört dazu: nach dem Update auch das Plugin-ZIP auf der Website installieren.
+## [0.0.1-beta-5]
+- Plugin 1.4.0 gehört dazu: nach dem Update auch das Plugin-ZIP auf der Website installieren.
 - Timeline: Gruppen sind einklappbare Ordner, Mitglieder stehen eingerückt darunter und behalten eigene Keyframes.
 - Browser-Version (Artifact) entfällt, nur noch Desktop-App (D-74).
 - Fertig abspielen und Nur einmal abspielen gelten für die ganze Szene; die Animation passt sich dem Scroll-Tempo an, ohne Scrollen läuft sie in der eingestellten Dauer (Szene oder Keyframe).
