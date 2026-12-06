@@ -98,3 +98,8 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] Alle Suiten grün, Endabnahme (`spec-pruefer` über die neuen IDs, Befunde behoben, D-48) · 04.12.2026
 - [x] README und LIESMICH.md vollständig, BERICHT.md final · 04.12.2026; Browser-Version (Artifact): Momo gefragt
 - [~] Signierte Builds und Auto-Update (NFA-10): braucht Zertifikate (Apple Developer ID, Windows-Codesignatur) von Momo
+- [x] ZUS-38 Klick trifft das sichtbare Element · 06.12.2026, test/editor-sichtbar.test.js
+- [x] ZUS-39 Standard-Übergang linear · 06.12.2026, test/editor-kurven.test.js
+- [x] ZUS-40 Videos laufen ohne Videozeit-Keyframes mit dem Scroll · 06.12.2026, test/editor-video.test.js
+- [x] ZUS-43 Kurven-Editor mit Presets und Griffen · 06.12.2026, test/editor-kurven.test.js
+- [x] ZUS-44 Abspielkopf ohne Neuaufbau der Fläche · 06.12.2026, test/editor-sichtbar.test.js

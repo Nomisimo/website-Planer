@@ -85,3 +85,22 @@ test('NFA-06 Hinweis auf Videos mit vielen Schlüsselbildern, Bildrate der Vorsc
   await page.click('#mClose');
   assert.ok(fps >= 20, `Bildrate ${fps.toFixed(1)} fps`);
 });
+
+test('ZUS-40 Video ohne Videozeit-Keyframes läuft trotzdem mit dem Scroll (Editor und Vorschau)', async () => {
+  const id = await page.evaluate(() => { const S = window.__sp, e = S.doc.els.find((x) => x.type === 'vid'); e.vmode = 'scroll';
+    e.kf = [{ t: 0, o: 1, x: 0, y: 0, s: 1, r: 0, e: 0 }, { t: 1, o: 1, x: 50, y: 0, s: 1, r: 0, e: 0 }]; S.commit(); S.renderAll(); return e.id; });
+  const p = await page.evaluate((id) => window.__sp.pack().a[id], id);
+  assert.ok(p.vk && p.vk.d.length === 2 && p.vk.d[1].v === 1, 'Auto-Bereich im Export: ' + JSON.stringify(p.vk));
+  // Editor: Abspielkopf bewegt die Videozeit
+  const zeit = async (P) => { await page.evaluate((P) => window.__sp.setP(P), P); await page.waitForTimeout(300); return page.evaluate(() => document.querySelector('#canvas video').currentTime); };
+  const e0 = await zeit(0), e1 = await zeit(1);
+  assert.ok(e1 > e0 + 1, `Editor ${e0} → ${e1}`);
+  // Vorschau
+  await page.click('#openPv'); await page.waitForSelector('#pvs .pl-scene');
+  const v = async (f) => { await page.evaluate((f) => { const s = document.querySelector('#pvs'); s.scrollTop = f * (s.scrollHeight - s.clientHeight); }, f); await page.waitForTimeout(400); return page.evaluate(() => document.querySelector('#pvs video').currentTime); };
+  const a = await v(0), b = await v(1);
+  assert.ok(b > a + 1, `Vorschau ${a} → ${b}`);
+  await page.click('#mClose');
+  // Videozeit-Keyframes vorhanden: kein Auto-Bereich
+  assert.strictEqual(await page.evaluate((id) => { const S = window.__sp, e = S.doc.els.find((x) => x.id === id); e.kf[0].v = 0; e.kf[1].v = 2; return S.vidAuto(e, 'd'); }, id), null);
+});

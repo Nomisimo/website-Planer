@@ -88,7 +88,7 @@ test('FA-32 Werte je Keyframe und Interpolation (Linear, Weich, Auslaufen), vor 
   const g = (await el(page, a.id)).d;
   // Werte direkt (ZUS-21): halbe Breite, Lage 100 px links / 40 px tiefer als die verkleinerte Box an der Grundposition
   await setze('k.o', 20); await setze('k.w', g.w / 2); await setze('k.x', g.x + g.w / 4 - 100); await setze('k.y', g.y + g.h / 4 + 40); await setze('k.r', 90);
-  assert.deepStrictEqual(await page.locator('#side [data-k="k.e"] option').allTextContents(), ['Linear', 'Weich', 'Auslaufen']);
+  assert.deepStrictEqual(await page.locator('#side [data-k="k.e"] option').allTextContents(), ['Linear', 'Weich', 'Auslaufen', 'Halten']);
   await page.selectOption('#side [data-k="k.e"]', '0');
   await page.evaluate(() => window.__sp.setP(0.6)); await page.click('#kfAdd');
   await setze('k.o', 100); await setze('k.w', g.w); await setze('k.x', g.x); await setze('k.y', g.y); await setze('k.r', 0);

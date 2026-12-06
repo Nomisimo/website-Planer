@@ -4,7 +4,10 @@ function plInterp(ks,p){
   if(!ks||!ks.length)return null;
   if(ks[0].t>=p)return ks[0];
   for(var i=0;ks.length-1>i;i++){var a=ks[i],b=ks[i+1];
-    if(b.t>=p){var f=b.t>a.t?(p-a.t)/(b.t-a.t):1;f=a.e==1?f*f*(3-2*f):a.e==2?1-(1-f)*(1-f):f;
+    if(b.t>=p){var f=b.t>a.t?(p-a.t)/(b.t-a.t):1,c=a.c;
+      /* ZUS-43: eigene Kurve (kubische Bézierkurve wie in CSS, x per Halbierung gelöst); 3 = Halten bis zum nächsten Keyframe */
+      if(c&&c.length==4){var l=0,h=1,m=f,j,bz=function(t,p1,p2){var r=1-t;return 3*r*r*t*p1+3*r*t*t*p2+t*t*t};for(j=0;24>j;j++){m=(l+h)/2;if(bz(m,c[0],c[2])>f)h=m;else l=m}f=f>=1?1:bz(m,c[1],c[3])}
+      else f=a.e==1?f*f*(3-2*f):a.e==2?1-(1-f)*(1-f):a.e==3?(f>=1?1:0):f;
       return{o:a.o+(b.o-a.o)*f,x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,s:a.s+(b.s-a.s)*f,r:a.r+(b.r-a.r)*f,v:a.v!=null&&b.v!=null?a.v+(b.v-a.v)*f:(a.v!=null?a.v:b.v)}}}
   return ks[ks.length-1];
 }
@@ -36,7 +39,7 @@ function plRun(sc,scroller){
         var nb=ks[j+1]||ks[j],len=Math.max(.001,nb.t-ks[j].t),du=ks[j].du>0?ks[j].du:D.du>0?D.du:.6,rate=Math.max(len/(du*1e3),VS),st=rate*dt;
         q=Math.abs(d)>st?c+(d>0?st:-st):q}}
       Q[k]=q;var v=plInterp(ks,q),n=els[k],G=a.g&&D.g?D.g[a.g]:null,gv=G?plInterp(G[mode],p):null;
-      if(!v&&!gv){n.style.opacity='';n.style.transform='';continue}
+      if(!v&&!gv){n.style.opacity='';n.style.transform='';vz(n,a,null,p);continue}
       /* ZUS-27: Gruppen-Animation um die Gruppenmitte, die eigene Animation des Elements kommt dazu */
       if(!v)v={o:1,x:0,y:0,s:1,r:0};
       if(gv){var ce=a.c[mode],cg=G.c[mode],gx=ce[0]+v.x-cg[0],gy=ce[1]+v.y-cg[1],gw=gv.r*Math.PI/180,gc=Math.cos(gw)*gv.s,gs=Math.sin(gw)*gv.s;
@@ -44,8 +47,12 @@ function plRun(sc,scroller){
       /* ZUS-20: angeheftet von Keyframe i bis i+1 = mit dem Scroll mitlaufen, danach normal weiter */
       if(!bu)for(i=0;ks.length-1>i;i++){if(ks[i].pin&&p>ks[i].t)o+=Math.min(p,ks[i+1].t)-ks[i].t}
       n.style.opacity=v.o;n.style.transform='translate('+(v.x*u)+'px,'+(v.y*u+o*span)+'px) scale('+v.s+') rotate('+v.r+'deg)';
-      var vd=n._v;if(vd&&v.v!=null&&vd.readyState>=1){var tv=Math.max(0,Math.min(v.v,(vd.duration||1e9)-.05));if(Math.abs(vd.currentTime-tv)>.04){vd.pause();vd.currentTime=tv}}}
+      vz(n,a,v,p)}
     T0=now;if(weiter&&!raf)raf=requestAnimationFrame(tick)}
+  /* Videozeit; ZUS-40: ohne Videozeit-Keyframes (vk) läuft das Video über seinen Sichtbereich, Anteil mal echte Länge */
+  function vz(n,a,v,p){var vd=n._v,t=v&&v.v!=null?v.v:null;if(!vd)return;
+    if(a.vk){var w=plInterp(a.vk[mode],p);t=w&&vd.duration?w.v*vd.duration:null}
+    if(t!=null&&vd.readyState>=1){t=Math.max(0,Math.min(t,(vd.duration||1e9)-.05));if(Math.abs(vd.currentTime-t)>.04){vd.pause();vd.currentTime=t}}}
   function on(){if(!raf)raf=requestAnimationFrame(tick)}
   var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});
   var ro=new ResizeObserver(size);ro.observe(sc);if(bu)window.addEventListener('resize',size);size();

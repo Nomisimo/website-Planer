@@ -44,7 +44,10 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .el{position:absolute;cursor:move;user-select:none;-webkit-user-select:none;overflow-wrap:break-word}
 .el:hover{outline:calc(1px/var(--z)) solid var(--sel)}
 .el[contenteditable],.el [contenteditable]{cursor:text;user-select:text;-webkit-user-select:text;outline:calc(2px/var(--z)) solid var(--key)}
-.el img,.el video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.el.unsicht{pointer-events:none}
+.kurve{position:fixed;z-index:10001;width:340px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px #0004;padding:12px 14px;display:grid;gap:10px}.kurve .khd{display:flex;justify-content:space-between;align-items:center}.kurve h3{margin:0;font-size:14px}.kurve [data-kzu]{border:0;background:none;font-size:20px;line-height:1;color:var(--mute);cursor:pointer}.kurve .kbody{display:grid;gap:10px}
+.kurve{max-height:calc(100vh - 16px);overflow:auto}.kgraph svg{height:250px;width:auto;margin:0 auto;display:block;background:var(--soft);border-radius:8px;touch-action:none}.kraster{fill:none;stroke:var(--line)}.kgitter{stroke:var(--line);stroke-dasharray:3 4}.klinie{fill:none;stroke:var(--sel);stroke-width:3;stroke-linejoin:round}.karm{stroke:var(--mute);stroke-width:1.5}.kgriff{fill:#fff;stroke:var(--sel);stroke-width:2.5;cursor:grab}
+.kpre{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.kpre button{display:grid;gap:2px;justify-items:center;padding:4px;font-size:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}.kpre button[aria-pressed=true]{border-color:var(--sel);background:color-mix(in srgb,var(--sel) 10%,var(--bg))}.kpre svg{width:30px;height:40px}.kpre .klinie{stroke-width:8}.kpre .kraster{stroke-width:4}.kurve .r4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.el img,.el video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 .t-btn .bt{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0 1em;text-align:center}
 .noimg{display:grid;place-items:center;text-align:center;padding:12px;width:100%;height:100%;background:repeating-linear-gradient(45deg,#0000 0 12px,#00000010 12px 24px),#d9d6cf;color:#4a4c52;font-size:calc(14px/var(--z))}
 .msel{position:absolute;transform-origin:50% 50%;outline:calc(2px/var(--z)) solid var(--sel);pointer-events:none;z-index:99998}
@@ -489,7 +492,10 @@ function plInterp(ks,p){
   if(!ks||!ks.length)return null;
   if(ks[0].t>=p)return ks[0];
   for(var i=0;ks.length-1>i;i++){var a=ks[i],b=ks[i+1];
-    if(b.t>=p){var f=b.t>a.t?(p-a.t)/(b.t-a.t):1;f=a.e==1?f*f*(3-2*f):a.e==2?1-(1-f)*(1-f):f;
+    if(b.t>=p){var f=b.t>a.t?(p-a.t)/(b.t-a.t):1,c=a.c;
+      /* ZUS-43: eigene Kurve (kubische Bézierkurve wie in CSS, x per Halbierung gelöst); 3 = Halten bis zum nächsten Keyframe */
+      if(c&&c.length==4){var l=0,h=1,m=f,j,bz=function(t,p1,p2){var r=1-t;return 3*r*r*t*p1+3*r*t*t*p2+t*t*t};for(j=0;24>j;j++){m=(l+h)/2;if(bz(m,c[0],c[2])>f)h=m;else l=m}f=f>=1?1:bz(m,c[1],c[3])}
+      else f=a.e==1?f*f*(3-2*f):a.e==2?1-(1-f)*(1-f):a.e==3?(f>=1?1:0):f;
       return{o:a.o+(b.o-a.o)*f,x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,s:a.s+(b.s-a.s)*f,r:a.r+(b.r-a.r)*f,v:a.v!=null&&b.v!=null?a.v+(b.v-a.v)*f:(a.v!=null?a.v:b.v)}}}
   return ks[ks.length-1];
 }
@@ -521,7 +527,7 @@ function plRun(sc,scroller){
         var nb=ks[j+1]||ks[j],len=Math.max(.001,nb.t-ks[j].t),du=ks[j].du>0?ks[j].du:D.du>0?D.du:.6,rate=Math.max(len/(du*1e3),VS),st=rate*dt;
         q=Math.abs(d)>st?c+(d>0?st:-st):q}}
       Q[k]=q;var v=plInterp(ks,q),n=els[k],G=a.g&&D.g?D.g[a.g]:null,gv=G?plInterp(G[mode],p):null;
-      if(!v&&!gv){n.style.opacity='';n.style.transform='';continue}
+      if(!v&&!gv){n.style.opacity='';n.style.transform='';vz(n,a,null,p);continue}
       /* ZUS-27: Gruppen-Animation um die Gruppenmitte, die eigene Animation des Elements kommt dazu */
       if(!v)v={o:1,x:0,y:0,s:1,r:0};
       if(gv){var ce=a.c[mode],cg=G.c[mode],gx=ce[0]+v.x-cg[0],gy=ce[1]+v.y-cg[1],gw=gv.r*Math.PI/180,gc=Math.cos(gw)*gv.s,gs=Math.sin(gw)*gv.s;
@@ -529,8 +535,12 @@ function plRun(sc,scroller){
       /* ZUS-20: angeheftet von Keyframe i bis i+1 = mit dem Scroll mitlaufen, danach normal weiter */
       if(!bu)for(i=0;ks.length-1>i;i++){if(ks[i].pin&&p>ks[i].t)o+=Math.min(p,ks[i+1].t)-ks[i].t}
       n.style.opacity=v.o;n.style.transform='translate('+(v.x*u)+'px,'+(v.y*u+o*span)+'px) scale('+v.s+') rotate('+v.r+'deg)';
-      var vd=n._v;if(vd&&v.v!=null&&vd.readyState>=1){var tv=Math.max(0,Math.min(v.v,(vd.duration||1e9)-.05));if(Math.abs(vd.currentTime-tv)>.04){vd.pause();vd.currentTime=tv}}}
+      vz(n,a,v,p)}
     T0=now;if(weiter&&!raf)raf=requestAnimationFrame(tick)}
+  /* Videozeit; ZUS-40: ohne Videozeit-Keyframes (vk) läuft das Video über seinen Sichtbereich, Anteil mal echte Länge */
+  function vz(n,a,v,p){var vd=n._v,t=v&&v.v!=null?v.v:null;if(!vd)return;
+    if(a.vk){var w=plInterp(a.vk[mode],p);t=w&&vd.duration?w.v*vd.duration:null}
+    if(t!=null&&vd.readyState>=1){t=Math.max(0,Math.min(t,(vd.duration||1e9)-.05));if(Math.abs(vd.currentTime-t)>.04){vd.pause();vd.currentTime=t}}}
   function on(){if(!raf)raf=requestAnimationFrame(tick)}
   var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});
   var ro=new ResizeObserver(size);ro.observe(sc);if(bu)window.addEventListener('resize',size);size();
@@ -552,8 +562,11 @@ const FONTS={theme:['Schrift des Themes','inherit'],sans:['Sans (System)',"syste
 const TYPES={h:'Überschrift',p:'Text',box:'Fläche',img:'Bild',vid:'Video',btn:'Button'};
 const NB=window.planer||null;if(NB)document.documentElement.classList.add('is-app');
 const VMODE=[['scroll','Scroll steuert die Videozeit'],['loop','Läuft automatisch in Schleife'],['controls','Mit Steuerleiste, startet per Klick']];
-const EASE=['Linear','Weich','Auslaufen'];
-const KF0={o:1,x:0,y:0,s:1,r:0,e:1};
+const EASE=['Linear','Weich','Auslaufen','Halten'];
+/* Auswahl „Übergang“: bei eigener Kurve steht dort „Eigene Kurve“ */
+const easeOpts=k=>[...EASE.map((t,i)=>[i,t]),...(k&&k.c?[['k','Eigene Kurve']]:[])],easeVal=k=>k.c?'k':k.e;
+/* ZUS-39: neue Keyframes laufen linear */
+const KF0={o:1,x:0,y:0,s:1,r:0,e:0};
 const PRESETS={fadeUp:['Einblenden von unten',{o:0,y:80},{o:1,y:0},'in'],fade:['Einblenden',{o:0},{o:1},'in'],left:['Von links hereingleiten',{o:0,x:-160},{o:1,x:0},'in'],right:['Von rechts hereingleiten',{o:0,x:160},{o:1,x:0},'in'],zoom:['Heranzoomen',{o:0,s:.8},{o:1,s:1},'in'],parallax:['Parallax',{y:90},{y:-90},'drift'],spin:['Drehen und wachsen',{r:-30,s:.7},{r:30,s:1.1},'drift']};
 const ICON={h:'<path d="M5 6h14M12 6v13"/>',p:'<path d="M4 7h16M4 12h16M4 17h10"/>',box:'<rect x="4" y="4" width="16" height="16" rx="3"/>',img:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 5 5 2-2 6 6"/>',btn:'<rect x="2.5" y="7" width="19" height="10" rx="5"/>',vid:'<rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3"/>'};
 const uid=()=>Math.random().toString(36).slice(2,7);
@@ -591,7 +604,7 @@ function mitGruppe(e,v,b,p){const G=e.grp&&grpObj(e.grp),gv=G&&G.kf&&G.kf.length
 let selGK=null;
 const gkOk=()=>{const g=selGK&&grpObj(selGK.g);return g&&(g.kf||[]).includes(selGK.k)&&selGruppe()===g.id?selGK:null};
 function grpKfAnP(g,neu){g.kf=g.kf||[];const t=r3(clamp(P-grpShift(g),0,1));let k=g.kf.find(x=>Math.abs(x.t-t)<.006);
-  if(!k&&neu){const v=plInterp(g.kf,t);k={o:1,x:0,y:0,s:1,r:0,e:1,...(v?{o:v.o,x:Math.round(v.x),y:Math.round(v.y),s:r3(v.s),r:Math.round(v.r)}:{}),t};g.kf.push(k);g.kf.sort((a,b)=>a.t-b.t)}return k}
+  if(!k&&neu){const v=plInterp(g.kf,t);k={o:1,x:0,y:0,s:1,r:0,e:0,...(v?{o:v.o,x:Math.round(v.x),y:Math.round(v.y),s:r3(v.s),r:Math.round(v.r)}:{}),t};g.kf.push(k);g.kf.sort((a,b)=>a.t-b.t)}return k}
 const grpName=id=>((doc.gruppen||[]).find(g=>g.id===id)||{}).name||'Gruppe';
 /* Auswahl ist genau eine ganze Gruppe? liefert deren id */
 function selGruppe(){const ids=selIds();if(ids.length<2)return null;const g=byId(ids[0]).grp;if(!g)return null;const m=doc.els.filter(x=>x.grp===g).map(x=>x.id);return m.length===ids.length&&ids.every(i=>m.includes(i))?g:null}
@@ -679,6 +692,10 @@ function kfDirektSetzen(e,k,b,v){const g=e[bp],hh=hOf(e,bp),f=kfF(),d=kfDirekt(e
   if(b==='r')k.r=Math.round((v-(e.st.rot||0))*10)/10;
   if(b==='o')k.o=clamp(v/100,0,1)}
 const kfsFor=(e,b)=>{if(b==='d')return e.kf;const s=entr(e,'m')-entr(e,'d');return e.kf.map(k=>({...k,t:r3(clamp(k.t+s,0,1)),x:Math.round(k.x*.6),y:Math.round(k.y*.6)}))};
+/* ZUS-40: Video im Modus Scroll ohne Videozeit-Keyframes: Anteil 0 bis 1 vom Eintreten unten bis zum Verlassen oben */
+function vidAuto(e,b){if(e.type!=='vid'||e.vmode!=='scroll'||!e.src||e.kf.some(k=>k.v!=null))return null;
+  let a=0,t1=1;if(!PIN()){const V=VH.d,H=Math.max(doc.h,V+1),g=e.d;a=clamp((g.y-V)/(H-V),0,1);t1=a>0?Math.min(1,a+(g.h+V)/(H-V)):clamp((g.y+g.h)/(H-V),.1,1)}
+  const s=b==='m'&&!PIN()?entr(e,'m')-entr(e,'d'):0;return[{...KF0,e:0,t:r3(clamp(a+s,0,1)),v:0},{...KF0,e:0,t:r3(clamp(t1+s,0,1)),v:1}]}
 function videoScrub(e){
   if(PIN()){e.kf=[{...KF0,t:0,v:0,e:0},{...KF0,t:1,v:r3(e.dur||10),e:0}];e.vmode='scroll';return}
   const V=VH.d,H=Math.max(doc.h,V+1),g=e.d,a=clamp((g.y-V)/(H-V),0,1),dur=e.dur||10;
@@ -742,7 +759,8 @@ function elHTML(e,i){
   else if(e.type==='img'){s+=`border-radius:${st.rad}px;overflow:hidden;`;inner=e.src?`<img src="${esc(e.src)}" alt="">`:'<span class="noimg">Bild wählen im Bereich rechts</span>'}
   else if(e.type==='vid'){s+=`border-radius:${st.rad}px;overflow:hidden;background:#111;`;inner=e.src?`<span class="vslot" data-v="${e.id}"></span>`:'<span class="noimg">Video wählen im Bereich rechts</span>'}
   else inner=`<span class="bt" style="background:${st.bg};color:${st.color};border-radius:${st.rad}px;font-size:${g.fs}px;font-weight:${st.fw};font-family:${ffOf(e)}">${esc(e.text)}</span>`;
-  return `<div class="el t-${e.type}" data-id="${e.id}" style="${s}">${inner}</div>`;
+  /* ZUS-38: unsichtbare Elemente (Deckkraft unter 5 %) lassen Klicks durch, damit das sichtbare darunter getroffen wird */
+  return `<div class="el t-${e.type}${v&&v.o<.05?' unsicht':''}" data-id="${e.id}" style="${s}">${inner}</div>`;
 }
 function renderCanvas(){
   if(editing)return;
@@ -752,7 +770,13 @@ function renderCanvas(){
   z=zoomF?zoomF/100:Math.min(1,Math.max(.2,avail/w));
   canvas.style.cssText=`width:${w}px;height:${h}px;background:${doc.bg};transform:scale(${z});--z:${z}`;
   sizer.style.width=w*z+'px';sizer.style.height=h*z+'px';
-  let html=doc.els.map(elHTML).join('');
+  canvas.innerHTML=doc.els.map(elHTML).join('')+overlayHTML();
+  canvas.querySelectorAll('.vslot').forEach(sl=>{const e=byId(sl.dataset.v),v=vidNode(e);sl.replaceWith(v);vidZeit(e,v)});
+  canvas.querySelectorAll('img').forEach(im=>im.onerror=()=>{im.replaceWith(Object.assign(document.createElement('span'),{className:'noimg',textContent:'Bild aus WordPress: wird erst auf der Website angezeigt'}))});
+}
+/* Auswahlrahmen, Bildschirm-Rahmen, Hilfslinien: alles, was über den Elementen liegt */
+function overlayHTML(){
+  const h=HH(bp);let html='';
   const e=sel&&byId(sel);
   if(isMulti()){const ids=selIds(),bx=ids.map(id=>{const x=byId(id),g=x[bp],v=animAt(x),sc=v?v.s:1,hh=hOf(x,bp),w=g.w*sc,h=hh*sc,l=g.x+(v?v.x:0)+g.w*(1-sc)/2,t=g.y+(v?v.y:0)+hh*(1-sc)/2;return{x:l,y:t,r:l+w,b:t+h,rot:(x.st.rot||0)+(v?v.r:0),w,h}});
     html+=bx.map(b=>`<div class="msel" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;${b.rot?`rotate:${b.rot}deg`:''}"></div>`).join('');
@@ -769,9 +793,21 @@ function renderCanvas(){
     html+=`<div class="vpf" style="top:${top}px;height:${vh}px"><span>Bildschirm bei ${px(P)} px Scroll</span></div>`}
   html+=guides.map(g=>g.x!=null?`<div class="guide v" style="left:${g.x}px"></div>`:`<div class="guide h" style="top:${g.y}px"></div>`).join('');
   if(drag&&drag.mode==='band'&&drag.moved){const b=drag.box;html+=`<div class="band" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px"></div>`}
-  canvas.innerHTML=html;
-  canvas.querySelectorAll('.vslot').forEach(sl=>{const e=byId(sl.dataset.v),v=vidNode(e);sl.replaceWith(v);const a=animAt(e),t=a&&a.v!=null?a.v:0;if(v.readyState>=1&&Math.abs(v.currentTime-t)>.03)v.currentTime=Math.min(t,(v.duration||1e9)-.05);else v._want=t});
-  canvas.querySelectorAll('img').forEach(im=>im.onerror=()=>{im.replaceWith(Object.assign(document.createElement('span'),{className:'noimg',textContent:'Bild aus WordPress: wird erst auf der Website angezeigt'}))});
+  return html;
+}
+/* Videozeit am Abspielkopf (ZUS-40: ohne Videozeit-Keyframes läuft das Video automatisch über den Sichtbereich) */
+function vidZeit(e,v){const a=animAt(e);let t=a&&a.v!=null?a.v:0;const f=vidAuto(e,bp);if(f){const q=plInterp(f,P);t=q?q.v*(v.duration||e.dur||0):0}
+  if(v.readyState>=1){if(Math.abs(v.currentTime-t)>.03)v.currentTime=Math.max(0,Math.min(t,(v.duration||1e9)-.05))}else v._want=t}
+/* ZUS-44: Abspielkopf bewegt nur Deckkraft und Position der vorhandenen Knoten, statt die Fläche neu aufzubauen (flüssiger, Bilder und Videos bleiben geladen) */
+function bewege(){
+  if(editing)return;if(FLOW()||!canvas.querySelector('.el')&&doc.els.length)return renderCanvas();
+  const ns=canvas.querySelectorAll('.el');if(ns.length!==doc.els.length)return renderCanvas();
+  for(let i=0;i<doc.els.length;i++){const e=doc.els[i],n=ns[i];if(n.dataset.id!==e.id)return renderCanvas();
+    const v=animAt(e);if(v){n.style.opacity=r3(v.o);n.style.transform=`translate(${r3(v.x)}px,${r3(v.y)}px) scale(${r3(v.s)}) rotate(${r3(v.r)}deg)`}else{n.style.opacity='';n.style.transform=''}
+    n.classList.toggle('unsicht',!!v&&v.o<.05);
+    if(e.type==='vid'&&e.src){const vd=n.querySelector('video');if(vd)vidZeit(e,vd)}}
+  canvas.querySelectorAll('.selbox,.msel,.mgrp,.vpf,.pinlbl,.guide,.band').forEach(x=>x.remove());
+  canvas.insertAdjacentHTML('beforeend',overlayHTML());
 }
 
 const vcache=new Map();
@@ -816,7 +852,7 @@ function renderTL(){
 }
 function phPos(){const ph=$('#ph');if(ph)ph.style.left=`calc(180px + 8px + ${P} * (100% - 196px))`;$('#pOut').textContent=`Scroll ${px(P)} px`+(bp==='m'?' (Mobil)':'')}
 const label=e=>e.type==='img'||e.type==='vid'?(e.alt||TYPES[e.type]):e.type==='box'?'Fläche '+(e.st.bg||''):(e.text||TYPES[e.type]).split('\n')[0].slice(0,40);
-function setP(p){P=clamp(p,0,1);phPos();renderCanvas();folgeVpf();if(sel&&!selK)renderPanelKF()}
+function setP(p){P=clamp(p,0,1);phPos();bewege();folgeVpf();if(sel&&!selK&&!playing)renderPanelKF()}
 /* Bildschirm-Rahmen bleibt beim Schieben der Timeline im Blick: Fläche scrollt mit (Rahmen oben mit 60 px Abstand) */
 function folgeVpf(){const vf=canvas.querySelector('.vpf');if(vf)stage.scrollTop=Math.max(0,vf.offsetTop*z-60)}
 const tFromX=(x,el)=>{const r=el.getBoundingClientRect();return clamp((x-r.left-8)/(r.width-16),0,1)};
@@ -830,6 +866,11 @@ function rasteT(t,el,ohne,alt){if(alt)return t;const w=(el.getBoundingClientRect
   for(const c of cand){const d=Math.abs(c-t);if(d<=tol&&(!best||d<best.d))best={d,c}}return best?best.c:t}
 /* Auswahl in der Timeline markieren, ohne sie neu aufzubauen (sonst gehen Ziehen und Doppelklick ins Leere) */
 function markTL(){const ids=selIds();tlg.querySelectorAll('.tn,.tt').forEach(n=>n.classList.toggle('on',ids.includes(n.dataset.id)));tlg.querySelectorAll('.kf.on').forEach(n=>n.classList.remove('on'))}
+/* ZUS-43: Rechtsklick auf einen Keyframe öffnet den Kurven-Editor */
+tlg.addEventListener('contextmenu',ev=>{const kf=ev.target.closest('.kf');if(!kf)return;ev.preventDefault();
+  if(kf.classList.contains('gkf')){const G=grpObj(kf.dataset.g);if(!G)return;selGK={g:G.id,k:G.kf[+kf.dataset.i]};selK=null;kfSel=[]}
+  else{const e=byId(kf.dataset.id);if(!e)return;const k=e.kf[+kf.dataset.i];if(!kfIstSel(e,k)){sel=e.id;multi=[];kfSel=[];selGK=null}selK=k}
+  renderAll();kurveAuf(ev.clientX+8,ev.clientY-360)});
 /* Tastatur: Enter/Leertaste auf dem Pfeil klappt ebenfalls */
 tlg.addEventListener('click',ev=>{const tz=ev.target.closest('.tz');if(tz&&ev.detail===0){const g=tz.dataset.g;tlZu.has(g)?tlZu.delete(g):tlZu.add(g);renderTL();const n=tlg.querySelector(`.tz[data-g="${g}"]`);if(n)n.focus()}});
 tlg.addEventListener('pointerdown',ev=>{
@@ -966,7 +1007,7 @@ function renderPanelKF(){
     ${doc.sn?G('Dauer bis zum nächsten Keyframe (s)','k.du',gl(q=>q.k.du||''),'step="0.1" min="0.05" max="60"'):''}${S('Übergang zum nächsten','k.e',gl(q=>q.k.e),[...(gl(q=>q.k.e)===''?[['','gemischt']]:[]),...EASE.map((t,i)=>[i,t])])}<div class="r2"><button data-act="kfdel" class="dz">${km.length} Keyframes löschen</button></div>`}
   else if(selK&&e.kf.includes(selK)){const k=selK,dk=kfDirekt(e,k);
     h+=`<div class="r3">${F('Zeitpunkt (px Scroll)','k.t',px(clamp(k.t+sh,0,1)),'number',`step="10" min="0" max="${SP(bp)}"`)}${F('Deckkraft %','k.o',dk.o,'number','min="0" max="100" step="5"')}${F('X','k.x',dk.x)}${F('Y','k.y',dk.y)}${F('Breite','k.w',dk.w,'number','min="1"')}${F('Höhe','k.h',dk.h,'number','min="1"')}${F('Drehung °','k.r',dk.r)}${e.type==='vid'&&e.vmode==='scroll'?F('Videozeit s','k.v',k.v??'','number','step="0.1" min="0"'):''}</div>
-    ${S('Übergang zum nächsten','k.e',k.e,EASE.map((t,i)=>[i,t]))}${doc.sn?F('Dauer bis zum nächsten Keyframe (s, leer = wie Szene)','k.du',k.du||'','number','step="0.1" min="0.05" max="60" placeholder="wie Szene"'):''}${PIN()?'':`<label class="chk"><input type="checkbox" data-k="k.pin"${k.pin?' checked':''}${e.kf.indexOf(k)<e.kf.length-1?'':' disabled'}>Im Bildschirm anheften bis zum nächsten Keyframe</label>${e.kf.indexOf(k)<e.kf.length-1?'':'<p class="tip">Zum Anheften braucht es einen späteren Keyframe, an dem das Element wieder normal mitscrollt.</p>'}`}<div class="r2"><button data-act="kfdel" class="dz">Keyframe löschen</button><button data-act="kfclear">Alle entfernen</button></div>`;
+    ${S('Übergang zum nächsten','k.e',easeVal(k),easeOpts(k))}<button data-act="kurve">Kurve bearbeiten …</button>${doc.sn?F('Dauer bis zum nächsten Keyframe (s, leer = wie Szene)','k.du',k.du||'','number','step="0.1" min="0.05" max="60" placeholder="wie Szene"'):''}${PIN()?'':`<label class="chk"><input type="checkbox" data-k="k.pin"${k.pin?' checked':''}${e.kf.indexOf(k)<e.kf.length-1?'':' disabled'}>Im Bildschirm anheften bis zum nächsten Keyframe</label>${e.kf.indexOf(k)<e.kf.length-1?'':'<p class="tip">Zum Anheften braucht es einen späteren Keyframe, an dem das Element wieder normal mitscrollt.</p>'}`}<div class="r2"><button data-act="kfdel" class="dz">Keyframe löschen</button><button data-act="kfclear">Alle entfernen</button></div>`;
     if(bp==='m')h+=`<p class="tip">Werte zeigen die Lage in der Mobil-Ansicht. Die Zeit wird automatisch an die neue Position angepasst und die Bewegung auf 60 % verkleinert. Änderungen gelten für beide Ansichten.</p>`}
   else if(e.kf.length)h+=`<button data-act="kfclear">Animation entfernen</button>`;
   box.innerHTML=h;
@@ -979,7 +1020,7 @@ function setKey(k,t){
   if(k==='k.du'){const ziel=kfMulti().length?kfMulti().map(q=>q.k):selK?[selK]:[];ziel.forEach(x=>{if(Number.isFinite(v)&&v>0)x.du=clamp(v,.05,60);else delete x.du});return}
   if(t.type==='number'&&!Number.isFinite(v))return;
   const[a,b]=k.split('.');
-  if(a==='gk'){const q=gkOk();if(!q)return;const k=q.k,G=grpObj(q.g);if(b==='t'){k.t=r5(clamp(v/SP(bp)-grpShift(G),0,1));G.kf.sort((x,y)=>x.t-y.t)}else k[b]=b==='o'?clamp(v/100,0,1):b==='s'?Math.max(.01,v/100):b==='e'?+v:v;return}
+  if(a==='gk'){const q=gkOk();if(!q)return;const k=q.k,G=grpObj(q.g);if(b==='t'){k.t=r5(clamp(v/SP(bp)-grpShift(G),0,1));G.kf.sort((x,y)=>x.t-y.t)}else{k[b]=b==='o'?clamp(v/100,0,1):b==='s'?Math.max(.01,v/100):b==='e'?+v:v;if(b==='e')delete k.c}return}
   if(a==='grp'){const g=selGruppe();if(g){const x=(doc.gruppen||[]).find(y=>y.id===g);if(x)x.name=String(v).slice(0,60)||'Gruppe'}return}
   if(a==='doc'){if(b==='h')return hoeheSetzen(Math.max(400,v));if(b==='sn'||b==='on'){if(v)doc[b]=true;else delete doc[b];return}doc[b]=b==='pin'?!!v:v;if(b==='pin')guess();return}
   if(!e)return;
@@ -991,10 +1032,11 @@ function setKey(k,t){
   if(a==='nobg'){e.st.bg=v?'':'#ffffff';return}
   if(a==='lvl'){e.lvl=+v;return}
   if(a==='an'){if(v==='c')delete e.an;else e.an=v;return}
-  if(a==='k'&&kfMulti().length){if(b==='t'||(t.value===''))return;const km=kfMulti();km.forEach(q=>{if(b==='e')q.k.e=+v;else kfDirektSetzen(q.e,q.k,b,v)});return}
+  if((k==='k.e'||k==='gk.e')&&t.value==='k')return;
+  if(a==='k'&&kfMulti().length){if(b==='t'||(t.value===''))return;const km=kfMulti();km.forEach(q=>{if(b==='e'){q.k.e=+v;delete q.k.c}else kfDirektSetzen(q.e,q.k,b,v)});return}
   if(a==='k'&&selK&&b==='pin'){if(v)selK.pin=1;else delete selK.pin;return}
   if(a==='k'&&selK&&'xywhro'.includes(b)){kfDirektSetzen(e,selK,b,v);return}
-  if(a==='k'&&selK){const sh=shift(e);selK[b]=b==='t'?r5(clamp(v/SP(bp)-sh,0,1)):b==='e'?+v:b==='v'?Math.max(0,v):v;if(b==='t')e.kf.sort((x,y)=>x.t-y.t);return}
+  if(a==='k'&&selK){const sh=shift(e);selK[b]=b==='t'?r5(clamp(v/SP(bp)-sh,0,1)):b==='e'?+v:b==='v'?Math.max(0,v):v;if(b==='e')delete selK.c;if(b==='t')e.kf.sort((x,y)=>x.t-y.t);return}
   e[k]=v;
 }
 side.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.k;if(!k||k==='doc.h')return;setKey(k,t);renderCanvas();renderTL()});
@@ -1012,6 +1054,7 @@ side.addEventListener('click',ev=>{
   if(a==='fwd'||a==='back'){const i=doc.els.indexOf(e),j=clamp(i+(a==='fwd'?1:-1),0,doc.els.length-1);doc.els.splice(i,1);doc.els.splice(j,0,e);commit();renderAll()}
   if(a==='img')$('#imgFile').click();
   if(a==='vid')$('#vidFile').click();
+  if(a==='kurve'){const bb=b.getBoundingClientRect();return kurveAuf(bb.left-300,bb.top-120)}
   if(a==='scrub'){videoScrub(e);selK=e.kf[0];commit();renderAll()}
   if(a==='kfdel'){const km=kfMulti();if(km.length)km.forEach(q=>{q.e.kf=q.e.kf.filter(k=>k!==q.k)});else e.kf=e.kf.filter(k=>k!==selK);selK=null;kfSel=[];commit();renderAll()}
   if(a==='kfclear'){e.kf=[];selK=null;commit();renderAll()}
@@ -1143,6 +1186,40 @@ function einfuegen(t,x,y,ersetze){if(FLOW())return flowAdd(t);x=Math.max(0,Math.
   if(t==='img'||t==='vid'){neuPos={x,y};if(ersetze){commit();renderAll()}if(t==='img'){imgTarget='new';return $('#imgFile').click()}vidTarget='new';return $('#vidFile').click()}
   const e=mk(t,x,y);if(bp==='m'){e.m={x,y,w:Math.min(e.d.w,350),h:e.d.h,fs:Math.min(e.d.fs,36)};e.mAuto=false;e.d.y=Math.round(y*doc.h/Math.max(doc.mh,1))}
   doc.els.push(e);sel=e.id;multi=[];selK=null;commit();renderAll();return e}
+/* ---------- ZUS-43: Kurven-Editor für den Übergang zum nächsten Keyframe ---------- */
+const KPRESETS=[['Linear',0,null],['Halten',3,null],['Weich (Easy Ease)',0,[.33,0,.67,1]],['Langsam los',0,[.42,0,1,1]],['Langsam an',0,[0,0,.58,1]],['Stark weich',0,[.87,0,.13,1]],['Überschwingen',0,[.34,1.56,.64,1]],['Ausholen',0,[.36,0,.66,-.56]],['Ausholen und überschwingen',0,[.68,-.6,.32,1.6]]];
+/* Ziele: markierte Keyframes, sonst der gewählte, sonst der gewählte Gruppen-Keyframe; der letzte einer Spur hat keinen Übergang */
+function kurveZiele(){const km=kfMulti();if(km.length)return km.filter(q=>q.e.kf.indexOf(q.k)<q.e.kf.length-1).map(q=>q.k);
+  const e=sel&&byId(sel);if(selK&&e&&e.kf.indexOf(selK)>=0)return e.kf.indexOf(selK)<e.kf.length-1?[selK]:[];
+  const gk=gkOk();if(gk){const G=grpObj(gk.g);return G.kf.indexOf(gk.k)<G.kf.length-1?[gk.k]:[]}return[]}
+/* Verlauf 0 bis 1 als Punkte, mit derselben Laufzeit-Funktion wie auf der Website */
+const kurvePunkte=(k,n=48)=>{const a={...KF0,...k,t:0,x:0},b={...KF0,t:1,x:1};const o=[];for(let i=0;i<=n;i++){const v=plInterp([a,b],i/n);o.push([i/n,v.x])}return o};
+const KS=200,ky=y=>r3((1-y)*KS),kx=x=>r3(x*KS);
+function kurveSVG(k,gross){const pts=kurvePunkte(k,gross?96:32).map(([x,y])=>`${kx(x)},${ky(y)}`).join(' ');
+  if(!gross)return `<svg viewBox="-10 -70 220 340" aria-hidden="true"><rect x="0" y="0" width="200" height="200" class="kraster"/><polyline points="${pts}" class="klinie"/></svg>`;
+  const c=k.c||(k.e===0?[1/3,1/3,2/3,2/3]:null),gl=[.25,.5,.75].map(g=>`<line x1="${kx(g)}" y1="-60" x2="${kx(g)}" y2="260" class="kgitter"/><line x1="0" y1="${ky(g)}" x2="200" y2="${ky(g)}" class="kgitter"/>`).join('');
+  const h=c?`<line x1="0" y1="200" x2="${kx(c[0])}" y2="${ky(c[1])}" class="karm"/><line x1="200" y1="0" x2="${kx(c[2])}" y2="${ky(c[3])}" class="karm"/><circle data-h="1" cx="${kx(c[0])}" cy="${ky(c[1])}" r="7" class="kgriff"><title>Griff 1 ziehen</title></circle><circle data-h="2" cx="${kx(c[2])}" cy="${ky(c[3])}" r="7" class="kgriff"><title>Griff 2 ziehen</title></circle>`:'';
+  return `<svg id="kGraph" viewBox="-20 -70 240 340" role="img" aria-label="Kurve des Übergangs"><rect x="0" y="0" width="200" height="200" class="kraster"/>${gl}<polyline points="${pts}" class="klinie"/>${h}</svg>`}
+function kurveMalen(){const m=$('#kurve');if(!m)return;const z=kurveZiele();if(!z.length){m.querySelector('.kbody').innerHTML='<p class="tip">Der letzte Keyframe einer Spur hat keinen Übergang. Rechtsklick auf einen früheren Keyframe.</p>';return}
+  const k=z[0],c=k.c||[];m.querySelector('.kgraph').innerHTML=kurveSVG(k,true);
+  m.querySelectorAll('[data-kp]').forEach(b=>{const p=KPRESETS[+b.dataset.kp];b.setAttribute('aria-pressed',String(p[2]?!!k.c&&p[2].every((v,i)=>Math.abs(v-k.c[i])<.001):!k.c&&k.e===p[1]))});
+  m.querySelectorAll('[data-kc]').forEach(n=>{if(document.activeElement!==n)n.value=c.length?c[+n.dataset.kc]:''})}
+function kurveSetzen(c,e){kurveZiele().forEach(k=>{if(c){k.c=kurveOk(c).c;k.e=0}else{delete k.c;k.e=e}});kurveMalen();bewege()}
+function kurveAuf(x,y){kurveZu();const m=document.createElement('div');m.id='kurve';m.className='kurve';m.setAttribute('role','dialog');m.setAttribute('aria-label','Kurven-Editor');
+  m.innerHTML=`<div class="khd"><h3>Übergang zum nächsten Keyframe</h3><button class="ib" data-kzu aria-label="Schließen" title="Schließen (Esc)">×</button></div><div class="kbody"><div class="kgraph"></div>
+  <div class="kpre">${KPRESETS.map((p,i)=>`<button data-kp="${i}" title="${p[0]}">${kurveSVG({...KF0,e:p[1],...(p[2]?{c:p[2]}:{})})}<span>${p[0]}</span></button>`).join('')}</div>
+  <div class="r4">${['x1','y1','x2','y2'].map((l,i)=>`<label class="f">${l}<input type="number" step="0.01" data-kc="${i}"></label>`).join('')}</div>
+  <p class="tip">Griffe ziehen für eine eigene Kurve. Waagerecht: Scroll-Weg, senkrecht: Fortschritt der Bewegung.</p></div>`;
+  document.body.appendChild(m);const r=m.getBoundingClientRect();m.style.left=clamp(x,8,innerWidth-r.width-8)+'px';m.style.top=clamp(y,8,innerHeight-r.height-8)+'px';kurveMalen();
+  m.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.hasAttribute('data-kzu'))return kurveZu();if(b.dataset.kp!=null){const p=KPRESETS[+b.dataset.kp];kurveSetzen(p[2],p[1]);commit();renderTL();renderPanel()}});
+  m.addEventListener('change',ev=>{const n=ev.target.closest('[data-kc]');if(!n)return;const z=kurveZiele();if(!z.length)return;const c=(z[0].c||[1/3,1/3,2/3,2/3]).slice();const v=parseFloat(n.value);if(!Number.isFinite(v))return;c[+n.dataset.kc]=v;kurveSetzen(c);commit();renderPanel()});
+  m.addEventListener('pointerdown',ev=>{const h=ev.target.closest('.kgriff');if(!h)return;ev.preventDefault();const i=+h.dataset.h;
+    const mv=e2=>{const svg=$('#kGraph');if(!svg)return;const p=new DOMPoint(e2.clientX,e2.clientY).matrixTransform(svg.getScreenCTM().inverse()),z=kurveZiele();if(!z.length)return;const c=(z[0].c||[1/3,1/3,2/3,2/3]).slice();
+      c[i===1?0:2]=r3(clamp(p.x/KS,0,1));c[i===1?1:3]=r3(clamp(1-p.y/KS,-2,3));kurveSetzen(c)};
+    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);commit();renderPanel()};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
+  const fb=m.querySelector('[data-kp]');if(fb)fb.focus()}
+function kurveZu(){const m=$('#kurve');if(m)m.remove()}
+addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#kurve')){kurveZu();ev.stopPropagation()}},true);
 function ctxZu(){const m=$('#ctx');if(m)m.remove()}
 function ctxAuf(cx,cy,eintraege,fokus=true){ctxZu();const m=document.createElement('div');m.id='ctx';m.className='ctx';m.setAttribute('role','menu');
   m.innerHTML=eintraege.map((x,i)=>x==='-'?'<hr>':x.kopf?`<p>${esc(x.kopf)}</p>`:`<button role="menuitem" data-i="${i}"${x.aus?' disabled':''}>${esc(x.t)}</button>`).join('');
@@ -1516,7 +1593,7 @@ function pack(){
   guess();const a={};
   const g={};
   (doc.gruppen||[]).forEach(x=>{if(x.kf&&x.kf.length&&doc.els.some(e=>e.grp===x.id)){const m=grpKfs(x,'m');g[x.id]={d:x.kf.map(k=>({...k})),m,c:{d:grpMitte(x.id,'d'),m:grpMitte(x.id,'m')}}}});
-  doc.els.forEach(e=>{const ga=e.grp&&g[e.grp];if(e.kf.length||ga)a[e.id]={d:e.kf.map(k=>({...k})),m:kfsFor(e,'m'),...(e.snap?{sn:1}:{}),...(e.once?{on:1}:{}),...(ga?{g:e.grp,c:{d:elMitte(e,'d'),m:elMitte(e,'m')}}:{})}});
+  doc.els.forEach(e=>{const ga=e.grp&&g[e.grp],vk=vidAuto(e,'d');if(e.kf.length||ga||vk)a[e.id]={d:e.kf.map(k=>({...k})),m:kfsFor(e,'m'),...(vk?{vk:{d:vk,m:vidAuto(e,'m')}}:{}),...(e.snap?{sn:1}:{}),...(e.once?{on:1}:{}),...(ga?{g:e.grp,c:{d:elMitte(e,'d'),m:elMitte(e,'m')}}:{})}});
   const slim=JSON.parse(JSON.stringify(doc));slim.els.forEach(e=>{delete e.src;delete e.text});
   return{v:1,ns:1,bp:BP,...(PIN()?{pin:1}:{}),...(doc.sn?{sn:1}:{}),...(doc.on?{on:1}:{}),...(doc.du>0?{du:doc.du}:{}),...(Object.keys(g).length?{g}:{}),d:{w:W.d,h:doc.h,vh:VH.d},m:{w:W.m,h:doc.mh,vh:VH.m},a,doc:slim};
 }
@@ -1589,7 +1666,9 @@ function loadProject(j){
   scenes=list.map(d=>{const c=cleanDoc(d);if(seen.has(c.id))c.id=uid();seen.add(c.id);return c});
   cur=clamp(Math.round(+j.cur||0),0,scenes.length-1);doc=scenes[cur];mcache.clear();guess();
 }
-function cleanDoc(d){const o=cleanDoc0(d);{const da=new Set(o.els.map(e=>e.grp).filter(Boolean));const g=(Array.isArray(d&&d.gruppen)?d.gruppen:[]).filter(x=>x&&da.has(String(x.id))).map(x=>{const n=(v,d)=>Number.isFinite(+v)?+v:d,kf=(Array.isArray(x.kf)?x.kf:[]).filter(k=>k&&typeof k==='object').map(k=>({t:clamp(n(k.t,0),0,1),o:clamp(n(k.o,1),0,1),x:n(k.x,0),y:n(k.y,0),s:clamp(n(k.s,1),0,20),r:n(k.r,0),e:[0,1,2].includes(+k.e)?+k.e:1})).sort((a,b)=>a.t-b.t);
+/* ZUS-43: eigene Kurve nur als vier Zahlen; x zwischen 0 und 1, y mit Spielraum für Überschwingen */
+const kurveOk=c=>Array.isArray(c)&&c.length===4&&c.every(n=>Number.isFinite(+n))?{c:[clamp(+c[0],0,1),clamp(+c[1],-2,3),clamp(+c[2],0,1),clamp(+c[3],-2,3)].map(r3)}:{};
+function cleanDoc(d){const o=cleanDoc0(d);{const da=new Set(o.els.map(e=>e.grp).filter(Boolean));const g=(Array.isArray(d&&d.gruppen)?d.gruppen:[]).filter(x=>x&&da.has(String(x.id))).map(x=>{const n=(v,d)=>Number.isFinite(+v)?+v:d,kf=(Array.isArray(x.kf)?x.kf:[]).filter(k=>k&&typeof k==='object').map(k=>({t:clamp(n(k.t,0),0,1),o:clamp(n(k.o,1),0,1),x:n(k.x,0),y:n(k.y,0),s:clamp(n(k.s,1),0,20),r:n(k.r,0),e:[0,1,2,3].includes(+k.e)?+k.e:1,...kurveOk(k.c)})).sort((a,b)=>a.t-b.t);
     return{id:String(x.id).replace(/[^a-z0-9]/gi,'').slice(0,12),name:String(x.name||'Gruppe').slice(0,60),...(kf.length?{kf}:{})}});o.els.forEach(e=>{if(e.grp&&!g.some(x=>x.id===e.grp))g.push({id:e.grp,name:'Gruppe'})});if(g.length)o.gruppen=g}if(d&&d.kind==='bloecke'){o.kind='bloecke';o.els=[];delete o.pin;o.bl=cleanBl(d.bl);o.h=400;o.mh=400}if(o.wp&&d.wp&&d.wp.ganz)o.wp.ganz=true;return o}
 function cleanDoc0(d){
   const col=(v,f)=>/^#[0-9a-f]{3,8}$/i.test(v||'')?v:f,num=(v,f)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:f,id=v=>String(v||'').replace(/[^a-z0-9]/gi,'').slice(0,12)||uid();
@@ -1599,7 +1678,7 @@ function cleanDoc0(d){
     els:(d.els||[]).filter(e=>e&&TYPES[e.type]).map(e=>{let i=id(e.id);if(seen.has(i))i=uid();seen.add(i);const s=e.st||{};
       return{id:i,type:e.type,vmode:VMODE.some(x=>x[0]===e.vmode)?e.vmode:'scroll',dur:Math.max(0,num(e.dur,0)),text:String(e.text??''),lvl:[1,2,3].includes(+e.lvl)?+e.lvl:2,href:String(e.href||''),src:typeof e.src==='string'?e.src:'',alt:String(e.alt||''),d:geo(e.d)||geo({}),m:geo(e.m),mAuto:e.mAuto!==false||!e.m,
         st:{color:col(s.color,'#1d1f24'),bg:s.bg?col(s.bg,''):'',ff:FONTS[s.ff]?s.ff:'theme',fw:clamp(Math.round(num(s.fw,400)/100)*100,100,900),al:['left','center','right'].includes(s.al)?s.al:'left',rad:clamp(num(s.rad,0),0,999),rot:clamp(num(s.rot,0),-360,360)},
-        ...(['l','r','s'].includes(e.an)?{an:e.an}:{}),...(e.snap?{snap:true}:{}),...(e.once?{once:true}:{}),...(e.grp?{grp:String(e.grp).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),kf:(Array.isArray(e.kf)?e.kf:[]).map(k=>({t:clamp(num(k.t,0),0,1),o:clamp(num(k.o,1),0,1),x:num(k.x,0),y:num(k.y,0),s:clamp(num(k.s,1),0,20),r:num(k.r,0),e:[0,1,2].includes(+k.e)?+k.e:1,...(k.pin?{pin:1}:{}),...(num(k.du,0)>0?{du:clamp(num(k.du,0),.05,60)}:{}),...(k.v!=null&&Number.isFinite(+k.v)?{v:Math.max(0,+k.v)}:{})})).sort((a,b)=>a.t-b.t)}})};
+        ...(['l','r','s'].includes(e.an)?{an:e.an}:{}),...(e.snap?{snap:true}:{}),...(e.once?{once:true}:{}),...(e.grp?{grp:String(e.grp).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),kf:(Array.isArray(e.kf)?e.kf:[]).map(k=>({t:clamp(num(k.t,0),0,1),o:clamp(num(k.o,1),0,1),x:num(k.x,0),y:num(k.y,0),s:clamp(num(k.s,1),0,20),r:num(k.r,0),e:[0,1,2,3].includes(+k.e)?+k.e:1,...kurveOk(k.c),...(k.pin?{pin:1}:{}),...(num(k.du,0)>0?{du:clamp(num(k.du,0),.05,60)}:{}),...(k.v!=null&&Number.isFinite(+k.v)?{v:Math.max(0,+k.v)}:{})})).sort((a,b)=>a.t-b.t)}})};
 }
 /* ZUS-07: in WordPress geänderte Block-Einstellungen zurücklesen (nur Hex-Farben; Farben aus der Theme-Palette bleiben wie in der App) */
 function stileAus(e,n){
@@ -1941,7 +2020,7 @@ async function startVersion(){if(!NB||!NB.app)return;try{const info=await NB.app
   zeigeUpdate(await NB.app.update(),info.version)}catch(_){}}
 startVersion();
 
-window.__sp={SP,gbLaden,get GB(){return GB},get gbInst(){return gbInst},animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
+window.__sp={SP,plInterp,vidAuto,pack,KPRESETS,gbLaden,get GB(){return GB},get gbInst(){return gbInst},animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
   mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP,svgEinfuegen,get multi(){return multi}};
 }
 </script>
