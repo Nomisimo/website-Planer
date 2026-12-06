@@ -116,3 +116,6 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-53 SVG-Teile mit „Pfad zeichnen“ in „Blöcke bauen“ und im Plugin · 06.12.2026, test/bloecke-svg.test.js, test/bausteine.test.js
 - [x] ZUS-54 WordPress-Blöcke als freie Elemente in Szenen · 06.12.2026, test/editor-block-element.test.js, test/blockvalidierung.test.js
 - [x] ZUS-55 Schalter Frei/Fluss je Abschnitt mit Umwandlung · 06.12.2026, test/editor-modus.test.js
+- [x] ZUS-56 Ruhige obere Leiste · 06.12.2026, test/editor-leiste.test.js
+- [x] ZUS-57 Animationsgruppen · 06.12.2026, test/editor-animgruppe.test.js
+- [x] ZUS-58 Native Kontextmenüs · 06.12.2026, test/e2e/kontextmenue.test.js

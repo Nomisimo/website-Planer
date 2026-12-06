@@ -95,13 +95,13 @@
 		}
 		return out;
 	}
-	if ( typeof window !== 'undefined' ) { window.scrollplanerSchritte = schritte; window.scrollplanerZustand = zustand; }
+	if ( typeof window !== 'undefined' ) { window.scrollplanerSchritte = schritte; window.scrollplanerZustand = zustand; window.scrollplanerZeigen = function ( n, d, p ) { zeigen( n, d, p ); }; }
 	function zeigen( node, data, p ) {
 		if ( ! node || ! data ) return;
 		var mode = node.classList.contains( 'pl-m' ) ? 'm' : 'd', u = parseFloat( node.style.getPropertyValue( '--u' ) ) || 1;
 		var z = p === null ? {} : zustand( data, mode, p ), l = node.querySelectorAll( '.pl-el' ), i;
 		for ( i = 0; i < l.length; i++ ) {
-			var n = l[ i ], m = /(?:^|\s)pl-e([a-z0-9]+)(?:\s|$)/i.exec( n.className ), v = m && z[ m[ 1 ] ];
+			var n = l[ i ], m = /(?:^|\s)pl-e(?!l(?:\s|$))([a-z0-9]+)(?:\s|$)/i.exec( n.className ), v = m && z[ m[ 1 ] ];
 			if ( ! v ) { n.style.opacity = ''; n.style.transform = ''; n.style.pointerEvents = ''; continue; }
 			n.style.opacity = String( v.o );
 			n.style.transform = 'translate(' + ( v.x * u ) + 'px,' + ( v.y * u ) + 'px) scale(' + v.s + ') rotate(' + v.r + 'deg)';

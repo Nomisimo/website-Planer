@@ -795,6 +795,15 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 	// Rechtsklick auf eine Raute: Übergänge
 	function zMenue( x, y, id, q ) {
 		var alt = document.getElementById( 'zmenue' ); if ( alt ) alt.remove();
+		// In der App: natives Menü des Systems
+		if ( window.planer && window.planer.kontextmenue ) {
+			var plan = UEBERGAENGE.map( function ( u, i ) { return { t: u[ 0 ], i: i }; } ).concat( [ { sep: 1 }, { t: 'Keyframe löschen', i: 99 } ] );
+			window.planer.kontextmenue( [ { kopf: 'Übergang zum nächsten Keyframe' } ].concat( plan ) ).then( function ( i ) {
+				if ( i === 99 ) return kfLoeschen();
+				if ( i != null && UEBERGAENGE[ i ] ) { uebergangSetzen( q, i ); var t = q.t; neu(); zNachNeu( id, t ); zeitZeichnen(); eigenschaftenZeichnen(); animVorschau(); }
+			} );
+			return;
+		}
 		var m = document.createElement( 'div' ); m.id = 'zmenue'; m.className = 'zmenue'; m.setAttribute( 'role', 'menu' );
 		UEBERGAENGE.forEach( function ( u, i ) { var b = document.createElement( 'button' ); b.textContent = u[ 0 ]; b.setAttribute( 'role', 'menuitem' ); b.addEventListener( 'click', function () { m.remove(); uebergangSetzen( q, i ); var t = q.t; neu(); zNachNeu( id, t ); zeitZeichnen(); eigenschaftenZeichnen(); animVorschau(); } ); m.appendChild( b ); } );
 		var d = document.createElement( 'button' ); d.textContent = 'Keyframe löschen'; d.className = 'rot'; d.addEventListener( 'click', function () { m.remove(); kfLoeschen(); } ); m.appendChild( d );

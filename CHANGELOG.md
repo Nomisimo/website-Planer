@@ -1,5 +1,14 @@
 # Änderungen
 
+## [0.0.1-beta-8]
+- Animationsgruppen: Elemente wählen, Rechtsklick „Animationsgruppe anlegen“. Die Gruppe spielt zusammen fertig ab (ein Element raus, das nächste rein). Links in der Timeline zeigt A1, A2 … wer dazugehört.
+- Rechtsklick-Menüs sind jetzt die nativen Menüs von macOS und Windows.
+- Mac: Umschalt+Cmd+R schaltet das Lineal wieder ein und aus (Menü Ansicht › Lineal ein/aus).
+- Ruhige obere Leiste: zwei feste Zeilen, Knöpfe bleiben an ihrem Platz. Bei wenig Platz verschwinden nur die Beschriftungen.
+- Block-Editor in WordPress: Der Schritt-Regler zeigt die Szene wieder an jedem Keyframe (Plugin 1.6.1).
+- Handy: Seitliche Bewegungen bleiben im Bild, wenn sie es auf Desktop tun (Video in /szene-2/ ragte rechts heraus).
+- Handy: animierte Szenen (zum Beispiel Video per Scroll) behalten die Scroll-Strecke von Desktop. Vorher war die Szene auf dem Handy so kurz, dass das Video in wenigen Pixeln durchsprang. Seite nach dem Update neu senden.
+
 ## [0.0.1-beta-7]
 - Startbildschirm (Haus-Knopf, Umschalt+Cmd/Strg+H): Seiten mit ihren Szenen, zuletzt geöffnete Projekte. Szenen-Auswahl nach Seite gruppiert, Vorschau merkt sich „Alle Szenen der Seite“.
 - Videos per Scroll laufen ruhiger: kein Stau mehr beim schnellen Scrollen (Seite nach dem Update neu senden).

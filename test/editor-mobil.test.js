@@ -122,3 +122,32 @@ test('FA-25 Website: unter 768 px Mobil-Ansicht (auf 390 skaliert), darüber Des
   } finally { await ctx.close(); }
   assert.deepStrictEqual(E.fehler, []);
 });
+
+test('FA-21 Mobil-Höhe: animierte Szene behält auf dem Handy die Scroll-Strecke von Desktop (Video springt sonst durch)', async () => {
+  const r = await page.evaluate(() => {
+    const S = window.__sp; S.sel = null; S.blank(); S.doc.h = 1800;
+    const v = S.mk('vid', 300, 200); v.src = 'https://example.org/v.mp4'; v.vmode = 'scroll'; S.doc.els.push(v);
+    S.commit(); S.guess(); const mitVideo = S.doc.mh;
+    v.vmode = 'loop'; S.guess(); const ohne = S.doc.mh;
+    v.vmode = 'scroll'; S.guess(); return { mitVideo, ohne, sp: S.SP('m') };
+  });
+  assert.strictEqual(r.mitVideo, 760 + 1800 - 800, 'gleiche Scroll-Strecke wie Desktop');
+  assert.ok(r.sp >= 1000, 'Scroll-Strecke Mobil ' + r.sp);
+  assert.ok(r.ohne < 700, 'ohne Animation bleibt Mobil kompakt: ' + r.ohne);
+});
+
+test('FA-21 Mobil-Keyframes: seitlicher Weg bleibt im Bild, wenn er auf Desktop im Bild bleibt; Einflug von außen bleibt Einflug', async () => {
+  const r = await page.evaluate(() => {
+    const S = window.__sp; S.sel = null; S.blank(); S.doc.h = 1800;
+    const v = S.mk('vid', 300, 200); v.src = 'https://example.org/v.mp4'; v.d.w = 640; v.d.h = 360;
+    v.kf = [{ t: 0, o: 1, x: 0, y: 0, s: 1, r: 0, e: 1 }, { t: 1, o: 1, x: 172, y: 0, s: 1, r: 0, e: 1 }, { t: 1, o: 1, x: -1000, y: 0, s: 1, r: 0, e: 1 }];
+    S.doc.els.push(v); S.commit(); S.guess();
+    const m = S.pack().a[v.id].m;
+    return { m: v.m, xs: m.map((k) => k.x) };
+  });
+  const rechts = r.m.x + r.xs[1] + r.m.w;
+  assert.strictEqual(r.xs[0], 0);
+  assert.ok(rechts <= 390, 'rechter Rand ' + rechts + ' px im 390-px-Bild');
+  assert.ok(r.xs[1] > 0, 'Bewegung bleibt sichtbar');
+  assert.ok(r.m.x + r.xs[2] + r.m.w < 0, 'Einflug von links startet außerhalb');
+});

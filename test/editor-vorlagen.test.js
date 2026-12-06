@@ -57,11 +57,11 @@ test('FA-34 Abspielen fährt den Abspielkopf in 7 s bis 100 % und scrollt die Fl
 test('FA-35 Mobil: Keyframe-Zeiten verschoben, X/Y auf 60 %, gespeichert wird nur Desktop', async () => {
   await box(100, 1500, 300, 500); await box(500, 1900, 300, 500); // Mobil lang genug zum Scrollen (px-Strecke, ZUS-22)
   const id = await box(800, 1200);
-  await page.evaluate((id) => { const S = window.__sp, e = S.doc.els.find((x) => x.id === id); e.kf = [{ t: 0.3, o: 0, x: 100, y: -50, s: 1, r: 0, e: 0 }, { t: 0.5, o: 1, x: 0, y: 0, s: 1, r: 0, e: 0 }]; S.guess(); S.commit(); }, id);
+  await page.evaluate((id) => { const S = window.__sp, e = S.doc.els.find((x) => x.id === id); e.kf = [{ t: 0.3, o: 0, x: -100, y: -50, s: 1, r: 0, e: 0 }, { t: 0.5, o: 1, x: 0, y: 0, s: 1, r: 0, e: 0 }]; S.guess(); S.commit(); }, id);
   const r = await page.evaluate((id) => { const S = window.__sp, e = S.doc.els.find((x) => x.id === id); return { sh: S.entr(e, 'm') - S.entr(e, 'd'), m: S.kfsFor(e, 'm'), packed: S.pack().a[id] }; }, id);
   const r3 = (v) => Math.round(v * 1000) / 1000;
   assert.ok(Math.abs(r.sh) > 0.01, 'Mobil kommt das Element zu anderer Zeit ins Bild');
-  assert.deepStrictEqual(r.m.map((k) => [k.t, k.x, k.y]), [[r3(0.3 + r.sh), 60, -30], [r3(0.5 + r.sh), 0, 0]]);
+  assert.deepStrictEqual(r.m.map((k) => [k.t, k.x, k.y]), [[r3(0.3 + r.sh), -60, -30], [r3(0.5 + r.sh), 0, 0]]);
   assert.deepStrictEqual(r.packed.d.map((k) => k.t), [0.3, 0.5]);
   // Zeitpunkt in der Mobil-Ansicht ändern: gespeichert wird die Desktop-Zeit
   await page.click('#bpM');

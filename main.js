@@ -123,6 +123,20 @@ ipcMain.handle('project:open', async () => {
   return { path: istProjekt ? p : null, text: istProjekt ? projekt.aufloesen(text, p) : text };
 });
 // ZUS-52: zuletzt geöffnetes Projekt ohne Dialog öffnen (nur Projektdateien, die es noch gibt)
+/* Native Kontextmenüs (Wunsch Momo): der Editor schickt die Einträge, zurück kommt die Nummer des gewählten Eintrags oder null */
+ipcMain.handle('ctx:menue', (e, plan) => new Promise((ok) => {
+  let fertig = false;
+  const fertigMit = (i) => { if (!fertig) { fertig = true; ok(i); } };
+  const bau = (l) => (Array.isArray(l) ? l : []).slice(0, 80).map((x) => {
+    if (!x || x.sep) return { type: 'separator' };
+    if (x.kopf) return { label: String(x.kopf).slice(0, 120), enabled: false };
+    if (x.sub) return { label: String(x.t || '').slice(0, 120), submenu: bau(x.sub) };
+    return { label: String(x.t || '').slice(0, 120), enabled: !x.aus, click: () => fertigMit(Number.isInteger(x.i) ? x.i : null) };
+  });
+  const win = BrowserWindow.fromWebContents(e.sender);
+  Menu.buildFromTemplate(bau(plan)).popup({ window: win || undefined, callback: () => setTimeout(() => fertigMit(null), 50) });
+}));
+
 ipcMain.handle('project:openPath', async (_e, p) => {
   if (typeof p !== 'string' || !path.isAbsolute(p) || !/\.(scrollplaner|json)$/i.test(p)) throw new Error('Das ist keine Projektdatei.');
   if (!fs.existsSync(p)) throw new Error('Die Datei gibt es nicht mehr.');

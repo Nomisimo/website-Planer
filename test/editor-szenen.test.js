@@ -14,8 +14,8 @@ beforeEach(async () => {
 const zustand = () => page.evaluate(() => { const S = window.__sp; S.projData(); return { cur: S.cur, namen: S.scenes.map((d) => d.name), els: S.scenes.map((d) => d.els.length), hist: S.hist.length }; });
 
 test('FA-65 Szene hinzufügen, umschalten, umbenennen: jede Szene behält ihre Elemente und ihren eigenen Verlauf', async () => {
-  assert.ok(await page.locator('#scGrp').evaluate((g) => g.classList.contains('one')), 'bei einer Szene keine Auswahlliste');
-  assert.strictEqual(await page.locator('#scSel').isVisible(), false);
+  assert.ok(await page.locator('#scGrp').evaluate((g) => g.classList.contains('one')), 'bei einer Szene markiert');
+  assert.ok(await page.locator('#scSel').isVisible(), 'Auswahl bleibt an ihrem Platz, auch mit nur einer Szene (ruhige Leiste)');
   await page.click('[data-add="h"]');
   await page.click('#scAdd');
   let z = await zustand();

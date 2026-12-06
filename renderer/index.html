@@ -19,7 +19,16 @@
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:14px/1.4 "Instrument Sans",system-ui,sans-serif;overflow:hidden}
 .app{display:grid;height:100%;grid-template-rows:auto minmax(0,1fr) var(--tlh,236px);grid-template-columns:minmax(0,1fr) var(--sw,296px);grid-template-areas:"top top" "stage side" "tl tl"}
-.top{grid-area:top;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.top{grid-area:top;display:grid;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);container-type:inline-size}
+.top .zeile{display:flex;flex-wrap:nowrap;align-items:center;gap:14px;min-width:0;overflow-x:auto;scrollbar-width:none}.top .zeile::-webkit-scrollbar{display:none}
+.top .grp,.top .seg,.top .brand{flex:none;flex-wrap:nowrap}
+#abschnitt{gap:8px}#scSel{width:230px;text-overflow:ellipsis}@container (max-width:1180px){#scSel{width:170px}}
+#ver{min-width:9.5em;text-align:left}#ver[hidden]{display:inline-block;visibility:hidden}
+#abschnitt,#scGrp{flex:0 1 auto;min-width:0}.seitelbl{flex:0 1 170px;min-width:0}
+@container (max-width:1360px){#adds .lbl{display:none}#adds button{padding-inline:9px}}
+@container (max-width:1500px){#aktionen .lbl{display:none}#openEx .lbl{display:inline}}
+@container (max-width:1180px){[aria-label=Ansicht] .lbl{display:none}}
+@container (max-width:900px){#ver{display:none!important}}
 .brand{display:flex;align-items:center;gap:6px;font-weight:700}
 .brand svg{width:26px;height:26px;flex:none}
 .brand input{font:600 15px/1.2 inherit;color:inherit;background:none;border:1px solid transparent;border-radius:7px;padding:6px 8px;width:180px}
@@ -82,7 +91,6 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .f input[type=color]{padding:2px;height:36px;cursor:pointer}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px}
 .chk input{width:18px;height:18px;accent-color:var(--sel)}
-#scGrp.one #scSel{display:none}
 .seitelbl{font-size:12px;color:var(--mute);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .start{position:fixed;inset:0;z-index:110;background:var(--bg);overflow:auto}.stin{max-width:980px;margin:0 auto;padding:28px 24px 40px;display:grid;gap:14px}.sthd{display:flex;align-items:center;justify-content:space-between}.sthd h2{margin:0;font-size:22px}.stak{display:flex;flex-wrap:wrap;gap:8px}.start h3{margin:10px 0 0;font-size:14px;color:var(--mute)}.stkarten{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}.stk{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:8px;align-content:start}.stk.on{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel)}.stk h4{margin:0;font-size:15px}.stk .tip{margin:0}.stsz{display:grid;gap:4px}.stsz button{text-align:left;justify-content:flex-start;gap:8px}.stsz button span{color:var(--mute);min-width:18px}.stsz button[aria-current]{background:color-mix(in srgb,var(--sel) 14%,var(--bg))}.stzl{display:grid;gap:6px}.stzl button{display:grid;justify-items:start;text-align:left;height:auto;padding:8px 12px;gap:2px}.stzl span{font-size:12px;color:var(--mute)}
 .tip{font-size:13px;color:var(--mute);margin:0}
@@ -107,7 +115,7 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select,[contentedi
 .split{position:relative;z-index:30;touch-action:none}.split.h{grid-area:tl;align-self:start;height:7px;margin-top:-4px;cursor:ns-resize}.split.v{grid-area:side;justify-self:start;width:7px;margin-left:-4px;cursor:ew-resize}.split:hover,.split.on{background:color-mix(in srgb,var(--sel) 35%,transparent)}
 @media (max-width:900px){.split{display:none}}
 .ctx{position:fixed;z-index:10000;min-width:200px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #0003;padding:6px;display:grid}.ctx button{all:unset;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:13px}.ctx button:hover,.ctx button:focus{background:color-mix(in srgb,var(--sel) 14%,transparent)}.ctx button[disabled]{opacity:.45}.ctx p{margin:4px 10px 2px;font-size:12px;color:var(--mute)}.ctx hr{border:0;border-top:1px solid var(--line);margin:4px 0}
-#kfband{position:fixed;z-index:9999;border:1px solid var(--sel);background:color-mix(in srgb,var(--sel) 12%,transparent);pointer-events:none}.tn.gr{font-weight:600}.tn.ing{padding-left:26px}.tn .tz{border:0;background:none;color:var(--mute);width:16px;padding:0;margin-right:2px;cursor:pointer;font-size:12px}.ksub{position:absolute;top:9px;width:2px;height:12px;margin-left:-1px;background:var(--mute);opacity:.6;pointer-events:none}.tt.gr{background:color-mix(in srgb,var(--sel) 5%,transparent)}
+#kfband{position:fixed;z-index:9999;border:1px solid var(--sel);background:color-mix(in srgb,var(--sel) 12%,transparent);pointer-events:none}.tn.gr{font-weight:600}.tn.agm{box-shadow:inset 3px 0 0 var(--ag)}.agb{flex:none;font-size:10px;font-weight:700;line-height:16px;color:#fff;background:var(--ag,#888);border-radius:4px;padding:0 4px;margin-left:4px}.agtip .agb{margin:0 4px 0 0}.tn.ing{padding-left:26px}.tn .tz{border:0;background:none;color:var(--mute);width:16px;padding:0;margin-right:2px;cursor:pointer;font-size:12px}.ksub{position:absolute;top:9px;width:2px;height:12px;margin-left:-1px;background:var(--mute);opacity:.6;pointer-events:none}.tt.gr{background:color-mix(in srgb,var(--sel) 5%,transparent)}
 .hd,.ruler{position:sticky;top:0;z-index:4;background:var(--bg);color:var(--mute)}
 .hd{z-index:5;left:0}
 .ruler{cursor:col-resize}
@@ -172,36 +180,43 @@ body{overflow:auto}
 <body>
 <div class="app">
 <header class="top">
+  <!-- Zeile 1: Projekt, Abschnitt, Ansicht, Senden. Feste Reihenfolge, nichts bricht um (bei wenig Platz verschwinden nur Beschriftungen) -->
+  <div class="zeile">
   <div class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="6" fill="#15171c" stroke="var(--line)" stroke-width="1"/><path d="M6 18h14" stroke="#fff" stroke-width="1.6"/><path d="M9 14.5l3.5 3.5L9 21.5 5.5 18z" fill="#ff5b2e"/><path d="M18 4.5l3 3-3 3-3-3z" fill="#2f5bff"/></svg><button class="ic" id="home" title="Startbildschirm: Seiten und Szenen (Umschalt+Cmd/Strg+H)" aria-label="Startbildschirm"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button><input id="docName" aria-label="Projektname" value="Website Planer"><button id="ver" class="app-only lnk" title="Was ist neu?" aria-label="Version und Neuigkeiten" hidden></button></div>
-  <div class="grp" id="adds">
-    <button data-add="h" title="Überschrift hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M5 6h14M12 6v13"/></svg>Überschrift</button>
-    <button data-add="p" title="Text hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Text</button>
-    <button data-add="box" title="Farbfläche hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>Fläche</button>
-    <button data-add="img" title="Bild hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 5 5 2-2 6 6"/><circle cx="15.5" cy="9" r="1.5"/></svg>Bild</button>
-    <button data-add="svg" title="SVG importieren: wird in einzelne Elemente zerlegt, die du einzeln animieren kannst"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l5-14 5 9 3-5 3 10z"/><circle cx="18" cy="5" r="1.6"/></svg>SVG</button>
-    <button data-add="vid" title="Video hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Video</button>
-    <button data-add="btn" title="Button hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="5"/></svg>Button</button>
-    <button data-add="wp" title="WordPress-Block frei platzieren, zum Beispiel Liste, Zitat, Tabelle oder Spalten"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg>Block</button>
-  </div>
-  <div class="seg" role="group" aria-label="Abschnitt" id="modus" title="Frei: Elemente frei platzieren und per Scroll animieren. Fluss: normale WordPress-Blöcke untereinander, ohne Zusatz-Code."><button data-modus="frei" aria-pressed="true">Frei</button><button data-modus="fluss" aria-pressed="false">Fluss</button></div>
-  <div class="grp" id="scGrp"><span id="seiteLbl" class="seitelbl"></span><select id="scSel" aria-label="Szene"></select><button class="ic" id="scAdd" title="Szene hinzufügen" aria-label="Szene hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  <div class="grp" id="abschnitt"><div class="seg" role="group" aria-label="Abschnitt" id="modus" title="Frei: Elemente frei platzieren und per Scroll animieren. Fluss: normale WordPress-Blöcke untereinander, ohne Zusatz-Code."><button data-modus="frei" aria-pressed="true">Frei</button><button data-modus="fluss" aria-pressed="false">Fluss</button></div>
+  <div class="grp" id="scGrp"><select id="scSel" aria-label="Szene"></select><button class="ic" id="scAdd" title="Szene hinzufügen" aria-label="Szene hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><span id="seiteLbl" class="seitelbl"></span></div></div>
+  <div class="sp"></div>
   <div class="seg" role="group" aria-label="Ansicht">
-    <button id="bpD" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>Desktop</button>
-    <button id="bpM" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg>Mobil</button>
+    <button id="bpD" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg><span class="lbl">Desktop</span></button>
+    <button id="bpM" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><span class="lbl">Mobil</span></button>
   </div>
+  <div class="grp" id="aktionen">
+    <button id="openWp" class="app-only"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5 9l4 10 3-8 3 8 4-10"/></svg><span class="lbl">WordPress</span></button>
+    <button id="openPv"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl">Vorschau</span></button>
+    <button id="openIm"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg><span class="lbl">Import</span></button>
+    <button id="openEx" class="pri"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 19h16"/></svg><span class="lbl">Export für WordPress</span></button>
+  </div>
+  </div>
+  <!-- Zeile 2: Werkzeuge links, Zoom und Verlauf rechts -->
+  <div class="zeile">
+  <div class="grp" id="adds">
+    <button data-add="h" title="Überschrift hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M5 6h14M12 6v13"/></svg><span class="lbl">Überschrift</span></button>
+    <button data-add="p" title="Text hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span class="lbl">Text</span></button>
+    <button data-add="box" title="Farbfläche hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/></svg><span class="lbl">Fläche</span></button>
+    <button data-add="img" title="Bild hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 5 5 2-2 6 6"/><circle cx="15.5" cy="9" r="1.5"/></svg><span class="lbl">Bild</span></button>
+    <button data-add="svg" title="SVG importieren: wird in einzelne Elemente zerlegt, die du einzeln animieren kannst"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l5-14 5 9 3-5 3 10z"/><circle cx="18" cy="5" r="1.6"/></svg><span class="lbl">SVG</span></button>
+    <button data-add="vid" title="Video hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span class="lbl">Video</span></button>
+    <button data-add="btn" title="Button hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="5"/></svg><span class="lbl">Button</span></button>
+    <button data-add="wp" title="WordPress-Block frei platzieren, zum Beispiel Liste, Zitat, Tabelle oder Spalten"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg><span class="lbl">Block</span></button>
+  </div>
+  <div class="sp"></div>
   <div class="grp zm" title="Zoom der Fläche (Strg + Mausrad)"><input type="range" id="zmF" min="20" max="200" step="10" value="100" aria-label="Zoom der Fläche"><output id="zmFo" for="zmF"></output><button id="zmFit" aria-label="Fläche einpassen" title="Fläche ins Fenster einpassen">Einpassen</button></div>
-  <div class="grp">
+  <div class="grp" id="verlauf">
     <button class="ic" id="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button>
     <button class="ic" id="redo" title="Wiederholen (Strg+Umschalt+Z)" aria-label="Wiederholen"><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/></svg></button>
     <button class="ic" id="theme" title="Erscheinungsbild: wie System" aria-label="Erscheinungsbild: wie System"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 000 16z" fill="currentColor"/></svg></button>
     <button class="ic" id="tour" title="Tour durch die App" aria-label="Tour durch die App"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.2-1.5 2.3"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button>
   </div>
-  <div class="sp"></div>
-  <div class="grp">
-    <button id="openWp" class="app-only"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5 9l4 10 3-8 3 8 4-10"/></svg>WordPress</button>
-    <button id="openPv"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Vorschau</button>
-    <button id="openIm"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Import</button>
-    <button id="openEx" class="pri"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 19h16"/></svg>Export für WordPress</button>
   </div>
 </header>
 
@@ -537,14 +552,16 @@ function plRun(sc,scroller){
     var now=Date.now(),dt=T0?Math.min(64,now-T0):16,weiter=false;
     /* Scroll-Tempo (Anteil je ms), geglättet; ohne Scrollen klingt es ab */
     if(PL>=0)VS=VS*.6+Math.abs(p-PL)/dt*.4;PL=p;
-    for(var k in els){var a=A[k],ks=a[mode],q=p,o=0,i,sn=a.sn||D.sn,on1=a.on||D.on;
+    for(var k in els){var a=A[k],ks=a[mode],q=p,o=0,i,sn=a.sn||D.sn,on1=a.on||D.on,AG=a.ag&&D.ag&&D.ag[a.ag]?D.ag[a.ag][mode]:null,L2=AG||ks;
+      /* ZUS-57: Animationsgruppe = alle Mitglieder halten an den gemeinsamen Keyframe-Zeitpunkten und spielen zusammen fertig ab */
+      if(AG)sn=1;
       /* ZUS-25: fertig abspielen = Ziel ist der nächste Keyframe; ZUS-26: nur einmal = nie zurück */
-      if(sn&&ks.length){q=ks[ks.length-1].t;for(i=0;ks.length>i;i++){if(ks[i].t>=p){q=ks[i].t;break}}}
+      if(sn&&L2.length){q=L2[L2.length-1].t;for(i=0;L2.length>i;i++){if(L2[i].t>=p){q=L2[i].t;break}}}
       if(on1){if(M[k]!=null&&M[k]>q)q=M[k];M[k]=q}
       if(sn&&Q[k]!=null){var c=Q[k],d=q-c;if(Math.abs(d)>.0005){weiter=true;
         /* ZUS-29: mindestens so schnell wie gescrollt wird; sonst Dauer je Abschnitt (Keyframe, dann Szene, sonst 0,6 s) */
-        var j=0,lo=Math.min(c,q);for(i=0;ks.length>i;i++){if(lo+1e-9>=ks[i].t)j=i}
-        var nb=ks[j+1]||ks[j],len=Math.max(.001,nb.t-ks[j].t),du=ks[j].du>0?ks[j].du:D.du>0?D.du:.6,rate=Math.max(len/(du*1e3),VS),st=rate*dt;
+        var j=0,lo=Math.min(c,q);for(i=0;L2.length>i;i++){if(lo+1e-9>=L2[i].t)j=i}
+        var nb=L2[j+1]||L2[j],len=Math.max(.001,nb.t-L2[j].t),du=L2[j].du>0?L2[j].du:D.du>0?D.du:.6,rate=Math.max(len/(du*1e3),VS),st=rate*dt;
         q=Math.abs(d)>st?c+(d>0?st:-st):q}}
       Q[k]=q;var v=plInterp(ks,q),n=els[k],G=a.g&&D.g?D.g[a.g]:null,gv=G?plInterp(G[mode],p):null;
       if(!v&&!gv){n.style.opacity='';n.style.transform='';vz(n,a,null,p);continue}
@@ -621,7 +638,7 @@ const easeOpts=k=>[...EASE.map((t,i)=>[i,t]),...(k&&k.c?[['k','Eigene Kurve']]:[
 /* ZUS-39: neue Keyframes laufen linear */
 const KF0={o:1,x:0,y:0,s:1,r:0,e:0};
 const PRESETS={fadeUp:['Einblenden von unten',{o:0,y:80},{o:1,y:0},'in'],fade:['Einblenden',{o:0},{o:1},'in'],left:['Von links hereingleiten',{o:0,x:-160},{o:1,x:0},'in'],right:['Von rechts hereingleiten',{o:0,x:160},{o:1,x:0},'in'],zoom:['Heranzoomen',{o:0,s:.8},{o:1,s:1},'in'],parallax:['Parallax',{y:90},{y:-90},'drift'],spin:['Drehen und wachsen',{r:-30,s:.7},{r:30,s:1.1},'drift']};
-const ICON={h:'<path d="M5 6h14M12 6v13"/>',p:'<path d="M4 7h16M4 12h16M4 17h10"/>',box:'<rect x="4" y="4" width="16" height="16" rx="3"/>',img:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 5 5 2-2 6 6"/>',btn:'<rect x="2.5" y="7" width="19" height="10" rx="5"/>',vid:'<rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3"/>'};
+const ICON={wp:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/>',h:'<path d="M5 6h14M12 6v13"/>',p:'<path d="M4 7h16M4 12h16M4 17h10"/>',box:'<rect x="4" y="4" width="16" height="16" rx="3"/>',img:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 5 5 2-2 6 6"/>',btn:'<rect x="2.5" y="7" width="19" height="10" rx="5"/>',vid:'<rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3"/>'};
 const uid=()=>Math.random().toString(36).slice(2,7);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -749,7 +766,9 @@ function guess(){
   let mh=0;
   els.forEach(e=>{if(e.mAuto||!e.m){const p=pos.get(e.id)||{x:20,y:0,w:CW,h:e.d.h,fs:e.d.fs};e.m={...p}}
     if(isText(e))e.m.h=textH(e,e.m.w,e.m.fs);mh=Math.max(mh,e.m.y+e.m.h)});
-  doc.mh=PIN()?doc.h:Math.ceil(mh+48);
+  /* Scroll-Strecke auf Mobil nicht kürzer als auf Desktop, wenn etwas animiert ist (sonst springen Video und Keyframes in wenigen Pixeln durch) */
+  const anim=els.some(e=>e.kf.length||(e.type==='vid'&&e.vmode==='scroll'))||(doc.gruppen||[]).some(g=>g.kf&&g.kf.length);
+  doc.mh=PIN()?doc.h:Math.ceil(Math.max(mh+48,anim?VH.m+Math.max(0,doc.h-VH.d):0));
 }
 
 /* Scroll-Zeit: Keyframes werden für Mobil an die neue Position verschoben */
@@ -764,7 +783,13 @@ function kfDirektSetzen(e,k,b,v){const g=e[bp],hh=hOf(e,bp),f=kfF(),d=kfDirekt(e
   if(b==='x'||b==='y'||b==='w'||b==='h'){k.x=Math.round((X-g.x-g.w*(1-k.s)/2)/f);k.y=Math.round((Y-g.y-hh*(1-k.s)/2)/f)}
   if(b==='r')k.r=Math.round((v-(e.st.rot||0))*10)/10;
   if(b==='o')k.o=clamp(v/100,0,1)}
-const kfsFor=(e,b)=>{if(b==='d')return e.kf;const s=entr(e,'m')-entr(e,'d');return e.kf.map(k=>({...k,t:r3(clamp(k.t+s,0,1)),x:Math.round(k.x*.6),y:Math.round(k.y*.6)}))};
+/* Mobil (FA-35): x-Weg auf 60 %. Bleibt das Element auf Desktop im Bild, bleibt es das auch auf Mobil (begrenzt auf den freien Platz, D-88).
+   Wege aus dem Bild hinaus (Einflug) in Elementbreiten, damit ganz draußen auch auf Mobil ganz draußen ist */
+function mobilX(e,dx){const d=e.d,m=e.m||d,rd=W.d-d.w,rm=Math.max(0,W.m-m.w),ab=d.x+dx;
+  if(ab<0)return Math.round(Math.min(dx*.6,ab/Math.max(1,d.w)*m.w-m.x));
+  if(ab>Math.max(0,rd))return Math.round(Math.max(dx*.6,rm+(ab-Math.max(0,rd))/Math.max(1,d.w)*m.w-m.x));
+  return Math.round(clamp(m.x+dx*.6,Math.min(m.x,0),Math.max(m.x,rm))-m.x)}
+const kfsFor=(e,b)=>{if(b==='d')return e.kf;const s=entr(e,'m')-entr(e,'d');return e.kf.map(k=>({...k,t:r3(clamp(k.t+s,0,1)),x:mobilX(e,k.x),y:Math.round(k.y*.6)}))};
 /* ZUS-40: Video im Modus Scroll ohne Videozeit-Keyframes: Anteil 0 bis 1 vom Eintreten unten bis zum Verlassen oben */
 function vidAuto(e,b){if(e.type!=='vid'||e.vmode!=='scroll'||!e.src||e.kf.some(k=>k.v!=null))return null;
   let a=0,t1=1;if(!PIN()){const V=VH.d,H=Math.max(doc.h,V+1),g=e.d;a=clamp((g.y-V)/(H-V),0,1);t1=a>0?Math.min(1,a+(g.h+V)/(H-V)):clamp((g.y+g.h)/(H-V),.1,1)}
@@ -918,7 +943,8 @@ function renderTL(){
     const dots=ks.map((k,i)=>`<i class="kf${kfIstSel(e,e.kf[i])?' on':''}" data-id="${e.id}" data-i="${i}" style="left:${tpos(k.t)}" title="${px(k.t)} px"></i>`).join('');
     const kvb=ks.length>1?`<button class="kvz" data-kv="${e.id}" aria-expanded="${kvAuf.has(e.id)}" title="Kurven-Spur ${kvAuf.has(e.id)?'zuklappen':'aufklappen'}" aria-label="Kurven-Spur"><svg viewBox="0 0 24 24"><path d="M3 19C9 19 9 5 21 5"/></svg></button>`:'';
     const kv=ks.length>1&&kvAuf.has(e.id)?`<div class="tn kvn${ing}" data-kvn="${e.id}">Kurven</div><div class="tt kv" data-kv="${e.id}">${kvInnen(e)}</div>`:'';
-    return `<div class="tn${on}${ing}" data-id="${e.id}"><svg class="i" viewBox="0 0 24 24">${ICON[e.type]}</svg><span>${esc(label(e))}</span>${kvb}</div><div class="tt${on}${ing}" data-id="${e.id}">${span}${pins}${dots}</div>${kv}`};
+    const agm=e.ag&&agMit(e.ag).length>1?agMarke(e.ag):'';
+    return `<div class="tn${on}${ing}${agm?' agm':''}" data-id="${e.id}"${agm?` style="--ag:${agFarbe(e.ag)}"`:''}><svg class="i" viewBox="0 0 24 24">${ICON[e.type]}</svg><span>${esc(label(e))}</span>${agm}${kvb}</div><div class="tt${on}${ing}" data-id="${e.id}">${span}${pins}${dots}</div>${kv}`};
   const sgr=selGruppe(),gk=gkOk(),grRow=G=>{const ks=grpKfs(G,bp),on=sgr===G.id?' on':'',zu=tlZu.has(G.id),mit=doc.els.filter(e=>e.grp===G.id);
     const span=ks.length>1?`<b class="span" style="left:${tpos(ks[0].t)};width:calc(${r3(ks[ks.length-1].t-ks[0].t)} * (100% - 16px))"></b>`:'';
     const dots=ks.map((k,i)=>`<i class="kf gkf${gk&&gk.g===G.id&&gk.k===G.kf[i]?' on':''}" data-g="${G.id}" data-i="${i}" style="left:${tpos(k.t)}" title="${px(k.t)} px"></i>`).join('');
@@ -1089,6 +1115,7 @@ function renderPanelKF(){
   const box=$('#kfSec'),e=sel&&byId(sel);if(!box||!e)return;
   const sh=shift(e);
   let h=`<h3>Scroll-Animation <span>${e.kf.length} Keyframes</span></h3>`;
+  if(e.ag&&agMit(e.ag).length>1)h+=`<p class="tip agtip" style="--ag:${agFarbe(e.ag)}">${agMarke(e.ag)} Animationsgruppe mit ${esc(agMit(e.ag).filter(x=>x!==e).map(label).join(', '))}: spielt zusammen fertig ab.</p><button data-act="agRaus">Aus Animationsgruppe nehmen</button>`;
   if(!e.kf.length)h+=`<p class="tip">Noch keine Animation. Abspielkopf in der Timeline setzen und „Keyframe setzen“ drücken, oder unten eine Vorlage wählen.</p>`;
   else h+=`<div class="chips">${e.kf.map((k,i)=>`<button data-kf="${i}" class="${k===selK?'on':''}">${px(clamp(k.t+sh,0,1))} px</button>`).join('')}</div>`;
   const km=kfMulti();
@@ -1144,6 +1171,7 @@ side.addEventListener('click',ev=>{
   if(b.dataset.al){e.st.al=b.dataset.al;commit();return renderAll()}
   if(b.dataset.kf){selK=e.kf[+b.dataset.kf];setP(clamp(selK.t+shift(e),0,1));return renderAll()}
   const a=b.dataset.act;
+  if(a==='agRaus'&&e)return agLoesen([e.id]);
   if(a==='wpEdit'&&e)return wpBearbeiten(e);if(a==='wpFit'&&e)return wpHoehe(e,true);
   if(a==='dup')dup();if(a==='del')del();if(a==='grp')gruppieren();if(a==='ungrp')aufloesen();
   if(a==='fwd'||a==='back'){const i=doc.els.indexOf(e),j=clamp(i+(a==='fwd'?1:-1),0,doc.els.length-1);doc.els.splice(i,1);doc.els.splice(j,0,e);commit();renderAll()}
@@ -1372,10 +1400,20 @@ tlg.addEventListener('pointerdown',ev=>{
     K.c=kurveOk(c).c;K.e=0;kvMalen(e.id);bewege();kurveMalen()};
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);commit();renderTL();renderPanel()};
   addEventListener('pointermove',mv);addEventListener('pointerup',up)},true);
+/* ZUS-57: Rechtsklick auf Zeilen links in der Timeline: Animationsgruppe anlegen oder auflösen */
+tlg.addEventListener('contextmenu',ev=>{const tn=ev.target.closest('.tn[data-id]');if(!tn||ev.target.closest('.kf,.kvz'))return;ev.preventDefault();
+  const id=tn.dataset.id;if(!byId(id))return;if(!selIds().includes(id)){sel=id;multi=[];selK=null;renderAll()}
+  const l=agEintraege(selIds());ctxAuf(ev.clientX,ev.clientY,l.length?l:[{kopf:'Mehrere Zeilen mit Cmd/Strg-Klick wählen, dann „Animationsgruppe anlegen“'}])});
 tlg.addEventListener('contextmenu',ev=>{const a=ev.target.closest('.kva,.kvseg');if(!a)return;ev.preventDefault();ev.stopImmediatePropagation();const e=byId(a.dataset.id);if(e)kvPresets(e,+a.dataset.i,ev.clientX,ev.clientY)},true);
 addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#kurve')){kurveZu();ev.stopPropagation()}},true);
 function ctxZu(){const m=$('#ctx');if(m)m.remove()}
-function ctxAuf(cx,cy,eintraege,fokus=true){ctxZu();const m=document.createElement('div');m.id='ctx';m.className='ctx';m.setAttribute('role','menu');
+/* Kontextmenüs: in der App das native Menü des Systems (Electron), im Browser und für „/“-Vorschläge ein eigenes.
+   Einträge: {t,f,aus} | {kopf} | '-' | {t,sub:[…]} (Untermenü) */
+function ctxAuf(cx,cy,eintraege,fokus=true){ctxZu();
+  if(fokus&&NB&&NB.kontextmenue){const flach=[],plan=l=>l.map(x=>typeof x!=='object'?{sep:1}:x.kopf?{kopf:x.kopf}:x.sub?{t:x.t,sub:plan(x.sub)}:{t:x.t,aus:!!x.aus,i:flach.push(x)-1});
+    NB.kontextmenue(plan(eintraege)).then(i=>{if(i!=null&&flach[i])flach[i].f()},()=>{});return null}
+  eintraege=eintraege.flatMap(x=>x&&typeof x==='object'&&x.sub?['-',{kopf:x.t},...x.sub]:[x]);
+  const m=document.createElement('div');m.id='ctx';m.className='ctx';m.setAttribute('role','menu');
   m.innerHTML=eintraege.map((x,i)=>x==='-'?'<hr>':x.kopf?`<p>${esc(x.kopf)}</p>`:`<button role="menuitem" data-i="${i}"${x.aus?' disabled':''}>${esc(x.t)}</button>`).join('');
   document.body.appendChild(m);const r=m.getBoundingClientRect();m.style.left=Math.min(cx,innerWidth-r.width-8)+'px';m.style.top=Math.min(cy,innerHeight-r.height-8)+'px';
   m.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const x=eintraege[+b.dataset.i];ctxZu();x.f()});
@@ -1387,7 +1425,7 @@ stage.addEventListener('contextmenu',ev=>{if(FLOW())return;ev.preventDefault();
   const r=canvas.getBoundingClientRect(),x=(ev.clientX-r.left)/z,y=(ev.clientY-r.top)/z,el=ev.target.closest('.el'),e=el&&byId(el.dataset.id);
   const neu=Object.keys(TYPES).map(t=>({t:TYPES[t],f:()=>einfuegen(t,x,y)}));
   if(e){if(!selIds().includes(e.id)){sel=e.id;multi=[];selK=null;renderAll()}
-    ctxAuf(ev.clientX,ev.clientY,[{t:'Duplizieren',f:dup},{t:'Nach vorn',f:()=>{const i=doc.els.indexOf(e);doc.els.splice(i,1);doc.els.splice(Math.min(i+1,doc.els.length),0,e);commit();renderAll()}},{t:'Nach hinten',f:()=>{const i=doc.els.indexOf(e);doc.els.splice(i,1);doc.els.splice(Math.max(i-1,0),0,e);commit();renderAll()}},...(isMulti()?[{t:selGruppe()?'Gruppe auflösen':'Gruppe erstellen',f:()=>selGruppe()?aufloesen():gruppieren()}]:[]),{t:'Löschen',f:del},'-',{kopf:'Hier einfügen'},...neu])}
+    ctxAuf(ev.clientX,ev.clientY,[{t:'Duplizieren',f:dup},{t:'Nach vorn',f:()=>{const i=doc.els.indexOf(e);doc.els.splice(i,1);doc.els.splice(Math.min(i+1,doc.els.length),0,e);commit();renderAll()}},{t:'Nach hinten',f:()=>{const i=doc.els.indexOf(e);doc.els.splice(i,1);doc.els.splice(Math.max(i-1,0),0,e);commit();renderAll()}},...(isMulti()?[{t:selGruppe()?'Gruppe auflösen':'Gruppe erstellen',f:()=>selGruppe()?aufloesen():gruppieren()}]:[]),...agEintraege(selIds()),{t:'Löschen',f:del},'-',{t:'Hier einfügen',sub:neu}])}
   else ctxAuf(ev.clientX,ev.clientY,[{kopf:'Block hier einfügen'},...neu]);
 });
 /* „/“ in einem Text: Vorschläge wie im Block-Editor, Enter oder Klick setzt den Block an die Stelle des Textes */
@@ -1523,7 +1561,8 @@ addEventListener('keydown',ev=>{
   if(mod&&k==='z'){ev.preventDefault();return ev.shiftKey?redo():undo()}
   if(mod&&k==='y'){ev.preventDefault();return redo()}
   if(FLOW()){if((k==='delete'||k==='backspace')&&selB){ev.preventDefault();flowDel()}return}
-  if(mod&&ev.shiftKey&&k==='r'){ev.preventDefault();if(!NB)linealUm();return}
+  /* In der App schaltet der Menüeintrag „Lineal ein/aus“ (Umschalt+Cmd/Strg+R). preventDefault hier würde auf dem Mac den Menü-Kurzbefehl blockieren */
+  if(mod&&ev.shiftKey&&k==='r'){if(!NB){ev.preventDefault();linealUm()}return}
   if(mod&&k==='a'){ev.preventDefault();const ids=doc.els.map(x=>x.id);multi=ids.length>1?ids:[];sel=ids[ids.length-1]||null;selK=null;kfSel=[];return renderAll()}
   const e=sel&&byId(sel);if(!e)return;
   if(mod&&k==='d'){ev.preventDefault();return dup()}
@@ -1616,6 +1655,27 @@ function fbHTML(b,i){
   else inner=`<small class="fraw">${esc(b.name||'Block')} · aus WordPress, dort bearbeiten</small><iframe sandbox="allow-same-origin" data-i="${i}" tabindex="-1" title="${esc(b.name)}"></iframe>`;
   return `<div class="fb${b.id===selB?' on':''}" data-fb="${b.id}">${inner}</div>`;
 }
+/* ---------- ZUS-57: Animationsgruppen „zusammen fertig abspielen“ (e.ag) ----------
+   Mitglieder halten an allen Keyframe-Zeitpunkten der Gruppe und spielen einen angefangenen Abschnitt gemeinsam zu Ende,
+   z. B. ein Element kommt rein, während das vorige rausgeht. Unabhängig von den Gruppen auf der Fläche (e.grp). */
+const AG_FARBEN=['#d9622b','#2f7fd6','#23955f','#a24fd0','#c4920f','#cf3f7a'];
+const agListe=()=>{const l=[];doc.els.forEach(e=>{if(e.ag&&!l.includes(e.ag))l.push(e.ag)});return l};
+const agMit=id=>doc.els.filter(e=>e.ag===id);
+const agFarbe=id=>AG_FARBEN[Math.max(0,agListe().indexOf(id))%AG_FARBEN.length];
+const agMarke=id=>`<b class="agb" title="Animationsgruppe A${agListe().indexOf(id)+1}: spielt zusammen fertig ab">A${agListe().indexOf(id)+1}</b>`;
+function agPack(){const o={};agListe().forEach(id=>{const m=agMit(id).filter(e=>e.kf.length);if(agMit(id).length<2||!m.length)return;
+  const zt=b=>[...new Set(m.flatMap(e=>kfsFor(e,b).map(k=>k.t)))].sort((x,y)=>x-y).map(t=>({t}));o[id]={d:zt('d'),m:zt('m')}});
+  return Object.keys(o).length?{ag:o}:{}}
+function agAnlegen(ids){ids=ids.filter(byId);if(ids.length<2){flash('Für eine Animationsgruppe mindestens zwei Elemente wählen (Cmd/Strg- oder Umschalt-Klick).');return}
+  const id=uid();ids.forEach(i=>{byId(i).ag=id});commit();renderAll();
+  flash(`Animationsgruppe A${agListe().indexOf(id)+1} angelegt: ${ids.length} Elemente spielen zusammen fertig ab. In der Timeline links markiert.`)}
+function agLoesen(ids){ids.forEach(i=>{const e=byId(i);if(e)delete e.ag});commit();renderAll();flash('Aus der Animationsgruppe genommen.')}
+/* Einträge für Kontextmenüs (Fläche und Timeline) */
+function agEintraege(ids){const es=ids.map(byId).filter(Boolean),ags=[...new Set(es.map(e=>e.ag).filter(Boolean))],l=[];
+  if(es.length>1&&!(ags.length===1&&es.every(e=>e.ag===ags[0])&&agMit(ags[0]).length===es.length))l.push({t:'Animationsgruppe anlegen (zusammen fertig abspielen)',f:()=>agAnlegen(ids)});
+  if(ags.length)l.push({t:es.length>1?'Aus Animationsgruppe nehmen':`Aus Animationsgruppe A${agListe().indexOf(ags[0])+1} nehmen`,f:()=>agLoesen(es.filter(e=>e.ag).map(e=>e.id))});
+  return l}
+
 /* ---------- Ein Editor (ZUS-55): Abschnitt zwischen Frei (Szene) und Fluss (normale Blöcke) umwandeln ---------- */
 function modusZeigen(){document.querySelectorAll('#modus [data-modus]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.modus==='fluss')===FLOW())))}
 const animRawAus=k=>`<!-- wp:${ANIM} ${attrJSON({k})} /-->`;
@@ -1938,9 +1998,9 @@ function pack(){
   guess();const a={};
   const g={};
   (doc.gruppen||[]).forEach(x=>{if(x.kf&&x.kf.length&&doc.els.some(e=>e.grp===x.id)){const m=grpKfs(x,'m');g[x.id]={d:x.kf.map(k=>({...k})),m,c:{d:grpMitte(x.id,'d'),m:grpMitte(x.id,'m')}}}});
-  doc.els.forEach(e=>{const ga=e.grp&&g[e.grp],vk=vidAuto(e,'d');if(e.kf.length||ga||vk)a[e.id]={d:e.kf.map(k=>({...k})),m:kfsFor(e,'m'),...(vk?{vk:{d:vk,m:vidAuto(e,'m')}}:{}),...(e.snap?{sn:1}:{}),...(e.once?{on:1}:{}),...(ga?{g:e.grp,c:{d:elMitte(e,'d'),m:elMitte(e,'m')}}:{})}});
+  doc.els.forEach(e=>{const ga=e.grp&&g[e.grp],vk=vidAuto(e,'d');if(e.kf.length||ga||vk)a[e.id]={d:e.kf.map(k=>({...k})),m:kfsFor(e,'m'),...(vk?{vk:{d:vk,m:vidAuto(e,'m')}}:{}),...(e.snap?{sn:1}:{}),...(e.ag&&agMit(e.ag).length>1?{ag:e.ag}:{}),...(e.once?{on:1}:{}),...(ga?{g:e.grp,c:{d:elMitte(e,'d'),m:elMitte(e,'m')}}:{})}});
   const slim=JSON.parse(JSON.stringify(doc));slim.els.forEach(e=>{delete e.src;delete e.text;delete e.raw});
-  return{v:1,ns:1,bp:BP,...(PIN()?{pin:1}:{}),...(doc.sn?{sn:1}:{}),...(doc.on?{on:1}:{}),...(doc.du>0?{du:doc.du}:{}),...(Object.keys(g).length?{g}:{}),d:{w:W.d,h:doc.h,vh:VH.d},m:{w:W.m,h:doc.mh,vh:VH.m},a,doc:slim};
+  return{v:1,ns:1,bp:BP,...(PIN()?{pin:1}:{}),...(doc.sn?{sn:1}:{}),...(doc.on?{on:1}:{}),...(doc.du>0?{du:doc.du}:{}),...(Object.keys(g).length?{g}:{}),...agPack(),d:{w:W.d,h:doc.h,vh:VH.d},m:{w:W.m,h:doc.mh,vh:VH.m},a,doc:slim};
 }
 /* Block-Attribute wie serializeAttributes() in WordPress kodieren (sonst zerbricht „--“ den Kommentar) */
 const attrJSON=at=>JSON.stringify(at).replace(/--/g,'\\u002d\\u002d').replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026').replace(/\\"/g,'\\u0022');
@@ -2029,7 +2089,7 @@ function cleanDoc0(d){
     els:(d.els||[]).filter(e=>e&&TYPES[e.type]).map(e=>{let i=id(e.id);if(seen.has(i))i=uid();seen.add(i);const s=e.st||{};
       return{id:i,type:e.type,vmode:VMODE.some(x=>x[0]===e.vmode)?e.vmode:'scroll',dur:Math.max(0,num(e.dur,0)),text:String(e.text??''),lvl:[1,2,3].includes(+e.lvl)?+e.lvl:2,href:String(e.href||''),src:typeof e.src==='string'?e.src:'',alt:String(e.alt||''),d:geo(e.d)||geo({}),m:geo(e.m),mAuto:e.mAuto!==false||!e.m,
         st:{color:col(s.color,'#1d1f24'),bg:s.bg?col(s.bg,''):'',ff:FONTS[s.ff]?s.ff:'theme',fw:clamp(Math.round(num(s.fw,400)/100)*100,100,900),al:['left','center','right'].includes(s.al)?s.al:'left',rad:clamp(num(s.rad,0),0,999),rot:clamp(num(s.rot,0),-360,360)},
-        ...(['l','r','s'].includes(e.an)?{an:e.an}:{}),...(e.snap?{snap:true}:{}),...(e.once?{once:true}:{}),...(e.zr?{zr:1}:{}),...(e.type==='wp'?{raw:String(e.raw||'').slice(0,2e6),name:String(e.name||'').replace(/[^a-z0-9/-]/g,'').slice(0,80)}:{}),...(e.grp?{grp:String(e.grp).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),kf:(Array.isArray(e.kf)?e.kf:[]).map(k=>({t:clamp(num(k.t,0),0,1),o:clamp(num(k.o,1),0,1),x:num(k.x,0),y:num(k.y,0),s:clamp(num(k.s,1),0,20),r:num(k.r,0),e:[0,1,2,3].includes(+k.e)?+k.e:1,...kurveOk(k.c),...(k.pin?{pin:1}:{}),...(num(k.du,0)>0?{du:clamp(num(k.du,0),.05,60)}:{}),...(k.v!=null&&Number.isFinite(+k.v)?{v:Math.max(0,+k.v)}:{}),...(k.d!=null&&Number.isFinite(+k.d)?{d:clamp(+k.d,0,1)}:{})})).sort((a,b)=>a.t-b.t)}})};
+        ...(['l','r','s'].includes(e.an)?{an:e.an}:{}),...(e.snap?{snap:true}:{}),...(e.ag?{ag:String(e.ag).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(e.once?{once:true}:{}),...(e.zr?{zr:1}:{}),...(e.type==='wp'?{raw:String(e.raw||'').slice(0,2e6),name:String(e.name||'').replace(/[^a-z0-9/-]/g,'').slice(0,80)}:{}),...(e.grp?{grp:String(e.grp).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),kf:(Array.isArray(e.kf)?e.kf:[]).map(k=>({t:clamp(num(k.t,0),0,1),o:clamp(num(k.o,1),0,1),x:num(k.x,0),y:num(k.y,0),s:clamp(num(k.s,1),0,20),r:num(k.r,0),e:[0,1,2,3].includes(+k.e)?+k.e:1,...kurveOk(k.c),...(k.pin?{pin:1}:{}),...(num(k.du,0)>0?{du:clamp(num(k.du,0),.05,60)}:{}),...(k.v!=null&&Number.isFinite(+k.v)?{v:Math.max(0,+k.v)}:{}),...(k.d!=null&&Number.isFinite(+k.d)?{d:clamp(+k.d,0,1)}:{})})).sort((a,b)=>a.t-b.t)}})};
 }
 /* ZUS-07: in WordPress geänderte Block-Einstellungen zurücklesen (nur Hex-Farben; Farben aus der Theme-Palette bleiben wie in der App) */
 function stileAus(e,n){
@@ -2415,7 +2475,7 @@ startVersion();
 $('#home').onclick=startAuf;
 if(NB&&NB.app)NB.app.info().then(i=>{if(i&&i.start!==false&&startImmer())startAuf()}).catch(()=>{});
 
-window.__sp={SP,plInterp,plSeek,importText,zgMarkup,wpInnen,wpName,zuFrei,zuFluss,modusSetzen,get wpEd(){return wpEd},vidAuto,pack,KPRESETS,gbLaden,get GB(){return GB},get gbInst(){return gbInst},animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
+window.__sp={agAnlegen,agLoesen,agPack,SP,plInterp,plSeek,importText,zgMarkup,wpInnen,wpName,zuFrei,zuFluss,modusSetzen,get wpEd(){return wpEd},vidAuto,pack,KPRESETS,gbLaden,get GB(){return GB},get gbInst(){return gbInst},animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
   mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP,svgEinfuegen,get multi(){return multi}};
 }
 </script>

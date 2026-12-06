@@ -9,6 +9,7 @@ const toFileURL = (p) => {
 
 contextBridge.exposeInMainWorld('planer', {
   isApp: true,
+  kontextmenue: (plan) => ipcRenderer.invoke('ctx:menue', plan),
   platform: process.platform,
   openProject: () => ipcRenderer.invoke('project:open'),
   openPath: (p) => ipcRenderer.invoke('project:openPath', p),
