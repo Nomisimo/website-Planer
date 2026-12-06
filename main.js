@@ -258,6 +258,7 @@ ipcMain.handle('wp:pages', (_e, type) => wpClient().pages(type === 'post' ? 'pos
 ipcMain.handle('wp:pull', (_e, id, type) => wpClient().pull(id, type === 'post' ? 'post' : 'page'));
 ipcMain.handle('wp:push', (_e, data) => wpClient().push(data));
 ipcMain.handle('wp:hasPlugin', () => wpClient().hasPlugin());
+ipcMain.handle('wp:lesen', (_e, pfad) => wpClient().lesen(pfad));
 ipcMain.handle('wp:upload', (_e, data) => wpClient().upload(data));
 ipcMain.handle('wp:setStatus', (_e, data) => wpClient().setStatus(data));
 ipcMain.handle('wp:sperre', (_e, id, was) => { const cl = wpClient(); return was === 'setzen' ? cl.sperreSetzen(id) : was === 'frei' ? cl.sperreFrei(id) : cl.sperre(id); });

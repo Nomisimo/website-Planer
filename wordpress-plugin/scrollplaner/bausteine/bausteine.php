@@ -829,6 +829,7 @@ function scrollplaner_baustein_svg_sicher( $svg ) {
 		'g'        => array(),
 		'defs'     => array(),
 		'clippath' => array( 'clippathunits' => true ),
+		'mask'     => array_fill_keys( array( 'maskunits', 'x', 'y', 'width', 'height' ), true ),
 		'title'    => array(),
 		'desc'     => array(),
 	);

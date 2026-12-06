@@ -255,5 +255,65 @@
 		}
 	}
 
-	return { lesen: lesen, zerlegen: zerlegen, sichererWert: sichererWert, MAX_TEILE: MAX_TEILE };
+	// ZUS-76: SVG für „Pfad zeichnen“ vorbereiten. svg = Ergebnis von lesen().
+	// 1. Farben aus <style>-Klassen als Attribute festschreiben (sonst würde alles schwarz, weil Stil-Elemente wegfallen).
+	// 2. Jede Form bekommt pathLength="1" (Linien zeichnen sich über stroke-dash).
+	// 3. Gefüllte Formen ohne Kontur (z. B. in Illustrator umgewandelte Linien) zeichnen sich über eine Maske:
+	//    ihre Umrisslinie, so breit wie die Form, läuft vom Startpunkt los und deckt die Form nach und nach auf.
+	var FEST = [ 'fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-opacity', 'opacity', 'stop-color', 'stop-opacity', 'display' ];
+	var FORMEN = 'path,line,polyline,polygon,circle,ellipse,rect';
+	function zeichnen( svg, praefix ) {
+		var m = masse( svg ), halter = document.createElement( 'div' );
+		halter.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + Math.min( 4000, m.w ) + 'px;height:' + Math.min( 4000, m.h ) + 'px;visibility:hidden;pointer-events:none;overflow:hidden';
+		var bild = document.importNode( svg, true );
+		bild.setAttribute( 'width', '100%' ); bild.setAttribute( 'height', '100%' ); if ( ! bild.getAttribute( 'viewBox' ) ) bild.setAttribute( 'viewBox', m.x + ' ' + m.y + ' ' + m.w + ' ' + m.h );
+		halter.appendChild( bild ); document.body.appendChild( halter );
+		praefix = String( praefix || 'pz' ).replace( /[^a-z0-9]/gi, '' ) || 'pz';
+		try {
+			var hatStil = !! bild.querySelector( 'style' ), alle = bild.querySelectorAll( '*' ), i;
+			if ( hatStil ) {
+				for ( i = 0; i < alle.length; i++ ) {
+					var el = alle[ i ], ln = el.localName;
+					if ( ln === 'style' || ln === 'title' || ln === 'desc' || ln === 'defs' ) continue;
+					var cs = getComputedStyle( el );
+					FEST.forEach( function ( p ) {
+						var v = cs.getPropertyValue( p ); if ( ! v || sichererWert( v ) === null ) return;
+						if ( p === 'display' ) { if ( v === 'none' ) el.setAttribute( 'display', 'none' ); return; }
+						el.setAttribute( p, v.replace( /url\("(#[^"]+)"\)/g, 'url($1)' ).replace( /url\([^)]*?(#[\w.:-]+)\)/g, 'url($1)' ) );
+					} );
+				}
+				for ( i = 0; i < alle.length; i++ ) alle[ i ].removeAttribute( 'class' );
+			}
+			var defs = null, nr = 0, formen = bild.querySelectorAll( FORMEN );
+			for ( i = 0; i < formen.length; i++ ) {
+				var f = formen[ i ], im = f.parentNode; while ( im && im !== bild && [ 'mask', 'clipPath', 'defs', 'pattern', 'marker', 'symbol' ].indexOf( im.localName ) < 0 ) im = im.parentNode;
+				if ( im && im !== bild ) continue;
+				var fill = getComputedStyle( f ).getPropertyValue( 'fill' ), stroke = getComputedStyle( f ).getPropertyValue( 'stroke' );
+				if ( f.localName !== 'line' && f.localName !== 'polyline' && fill && fill !== 'none' && ( ! stroke || stroke === 'none' ) && ! f.getAttribute( 'mask' ) && f.getTotalLength ) {
+					var L = 0, A = 0, n = 240, j, p0, p1, bb;
+					try { L = f.getTotalLength(); bb = f.getBBox(); } catch ( e ) { L = 0; }
+					if ( L > 0 && bb ) {
+						p0 = f.getPointAtLength( 0 );
+						for ( j = 1; j <= n; j++ ) { p1 = f.getPointAtLength( L * j / n ); A += p0.x * p1.y - p1.x * p0.y; p0 = p1; }
+						A = Math.abs( A / 2 );
+						var breite = Math.max( L / 2000, Math.min( Math.max( bb.width, bb.height ), 2 * A / L ) ) * 1.7;
+						if ( ! defs ) { defs = document.createElementNS( NS, 'defs' ); bild.insertBefore( defs, bild.firstChild ); }
+						var id = praefix + '-m' + ( nr++ ), mk = document.createElementNS( NS, 'mask' ), k = f.cloneNode( false ), r = breite;
+						mk.setAttribute( 'id', id ); mk.setAttribute( 'maskUnits', 'userSpaceOnUse' );
+						mk.setAttribute( 'x', bb.x - r ); mk.setAttribute( 'y', bb.y - r ); mk.setAttribute( 'width', bb.width + 2 * r ); mk.setAttribute( 'height', bb.height + 2 * r );
+						[ 'id', 'transform', 'class', 'style', 'mask', 'clip-path', 'opacity', 'fill-opacity', 'stroke-opacity', 'stroke-dasharray', 'stroke-dashoffset' ].forEach( function ( a ) { k.removeAttribute( a ); } );
+						k.setAttribute( 'fill', 'none' ); k.setAttribute( 'stroke', '#fff' ); k.setAttribute( 'stroke-width', String( Math.round( breite * 100 ) / 100 ) );
+						k.setAttribute( 'stroke-linecap', 'butt' ); k.setAttribute( 'stroke-linejoin', 'round' ); k.setAttribute( 'pathLength', '1' ); k.setAttribute( 'class', 'zgm' );
+						mk.appendChild( k ); defs.appendChild( mk ); f.setAttribute( 'mask', 'url(#' + id + ')' );
+					}
+				}
+				f.setAttribute( 'pathLength', '1' );
+			}
+			var st = bild.querySelectorAll( 'style,script' );
+			for ( i = 0; i < st.length; i++ ) st[ i ].parentNode.removeChild( st[ i ] );
+		} finally { document.body.removeChild( halter ); }
+		return bild;
+	}
+
+	return { lesen: lesen, zerlegen: zerlegen, zeichnen: zeichnen, sichererWert: sichererWert, MAX_TEILE: MAX_TEILE };
 } ) );

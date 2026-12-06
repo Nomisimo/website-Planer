@@ -266,6 +266,8 @@
 			regel( out, sel, cssBox( s ) );
 			out.push( sel + ' svg{display:block;width:100%;height:auto}' );
 			out.push( sel + ' [pathLength]{stroke-dasharray:1 1;stroke-dashoffset:calc(1 - var(--pd,1))}' );
+			// ZUS-76: Masken gefüllter Formen decken die Form auf (Umrisslinie halb = ganze Form)
+			out.push( sel + ' .zgm{stroke-dasharray:calc(var(--pd,1) * .5) 2;stroke-dashoffset:0}' );
 		} else if ( k.typ === 'button' ) {
 			var ta = { links: 'flex-start', mitte: 'center', rechts: 'flex-end' };
 			if ( ta[ s.textAusrichtung ] ) out.push( sel + '{justify-content:' + ta[ s.textAusrichtung ] + '}' );
