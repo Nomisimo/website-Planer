@@ -37,14 +37,16 @@ function plRun(sc,scroller){
     var now=Date.now(),dt=T0?Math.min(64,now-T0):16,weiter=false;
     /* Scroll-Tempo (Anteil je ms), geglättet; ohne Scrollen klingt es ab */
     if(PL>=0)VS=VS*.6+Math.abs(p-PL)/dt*.4;PL=p;
-    for(var k in els){var a=A[k],ks=a[mode],q=p,o=0,i,sn=a.sn||D.sn,on1=a.on||D.on;
+    for(var k in els){var a=A[k],ks=a[mode],q=p,o=0,i,sn=a.sn||D.sn,on1=a.on||D.on,AG=a.ag&&D.ag&&D.ag[a.ag]?D.ag[a.ag][mode]:null,L2=AG||ks;
+      /* ZUS-57: Animationsgruppe = alle Mitglieder halten an den gemeinsamen Keyframe-Zeitpunkten und spielen zusammen fertig ab */
+      if(AG)sn=1;
       /* ZUS-25: fertig abspielen = Ziel ist der nächste Keyframe; ZUS-26: nur einmal = nie zurück */
-      if(sn&&ks.length){q=ks[ks.length-1].t;for(i=0;ks.length>i;i++){if(ks[i].t>=p){q=ks[i].t;break}}}
+      if(sn&&L2.length){q=L2[L2.length-1].t;for(i=0;L2.length>i;i++){if(L2[i].t>=p){q=L2[i].t;break}}}
       if(on1){if(M[k]!=null&&M[k]>q)q=M[k];M[k]=q}
       if(sn&&Q[k]!=null){var c=Q[k],d=q-c;if(Math.abs(d)>.0005){weiter=true;
         /* ZUS-29: mindestens so schnell wie gescrollt wird; sonst Dauer je Abschnitt (Keyframe, dann Szene, sonst 0,6 s) */
-        var j=0,lo=Math.min(c,q);for(i=0;ks.length>i;i++){if(lo+1e-9>=ks[i].t)j=i}
-        var nb=ks[j+1]||ks[j],len=Math.max(.001,nb.t-ks[j].t),du=ks[j].du>0?ks[j].du:D.du>0?D.du:.6,rate=Math.max(len/(du*1e3),VS),st=rate*dt;
+        var j=0,lo=Math.min(c,q);for(i=0;L2.length>i;i++){if(lo+1e-9>=L2[i].t)j=i}
+        var nb=L2[j+1]||L2[j],len=Math.max(.001,nb.t-L2[j].t),du=L2[j].du>0?L2[j].du:D.du>0?D.du:.6,rate=Math.max(len/(du*1e3),VS),st=rate*dt;
         q=Math.abs(d)>st?c+(d>0?st:-st):q}}
       Q[k]=q;var v=plInterp(ks,q),n=els[k],G=a.g&&D.g?D.g[a.g]:null,gv=G?plInterp(G[mode],p):null;
       if(!v&&!gv){n.style.opacity='';n.style.transform='';vz(n,a,null,p);continue}
