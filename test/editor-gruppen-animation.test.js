@@ -22,9 +22,9 @@ async function aufbau() {
   return [a, b];
 }
 
-test('ZUS-27 Timeline zeigt eine Zeile „Gruppe: …“ mit eigenen Keyframes; Klick wählt die Gruppe und zeigt ihre Animation', async () => {
+test('ZUS-27 ZUS-69 Timeline zeigt eine Zeile mit dem Namen der Gruppe (ohne „Gruppe:“) mit eigenen Keyframes; Klick wählt die Gruppe und zeigt ihre Animation', async () => {
   await aufbau();
-  assert.match(await page.textContent('#tlg .tn.gr'), /Gruppe: Karte/);
+  assert.match(await page.textContent('#tlg .tn.gr'), /Karte/); assert.doesNotMatch(await page.textContent('#tlg .tn.gr'), /Gruppe:/);
   assert.strictEqual(await page.locator('#tlg .tt.gr .gkf').count(), 2);
   await page.click('#tlg .tt.gr .gkf[data-i="1"]');
   assert.strictEqual((await page.evaluate(() => window.__sp.auswahl)).length, 2, 'ganze Gruppe gewählt');

@@ -59,10 +59,13 @@ test('ZUS-17 Strg+G gruppiert, Strg+Umschalt+G löst auf, Duplizieren einer Grup
   assert.strictEqual((await page.evaluate(() => window.__sp.doc.els.filter((x) => x.grp).length)), 2, 'nur die Kopie aufgelöst');
 });
 
-test('ZUS-17 ZUS-27 Gruppe animieren: Verschieben abseits von 0 setzt den Keyframe der Gruppe am Abspielkopf, Export unverändert gültig', async () => {
+test('ZUS-17 ZUS-27 ZUS-59 Gruppe animieren: mit K gesetzter Gruppen-Keyframe nimmt das Verschieben auf, Export unverändert gültig', async () => {
   const [a, b] = await zwei();
   await page.keyboard.press('Control+g');
+  await page.evaluate(() => { window.__sp.setP(0); window.__sp.renderAll(); });
+  await page.keyboard.press('k');
   await page.evaluate(() => { window.__sp.setP(0.5); window.__sp.renderAll(); });
+  await page.keyboard.press('k');
   await page.locator(`.el[data-id="${a.id}"]`).scrollIntoViewIfNeeded();
   const box = await page.locator(`.el[data-id="${a.id}"]`).boundingBox();
   await ziehe(page, ...mitte(box), 0, 80);

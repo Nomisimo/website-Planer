@@ -8,7 +8,7 @@ function plInterp(ks,p){
       /* ZUS-43: eigene Kurve (kubische Bézierkurve wie in CSS, x per Halbierung gelöst); 3 = Halten bis zum nächsten Keyframe */
       if(c&&c.length==4){var l=0,h=1,m=f,j,bz=function(t,p1,p2){var r=1-t;return 3*r*r*t*p1+3*r*t*t*p2+t*t*t};for(j=0;24>j;j++){m=(l+h)/2;if(bz(m,c[0],c[2])>f)h=m;else l=m}f=f>=1?1:bz(m,c[1],c[3])}
       else f=a.e==1?f*f*(3-2*f):a.e==2?1-(1-f)*(1-f):a.e==3?(f>=1?1:0):f;
-      return{o:a.o+(b.o-a.o)*f,x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,s:a.s+(b.s-a.s)*f,r:a.r+(b.r-a.r)*f,v:a.v!=null&&b.v!=null?a.v+(b.v-a.v)*f:(a.v!=null?a.v:b.v),d:a.d!=null&&b.d!=null?a.d+(b.d-a.d)*f:(a.d!=null?a.d:b.d)}}}
+      return{o:a.o+(b.o-a.o)*f,x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,s:a.s+(b.s-a.s)*f,r:a.r+(b.r-a.r)*f,v:a.v!=null&&b.v!=null?a.v+(b.v-a.v)*f:(a.v!=null?a.v:b.v),d:a.d!=null&&b.d!=null?a.d+(b.d-a.d)*f:(a.d!=null?a.d:b.d),z:a.z!=null&&b.z!=null?a.z+(b.z-a.z)*f:(a.z!=null?a.z:b.z)}}}
   return ks[ks.length-1];
 }
 /* Video per Scroll: immer nur ein Sprung gleichzeitig, danach gleich zum neuesten Ziel. Sonst stauen sich Sprünge
@@ -34,13 +34,11 @@ function plRun(sc,scroller){
     var span=r.height-vh,p=span>0?-top/span:(0>top?1:0);
     /* ZUS-22: ohne angeheftete Szene zählt die Timeline Design-px ab Szenenanfang (Strecke = Höhe minus angenommene Fensterhöhe); höhere Fenster stauchen, damit das Ende erreicht wird */
     if(!bu){var L=D[mode],sd=L.h-Math.max(L.vh,vh/u);if(sd>0){span=sd*u;p=-top/span}}p=Math.max(0,Math.min(1,p));
-    var now=Date.now(),dt=T0?Math.min(64,now-T0):16,weiter=false;
+    var now=Date.now(),dt=T0?Math.min(64,now-T0):16,weiter=false,GV={};
     /* Scroll-Tempo (Anteil je ms), geglättet; ohne Scrollen klingt es ab */
     if(PL>=0)VS=VS*.6+Math.abs(p-PL)/dt*.4;PL=p;
-    for(var k in els){var a=A[k],ks=a[mode],q=p,o=0,i,sn=a.sn||D.sn,on1=a.on||D.on,AG=a.ag&&D.ag&&D.ag[a.ag]?D.ag[a.ag][mode]:null,L2=AG||ks;
-      /* ZUS-57: Animationsgruppe = alle Mitglieder halten an den gemeinsamen Keyframe-Zeitpunkten und spielen zusammen fertig ab */
-      if(AG)sn=1;
-      /* ZUS-25: fertig abspielen = Ziel ist der nächste Keyframe; ZUS-26: nur einmal = nie zurück */
+    /* Zielstelle einer Spur: ZUS-25 fertig abspielen = Ziel ist der nächste Keyframe; ZUS-26 nur einmal = nie zurück */
+    function ziel(k,L2,sn,on1){var q=p,i;
       if(sn&&L2.length){q=L2[L2.length-1].t;for(i=0;L2.length>i;i++){if(L2[i].t>=p){q=L2[i].t;break}}}
       if(on1){if(M[k]!=null&&M[k]>q)q=M[k];M[k]=q}
       if(sn&&Q[k]!=null){var c=Q[k],d=q-c;if(Math.abs(d)>.0005){weiter=true;
@@ -48,17 +46,26 @@ function plRun(sc,scroller){
         var j=0,lo=Math.min(c,q);for(i=0;L2.length>i;i++){if(lo+1e-9>=L2[i].t)j=i}
         var nb=L2[j+1]||L2[j],len=Math.max(.001,nb.t-L2[j].t),du=L2[j].du>0?L2[j].du:D.du>0?D.du:.6,rate=Math.max(len/(du*1e3),VS),st=rate*dt;
         q=Math.abs(d)>st?c+(d>0?st:-st):q}}
-      Q[k]=q;var v=plInterp(ks,q),n=els[k],G=a.g&&D.g?D.g[a.g]:null,gv=G?plInterp(G[mode],p):null;
-      if(!v&&!gv){n.style.opacity='';n.style.transform='';vz(n,a,null,p);continue}
-      /* ZUS-27: Gruppen-Animation um die Gruppenmitte, die eigene Animation des Elements kommt dazu */
+      Q[k]=q;return q}
+    /* ZUS-71: Gruppen-Animation spielt ebenfalls fertig ab (einmal je Bild und Gruppe) */
+    function gWert(id){if(!(id in GV)){var G=D.g[id];GV[id]=G?plInterp(G[mode],ziel('g:'+id,G[mode],D.sn,D.on)):null}return GV[id]}
+    for(var k in els){var a=A[k],ks=a[mode],o=0,i,sn=a.sn||D.sn,AG=a.ag&&D.ag&&D.ag[a.ag]?D.ag[a.ag][mode]:null;
+      /* ZUS-57: Animationsgruppe = alle Mitglieder halten an den gemeinsamen Keyframe-Zeitpunkten und spielen zusammen fertig ab */
+      if(AG)sn=1;
+      var q=ziel(k,AG||ks,sn,a.on||D.on),v=plInterp(ks,q),n=els[k],GL=a.g&&D.g?(typeof a.g=='string'?[a.g]:a.g):[],gi,gv,hatG=false;
+      for(gi=0;GL.length>gi;gi++){if(gWert(GL[gi]))hatG=true}
+      if(!v&&!hatG){n.style.opacity=a.op!=null?a.op:'';n.style.transform='';vz(n,a,null,p);continue}
+      /* ZUS-27: Gruppen-Animation um die Gruppenmitte, die eigene Animation des Elements kommt dazu; ZUS-67: von innen nach außen */
       if(!v)v={o:1,x:0,y:0,s:1,r:0};
-      if(gv){var ce=a.c[mode],cg=G.c[mode],gx=ce[0]+v.x-cg[0],gy=ce[1]+v.y-cg[1],gw=gv.r*Math.PI/180,gc=Math.cos(gw)*gv.s,gs=Math.sin(gw)*gv.s;
-        v={o:v.o*gv.o,x:cg[0]+gv.x+gc*gx-gs*gy-ce[0],y:cg[1]+gv.y+gs*gx+gc*gy-ce[1],s:v.s*gv.s,r:v.r+gv.r,v:v.v,d:v.d}}
+      for(gi=0;GL.length>gi;gi++){gv=gWert(GL[gi]);if(!gv)continue;var ce=a.c[mode],cg=D.g[GL[gi]].c[mode],gx=ce[0]+v.x-cg[0],gy=ce[1]+v.y-cg[1],gw=gv.r*Math.PI/180,gc=Math.cos(gw)*gv.s,gs=Math.sin(gw)*gv.s;
+        v={o:v.o*gv.o,x:cg[0]+gv.x+gc*gx-gs*gy-ce[0],y:cg[1]+gv.y+gs*gx+gc*gy-ce[1],s:v.s*gv.s,r:v.r+gv.r,v:v.v,d:v.d,z:v.z}}
       /* ZUS-20: angeheftet von Keyframe i bis i+1 = mit dem Scroll mitlaufen, danach normal weiter */
       if(!bu)for(i=0;ks.length-1>i;i++){if(ks[i].pin&&p>ks[i].t)o+=Math.min(p,ks[i+1].t)-ks[i].t}
-      n.style.opacity=v.o;n.style.transform='translate('+(v.x*u)+'px,'+(v.y*u+o*span)+'px) scale('+v.s+') rotate('+v.r+'deg)';
+      n.style.opacity=a.op!=null?v.o*a.op:v.o;n.style.transform='translate('+(v.x*u)+'px,'+(v.y*u+o*span)+'px) scale('+v.s+') rotate('+v.r+'deg)';
       /* ZUS-50: Pfad zeichnen (0 bis 1) */
       if(v.d!=null)n.style.setProperty('--pd',v.d);
+      /* ZUS-72: Bildzoom im Rahmen zum Fokuspunkt */
+      if(v.z!=null)n.style.setProperty('--pz',v.z);
       vz(n,a,v,p)}
     T0=now;if(weiter&&!raf)raf=requestAnimationFrame(tick)}
   /* Videozeit; ZUS-40: ohne Videozeit-Keyframes (vk) läuft das Video über seinen Sichtbereich, Anteil mal echte Länge */
