@@ -659,7 +659,7 @@ function scrollplaner_bausteine_register() {
 	);
 	wp_register_script( 'scrollplaner-bausteine-editor', plugins_url( 'editor.js', __FILE__ ), array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n' ), $v, true );
 	wp_set_script_translations( 'scrollplaner-bausteine-editor', 'scrollplaner' );
-	$alle = scrollplaner_bausteine_alle();
+	$alle        = scrollplaner_bausteine_alle();
 	$fuer_editor = array_map( 'scrollplaner_baustein_svg_editor', array_values( $alle ) );
 	wp_add_inline_script( 'scrollplaner-bausteine-editor', 'window.scrollplanerBausteine=' . wp_json_encode( $fuer_editor, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
 	$rahmen = array(
@@ -817,8 +817,8 @@ function scrollplaner_baustein_svgs( $k, &$out ) {
  * @return string
  */
 function scrollplaner_baustein_svg_sicher( $svg ) {
-	$praes = array_fill_keys( array( 'fill', 'fill-opacity', 'fill-rule', 'clip-rule', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'stroke-opacity', 'opacity', 'transform', 'pathlength', 'id', 'class', 'clip-path', 'mask' ), true );
-	$form  = array(
+	$praes   = array_fill_keys( array( 'fill', 'fill-opacity', 'fill-rule', 'clip-rule', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'stroke-opacity', 'opacity', 'transform', 'pathlength', 'id', 'class', 'clip-path', 'mask' ), true );
+	$form    = array(
 		'path'     => array( 'd' => true ),
 		'circle'   => array_fill_keys( array( 'cx', 'cy', 'r' ), true ),
 		'ellipse'  => array_fill_keys( array( 'cx', 'cy', 'rx', 'ry' ), true ),
