@@ -3,7 +3,7 @@ Tags: blocks, slider, carousel, scroll animation, gutenberg
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.5.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -45,6 +45,8 @@ Pages keep their texts, images and buttons as regular blocks. Only layout and an
 Deleting the plugin removes the blueprints of custom blocks (option scrollplaner_bausteine). The plugin creates no transients or tables.
 
 == Changelog ==
+= 1.5.0 =
+* Runtime: custom easing curves (cubic Bézier), hold, scroll-driven videos without video-time keyframes.
 = 1.4.0 =
 * Block editor: step through a scene's animation from the block toolbar so overlapping texts can be reached and edited.
 * Runtime: finish-playing and play-once options, group animations, pixel-based timeline, edge anchors.
