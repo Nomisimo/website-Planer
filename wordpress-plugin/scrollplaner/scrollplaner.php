@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Website Planer
  * Description:       Blöcke „Website-Planer-Szene“ (scroll-animierte Abschnitte aus der Website-Planer-App, Live-Vorschau im Block-Editor) und „Website-Planer-Slider“. Braucht kein Recht unfiltered_html.
- * Version:           1.6.0
+ * Version:           1.6.1
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            Planer-Familie
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SCROLLPLANER_VERSION', '1.6.0' );
+define( 'SCROLLPLANER_VERSION', '1.6.1' );
 
 require_once __DIR__ . '/sperre.php';
 

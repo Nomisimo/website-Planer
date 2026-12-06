@@ -766,7 +766,13 @@ function kfDirektSetzen(e,k,b,v){const g=e[bp],hh=hOf(e,bp),f=kfF(),d=kfDirekt(e
   if(b==='x'||b==='y'||b==='w'||b==='h'){k.x=Math.round((X-g.x-g.w*(1-k.s)/2)/f);k.y=Math.round((Y-g.y-hh*(1-k.s)/2)/f)}
   if(b==='r')k.r=Math.round((v-(e.st.rot||0))*10)/10;
   if(b==='o')k.o=clamp(v/100,0,1)}
-const kfsFor=(e,b)=>{if(b==='d')return e.kf;const s=entr(e,'m')-entr(e,'d');return e.kf.map(k=>({...k,t:r3(clamp(k.t+s,0,1)),x:Math.round(k.x*.6),y:Math.round(k.y*.6)}))};
+/* Mobil (FA-35): x-Weg auf 60 %. Bleibt das Element auf Desktop im Bild, bleibt es das auch auf Mobil (begrenzt auf den freien Platz, D-88).
+   Wege aus dem Bild hinaus (Einflug) in Elementbreiten, damit ganz draußen auch auf Mobil ganz draußen ist */
+function mobilX(e,dx){const d=e.d,m=e.m||d,rd=W.d-d.w,rm=Math.max(0,W.m-m.w),ab=d.x+dx;
+  if(ab<0)return Math.round(Math.min(dx*.6,ab/Math.max(1,d.w)*m.w-m.x));
+  if(ab>Math.max(0,rd))return Math.round(Math.max(dx*.6,rm+(ab-Math.max(0,rd))/Math.max(1,d.w)*m.w-m.x));
+  return Math.round(clamp(m.x+dx*.6,Math.min(m.x,0),Math.max(m.x,rm))-m.x)}
+const kfsFor=(e,b)=>{if(b==='d')return e.kf;const s=entr(e,'m')-entr(e,'d');return e.kf.map(k=>({...k,t:r3(clamp(k.t+s,0,1)),x:mobilX(e,k.x),y:Math.round(k.y*.6)}))};
 /* ZUS-40: Video im Modus Scroll ohne Videozeit-Keyframes: Anteil 0 bis 1 vom Eintreten unten bis zum Verlassen oben */
 function vidAuto(e,b){if(e.type!=='vid'||e.vmode!=='scroll'||!e.src||e.kf.some(k=>k.v!=null))return null;
   let a=0,t1=1;if(!PIN()){const V=VH.d,H=Math.max(doc.h,V+1),g=e.d;a=clamp((g.y-V)/(H-V),0,1);t1=a>0?Math.min(1,a+(g.h+V)/(H-V)):clamp((g.y+g.h)/(H-V),.1,1)}

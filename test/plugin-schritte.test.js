@@ -40,3 +40,15 @@ test('ZUS-28 plInterp in editor.js ist dieselbe wie in der Laufzeit (erzeugt)', 
   const { execFileSync } = require('child_process');
   assert.match(execFileSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'plugin-laufzeit.js'), '--pruefen'], { encoding: 'utf8' }), /aktuell/);
 });
+
+test('ZUS-28 Schritt-Regler setzt die Stile an den Elementen mit Klasse „pl-el pl-eID“ (wie exportiert)', () => {
+  const w = laden();
+  const data = { a: { abc12: { d: [K(0, 0, { o: 0 }), K(1, 100, { o: 1 })] } } };
+  const el = { className: 'wp-block-heading pl-el pl-eabc12 block-editor-block-list__block', style: {} };
+  const knoten = { classList: { contains: () => false }, style: { getPropertyValue: () => '1' }, querySelectorAll: () => [el] };
+  w.scrollplanerZeigen(knoten, data, 0.5);
+  assert.strictEqual(el.style.opacity, '0.5');
+  assert.match(el.style.transform, /^translate\(50px,0px\)/);
+  w.scrollplanerZeigen(knoten, data, null);
+  assert.strictEqual(el.style.opacity, '');
+});
