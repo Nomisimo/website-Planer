@@ -160,6 +160,10 @@ function scrollplaner_baustein_knoten( $k, $tiefe, $in_wdh, &$z, &$ids ) {
 		'typ'  => $typ,
 		'stil' => scrollplaner_baustein_stil( isset( $k['stil'] ) ? $k['stil'] : null ),
 	);
+	$kf = scrollplaner_baustein_keyframes( isset( $k['k'] ) ? $k['k'] : null );
+	if ( $kf ) {
+		$out['k'] = $kf;
+	}
 	if ( 'ueberschrift' === $typ ) {
 		$e            = isset( $k['ebene'] ) ? $k['ebene'] : 3;
 		$out['ebene'] = is_int( $e ) && $e >= 1 && $e <= 6 ? $e : 3;
@@ -188,6 +192,75 @@ function scrollplaner_baustein_knoten( $k, $tiefe, $in_wdh, &$z, &$ids ) {
 		if ( 'wiederholung' === $typ && ! $out['kinder'] ) {
 			return scrollplaner_baustein_fehler( 'baustein_leer', __( 'Eine Wiederholung braucht mindestens ein Bauteil (z. B. Überschrift und Text).', 'scrollplaner' ) );
 		}
+	}
+	return $out;
+}
+
+/**
+ * Keyframes eines Teils (ZUS-49): höchstens 20, nur Zahlen in festen Grenzen, Übergang 0 bis 3, Kurve aus vier Zahlen.
+ * Die Lage im Bild zählt je Teil: 0 = kommt unten ins Bild, 1 = verlässt oben das Bild.
+ *
+ * @param mixed $k Keyframes.
+ * @return array
+ */
+function scrollplaner_baustein_keyframes( $k ) {
+	$out = array();
+	if ( ! is_array( $k ) || ( $k && array_keys( $k ) !== range( 0, count( $k ) - 1 ) ) ) {
+		return $out;
+	}
+	$zahl = function ( $a, $n, $std, $min, $max ) {
+		$v = array_key_exists( $n, $a ) ? $a[ $n ] : null;
+		return ( is_int( $v ) || is_float( $v ) ) && is_finite( $v ) ? max( $min, min( $max, $v ) ) : $std;
+	};
+	foreach ( array_slice( $k, 0, 20 ) as $a ) {
+		// nur Objekte mit Werten (eine Liste oder ein leeres Objekt ist kein Keyframe)
+		if ( ! is_array( $a ) || ! $a || array_keys( $a ) === range( 0, count( $a ) - 1 ) ) {
+			continue;
+		}
+		$e   = array_key_exists( 'e', $a ) ? $a['e'] : 0;
+		$neu = array(
+			't' => $zahl( $a, 't', 0, 0, 1 ),
+			'o' => $zahl( $a, 'o', 1, 0, 1 ),
+			'x' => $zahl( $a, 'x', 0, -3000, 3000 ),
+			'y' => $zahl( $a, 'y', 0, -3000, 3000 ),
+			's' => $zahl( $a, 's', 1, 0, 10 ),
+			'r' => $zahl( $a, 'r', 0, -3600, 3600 ),
+			'e' => is_int( $e ) && $e >= 0 && $e <= 3 ? $e : 0,
+		);
+		if ( isset( $a['c'] ) && is_array( $a['c'] ) && array_keys( $a['c'] ) === array( 0, 1, 2, 3 ) ) {
+			$c  = $a['c'];
+			$ok = true;
+			foreach ( $c as $w ) {
+				$ok = $ok && ( is_int( $w ) || is_float( $w ) ) && is_finite( $w );
+			}
+			if ( $ok ) {
+				$neu['c'] = array( max( 0, min( 1, $c[0] ) ), max( -2, min( 3, $c[1] ) ), max( 0, min( 1, $c[2] ) ), max( -2, min( 3, $c[3] ) ) );
+			}
+		}
+		$out[] = $neu;
+	}
+	usort(
+		$out,
+		function ( $a, $b ) {
+			return $a['t'] <=> $b['t'];
+		}
+	);
+	return $out;
+}
+
+/**
+ * Alle Keyframes eines Baums als Liste je Kennung (leer, wenn kein Teil Keyframes hat).
+ *
+ * @param array $k   Knoten.
+ * @param array $out Bisherige Liste.
+ * @return array
+ */
+function scrollplaner_baustein_keyframes_alle( $k, $out = array() ) {
+	if ( ! empty( $k['k'] ) ) {
+		$out[ $k['id'] ] = $k['k'];
+	}
+	foreach ( ( empty( $k['kinder'] ) ? array() : $k['kinder'] ) as $kind ) {
+		$out = scrollplaner_baustein_keyframes_alle( $kind, $out );
 	}
 	return $out;
 }
@@ -558,6 +631,7 @@ function scrollplaner_bausteine_register() {
 		'style'  => true,
 	);
 	foreach ( $alle as $n => $b ) {
+		$km     = scrollplaner_baustein_keyframes_alle( $b['wurzel'] );
 		$wurzel = 'scrollplaner-baustein/' . $n;
 		$anim   = $b['anim'];
 		register_block_type(
@@ -590,8 +664,13 @@ function scrollplaner_bausteine_register() {
 				),
 				'editor_script_handles' => array( 'scrollplaner-bausteine-editor' ),
 				'style_handles'         => array( 'scrollplaner-bausteine' ),
-				'render_callback'       => function ( $attributes, $content ) use ( $n, $anim ) {
+				'render_callback'       => function ( $attributes, $content ) use ( $n, $anim, $km ) {
 					$extra = array();
+					if ( $km ) {
+						// ZUS-49: Keyframes je Teil, die Laufzeit des Plugins animiert die Teile beim Scrollen.
+						$content = '<script type="application/json" class="plb-k" data-plb="' . esc_attr( $n ) . '">' . wp_json_encode( $km, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . '</script>' . $content;
+						wp_enqueue_script( 'scrollplaner-laufzeit' );
+					}
 					if ( 'keine' !== $anim ) {
 						$extra['data-plb-anim'] = $anim;
 						wp_enqueue_script( 'scrollplaner-bausteine-laufzeit' );

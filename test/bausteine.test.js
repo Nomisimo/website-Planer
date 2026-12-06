@@ -87,6 +87,10 @@ const ANGRIFFE = [
   // ZUS-47 freie Anordnung: Werte begrenzt, Wiederholung mit „Frei“ fällt auf Untereinander zurück
   mit((b) => { b.wurzel.stil.layout = 'frei'; b.wurzel.stil.mobil = 'gleich'; b.wurzel.kinder[0].stil = { x: 333, y: 17, w: 1e9, h: -4 }; b.wurzel.kinder[1].stil.x = '10%;}body{'; b.wurzel.kinder[1].stil.layout = 'frei'; }),
   mit((b) => { b.wurzel.stil.layout = 'frei'; b.wurzel.stil.hoehe = 12.7; b.wurzel.kinder[1].stil.y = 5000; b.wurzel.kinder[1].stil.w = 1; }),
+  // ZUS-49 Keyframes je Teil: Grenzen, Sortierung, falsche Typen fallen weg
+  mit((b) => { b.wurzel.kinder[0].k = [{ t: 0.6, o: 0.5, x: 9999, y: -12.5, s: 1.5, r: 45, e: 0, c: [0.3, 2, 0.6, 1], boese: '<x>' }, { t: 0.1, o: 2, e: 7, c: [1, 2, 'x', 4] }, 'kein', [1, 2], { t: '0.3', o: '1', e: 1.5 }]; }),
+  mit((b) => { b.wurzel.kinder[1].k = Array.from({ length: 30 }, (_, i) => ({ t: 1 - i / 30, x: i })); b.wurzel.k = { a: { t: 0 } }; }),
+  mit((b) => { b.wurzel.kinder[1].kinder[0].k = [{ t: -1, s: 99, r: -99999, c: [-1, -9, 2, 9] }]; }),
   'kein json', null, [], 42,
 ];
 

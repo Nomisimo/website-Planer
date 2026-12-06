@@ -77,6 +77,28 @@
 		return out;
 	}
 
+	// Keyframes eines Teils (ZUS-49), wie scrollplaner_baustein_keyframes
+	function zahlOk( v ) { return typeof v === 'number' && isFinite( v ); }
+	function keyframes( k ) {
+		var out = [];
+		if ( ! Array.isArray( k ) ) return out;
+		function z( a, n, std, min, max ) { var v = Object.prototype.hasOwnProperty.call( a, n ) ? a[ n ] : null; return zahlOk( v ) ? Math.max( min, Math.min( max, v ) ) : std; }
+		k.slice( 0, 20 ).forEach( function ( a ) {
+			if ( ! istObjekt( a ) || Array.isArray( a ) || ! Object.keys( a ).length ) return;
+			var e = Object.prototype.hasOwnProperty.call( a, 'e' ) ? a.e : 0;
+			var neu = { t: z( a, 't', 0, 0, 1 ), o: z( a, 'o', 1, 0, 1 ), x: z( a, 'x', 0, -3000, 3000 ), y: z( a, 'y', 0, -3000, 3000 ), s: z( a, 's', 1, 0, 10 ), r: z( a, 'r', 0, -3600, 3600 ), e: Number.isInteger( e ) && e >= 0 && e <= 3 ? e : 0 };
+			var c = a.c;
+			if ( Array.isArray( c ) && c.length === 4 && c.every( zahlOk ) ) neu.c = [ Math.max( 0, Math.min( 1, c[ 0 ] ) ), Math.max( -2, Math.min( 3, c[ 1 ] ) ), Math.max( 0, Math.min( 1, c[ 2 ] ) ), Math.max( -2, Math.min( 3, c[ 3 ] ) ) ];
+			out.push( neu );
+		} );
+		return out.sort( function ( a, b ) { return a.t - b.t; } );
+	}
+	// Alle Keyframes eines Bauplans als { id: [ … ] } (für die Laufzeit auf der Website)
+	function keyframesAlle( b ) {
+		var m = {}, n = 0;
+		( function such( k ) { if ( k.k && k.k.length ) { m[ k.id ] = k.k; n++; } ( k.kinder || [] ).forEach( such ); } )( b.wurzel );
+		return n ? m : null;
+	}
 	function knoten( k, tiefe, inWdh, z, ids ) {
 		if ( ! istObjekt( k ) ) return fehler( 'baustein_knoten', 'Ein Teil des Bauplans ist kein Objekt. Bauplan in der App neu speichern.' );
 		if ( tiefe > R.grenzen.tiefe ) return fehler( 'baustein_tiefe', 'Der Bauplan ist zu tief verschachtelt (höchstens ' + R.grenzen.tiefe + ' Ebenen). Gruppen zusammenfassen.' );
@@ -88,6 +110,8 @@
 		ids[ id ] = true;
 		if ( typ === 'wiederholung' && inWdh ) return fehler( 'baustein_wdh', 'Eine Wiederholung darf nicht in einer anderen Wiederholung stehen.' );
 		var out = { id: id, typ: typ, stil: stil( k.stil ) };
+		var kf = keyframes( k.k );
+		if ( kf.length ) out.k = kf;
 		if ( typ === 'ueberschrift' ) {
 			var e = k.ebene === undefined ? 3 : k.ebene;
 			out.ebene = Number.isInteger( e ) && e >= 1 && e <= 6 ? e : 3;
@@ -411,7 +435,21 @@
 		return { name: name, titel: titel, beschreibung: 'Aus einem SVG erzeugt.', wurzel: w };
 	}
 
-	var api = { REGELN: REGELN, text: text, farbe: farbe, stil: stil, pruefen: pruefen, css: css, vorschau: vorschau, istFehler: istFehler, VORLAGEN: VORLAGEN, ausSvg: ausSvg };
+	// Verlauf zwischen Keyframes, wie auf der Website (Kopie aus renderer/index.html, scripts/plugin-laufzeit.js hält sie gleich)
+	/* plInterp-Anfang (erzeugt) */
+	function plInterp(ks,p){
+	  if(!ks||!ks.length)return null;
+	  if(ks[0].t>=p)return ks[0];
+	  for(var i=0;ks.length-1>i;i++){var a=ks[i],b=ks[i+1];
+	    if(b.t>=p){var f=b.t>a.t?(p-a.t)/(b.t-a.t):1,c=a.c;
+	      /* ZUS-43: eigene Kurve (kubische Bézierkurve wie in CSS, x per Halbierung gelöst); 3 = Halten bis zum nächsten Keyframe */
+	      if(c&&c.length==4){var l=0,h=1,m=f,j,bz=function(t,p1,p2){var r=1-t;return 3*r*r*t*p1+3*r*t*t*p2+t*t*t};for(j=0;24>j;j++){m=(l+h)/2;if(bz(m,c[0],c[2])>f)h=m;else l=m}f=f>=1?1:bz(m,c[1],c[3])}
+	      else f=a.e==1?f*f*(3-2*f):a.e==2?1-(1-f)*(1-f):a.e==3?(f>=1?1:0):f;
+	      return{o:a.o+(b.o-a.o)*f,x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,s:a.s+(b.s-a.s)*f,r:a.r+(b.r-a.r)*f,v:a.v!=null&&b.v!=null?a.v+(b.v-a.v)*f:(a.v!=null?a.v:b.v)}}}
+	  return ks[ks.length-1];
+	}
+	/* plInterp-Ende */
+	var api = { REGELN: REGELN, text: text, farbe: farbe, stil: stil, pruefen: pruefen, css: css, vorschau: vorschau, istFehler: istFehler, VORLAGEN: VORLAGEN, ausSvg: ausSvg, keyframesAlle: keyframesAlle, plInterp: plInterp };
 	if ( typeof module === 'object' && module.exports ) module.exports = api;
 	else global.Bauplan = api;
 }( typeof window !== 'undefined' ? window : this ) );

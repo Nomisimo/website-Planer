@@ -552,6 +552,22 @@ function plRun(sc,scroller){
 }
 /* ZUS-45: Scroll-Animation eines normalen Blocks. m = Markierung (.pl-anim, JSON {k:[Keyframes]}), animiert wird das nächste Element.
    Fortschritt 0 = Block kommt unten ins Fenster, 1 = Block hat das Fenster oben verlassen (relativ zur eigenen Lage auf der Seite). */
+/* ZUS-49: Keyframes je Teil eines eigenen Blocks (Blöcke bauen). m = JSON-Markierung im Block: { id: [Keyframes] }.
+   Jedes Teil zählt für sich: 0 = kommt unten ins Bild, 1 = verlässt oben das Bild. Lage ohne eigene Verschiebung (offsetTop). */
+function plTeile(m){
+  var D,blk=m.parentNode,n=m.getAttribute('data-plb'),L=[],raf=0,id,i,q;
+  try{D=JSON.parse(m.textContent||'{}')}catch(e){return function(){}}
+  if(!blk||!n||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches))return function(){};
+  for(id in D){if(!Object.prototype.hasOwnProperty.call(D,id)||!/^[a-z0-9]+$/.test(id)||!D[id]||!D[id].length)continue;
+    q=blk.querySelectorAll('.plb-'+n+'__'+id);for(i=0;q.length>i;i++)L.push([q[i],D[id]])}
+  function tick(){raf=0;var vh=window.innerHeight,j,el,op,top,p,v;
+    for(j=0;L.length>j;j++){el=L[j][0];op=el.offsetParent;top=(op?op.getBoundingClientRect().top+op.clientTop:0)+el.offsetTop;
+      p=(vh-top)/Math.max(1,vh+el.offsetHeight);p=Math.max(0,Math.min(1,p));v=plInterp(L[j][1],p);
+      el.style.opacity=v.o;el.style.transform='translate('+v.x+'px,'+v.y+'px) scale('+v.s+') rotate('+v.r+'deg)'}}
+  function on(){if(!raf)raf=requestAnimationFrame(tick)}
+  window.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',on);tick();
+  return function(){window.removeEventListener('scroll',on);window.removeEventListener('resize',on);cancelAnimationFrame(raf)};
+}
 function plBlock(m,scroller){
   var D=JSON.parse(m.textContent||'{}'),k=D.k,n=m.nextElementSibling,raf=0;
   while(n&&n.tagName=='SCRIPT')n=n.nextElementSibling;

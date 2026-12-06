@@ -48,6 +48,20 @@ label.feld input,label.feld select,label.feld textarea{width:100%;font-size:15px
 #rahmen i[data-g="e"]{right:-6px;top:calc(50% - 5px);cursor:ew-resize}#rahmen i[data-g="se"]{right:-6px;bottom:-6px;cursor:nwse-resize}#rahmen i[data-g="s"]{left:calc(50% - 5px);bottom:-6px;cursor:ns-resize}
 #rahmen i[data-g="sw"]{left:-6px;bottom:-6px;cursor:nesw-resize}#rahmen i[data-g="w"]{left:-6px;top:calc(50% - 5px);cursor:ew-resize}
 #einfuegen{position:absolute;background:var(--blau);z-index:3;pointer-events:none}
+.zeit{background:var(--hg);border-top:1px solid var(--linie);max-height:240px;display:flex;flex-direction:column;min-height:120px}
+.zkopf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--linie)}
+.zlage{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--leise)}.zlage input{width:180px}
+.zspuren{position:relative;overflow:auto;display:grid;grid-template-columns:180px minmax(0,1fr);align-content:start}
+.zn,.zt{height:26px;border-bottom:1px solid var(--linie);font-size:13px}
+.zn{display:flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border-right:1px solid var(--linie)}
+.zt{position:relative;cursor:pointer}.zbahn{position:absolute;left:8px;right:8px;top:0;bottom:0}
+.zn.on,.zt.on{background:color-mix(in srgb,var(--blau) 10%,var(--hg))}
+.zkf{position:absolute;top:50%;width:11px;height:11px;margin:-5.5px;background:#e0a100;transform:rotate(45deg);border:2px solid var(--hg);cursor:ew-resize;z-index:1}
+.zkf.on{background:var(--blau);width:14px;height:14px;margin:-7px}
+.zspan{position:absolute;top:50%;height:4px;margin-top:-2px;background:color-mix(in srgb,#e0a100 40%,transparent);border-radius:2px}
+.zph{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--blau);pointer-events:none;z-index:2}
+.zmenue{position:fixed;z-index:50;min-width:180px;background:var(--hg);border:1px solid var(--linie);border-radius:10px;box-shadow:0 10px 30px #0003;padding:6px;display:grid}
+.zmenue button{border:0;background:none;height:30px;text-align:left}.zmenue button:hover,.zmenue button:focus{background:color-mix(in srgb,var(--blau) 14%,transparent)}
 #vorschau{border:0;background:#fff;width:100%;max-width:1200px;height:100%;min-height:400px;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,.12)}
 #vorschau.handy{width:390px}
 footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);min-height:32px}
@@ -86,7 +100,7 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 			<label class="feld"><span>Beschreibung</span><textarea id="b-beschreibung" rows="2" maxlength="200"></textarea></label>
 			<div class="raster">
 				<label class="feld"><span>Symbol</span><select id="b-symbol"></select></label>
-				<label class="feld"><span>Animation</span><select id="b-anim"></select></label>
+				<label class="feld"><span>Einfache Animation</span><select id="b-anim"></select></label>
 			</div>
 		</section>
 		<section>
@@ -114,6 +128,12 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 			<span class="hinweis" id="theme-info" style="margin:0">Farben und Schriftgrößen: Standard. Mit WordPress verbunden kommen sie aus dem Theme.</span>
 		</div>
 		<div class="buehne" id="buehne"><iframe id="vorschau" title="Vorschau des Blocks" sandbox="allow-same-origin"></iframe><div id="rahmen" hidden><i data-g="nw"></i><i data-g="n"></i><i data-g="ne"></i><i data-g="e"></i><i data-g="se"></i><i data-g="s"></i><i data-g="sw"></i><i data-g="w"></i></div><div id="einfuegen" hidden></div></div>
+		<div class="zeit" aria-label="Keyframe-Timeline">
+			<div class="zkopf"><label class="zlage">Scroll-Lage <input type="range" id="zP" min="0" max="1000" aria-label="Scroll-Lage"></label><output id="zPout">30 %</output>
+				<button id="zKf" class="klein">Keyframe setzen</button><select id="zVorlage" aria-label="Vorlage für das gewählte Teil"></select>
+				<span class="hinweis" style="margin:0">Je Teil: 0 % = kommt unten ins Bild, 100 % = verlässt oben das Bild. Rechtsklick auf eine Raute: Übergang.</span></div>
+			<div class="zspuren" id="zSpuren"></div>
+		</div>
 	</div>
 	<aside class="rechts" id="eigenschaften"></aside>
 </main>
@@ -170,14 +190,14 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 	function setzePlan( roh, quelle ) {
 		var x = B.pruefen( roh );
 		if ( B.istFehler( x ) ) { msg( x.text, true ); return false; }
-		plan = x; auswahl = plan.wurzel.id; geaendert = false; hist = []; fut = []; stand = JSON.stringify( plan );
+		plan = x; auswahl = plan.wurzel.id; zSel = null; geaendert = false; hist = []; fut = []; stand = JSON.stringify( plan );
 		allesZeichnen();
 		if ( quelle ) msg( quelle );
 		return true;
 	}
 
 	// ---------- Zeichnen ----------
-	function allesZeichnen() { kopfZeichnen(); baumZeichnen(); eigenschaftenZeichnen(); vorschauZeichnen(); }
+	function allesZeichnen() { kopfZeichnen(); baumZeichnen(); eigenschaftenZeichnen(); vorschauZeichnen(); zeitZeichnen(); }
 	function kopfZeichnen() {
 		$( 'b-titel' ).value = plan.titel; $( 'b-name' ).value = plan.name; $( 'b-beschreibung' ).value = plan.beschreibung;
 		opts( $( 'b-symbol' ), SYMBOLE, plan.symbol ); opts( $( 'b-anim' ), ANIM, plan.anim );
@@ -282,7 +302,7 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 			var ph = document.createElement( 'p' ); ph.className = 'hinweis'; ph.textContent = 'Im View ziehen verschiebt, die Griffe ändern die Größe. Pfeiltasten verschieben um 1 px, mit Umschalt um 10 px.';
 			lg.appendChild( r2 ); lg.appendChild( ph ); box.appendChild( lg );
 		}
-		rahmenZeichnen();
+		kfFelder( box ); rahmenZeichnen();
 	}
 	function themeCss() {
 		var d = THEME.farben.map( function ( f ) { return '--wp--preset--color--' + f.slug + ':' + f.farbe; } )
@@ -305,11 +325,11 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 		if ( B.istFehler( x ) ) { msg( x.text, true ); return; }
 		var alt = auswahl, js = JSON.stringify( x ); if ( js !== stand ) { hist.push( stand ); if ( hist.length > 60 ) hist.shift(); fut = []; stand = js; }
 		plan = x; auswahl = finde( plan.wurzel, alt, null ) ? alt : plan.wurzel.id; markiere();
-		msg( '' ); baumZeichnen(); eigenschaftenZeichnen(); vorschauZeichnen();
+		msg( '' ); baumZeichnen(); eigenschaftenZeichnen(); vorschauZeichnen(); zeitZeichnen();
 	}
 
 	// ---------- Bedienung ----------
-	$( 'baum' ).addEventListener( 'click', function ( e ) { var li = e.target.closest( 'li' ); if ( li ) { auswahl = li.dataset.id; baumZeichnen(); eigenschaftenZeichnen(); } } );
+	$( 'baum' ).addEventListener( 'click', function ( e ) { var li = e.target.closest( 'li' ); if ( li ) { auswahl = li.dataset.id; zSel = null; baumZeichnen(); eigenschaftenZeichnen(); zeitZeichnen(); } } );
 	$( 'baum' ).addEventListener( 'keydown', function ( e ) {
 		var li = e.target.closest( 'li' ); if ( ! li ) return;
 		if ( e.key === 'ArrowDown' || e.key === 'ArrowUp' ) {
@@ -490,7 +510,7 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 		r.hidden = false; r.style.left = x + 'px'; r.style.top = y + 'px'; r.style.width = b.width + 'px'; r.style.height = b.height + 'px';
 		r.dataset.art = artVon( finde( plan.wurzel, auswahl, null ) );
 	}
-	function waehle( id ) { if ( id === auswahl ) { rahmenZeichnen(); return; } auswahl = id; baumZeichnen(); eigenschaftenZeichnen(); rahmenZeichnen(); }
+	function waehle( id ) { if ( id === auswahl ) { rahmenZeichnen(); return; } auswahl = id; zSel = null; baumZeichnen(); eigenschaftenZeichnen(); zeitZeichnen(); rahmenZeichnen(); }
 
 	// Einrasten an Kante, Mitte und an den Kanten der Geschwister (6 px)
 	function rasten( wert, groesse, ziele ) {
@@ -542,7 +562,7 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 	function drueck( e ) {
 		if ( e.button !== 0 || ! plan ) return;
 		var id = idVon( e.target ); if ( ! id ) return;
-		e.preventDefault(); waehle( id );
+		e.preventDefault(); waehle( id ); animAus();
 		var f = finde( plan.wurzel, id, null ); if ( ! f || ! f.eltern ) return;
 		var el = elVon( id ); if ( ! el ) return;
 		try { e.target.setPointerCapture( e.pointerId ); } catch ( x ) { /* ohne Capture geht es auch */ }
@@ -590,7 +610,7 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 	$( 'rahmen' ).addEventListener( 'pointerdown', function ( e ) {
 		var g = e.target.dataset && e.target.dataset.g; if ( ! g || e.button !== 0 ) return;
 		var f = finde( plan.wurzel, auswahl, null ), el = elVon( auswahl ); if ( ! f || ! el ) return;
-		e.preventDefault(); e.stopPropagation(); e.target.setPointerCapture( e.pointerId );
+		e.preventDefault(); e.stopPropagation(); e.target.setPointerCapture( e.pointerId ); animAus();
 		var art = artVon( f ), L = lage( el ), x0 = e.clientX, y0 = e.clientY, neuW = null, neuH = null, neuL = L.l, neuT = L.t, wert = null;
 		var Z = art === 'frei' ? rastZiele( f, el ) : null;
 		function bewegt( ev ) {
@@ -622,7 +642,7 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 	// Tasten: Pfeile verschieben frei liegende Teile, Entf entfernt, Cmd/Strg+Z rückgängig
 	function zurueck( von, nach ) {
 		if ( ! von.length ) return;
-		nach.push( stand ); stand = von.pop(); plan = JSON.parse( stand );
+		nach.push( stand ); stand = von.pop(); plan = JSON.parse( stand ); zSel = null;
 		if ( ! finde( plan.wurzel, auswahl, null ) ) auswahl = plan.wurzel.id;
 		markiere(); allesZeichnen();
 	}
@@ -633,7 +653,7 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 		if ( mod && ( e.key === 'z' || e.key === 'Z' ) ) { e.preventDefault(); if ( e.shiftKey ) zurueck( fut, hist ); else zurueck( hist, fut ); return; }
 		if ( mod && e.key === 'y' ) { e.preventDefault(); zurueck( fut, hist ); return; }
 		var f = finde( plan.wurzel, auswahl, null ); if ( ! f || ! f.eltern ) return;
-		if ( e.key === 'Delete' || e.key === 'Backspace' ) { e.preventDefault(); $( 'entfernen' ).click(); return; }
+		if ( e.key === 'Delete' || e.key === 'Backspace' ) { e.preventDefault(); if ( zSelOk() ) kfLoeschen(); else $( 'entfernen' ).click(); return; }
 		var pf = { ArrowLeft: [ -1, 0 ], ArrowRight: [ 1, 0 ], ArrowUp: [ 0, -1 ], ArrowDown: [ 0, 1 ] }[ e.key ];
 		if ( ! pf || artVon( f ) !== 'frei' || t.closest && t.closest( '#baum' ) ) return;
 		e.preventDefault();
@@ -649,10 +669,134 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 		var st = d.createElement( 'style' ); st.textContent = '.plb *{cursor:default;user-select:none}'; d.head.appendChild( st );
 		if ( d.scrollingElement ) d.scrollingElement.scrollTop = scrollMerk;
 		d.defaultView.addEventListener( 'scroll', rahmenZeichnen );
-		rahmenZeichnen();
+		animVorschau();
 	} );
 	$( 'buehne' ).addEventListener( 'scroll', rahmenZeichnen );
 	window.addEventListener( 'resize', rahmenZeichnen );
+
+	// ---------- Keyframe-Timeline je Teil (ZUS-49) ----------
+	// Jedes Teil zählt auf der Website für sich: 0 % = kommt unten ins Bild, 100 % = verlässt oben das Bild.
+	var ZP = 0.3, zSel = null; // zSel = { id, k } (Keyframe-Objekt)
+	var UEBERGAENGE = [ [ 'Linear', 0, null ], [ 'Halten', 3, null ], [ 'Weich', 0, [ 0.33, 0, 0.67, 1 ] ], [ 'Langsam los', 0, [ 0.42, 0, 1, 1 ] ], [ 'Langsam an', 0, [ 0, 0, 0.58, 1 ] ], [ 'Überschwingen', 0, [ 0.34, 1.56, 0.64, 1 ] ] ];
+	var ZVORLAGEN = {
+		einblenden: [ 'Einblenden', [ { t: 0.05, o: 0 }, { t: 0.3, o: 1 } ] ],
+		unten: [ 'Von unten', [ { t: 0.05, o: 0, y: 60, c: [ 0, 0, 0.58, 1 ] }, { t: 0.3, o: 1, y: 0 } ] ],
+		links: [ 'Von links', [ { t: 0.05, o: 0, x: -80, c: [ 0, 0, 0.58, 1 ] }, { t: 0.3, o: 1, x: 0 } ] ],
+		rechts: [ 'Von rechts', [ { t: 0.05, o: 0, x: 80, c: [ 0, 0, 0.58, 1 ] }, { t: 0.3, o: 1, x: 0 } ] ],
+		groesser: [ 'Wachsen', [ { t: 0.05, o: 0, s: 0.8, c: [ 0.33, 0, 0.67, 1 ] }, { t: 0.3, o: 1, s: 1 } ] ],
+		durch: [ 'Ein- und ausblenden', [ { t: 0.05, o: 0 }, { t: 0.3, o: 1 }, { t: 0.7, o: 1 }, { t: 0.95, o: 0 } ] ]
+	};
+	var KF0 = { o: 1, x: 0, y: 0, s: 1, r: 0, e: 0 };
+	function kfVoll( a ) { return Object.assign( {}, KF0, a ); }
+	function teileEl( id ) { var d = fdoc(); return d && plan ? [].slice.call( d.querySelectorAll( '.plb-' + plan.name + '__' + id ) ) : []; }
+	function animAus() { var d = fdoc(); if ( ! d ) return; [].forEach.call( d.querySelectorAll( '[style]' ), function ( e ) { if ( e.closest( '.plb' ) ) { e.style.opacity = ''; e.style.transform = ''; } } ); }
+	function animVorschau() {
+		if ( ! plan ) return; animAus();
+		( function such( k ) {
+			if ( k.k && k.k.length && k.id !== plan.wurzel.id ) { var v = B.plInterp( k.k.map( kfVoll ), ZP ); teileEl( k.id ).forEach( function ( e ) { e.style.opacity = v.o; e.style.transform = 'translate(' + v.x + 'px,' + v.y + 'px) scale(' + v.s + ') rotate(' + v.r + 'deg)'; } ); }
+			( k.kinder || [] ).forEach( such );
+		} )( plan.wurzel );
+		rahmenZeichnen();
+	}
+	function zeitZeichnen() {
+		var box = $( 'zSpuren' ); if ( ! box || ! plan ) return;
+		$( 'zP' ).value = String( Math.round( ZP * 1000 ) ); $( 'zPout' ).textContent = Math.round( ZP * 100 ) + ' %';
+		var h = '';
+		( function zeile( k, tiefe ) {
+			if ( k.id !== plan.wurzel.id ) {
+				var name = k.platzhalter || k.titel || TYPEN[ k.typ ], an = k.id === auswahl ? ' on' : '';
+				var rauten = ( k.k || [] ).map( function ( q, i ) { return '<i class="zkf' + ( zSel && zSel.id === k.id && zSel.k === q ? ' on' : '' ) + '" data-id="' + k.id + '" data-i="' + i + '" style="left:' + ( q.t * 100 ) + '%" title="' + Math.round( q.t * 100 ) + ' %"></i>'; } ).join( '' );
+				var spanne = k.k && k.k.length > 1 ? '<b class="zspan" style="left:' + ( k.k[ 0 ].t * 100 ) + '%;width:' + ( ( k.k[ k.k.length - 1 ].t - k.k[ 0 ].t ) * 100 ) + '%"></b>' : '';
+				h += '<div class="zn' + an + '" data-id="' + k.id + '" style="padding-left:' + ( 8 + ( tiefe - 1 ) * 14 ) + 'px"></div><div class="zt' + an + '" data-id="' + k.id + '"><div class="zbahn">' + spanne + rauten + '</div></div>';
+			}
+			( k.kinder || [] ).forEach( function ( c ) { zeile( c, tiefe + 1 ); } );
+		} )( plan.wurzel, 0 );
+		box.innerHTML = h + '<div class="zph" id="zph"></div>';
+		// Namen als Text setzen (nie als HTML)
+		var n = 0; ( function namen( k ) { if ( k.id !== plan.wurzel.id ) { box.querySelectorAll( '.zn' )[ n++ ].textContent = k.platzhalter || k.titel || TYPEN[ k.typ ]; } ( k.kinder || [] ).forEach( namen ); } )( plan.wurzel );
+		zphSetzen();
+	}
+	function zphSetzen() { var ph = $( 'zph' ), b = $( 'zSpuren' ).querySelector( '.zbahn' ); if ( ! ph || ! b ) return; var r = b.getBoundingClientRect(), o = $( 'zSpuren' ).getBoundingClientRect(); ph.style.left = ( r.left - o.left + ZP * r.width ) + 'px'; }
+	function setzeZP( p ) { ZP = Math.max( 0, Math.min( 1, p ) ); $( 'zP' ).value = String( Math.round( ZP * 1000 ) ); $( 'zPout' ).textContent = Math.round( ZP * 100 ) + ' %'; zphSetzen(); animVorschau(); }
+	function zKnoten() { var f = finde( plan.wurzel, auswahl, null ); return f && f.eltern ? f.k : null; }
+	function zSelOk() { if ( ! zSel ) return null; var f = finde( plan.wurzel, zSel.id, null ); if ( ! f || ! f.k.k || f.k.k.indexOf( zSel.k ) < 0 ) { zSel = null; return null; } return f.k; }
+	// nach neu() sind die Objekte neu: Auswahl über Kennung und Lage wiederfinden
+	function zNachNeu( id, t ) { var f = finde( plan.wurzel, id, null ); zSel = null; if ( f && f.k.k ) f.k.k.forEach( function ( q ) { if ( Math.abs( q.t - t ) < 1e-6 ) zSel = { id: id, k: q }; } ); }
+	function kfSetzen() {
+		var k = zKnoten(); if ( ! k ) { msg( 'Erst ein Teil wählen (im View oder im Aufbau), dann Keyframe setzen.', true ); return; }
+		var ks = ( k.k || [] ).map( kfVoll ), da = ks.filter( function ( q ) { return Math.abs( q.t - ZP ) < 0.005; } )[ 0 ];
+		if ( ! da ) { var v = ks.length ? B.plInterp( ks, ZP ) : KF0; k.k = ( k.k || [] ).concat( [ { t: Math.round( ZP * 1000 ) / 1000, o: v.o, x: Math.round( v.x ), y: Math.round( v.y ), s: v.s, r: Math.round( v.r ), e: 0 } ] ); }
+		var t = da ? da.t : Math.round( ZP * 1000 ) / 1000; neu(); zNachNeu( k.id, t ); zeitZeichnen(); eigenschaftenZeichnen();
+	}
+	function zVorlage( v ) {
+		var k = zKnoten(); if ( ! k || ! ZVORLAGEN[ v ] ) { msg( 'Erst ein Teil wählen, dann eine Vorlage anwenden.', true ); return; }
+		k.k = ZVORLAGEN[ v ][ 1 ].map( function ( q ) { return kfVoll( q ); } ); zSel = null; neu(); zeitZeichnen();
+		msg( 'Vorlage „' + ZVORLAGEN[ v ][ 0 ] + '“ auf „' + ( k.platzhalter || k.titel || TYPEN[ k.typ ] ) + '“ angewendet. Keyframes in der Timeline anpassen.' );
+	}
+	function uebergangSetzen( q, i ) { var u = UEBERGAENGE[ i ]; q.e = u[ 1 ]; if ( u[ 2 ] ) q.c = u[ 2 ].slice(); else delete q.c; }
+	function uebergangVon( q ) { for ( var i = 0; i < UEBERGAENGE.length; i++ ) { var u = UEBERGAENGE[ i ]; if ( u[ 2 ] ? q.c && u[ 2 ].every( function ( v, j ) { return Math.abs( v - q.c[ j ] ) < 0.001; } ) : ! q.c && ( q.e || 0 ) === u[ 1 ] ) return String( i ); } return q.c ? 'eigen' : '0'; }
+	// Felder des gewählten Keyframes (rechts)
+	function kfFelder( box ) {
+		var k = zSelOk(); if ( ! k ) return;
+		var q = zSel.k, sec = document.createElement( 'section' ), h = document.createElement( 'h2' );
+		h.textContent = 'Keyframe bei ' + Math.round( q.t * 100 ) + ' %'; sec.appendChild( h );
+		var r = document.createElement( 'div' ); r.className = 'raster';
+		[ [ 'o', 'Deckkraft (%)', 100 ], [ 's', 'Größe (%)', 100 ], [ 'x', 'X (px)', 1 ], [ 'y', 'Y (px)', 1 ], [ 'r', 'Drehung (°)', 1 ], [ 't', 'Lage (%)', 100 ] ].forEach( function ( f ) {
+			var i = eingabe( 'number', Math.round( ( q[ f[ 0 ] ] !== undefined ? q[ f[ 0 ] ] : KF0[ f[ 0 ] ] ) * f[ 2 ] * 10 ) / 10, function ( v ) { var t = f[ 0 ] === 't' ? v / 100 : q.t; q[ f[ 0 ] ] = v / f[ 2 ]; neu(); zNachNeu( k.id, Math.max( 0, Math.min( 1, t ) ) ); zeitZeichnen(); eigenschaftenZeichnen(); animVorschau(); } );
+			i.setAttribute( 'data-kf', f[ 0 ] ); r.appendChild( feld( f[ 1 ], i ) );
+		} );
+		var ue = {}; UEBERGAENGE.forEach( function ( u, i ) { ue[ i ] = u[ 0 ]; } ); if ( uebergangVon( q ) === 'eigen' ) ue.eigen = 'Eigene Kurve';
+		var s = auswahlFeld( ue, uebergangVon( q ), function ( v ) { if ( v === 'eigen' ) return; uebergangSetzen( q, +v ); var t = q.t; neu(); zNachNeu( k.id, t ); zeitZeichnen(); animVorschau(); } );
+		s.setAttribute( 'data-kf', 'e' ); var l = feld( 'Übergang zum nächsten Keyframe', s ); l.style.gridColumn = '1 / -1'; r.appendChild( l );
+		sec.appendChild( r );
+		var weg = document.createElement( 'button' ); weg.className = 'klein rot'; weg.textContent = 'Keyframe löschen'; weg.addEventListener( 'click', kfLoeschen ); sec.appendChild( weg );
+		box.insertBefore( sec, box.children[ 1 ] || null );
+	}
+	function kfLoeschen() { var k = zSelOk(); if ( ! k ) return; k.k = k.k.filter( function ( q ) { return q !== zSel.k; } ); if ( ! k.k.length ) delete k.k; zSel = null; neu(); zeitZeichnen(); eigenschaftenZeichnen(); animVorschau(); }
+	// Rechtsklick auf eine Raute: Übergänge
+	function zMenue( x, y, id, q ) {
+		var alt = document.getElementById( 'zmenue' ); if ( alt ) alt.remove();
+		var m = document.createElement( 'div' ); m.id = 'zmenue'; m.className = 'zmenue'; m.setAttribute( 'role', 'menu' );
+		UEBERGAENGE.forEach( function ( u, i ) { var b = document.createElement( 'button' ); b.textContent = u[ 0 ]; b.setAttribute( 'role', 'menuitem' ); b.addEventListener( 'click', function () { m.remove(); uebergangSetzen( q, i ); var t = q.t; neu(); zNachNeu( id, t ); zeitZeichnen(); eigenschaftenZeichnen(); animVorschau(); } ); m.appendChild( b ); } );
+		var d = document.createElement( 'button' ); d.textContent = 'Keyframe löschen'; d.className = 'rot'; d.addEventListener( 'click', function () { m.remove(); kfLoeschen(); } ); m.appendChild( d );
+		document.body.appendChild( m ); var r = m.getBoundingClientRect();
+		m.style.left = Math.min( x, innerWidth - r.width - 8 ) + 'px'; m.style.top = Math.min( y, innerHeight - r.height - 8 ) + 'px';
+		m.querySelector( 'button' ).focus();
+	}
+	document.addEventListener( 'pointerdown', function ( e ) { var m = document.getElementById( 'zmenue' ); if ( m && ! m.contains( e.target ) ) m.remove(); }, true );
+	document.addEventListener( 'keydown', function ( e ) { var m = document.getElementById( 'zmenue' ); if ( m && e.key === 'Escape' ) m.remove(); }, true );
+	$( 'zSpuren' ).addEventListener( 'contextmenu', function ( e ) {
+		var r = e.target.closest( '.zkf' ); if ( ! r ) return; e.preventDefault();
+		var f = finde( plan.wurzel, r.dataset.id, null ), q = f && f.k.k[ +r.dataset.i ]; if ( ! q ) return;
+		auswahl = f.k.id; zSel = { id: f.k.id, k: q }; baumZeichnen(); eigenschaftenZeichnen(); zeitZeichnen(); zMenue( e.clientX, e.clientY, f.k.id, q );
+	} );
+	$( 'zSpuren' ).addEventListener( 'pointerdown', function ( e ) {
+		if ( e.button !== 0 ) return;
+		var r = e.target.closest( '.zkf' ), zeile = e.target.closest( '.zn,.zt' ); if ( ! zeile ) return;
+		var id = zeile.dataset.id; if ( id !== auswahl ) { auswahl = id; baumZeichnen(); }
+		var bahn = zeile.classList.contains( 'zt' ) ? zeile.querySelector( '.zbahn' ) : null;
+		var tVon = function ( ev ) { var b = bahn.getBoundingClientRect(); return Math.max( 0, Math.min( 1, ( ev.clientX - b.left ) / ( b.width || 1 ) ) ); };
+		if ( r ) {
+			var f = finde( plan.wurzel, id, null ), q = f.k.k[ +r.dataset.i ]; zSel = { id: id, k: q }; e.preventDefault();
+			var x0 = e.clientX, los = false;
+			r.setPointerCapture( e.pointerId );
+			var mv = function ( ev ) { if ( ! los && Math.abs( ev.clientX - x0 ) < 3 ) return; los = true; q.t = Math.round( tVon( ev ) * 1000 ) / 1000; r.style.left = ( q.t * 100 ) + '%'; r.title = Math.round( q.t * 100 ) + ' %'; setzeZP( q.t ); };
+			var up = function () { r.removeEventListener( 'pointermove', mv ); r.removeEventListener( 'pointerup', up ); var t = q.t; if ( los ) neu(); else setzeZP( q.t ); zNachNeu( id, t ); zeitZeichnen(); eigenschaftenZeichnen(); animVorschau(); };
+			r.addEventListener( 'pointermove', mv ); r.addEventListener( 'pointerup', up );
+			return;
+		}
+		zSel = null; eigenschaftenZeichnen();
+		if ( ! bahn ) { zeitZeichnen(); return; }
+		setzeZP( tVon( e ) ); zeitZeichnen();
+		bahn.setPointerCapture( e.pointerId );
+		var mv2 = function ( ev ) { setzeZP( tVon( ev ) ); };
+		var up2 = function () { bahn.removeEventListener( 'pointermove', mv2 ); bahn.removeEventListener( 'pointerup', up2 ); };
+		bahn.addEventListener( 'pointermove', mv2 ); bahn.addEventListener( 'pointerup', up2 );
+	} );
+	$( 'zP' ).addEventListener( 'input', function () { setzeZP( +$( 'zP' ).value / 1000 ); } );
+	$( 'zKf' ).addEventListener( 'click', kfSetzen );
+	( function () { var o = { '': 'Vorlage anwenden …' }; Object.keys( ZVORLAGEN ).forEach( function ( k ) { o[ k ] = ZVORLAGEN[ k ][ 0 ]; } ); opts( $( 'zVorlage' ), o, '' ); } )();
+	$( 'zVorlage' ).addEventListener( 'change', function () { var v = $( 'zVorlage' ).value; $( 'zVorlage' ).value = ''; if ( v ) zVorlage( v ); } );
 
 	window.__bloecke = { plan: function () { return plan; }, auswahl: function ( id ) { auswahl = id; baumZeichnen(); eigenschaftenZeichnen(); }, setzePlan: setzePlan };
 	setzePlan( kopie( B.VORLAGEN.zeitstrahl ) );
