@@ -19,7 +19,16 @@
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:14px/1.4 "Instrument Sans",system-ui,sans-serif;overflow:hidden}
 .app{display:grid;height:100%;grid-template-rows:auto minmax(0,1fr) var(--tlh,236px);grid-template-columns:minmax(0,1fr) var(--sw,296px);grid-template-areas:"top top" "stage side" "tl tl"}
-.top{grid-area:top;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.top{grid-area:top;display:grid;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);container-type:inline-size}
+.top .zeile{display:flex;flex-wrap:nowrap;align-items:center;gap:14px;min-width:0;overflow-x:auto;scrollbar-width:none}.top .zeile::-webkit-scrollbar{display:none}
+.top .grp,.top .seg,.top .brand{flex:none;flex-wrap:nowrap}
+#abschnitt{gap:8px}#scSel{width:230px;text-overflow:ellipsis}@container (max-width:1180px){#scSel{width:170px}}
+#ver{min-width:9.5em;text-align:left}#ver[hidden]{display:inline-block;visibility:hidden}
+#abschnitt,#scGrp{flex:0 1 auto;min-width:0}.seitelbl{flex:0 1 170px;min-width:0}
+@container (max-width:1360px){#adds .lbl{display:none}#adds button{padding-inline:9px}}
+@container (max-width:1500px){#aktionen .lbl{display:none}#openEx .lbl{display:inline}}
+@container (max-width:1180px){[aria-label=Ansicht] .lbl{display:none}}
+@container (max-width:900px){#ver{display:none!important}}
 .brand{display:flex;align-items:center;gap:6px;font-weight:700}
 .brand svg{width:26px;height:26px;flex:none}
 .brand input{font:600 15px/1.2 inherit;color:inherit;background:none;border:1px solid transparent;border-radius:7px;padding:6px 8px;width:180px}
@@ -82,7 +91,6 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .f input[type=color]{padding:2px;height:36px;cursor:pointer}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px}
 .chk input{width:18px;height:18px;accent-color:var(--sel)}
-#scGrp.one #scSel{display:none}
 .seitelbl{font-size:12px;color:var(--mute);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .start{position:fixed;inset:0;z-index:110;background:var(--bg);overflow:auto}.stin{max-width:980px;margin:0 auto;padding:28px 24px 40px;display:grid;gap:14px}.sthd{display:flex;align-items:center;justify-content:space-between}.sthd h2{margin:0;font-size:22px}.stak{display:flex;flex-wrap:wrap;gap:8px}.start h3{margin:10px 0 0;font-size:14px;color:var(--mute)}.stkarten{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}.stk{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:8px;align-content:start}.stk.on{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel)}.stk h4{margin:0;font-size:15px}.stk .tip{margin:0}.stsz{display:grid;gap:4px}.stsz button{text-align:left;justify-content:flex-start;gap:8px}.stsz button span{color:var(--mute);min-width:18px}.stsz button[aria-current]{background:color-mix(in srgb,var(--sel) 14%,var(--bg))}.stzl{display:grid;gap:6px}.stzl button{display:grid;justify-items:start;text-align:left;height:auto;padding:8px 12px;gap:2px}.stzl span{font-size:12px;color:var(--mute)}
 .tip{font-size:13px;color:var(--mute);margin:0}
@@ -172,36 +180,43 @@ body{overflow:auto}
 <body>
 <div class="app">
 <header class="top">
+  <!-- Zeile 1: Projekt, Abschnitt, Ansicht, Senden. Feste Reihenfolge, nichts bricht um (bei wenig Platz verschwinden nur Beschriftungen) -->
+  <div class="zeile">
   <div class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="6" fill="#15171c" stroke="var(--line)" stroke-width="1"/><path d="M6 18h14" stroke="#fff" stroke-width="1.6"/><path d="M9 14.5l3.5 3.5L9 21.5 5.5 18z" fill="#ff5b2e"/><path d="M18 4.5l3 3-3 3-3-3z" fill="#2f5bff"/></svg><button class="ic" id="home" title="Startbildschirm: Seiten und Szenen (Umschalt+Cmd/Strg+H)" aria-label="Startbildschirm"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button><input id="docName" aria-label="Projektname" value="Website Planer"><button id="ver" class="app-only lnk" title="Was ist neu?" aria-label="Version und Neuigkeiten" hidden></button></div>
-  <div class="grp" id="adds">
-    <button data-add="h" title="Überschrift hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M5 6h14M12 6v13"/></svg>Überschrift</button>
-    <button data-add="p" title="Text hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Text</button>
-    <button data-add="box" title="Farbfläche hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>Fläche</button>
-    <button data-add="img" title="Bild hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 5 5 2-2 6 6"/><circle cx="15.5" cy="9" r="1.5"/></svg>Bild</button>
-    <button data-add="svg" title="SVG importieren: wird in einzelne Elemente zerlegt, die du einzeln animieren kannst"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l5-14 5 9 3-5 3 10z"/><circle cx="18" cy="5" r="1.6"/></svg>SVG</button>
-    <button data-add="vid" title="Video hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Video</button>
-    <button data-add="btn" title="Button hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="5"/></svg>Button</button>
-    <button data-add="wp" title="WordPress-Block frei platzieren, zum Beispiel Liste, Zitat, Tabelle oder Spalten"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg>Block</button>
-  </div>
-  <div class="seg" role="group" aria-label="Abschnitt" id="modus" title="Frei: Elemente frei platzieren und per Scroll animieren. Fluss: normale WordPress-Blöcke untereinander, ohne Zusatz-Code."><button data-modus="frei" aria-pressed="true">Frei</button><button data-modus="fluss" aria-pressed="false">Fluss</button></div>
-  <div class="grp" id="scGrp"><span id="seiteLbl" class="seitelbl"></span><select id="scSel" aria-label="Szene"></select><button class="ic" id="scAdd" title="Szene hinzufügen" aria-label="Szene hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  <div class="grp" id="abschnitt"><div class="seg" role="group" aria-label="Abschnitt" id="modus" title="Frei: Elemente frei platzieren und per Scroll animieren. Fluss: normale WordPress-Blöcke untereinander, ohne Zusatz-Code."><button data-modus="frei" aria-pressed="true">Frei</button><button data-modus="fluss" aria-pressed="false">Fluss</button></div>
+  <div class="grp" id="scGrp"><select id="scSel" aria-label="Szene"></select><button class="ic" id="scAdd" title="Szene hinzufügen" aria-label="Szene hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><span id="seiteLbl" class="seitelbl"></span></div></div>
+  <div class="sp"></div>
   <div class="seg" role="group" aria-label="Ansicht">
-    <button id="bpD" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>Desktop</button>
-    <button id="bpM" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg>Mobil</button>
+    <button id="bpD" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg><span class="lbl">Desktop</span></button>
+    <button id="bpM" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><span class="lbl">Mobil</span></button>
   </div>
+  <div class="grp" id="aktionen">
+    <button id="openWp" class="app-only"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5 9l4 10 3-8 3 8 4-10"/></svg><span class="lbl">WordPress</span></button>
+    <button id="openPv"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl">Vorschau</span></button>
+    <button id="openIm"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg><span class="lbl">Import</span></button>
+    <button id="openEx" class="pri"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 19h16"/></svg><span class="lbl">Export für WordPress</span></button>
+  </div>
+  </div>
+  <!-- Zeile 2: Werkzeuge links, Zoom und Verlauf rechts -->
+  <div class="zeile">
+  <div class="grp" id="adds">
+    <button data-add="h" title="Überschrift hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M5 6h14M12 6v13"/></svg><span class="lbl">Überschrift</span></button>
+    <button data-add="p" title="Text hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span class="lbl">Text</span></button>
+    <button data-add="box" title="Farbfläche hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/></svg><span class="lbl">Fläche</span></button>
+    <button data-add="img" title="Bild hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 5 5 2-2 6 6"/><circle cx="15.5" cy="9" r="1.5"/></svg><span class="lbl">Bild</span></button>
+    <button data-add="svg" title="SVG importieren: wird in einzelne Elemente zerlegt, die du einzeln animieren kannst"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l5-14 5 9 3-5 3 10z"/><circle cx="18" cy="5" r="1.6"/></svg><span class="lbl">SVG</span></button>
+    <button data-add="vid" title="Video hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><span class="lbl">Video</span></button>
+    <button data-add="btn" title="Button hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="5"/></svg><span class="lbl">Button</span></button>
+    <button data-add="wp" title="WordPress-Block frei platzieren, zum Beispiel Liste, Zitat, Tabelle oder Spalten"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg><span class="lbl">Block</span></button>
+  </div>
+  <div class="sp"></div>
   <div class="grp zm" title="Zoom der Fläche (Strg + Mausrad)"><input type="range" id="zmF" min="20" max="200" step="10" value="100" aria-label="Zoom der Fläche"><output id="zmFo" for="zmF"></output><button id="zmFit" aria-label="Fläche einpassen" title="Fläche ins Fenster einpassen">Einpassen</button></div>
-  <div class="grp">
+  <div class="grp" id="verlauf">
     <button class="ic" id="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg></button>
     <button class="ic" id="redo" title="Wiederholen (Strg+Umschalt+Z)" aria-label="Wiederholen"><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/></svg></button>
     <button class="ic" id="theme" title="Erscheinungsbild: wie System" aria-label="Erscheinungsbild: wie System"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 000 16z" fill="currentColor"/></svg></button>
     <button class="ic" id="tour" title="Tour durch die App" aria-label="Tour durch die App"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.2-1.5 2.3"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg></button>
   </div>
-  <div class="sp"></div>
-  <div class="grp">
-    <button id="openWp" class="app-only"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5 9l4 10 3-8 3 8 4-10"/></svg>WordPress</button>
-    <button id="openPv"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Vorschau</button>
-    <button id="openIm"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Import</button>
-    <button id="openEx" class="pri"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 19h16"/></svg>Export für WordPress</button>
   </div>
 </header>
 

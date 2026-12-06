@@ -1,6 +1,7 @@
 # Änderungen
 
 ## [0.0.1-beta-8]
+- Ruhige obere Leiste: zwei feste Zeilen, Knöpfe bleiben an ihrem Platz. Bei wenig Platz verschwinden nur die Beschriftungen.
 - Block-Editor in WordPress: Der Schritt-Regler zeigt die Szene wieder an jedem Keyframe (Plugin 1.6.1).
 - Handy: Seitliche Bewegungen bleiben im Bild, wenn sie es auf Desktop tun (Video in /szene-2/ ragte rechts heraus).
 - Handy: animierte Szenen (zum Beispiel Video per Scroll) behalten die Scroll-Strecke von Desktop. Vorher war die Szene auf dem Handy so kurz, dass das Video in wenigen Pixeln durchsprang. Seite nach dem Update neu senden.
