@@ -153,6 +153,16 @@ wp.{config, connect, disconnect, pages, pull, push, upload}`. Menü → IPC `men
 - Anzeige: `renderFlow()`, raw in `<iframe sandbox="allow-same-origin" srcdoc>` mit CSP `default-src 'none'` (`fbDoc`).
 - Senden: `doc.wp.ganz` → alle Abschnitte mit `buildBlocks()` aneinander → `wp.push({ inhalt })` ersetzt den ganzen Inhalt.
 
+### 4.5c Alle Core-Blöcke (ZUS-37)
+- Nur Desktop-App: `gbLaden()` lädt `renderer/vendor/gutenberg.css`, `gutenberg.js` (offizielle `@wordpress/*`-Pakete, Versionen von WordPress 7.0 per `overrides` festgelegt), `bauplan.js` und `vendor/plugin-bloecke.js`. Die Browser-Version lädt nichts davon und zeigt die Ansicht aus 4.5b.
+- Bundle bauen: `cd tools/gutenberg && npm install && npm run build` (esbuild, ein IIFE). Weggelassen: `@wordpress/vips`, `@wordpress/video-conversion`, Zeitzonendaten. Deutsch: `tools/gutenberg/sprache/de_DE.json` (JS-Übersetzungen + Block-Titel aus de_DE.po von WordPress).
+- `window.PlGutenberg`: `oeffnen(el,{html,inspektor,mediaUpload,onChange})`, `blockTypen()`, `pruefen(html)`, `normalisieren(html)`, `erzeuge(name,attrs,inner)`, `setzeApi(fn)`. Außerdem `window.wp` (blocks, element, blockEditor, components, i18n, data, compose, hooks) wie in WordPress.
+- Datenmodell unverändert: `onChange` liefert `serialize()`-Markup, `gbUebernehmen()` macht daraus mit `teile()`/`zuBlock()` wieder `doc.bl`. Export, Senden, Speichern wie 4.5b. Rückgängig über den App-Verlauf (Editor wird neu aufgebaut, wenn `flowBlocks()` vom zuletzt gesehenen Stand abweicht).
+- Medien: `gbMedien()` liest Dateien als data-URL (Bilder > 1600 px verkleinert). `wpPush()` lädt data-URLs in `raw`-Blöcken vor dem Senden hoch und ersetzt sie durch die URL der Mediathek.
+- API-Anfragen der Blöcke (`apiFetch`) beantwortet das Bundle offline mit leeren Daten; nichts geht ins Netz.
+- Eigene Blöcke: `scripts/plugin-bloecke.js` baut `vendor/plugin-bloecke.js` aus `slider/editor.js`, `bausteine/editor.js`, `block.json`, `regeln.json`, CSS des Plugins (Test prüft Aktualität). Baupläne: `NB.bausteine.liste()` der verbundenen Website, sonst zuletzt geladene (`localStorage['scrollplaner-bausteine']`); CSS aus `Bauplan.css()`.
+- Version: Neuere Gutenberg-Pakete speichern manche Blöcke anders, als ältere WordPress-Versionen erwarten (z. B. Cover, Datei). Deshalb die Pakete der ältesten unterstützten WordPress-Version nehmen; neuere WordPress-Versionen lesen älteres Markup über ihre Deprecations. Prüfung: `test/e2e/echtes-wp.test.js` (ZUS-36).
+
 ### 4.6 Direkt verbinden (`verbinden.js`, ZUS-02/03)
 - „Im Browser verbinden“: `finden(url)` liest aus dem REST-Index `authentication['application-passwords'].endpoints.authorization` (nur gleiche Website, https bzw. localhost),
   `anfrage()` erzeugt Einmal-Code (24 Byte) und öffnet `authorize-application.php?app_name=Website Planer (Gerät, Zeit)&app_id=<feste UUID>&success_url=scrollplaner://verbunden?state=…&reject_url=scrollplaner://abgelehnt?state=…`.

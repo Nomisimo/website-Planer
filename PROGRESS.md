@@ -90,6 +90,7 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-30 bis ZUS-34 Bedienung (Mehrfachauswahl Timeline, Rahmen, Zoom 1 %, nicht markierbar, Vorschau ganze Seite, ziehbare Bereiche) · 05.12.2026, test/editor-bedienung2.test.js
 - [x] ZUS-35 Rechtsklick-Menü und „/“-Befehl · 05.12.2026, test/editor-einfuegen.test.js
 - [x] ZUS-36 Gruppen in der Timeline einklappbar · 05.12.2026, test/editor-timeline-gruppen.test.js
+- [x] ZUS-37 Alle Core-Blöcke mit eingebautem Gutenberg-Editor (nur Desktop-App), eigene Blöcke darin · 05.12.2026, test/editor-alle-bloecke.test.js, test/e2e/wordpress.test.js, test/e2e/echtes-wp.test.js (WordPress 7.1, 66 Blöcke gültig)
 - [x] Release 0.0.1-beta-1: Version, Release-Schritt im Build-Workflow (Pre-Release mit allen Builds und Plugin-ZIP) · 05.12.2026
 
 ## Phase X – Abschluss

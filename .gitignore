@@ -9,3 +9,4 @@ lokal/
 *.AppImage
 Thumbs.db
 e2e/erkundung/
+tools/gutenberg/meta.json
