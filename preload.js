@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('planer', {
   isApp: true,
   platform: process.platform,
   openProject: () => ipcRenderer.invoke('project:open'),
+  openPath: (p) => ipcRenderer.invoke('project:openPath', p),
   saveProject: (text, p, name) => ipcRenderer.invoke('project:save', text, p, name),
   saveText: (name, text) => ipcRenderer.invoke('file:saveText', name, text),
   exportSite: (html, name) => ipcRenderer.invoke('site:export', html, name),

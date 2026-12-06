@@ -72,7 +72,7 @@ function buildMenu() {
     ] },
     { label: 'WordPress', submenu: [item('Verbindung und Seiten …', 'wp', 'CmdOrCtrl+Shift+W'), item('Code-Export anzeigen …', 'export'), { type: 'separator' }, { label: 'Blöcke bauen …', accelerator: 'CmdOrCtrl+Shift+B', click: () => openBloecke() }] },
     { label: 'Ansicht', submenu: [
-      item('Vorschau', 'preview', 'CmdOrCtrl+P'), item('Lineal ein/aus', 'lineal', 'CmdOrCtrl+Shift+R'), { type: 'separator' },
+      item('Startbildschirm', 'start', 'CmdOrCtrl+Shift+H'), item('Vorschau', 'preview', 'CmdOrCtrl+P'), item('Lineal ein/aus', 'lineal', 'CmdOrCtrl+Shift+R'), { type: 'separator' },
       { label: 'Erscheinungsbild', submenu: [['themeSystem', 'Wie System', 'system'], ['themeLight', 'Hell', 'light'], ['themeDark', 'Dunkel', 'dark']].map(([c, l, t]) => ({ label: l, type: 'radio', checked: nativeTheme.themeSource === t, click: () => send(c) })) },
       { type: 'separator' },
       { role: 'resetZoom', label: 'Originalgröße' }, { role: 'zoomIn', label: 'Vergrößern' }, { role: 'zoomOut', label: 'Verkleinern' }, { type: 'separator' },
@@ -111,7 +111,7 @@ const filters = [{ name: 'Website-Planer-Projekt', extensions: ['scrollplaner'] 
 /* ---------- Version, „Was ist neu?“, Update-Hinweis (Planer-Familie, REL-02/03) ---------- */
 ipcMain.handle('app:info', () => {
   let md = ''; try { md = fs.readFileSync(path.join(__dirname, 'CHANGELOG.md'), 'utf8'); } catch (_) {}
-  return { version: app.getVersion(), neu: update.changelogAbschnitt(md, app.getVersion()) };
+  return { version: app.getVersion(), neu: update.changelogAbschnitt(md, app.getVersion()), start: process.env.PLANER_KEIN_START !== '1' };
 });
 ipcMain.handle('app:update', () => (process.env.PLANER_KEIN_UPDATE === '1' ? null : update.pruefen(app.getVersion(), fetch, process.env.PLANER_UPDATE_URL || update.RELEASES)));
 
@@ -121,6 +121,12 @@ ipcMain.handle('project:open', async () => {
   const p = r.filePaths[0];
   const istProjekt = /\.(scrollplaner|json)$/i.test(p), text = fs.readFileSync(p, 'utf8');
   return { path: istProjekt ? p : null, text: istProjekt ? projekt.aufloesen(text, p) : text };
+});
+// ZUS-52: zuletzt geöffnetes Projekt ohne Dialog öffnen (nur Projektdateien, die es noch gibt)
+ipcMain.handle('project:openPath', async (_e, p) => {
+  if (typeof p !== 'string' || !path.isAbsolute(p) || !/\.(scrollplaner|json)$/i.test(p)) throw new Error('Das ist keine Projektdatei.');
+  if (!fs.existsSync(p)) throw new Error('Die Datei gibt es nicht mehr.');
+  return { path: p, text: projekt.aufloesen(fs.readFileSync(p, 'utf8'), p) };
 });
 ipcMain.handle('project:save', async (_e, text, p, name) => {
   if (!p) {

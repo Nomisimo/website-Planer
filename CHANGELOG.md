@@ -1,12 +1,13 @@
 # Änderungen
 
 ## [0.0.1-beta-7]
+- Startbildschirm (Haus-Knopf, Umschalt+Cmd/Strg+H): Seiten mit ihren Szenen, zuletzt geöffnete Projekte. Szenen-Auswahl nach Seite gruppiert, Vorschau merkt sich „Alle Szenen der Seite“.
 - Videos per Scroll laufen ruhiger: kein Stau mehr beim schnellen Scrollen (Seite nach dem Update neu senden).
 - SVG-Linien zeichnen sich beim Scrollen: im Keyframe „Pfad zeichnen %“ setzen, „Richtung umkehren“ am Element.
 - „Blöcke bauen“: Keyframe-Timeline für jedes Teil (Deckkraft, Lage, Größe, Drehung, Übergänge, Vorlagen). Auf der Website läuft jedes Teil nach seiner Lage im Bild.
 - Timeline: Kurven-Spur unter einem Element aufklappen, Kurven direkt ziehen, Rechtsklick auf einen Anker wendet Presets an.
 - „Blöcke bauen“ als freie Fläche: Teile im View anklicken und ziehen, Griffe ändern die Größe, Einrasten, Pfeiltasten, Cmd/Strg+Z. Gruppen mit Anordnung „Frei“, auf dem Handy untereinander. „Leer“ und die neue Vorlage „Freie Fläche“ starten frei.
-- Plugin 1.6.0 (freie Anordnung in eigenen Blöcken): nach dem Update auch das Plugin-ZIP installieren.
+- Plugin 1.6.0 (freie Anordnung und Keyframes in eigenen Blöcken, Pfad zeichnen, ruhigere Videos): nach dem Update auch das Plugin-ZIP installieren.
 
 ## [0.0.1-beta-6]
 - Normale Blöcke im echten Block-Editor von WordPress (alle Core-Blöcke, auch eigene Blöcke).

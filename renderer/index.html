@@ -83,6 +83,8 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .chk{display:flex;gap:8px;align-items:center;font-size:14px}
 .chk input{width:18px;height:18px;accent-color:var(--sel)}
 #scGrp.one #scSel{display:none}
+.seitelbl{font-size:12px;color:var(--mute);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.start{position:fixed;inset:0;z-index:110;background:var(--bg);overflow:auto}.stin{max-width:980px;margin:0 auto;padding:28px 24px 40px;display:grid;gap:14px}.sthd{display:flex;align-items:center;justify-content:space-between}.sthd h2{margin:0;font-size:22px}.stak{display:flex;flex-wrap:wrap;gap:8px}.start h3{margin:10px 0 0;font-size:14px;color:var(--mute)}.stkarten{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}.stk{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:8px;align-content:start}.stk.on{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel)}.stk h4{margin:0;font-size:15px}.stk .tip{margin:0}.stsz{display:grid;gap:4px}.stsz button{text-align:left;justify-content:flex-start;gap:8px}.stsz button span{color:var(--mute);min-width:18px}.stsz button[aria-current]{background:color-mix(in srgb,var(--sel) 14%,var(--bg))}.stzl{display:grid;gap:6px}.stzl button{display:grid;justify-items:start;text-align:left;height:auto;padding:8px 12px;gap:2px}.stzl span{font-size:12px;color:var(--mute)}
 .tip{font-size:13px;color:var(--mute);margin:0}
 h3.sub{font-size:14px;font-weight:600;margin:20px 0 4px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -167,7 +169,7 @@ body{overflow:auto}
 <body>
 <div class="app">
 <header class="top">
-  <div class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="6" fill="#15171c" stroke="var(--line)" stroke-width="1"/><path d="M6 18h14" stroke="#fff" stroke-width="1.6"/><path d="M9 14.5l3.5 3.5L9 21.5 5.5 18z" fill="#ff5b2e"/><path d="M18 4.5l3 3-3 3-3-3z" fill="#2f5bff"/></svg><input id="docName" aria-label="Projektname" value="Website Planer"><button id="ver" class="app-only lnk" title="Was ist neu?" aria-label="Version und Neuigkeiten" hidden></button></div>
+  <div class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="6" fill="#15171c" stroke="var(--line)" stroke-width="1"/><path d="M6 18h14" stroke="#fff" stroke-width="1.6"/><path d="M9 14.5l3.5 3.5L9 21.5 5.5 18z" fill="#ff5b2e"/><path d="M18 4.5l3 3-3 3-3-3z" fill="#2f5bff"/></svg><button class="ic" id="home" title="Startbildschirm: Seiten und Szenen (Umschalt+Cmd/Strg+H)" aria-label="Startbildschirm"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button><input id="docName" aria-label="Projektname" value="Website Planer"><button id="ver" class="app-only lnk" title="Was ist neu?" aria-label="Version und Neuigkeiten" hidden></button></div>
   <div class="grp" id="adds">
     <button data-add="h" title="Überschrift hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M5 6h14M12 6v13"/></svg>Überschrift</button>
     <button data-add="p" title="Text hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Text</button>
@@ -177,7 +179,7 @@ body{overflow:auto}
     <button data-add="vid" title="Video hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Video</button>
     <button data-add="btn" title="Button hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="5"/></svg>Button</button>
   </div>
-  <div class="grp" id="scGrp"><select id="scSel" aria-label="Szene"></select><button class="ic" id="scAdd" title="Szene hinzufügen" aria-label="Szene hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  <div class="grp" id="scGrp"><span id="seiteLbl" class="seitelbl"></span><select id="scSel" aria-label="Szene"></select><button class="ic" id="scAdd" title="Szene hinzufügen" aria-label="Szene hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
   <div class="seg" role="group" aria-label="Ansicht">
     <button id="bpD" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>Desktop</button>
     <button id="bpM" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg>Mobil</button>
@@ -1148,7 +1150,10 @@ function dup(){const ids=selIds();if(!ids.length)return;const sg=selGruppe(),ng=
   multi=neu.length>1?neu:[];sel=neu[neu.length-1];selK=null;commit();renderAll()}
 function del(){const ids=selIds();doc.els=doc.els.filter(x=>!ids.includes(x.id));sel=null;multi=[];selK=null;commit();renderAll()}
 function renderAll(){renderCanvas();renderTL();renderPanel();$('#docName').value=doc.name;renderScenes()}
-function renderScenes(){const s=$('#scSel');if(!s||!scenes)return;s.innerHTML=scenes.map((d,i)=>`<option value="${i}"${i===cur?' selected':''}>${i+1}. ${(i===cur?doc:d).kind==='bloecke'?'Blöcke: ':''}${esc(i===cur?doc.name:d.name)}</option>`).join('');$('#scGrp').classList.toggle('one',scenes.length<2)}
+function renderScenes(){const s=$('#scSel');if(!s||!scenes)return;const g=seitenGruppen(),opt=i=>{const d=i===cur?doc:scenes[i];return `<option value="${i}"${i===cur?' selected':''}>${i+1}. ${d.kind==='bloecke'?'Blöcke: ':''}${esc(d.name)}</option>`};
+  s.innerHTML=g.length>1||g[0]&&g[0].wp?g.map(x=>`<optgroup label="${esc((x.wp?'Seite: ':'')+x.titel)}">${x.idx.map(opt).join('')}</optgroup>`).join(''):scenes.map((_,i)=>opt(i)).join('');
+  const a=g.find(x=>x.idx.includes(cur)),l=$('#seiteLbl');if(l){l.textContent=a&&a.wp?'Seite: '+a.titel:'';l.title=a&&a.wp?'Diese Szene gehört zur WordPress-Seite „'+a.titel+'“. Alle Seiten im Startbildschirm.':'';l.hidden=!(a&&a.wp)}
+  $('#scGrp').classList.toggle('one',scenes.length<2)}
 function goScene(i){syncScene();if(i===cur||!scenes[i])return;cur=i;doc=scenes[i];sel=null;selB=null;multi=[];selK=null;mcache.clear();guess();hist=[];fut=[];last=JSON.stringify(doc);ubtn();save();renderAll();flash(`Szene ${i+1} von ${scenes.length}: ${doc.name}`)}
 function addScene(){syncScene();blank();doc.name='Szene '+(scenes.length+1);scenes.push(doc);cur=scenes.length-1;sel=null;multi=[];selK=null;hist=[];fut=[];last='';commit();renderAll();flash(`Neue Szene ${cur+1} angelegt. Sie steht auf der Website unter der vorherigen.`)}
 function delScene(){if(!scenes||scenes.length<2)return;scenes.splice(cur,1);cur=Math.min(cur,scenes.length-1);doc=scenes[cur];sel=null;multi=[];selK=null;hist=[];fut=[];last=JSON.stringify(doc);ubtn();save();setDirty(true);renderAll();flash('Szene gelöscht.')}
@@ -1959,9 +1964,9 @@ function importText(txt,prefer){
   return `${doc.els.length} Elemente übernommen`+(added?`, ${added} neue aus WordPress unten angefügt`:'')+(gone?`, ${gone} in WordPress gelöschte entfernt`:'')+'.';
 }
 $('#openPv').onclick=()=>{
-  openModal('Vorschau',`<div class="seg" id="pvBp"><button data-b="d" aria-pressed="${bp==='d'}">Desktop</button><button data-b="m" aria-pressed="${bp==='m'}">Mobil</button></div><label class="zm" title="Bildschirmbreite der Vorschau">Breite <input type="range" id="pvW" min="320" max="2560" step="10" value="${W[bp]}" aria-label="Breite der Vorschau"><output id="pvWo">${W[bp]} px</output></label><div class="seg" id="pvUmf" role="group" aria-label="Umfang der Vorschau"><button data-u="s" aria-pressed="true">Diese Szene</button><button data-u="g" aria-pressed="false">Ganze Seite</button></div><span class="msg">Scrollen zum Testen</span>`,`<div class="pvs" id="pvs"></div>`,true);
+  openModal('Vorschau',`<div class="seg" id="pvBp"><button data-b="d" aria-pressed="${bp==='d'}">Desktop</button><button data-b="m" aria-pressed="${bp==='m'}">Mobil</button></div><label class="zm" title="Bildschirmbreite der Vorschau">Breite <input type="range" id="pvW" min="320" max="2560" step="10" value="${W[bp]}" aria-label="Breite der Vorschau"><output id="pvWo">${W[bp]} px</output></label><div class="seg" id="pvUmf" role="group" aria-label="Umfang der Vorschau"><button data-u="s" aria-pressed="true">Diese Szene</button><button data-u="g" aria-pressed="false">Alle Szenen der Seite</button></div><span class="msg">Scrollen zum Testen</span>`,`<div class="pvs" id="pvs"></div>`,true);
   /* ZUS-18: Vorschau in beliebiger Breite; breiter als der Dialog wird verkleinert dargestellt */
-  let pvB=bp,pvW=W[bp],pvU='s';
+  let pvB=bp,pvW=W[bp],pvU=(()=>{try{return localStorage.getItem('scrollplaner-pv-umfang')==='g'?'g':'s'}catch(_){return's'}})();
   /* ZUS-33: ganze Seite = alle Abschnitte dieser Seite (bzw. alle noch unverknüpften) in Reihenfolge */
   const seite=()=>{syncScene();return doc.wp?scenes.filter(d=>d===doc||gleicheSeite(d.wp,doc.wp)):scenes.filter(d=>!d.wp)};
   const groesse=()=>{const pv=$('#pvs'),box=$('#mbd'),sc=Math.min(1,(box.clientWidth-2)/pvW);pv.style.width=pvW+'px';pv.style.maxWidth='none';pv.style.transformOrigin='top center';pv.style.transform=sc<1?`scale(${sc})`:'';pv.style.height=Math.round(box.clientHeight/sc)+'px';$('#pvWo').textContent=pvW+' px'+(sc<1?` (${Math.round(sc*100)} %)`:'')};
@@ -1972,11 +1977,50 @@ $('#openPv').onclick=()=>{
     pv.innerHTML=html;pv.scrollTop=0;
     pv.querySelectorAll('.flow[data-s]').forEach(fl=>{const d=teile[+fl.dataset.s];fl.querySelectorAll('iframe[data-i]').forEach(f=>{f.onload=()=>{try{f.style.height=f.contentDocument.documentElement.scrollHeight+'px'}catch(_){}};f.srcdoc=fbDoc(d.bl[+f.dataset.i].raw)})});
     const stops=[...[...pv.querySelectorAll('.pl-scene')].map(sc=>plRun(sc,pv)),...[...pv.querySelectorAll('.pl-anim')].map(m=>plBlock(m,pv))];pvStop=()=>stops.forEach(f=>f())};
-  $('#pvUmf').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;pvU=b.dataset.u;$('#pvUmf').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));show(pvB)};
+  $('#pvUmf').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.u===pvU)));
+  $('#pvUmf').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;pvU=b.dataset.u;try{localStorage.setItem('scrollplaner-pv-umfang',pvU)}catch(_){}$('#pvUmf').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));show(pvB)};
   $('#pvBp').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;pvB=b.dataset.b;pvW=W[pvB];$('#pvW').value=pvW;show(pvB)};
   $('#pvW').addEventListener('input',ev=>{pvW=+ev.target.value;const nb=pvW<BP?'m':'d';groesse();if(nb!==pvB){pvB=nb;show(nb)}});
   $('#pvW').addEventListener('change',()=>show(pvB));show(bp);
 };
+
+/* ---------- ZUS-52: Startbildschirm mit Seiten und Szenen ----------
+   Ein Projekt kann Abschnitte mehrerer WordPress-Seiten enthalten. Der Startbildschirm zeigt sie nach Seite geordnet,
+   dazu zuletzt geöffnete Projekte; die Szenen-Auswahl oben gruppiert ebenfalls nach Seite. */
+const seiteKey=d=>d&&d.wp&&d.wp.page?`${d.wp.site||''}|${d.wp.type||'page'}|${d.wp.page}`:'';
+function seitenGruppen(){syncScene();const g=[],m=new Map();
+  scenes.forEach((d0,i)=>{const d=i===cur?doc:d0,k=seiteKey(d);let x=m.get(k);
+    if(!x){x={k,titel:k?String(d.wp.title||'Seite '+d.wp.page):'Nur in der App',wp:k?d.wp:null,idx:[]};m.set(k,x);g.push(x)}x.idx.push(i)});return g}
+const ZL='scrollplaner-zuletzt',STARTK='scrollplaner-start';
+const startImmer=()=>{try{return localStorage.getItem(STARTK)!=='0'}catch(_){return true}};
+function zuletzt(){try{const l=JSON.parse(localStorage.getItem(ZL)||'[]');return Array.isArray(l)?l.filter(x=>x&&typeof x.p==='string'&&x.p).slice(0,8):[]}catch(_){return[]}}
+function zuletztMerken(p){if(!p)return;const l=zuletzt().filter(x=>x.p!==p);
+  l.unshift({p,name:String((scenes&&scenes[0]&&scenes[0].name)||doc.name||'').slice(0,80),seiten:seitenGruppen().map(g=>g.titel).slice(0,6),t:Date.now()});
+  try{localStorage.setItem(ZL,JSON.stringify(l.slice(0,8)))}catch(_){}}
+function startZu(){const s=$('#start');if(s)s.remove()}
+function startAuf(){startZu();const g=seitenGruppen(),zl=NB?zuletzt():[];
+  const el=document.createElement('div');el.id='start';el.className='start';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Startbildschirm');
+  const ort=x=>x.wp?esc((x.wp.link||'').replace(/^https?:\/\/[^/]+/,'')||'WordPress-Seite')+(x.wp.status?' · '+esc(x.wp.status==='publish'?'veröffentlicht':x.wp.status==='draft'?'Entwurf':x.wp.status):''):'Wird beim Senden eine WordPress-Seite.';
+  el.innerHTML=`<div class="stin"><div class="sthd"><h2>Startbildschirm</h2><button class="ib" data-st="zu" aria-label="Schließen" title="Schließen (Esc)">×</button></div>
+  <div class="stak"><button data-st="neu">Neues Projekt</button>${NB?'<button data-st="oeffnen">Projekt öffnen …</button><button data-st="wp">Seite aus WordPress laden …</button>':''}</div>
+  <h3>In diesem Projekt${curPath?` <span class="tg">${esc(curPath.split(/[\\/]/).pop())}</span>`:''}</h3>
+  <div class="stkarten">${g.map(x=>`<section class="stk${x.idx.includes(cur)?' on':''}" data-seite="${esc(x.k)}"><h4>${x.wp?'Seite: ':''}${esc(x.titel)}</h4><p class="tip">${ort(x)}</p>
+    <div class="stsz">${x.idx.map(i=>{const d=i===cur?doc:scenes[i];return `<button data-st="szene" data-i="${i}"${i===cur?' aria-current="true"':''}><span>${i+1}</span>${d.kind==='bloecke'?'Blöcke':'Szene'}: ${esc(d.name)}</button>`}).join('')}</div></section>`).join('')}</div>
+  ${zl.length?`<h3>Zuletzt geöffnet</h3><div class="stzl">${zl.map((z,i)=>`<button data-st="zl" data-i="${i}" title="${esc(z.p)}"><b>${esc(z.name||z.p.split(/[\\/]/).pop())}</b><span>${esc((z.seiten||[]).join(' · ')||z.p)}</span></button>`).join('')}</div>`:''}
+  <label class="chk"><input type="checkbox" id="stImmer"${startImmer()?' checked':''}>Beim Öffnen der App anzeigen</label></div>`;
+  document.body.appendChild(el);
+  el.addEventListener('change',ev=>{if(ev.target.id==='stImmer')try{localStorage.setItem(STARTK,ev.target.checked?'1':'0')}catch(_){}});
+  el.addEventListener('click',async ev=>{const b=ev.target.closest('[data-st]');if(!b)return;const a=b.dataset.st;
+    if(a==='zu')return startZu();
+    if(a==='szene'){startZu();goScene(+b.dataset.i);renderAll();return}
+    if(a==='neu'){if(NB)return cmd('new').then(startZu);startZu();sel=null;selK=null;blank();scenes=[doc];cur=0;resetHistory();return renderAll()}
+    if(a==='oeffnen'){await cmd('open');if(!dirty)startZu();return}
+    if(a==='wp'){startZu();return openWpNeu()}
+    if(a==='zl'){const z=zl[+b.dataset.i];if(!z)return;if(dirty&&!(await NB.ask('Ungesicherte Änderungen verwerfen?')))return;
+      try{const r=await NB.openPath(z.p);sel=null;selK=null;importText(r.text);curPath=r.path;zuletztMerken(r.path);resetHistory();setDirty(false);startZu();renderAll();flash('Geöffnet: '+r.path)}
+      catch(e){try{localStorage.setItem(ZL,JSON.stringify(zuletzt().filter(x=>x.p!==z.p)))}catch(_){}flash(errMsg(e)+' Projekt über „Projekt öffnen …“ suchen.',true);startAuf()}}});
+  const f=el.querySelector('[aria-current="true"]')||el.querySelector('button');if(f)f.focus()}
+addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#start')){startZu();ev.stopPropagation()}},true);
 
 /* ---------- Desktop-App (Electron) ---------- */
 let curPath=null,dirty=false;
@@ -1984,7 +2028,7 @@ function setDirty(b){dirty=b;if(!NB)return;NB.setDirty(b);document.title=((b?'�
 function resetHistory(){hist=[];fut=[];last=JSON.stringify(doc);save();ubtn()}
 async function saveProject(as){
   const p=await NB.saveProject(JSON.stringify(projData(),null,1),as?null:curPath,scenes[0].name);
-  if(p){curPath=p;try{localStorage.setItem(KEY+'-path',p)}catch(_){}setDirty(false);flash('Gespeichert: '+p)}
+  if(p){curPath=p;try{localStorage.setItem(KEY+'-path',p)}catch(_){}zuletztMerken(p);setDirty(false);flash('Gespeichert: '+p)}
   return p;
 }
 const errMsg=err=>String(err&&err.message||err).replace(/^Error invoking remote method '[^']+': (Error: )?/,'');
@@ -1992,12 +2036,13 @@ async function cmd(c,f){
   try{
     const busy=document.activeElement,typing=busy&&(/INPUT|TEXTAREA/.test(busy.tagName)||busy.isContentEditable);
     if(c==='tour')return tourStart();
+    if(c==='start')return startAuf();
     if(c==='undo')return typing?document.execCommand('undo'):undo();
     if(c==='redo')return typing?document.execCommand('redo'):redo();
     if((c==='new'||c==='open'||c==='openFile')&&dirty&&!(await NB.ask('Ungesicherte Änderungen verwerfen?')))return;
     if(c==='new'){sel=null;selK=null;blank();scenes=[doc];cur=0;curPath=null;resetHistory();setDirty(false);return renderAll()}
-    if(c==='open'){const r=await NB.openProject();if(!r)return;sel=null;selK=null;importText(r.text);curPath=r.path;try{localStorage.setItem(KEY+'-path',r.path)}catch(_){}resetHistory();setDirty(false);return renderAll()}
-    if(c==='openFile'){sel=null;selK=null;importText(f.text);curPath=/\.scrollplaner$/i.test(f.path)?f.path:null;resetHistory();setDirty(false);return renderAll()}
+    if(c==='open'){const r=await NB.openProject();if(!r)return;sel=null;selK=null;importText(r.text);curPath=r.path;try{localStorage.setItem(KEY+'-path',r.path)}catch(_){}zuletztMerken(r.path);resetHistory();setDirty(false);return renderAll()}
+    if(c==='openFile'){sel=null;selK=null;importText(f.text);curPath=/\.scrollplaner$/i.test(f.path)?f.path:null;zuletztMerken(curPath);resetHistory();setDirty(false);return renderAll()}
     if(c==='save'||c==='saveAs')return saveProject(c==='saveAs');
     if(c==='saveThenClose'){if(await saveProject(false))NB.closeNow();return}
     if(c==='exportWP'){const p=await NB.saveText(doc.name+' (Gutenberg).html',buildBlocks());if(p)flash('Exportiert: '+p);return}
@@ -2253,6 +2298,8 @@ function wasIstNeu(info){const z=String(info.neu||'').split('\n').map(x=>x.trim(
 async function startVersion(){if(!NB||!NB.app)return;try{const info=await NB.app.info();const v=$('#ver');v.textContent='Version '+info.version;v.hidden=false;v.onclick=()=>wasIstNeu(info);
   zeigeUpdate(await NB.app.update(),info.version)}catch(_){}}
 startVersion();
+$('#home').onclick=startAuf;
+if(NB&&NB.app)NB.app.info().then(i=>{if(i&&i.start!==false&&startImmer())startAuf()}).catch(()=>{});
 
 window.__sp={SP,plInterp,plSeek,importText,zgMarkup,vidAuto,pack,KPRESETS,gbLaden,get GB(){return GB},get gbInst(){return gbInst},animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
   mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP,svgEinfuegen,get multi(){return multi}};

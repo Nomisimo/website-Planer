@@ -112,3 +112,4 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-49 Keyframe-Timeline je Teil in Blöcke bauen, Laufzeit im Plugin · 06.12.2026, test/bloecke-keyframes.test.js, test/bausteine.test.js
 - [x] ZUS-50 SVG-Pfad zeichnen per Keyframe (Editor, Export, Laufzeit, Laden) · 06.12.2026, test/editor-pfad-zeichnen.test.js
 - [x] ZUS-51 Video per Scroll ohne Sprung-Stau · 06.12.2026, test/editor-video.test.js
+- [x] ZUS-52 Startbildschirm mit Seiten und Szenen, Auswahl nach Seite, Vorschau merkt sich alle Szenen · 06.12.2026, test/editor-start.test.js, test/e2e/start.test.js
