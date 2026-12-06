@@ -1,5 +1,17 @@
 # Änderungen
 
+## [0.0.1-beta-7]
+- Startbildschirm (Haus-Knopf, Umschalt+Cmd/Strg+H): Seiten mit ihren Szenen, zuletzt geöffnete Projekte. Szenen-Auswahl nach Seite gruppiert, Vorschau merkt sich „Alle Szenen der Seite“.
+- Videos per Scroll laufen ruhiger: kein Stau mehr beim schnellen Scrollen (Seite nach dem Update neu senden).
+- SVG-Linien zeichnen sich beim Scrollen: im Keyframe „Pfad zeichnen %“ setzen, „Richtung umkehren“ am Element.
+- „Blöcke bauen“: Keyframe-Timeline für jedes Teil (Deckkraft, Lage, Größe, Drehung, Übergänge, Vorlagen). Auf der Website läuft jedes Teil nach seiner Lage im Bild.
+- Szenen: WordPress-Blöcke als freie Elemente (Werkzeug „Block“): Liste, Zitat, Tabelle, Spalten und alle anderen Blöcke frei platzieren und per Scroll animieren. Fluss-Abschnitte bleiben schlankes natives Gutenberg.
+- Schalter „Frei | Fluss“ je Abschnitt: wandelt eine Szene in normale Blöcke um und zurück, Animationen bleiben erhalten.
+- „Blöcke bauen“: SVG-Teile (Datei wählen oder ersetzen), Linien zeichnen sich mit dem Keyframe-Wert „Pfad zeichnen“.
+- Timeline: Kurven-Spur unter einem Element aufklappen, Kurven direkt ziehen, Rechtsklick auf einen Anker wendet Presets an.
+- „Blöcke bauen“ als freie Fläche: Teile im View anklicken und ziehen, Griffe ändern die Größe, Einrasten, Pfeiltasten, Cmd/Strg+Z. Gruppen mit Anordnung „Frei“, auf dem Handy untereinander. „Leer“ und die neue Vorlage „Freie Fläche“ starten frei.
+- Plugin 1.6.0 (freie Anordnung und Keyframes in eigenen Blöcken, Pfad zeichnen, ruhigere Videos): nach dem Update auch das Plugin-ZIP installieren.
+
 ## [0.0.1-beta-6]
 - Normale Blöcke im echten Block-Editor von WordPress (alle Core-Blöcke, auch eigene Blöcke).
 - Klick auf der Fläche trifft immer ein sichtbares Element; unsichtbare bleiben über die Timeline wählbar.

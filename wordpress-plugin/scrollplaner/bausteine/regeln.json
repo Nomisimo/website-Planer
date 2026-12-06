@@ -1,11 +1,11 @@
 {
 	"v": 1,
-	"typen": [ "gruppe", "ueberschrift", "text", "bild", "button", "wiederholung" ],
+	"typen": [ "gruppe", "ueberschrift", "text", "bild", "button", "wiederholung", "svg" ],
 	"symbole": [ "block-default", "list-view", "grid-view", "clock", "calendar-alt", "star-filled", "format-quote", "editor-help", "chart-bar", "groups", "admin-site", "images-alt2" ],
 	"animationen": [ "keine", "einblenden", "von-unten", "linie" ],
-	"grenzen": { "tiefe": 6, "knoten": 80, "bytes": 60000, "titel": 60, "beschreibung": 200, "platzhalter": 80 },
+	"grenzen": { "tiefe": 6, "knoten": 80, "bytes": 60000, "titel": 60, "beschreibung": 200, "platzhalter": 80, "svg": 40000 },
 	"stil": {
-		"layout": { "typ": "wahl", "werte": [ "stapel", "reihe", "raster" ], "std": "stapel" },
+		"layout": { "typ": "wahl", "werte": [ "stapel", "reihe", "raster", "frei" ], "std": "stapel" },
 		"spalten": { "typ": "zahl", "min": 1, "max": 6, "std": 3 },
 		"mobil": { "typ": "wahl", "werte": [ "stapel", "gleich" ], "std": "stapel" },
 		"abstand": { "typ": "zahl", "min": 0, "max": 120, "std": 16 },
@@ -22,6 +22,11 @@
 		"textAusrichtung": { "typ": "wahl", "werte": [ "", "links", "mitte", "rechts" ], "std": "" },
 		"deko": { "typ": "wahl", "werte": [ "keine", "linie", "linie-mitte", "punkt", "nummer" ], "std": "keine" },
 		"dekoFarbe": { "typ": "farbe", "std": "" },
-		"dekoGroesse": { "typ": "zahl", "min": 6, "max": 48, "std": 14 }
+		"dekoGroesse": { "typ": "zahl", "min": 6, "max": 48, "std": 14 },
+		"hoehe": { "typ": "zahl", "min": 0, "max": 3000, "std": 320 },
+		"x": { "typ": "zahl", "min": 0, "max": 1000, "std": 0 },
+		"y": { "typ": "zahl", "min": 0, "max": 3000, "std": 0 },
+		"w": { "typ": "zahl", "min": 0, "max": 1000, "std": 0 },
+		"h": { "typ": "zahl", "min": 0, "max": 3000, "std": 0 }
 	}
 }

@@ -104,3 +104,25 @@ test('ZUS-40 Video ohne Videozeit-Keyframes läuft trotzdem mit dem Scroll (Edit
   // Videozeit-Keyframes vorhanden: kein Auto-Bereich
   assert.strictEqual(await page.evaluate((id) => { const S = window.__sp, e = S.doc.els.find((x) => x.id === id); e.kf[0].v = 0; e.kf[1].v = 2; return S.vidAuto(e, 'd'); }, id), null);
 });
+
+test('ZUS-51 Video per Scroll: immer nur ein Sprung gleichzeitig, danach direkt zum neuesten Ziel (kein Stau beim schnellen Scrollen)', async () => {
+  const E2 = await require('./hilfe').editor();
+  try {
+    const r = await E2.page.evaluate(async () => {
+      const S = window.__sp, l = {}, gesetzt = [];
+      const vd = { currentTime: 0, paused: true, pause() { this.paused = true; }, addEventListener(n, f) { l[n] = f; } };
+      Object.defineProperty(vd, 'currentTime', { get() { return this._t || 0; }, set(t) { gesetzt.push(t); this._t = t; } });
+      // zehn Ziele schnell hintereinander, das Video braucht für jeden Sprung etwas
+      for (let i = 1; i <= 10; i++) { vd._ziel = i; S.plSeek(vd); }
+      const waehrend = gesetzt.slice();
+      l.seeked(); // erster Sprung fertig: weiter zum neuesten Ziel
+      const danach = gesetzt.slice();
+      l.seeked();
+      vd._ziel = 10.01; S.plSeek(vd); // kleiner Unterschied: kein Sprung
+      return { waehrend, danach, ende: gesetzt.slice() };
+    });
+    assert.deepStrictEqual(r.waehrend, [1], 'nur der erste Sprung läuft');
+    assert.deepStrictEqual(r.danach, [1, 10], 'danach gleich zum neuesten Ziel');
+    assert.deepStrictEqual(r.ende, [1, 10]);
+  } finally { await E2.close(); }
+});

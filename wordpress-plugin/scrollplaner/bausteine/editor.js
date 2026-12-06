@@ -28,6 +28,8 @@
 				return [ 'core/paragraph', { placeholder: k.platzhalter || __( 'Text', 'scrollplaner' ), className: kl } ];
 			case 'bild':
 				return [ 'core/image', { className: kl } ];
+			case 'svg':
+				return [ wurzelName + '--' + k.id, {} ];
 			case 'button':
 				return [ 'core/buttons', { className: kl }, [ [ 'core/button', { placeholder: k.platzhalter || __( 'Button', 'scrollplaner' ) } ] ] ];
 			case 'wiederholung':
@@ -83,6 +85,26 @@
 			if ( k.typ === 'wiederholung' ) { wdh.push( k ); }
 			( k.kinder || [] ).forEach( such );
 		} )( b.wurzel );
+		// ZUS-53: SVG-Teile (dynamisch, das SVG kommt bereinigt vom Server)
+		var svgs = [];
+		( function such( k ) {
+			if ( k.typ === 'svg' ) { svgs.push( k ); }
+			( k.kinder || [] ).forEach( such );
+		} )( b.wurzel );
+		svgs.forEach( function ( k ) {
+			wp.blocks.registerBlockType( wurzelName + '--' + k.id, {
+				apiVersion: 3,
+				title: b.titel + ': SVG',
+				category: 'design',
+				icon: b.symbol,
+				ancestor: [ wurzelName ],
+				supports: { html: false, inserter: false, reusable: false },
+				edit: function () {
+					return el( 'div', be.useBlockProps( { className: 'plb-svg plb-' + n + '__' + k.id, dangerouslySetInnerHTML: { __html: k.svg } } ) );
+				},
+				save: function () { return null; }
+			} );
+		} );
 		wdh.forEach( function ( w ) {
 			var eintrag = wurzelName + '--' + w.id, listeName = eintrag + '-liste';
 			var eTpl = kinderVorlage( w, n, wurzelName ), lTpl = [];

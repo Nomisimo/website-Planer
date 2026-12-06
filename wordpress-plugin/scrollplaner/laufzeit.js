@@ -8,8 +8,16 @@ function plInterp(ks,p){
       /* ZUS-43: eigene Kurve (kubische Bézierkurve wie in CSS, x per Halbierung gelöst); 3 = Halten bis zum nächsten Keyframe */
       if(c&&c.length==4){var l=0,h=1,m=f,j,bz=function(t,p1,p2){var r=1-t;return 3*r*r*t*p1+3*r*t*t*p2+t*t*t};for(j=0;24>j;j++){m=(l+h)/2;if(bz(m,c[0],c[2])>f)h=m;else l=m}f=f>=1?1:bz(m,c[1],c[3])}
       else f=a.e==1?f*f*(3-2*f):a.e==2?1-(1-f)*(1-f):a.e==3?(f>=1?1:0):f;
-      return{o:a.o+(b.o-a.o)*f,x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,s:a.s+(b.s-a.s)*f,r:a.r+(b.r-a.r)*f,v:a.v!=null&&b.v!=null?a.v+(b.v-a.v)*f:(a.v!=null?a.v:b.v)}}}
+      return{o:a.o+(b.o-a.o)*f,x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,s:a.s+(b.s-a.s)*f,r:a.r+(b.r-a.r)*f,v:a.v!=null&&b.v!=null?a.v+(b.v-a.v)*f:(a.v!=null?a.v:b.v),d:a.d!=null&&b.d!=null?a.d+(b.d-a.d)*f:(a.d!=null?a.d:b.d)}}}
   return ks[ks.length-1];
+}
+/* Video per Scroll: immer nur ein Sprung gleichzeitig, danach gleich zum neuesten Ziel. Sonst stauen sich Sprünge
+   beim schnellen Scrollen und das Bild ruckelt oder bleibt hängen. */
+function plSeek(vd){
+  if(!vd._an){vd._an=1;vd.pause();vd.addEventListener('seeked',function(){vd._busy=0;clearTimeout(vd._to);plSeek(vd)})}
+  if(vd._busy||vd._ziel==null||Math.abs(vd.currentTime-vd._ziel)>.04==false)return;
+  vd._busy=1;clearTimeout(vd._to);vd._to=setTimeout(function(){vd._busy=0},400);
+  try{if(!vd.paused)vd.pause();vd.currentTime=vd._ziel}catch(e){vd._busy=0}
 }
 function plRun(sc,scroller){
   var D=JSON.parse(sc.querySelector('.pl-data').textContent),A=D.a,mode='d',u=1,raf=0,els={},Q={},M={},T0=0,PL=-1,VS=0;
@@ -43,16 +51,18 @@ function plRun(sc,scroller){
       /* ZUS-27: Gruppen-Animation um die Gruppenmitte, die eigene Animation des Elements kommt dazu */
       if(!v)v={o:1,x:0,y:0,s:1,r:0};
       if(gv){var ce=a.c[mode],cg=G.c[mode],gx=ce[0]+v.x-cg[0],gy=ce[1]+v.y-cg[1],gw=gv.r*Math.PI/180,gc=Math.cos(gw)*gv.s,gs=Math.sin(gw)*gv.s;
-        v={o:v.o*gv.o,x:cg[0]+gv.x+gc*gx-gs*gy-ce[0],y:cg[1]+gv.y+gs*gx+gc*gy-ce[1],s:v.s*gv.s,r:v.r+gv.r,v:v.v}}
+        v={o:v.o*gv.o,x:cg[0]+gv.x+gc*gx-gs*gy-ce[0],y:cg[1]+gv.y+gs*gx+gc*gy-ce[1],s:v.s*gv.s,r:v.r+gv.r,v:v.v,d:v.d}}
       /* ZUS-20: angeheftet von Keyframe i bis i+1 = mit dem Scroll mitlaufen, danach normal weiter */
       if(!bu)for(i=0;ks.length-1>i;i++){if(ks[i].pin&&p>ks[i].t)o+=Math.min(p,ks[i+1].t)-ks[i].t}
       n.style.opacity=v.o;n.style.transform='translate('+(v.x*u)+'px,'+(v.y*u+o*span)+'px) scale('+v.s+') rotate('+v.r+'deg)';
+      /* ZUS-50: Pfad zeichnen (0 bis 1) */
+      if(v.d!=null)n.style.setProperty('--pd',v.d);
       vz(n,a,v,p)}
     T0=now;if(weiter&&!raf)raf=requestAnimationFrame(tick)}
   /* Videozeit; ZUS-40: ohne Videozeit-Keyframes (vk) läuft das Video über seinen Sichtbereich, Anteil mal echte Länge */
   function vz(n,a,v,p){var vd=n._v,t=v&&v.v!=null?v.v:null;if(!vd)return;
     if(a.vk){var w=plInterp(a.vk[mode],p);t=w&&vd.duration?w.v*vd.duration:null}
-    if(t!=null&&vd.readyState>=1){t=Math.max(0,Math.min(t,(vd.duration||1e9)-.05));if(Math.abs(vd.currentTime-t)>.04){vd.pause();vd.currentTime=t}}}
+    if(t!=null&&vd.readyState>=1){vd._ziel=Math.max(0,Math.min(t,(vd.duration||1e9)-.05));plSeek(vd)}}
   function on(){if(!raf)raf=requestAnimationFrame(tick)}
   var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});
   var ro=new ResizeObserver(size);ro.observe(sc);if(bu)window.addEventListener('resize',size);size();
@@ -60,6 +70,22 @@ function plRun(sc,scroller){
 }
 /* ZUS-45: Scroll-Animation eines normalen Blocks. m = Markierung (.pl-anim, JSON {k:[Keyframes]}), animiert wird das nächste Element.
    Fortschritt 0 = Block kommt unten ins Fenster, 1 = Block hat das Fenster oben verlassen (relativ zur eigenen Lage auf der Seite). */
+/* ZUS-49: Keyframes je Teil eines eigenen Blocks (Blöcke bauen). m = JSON-Markierung im Block: { id: [Keyframes] }.
+   Jedes Teil zählt für sich: 0 = kommt unten ins Bild, 1 = verlässt oben das Bild. Lage ohne eigene Verschiebung (offsetTop). */
+function plTeile(m){
+  var D,blk=m.parentNode,n=m.getAttribute('data-plb'),L=[],raf=0,id,i,q;
+  try{D=JSON.parse(m.textContent||'{}')}catch(e){return function(){}}
+  if(!blk||!n||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches))return function(){};
+  for(id in D){if(!Object.prototype.hasOwnProperty.call(D,id)||!/^[a-z0-9]+$/.test(id)||!D[id]||!D[id].length)continue;
+    q=blk.querySelectorAll('.plb-'+n+'__'+id);for(i=0;q.length>i;i++)L.push([q[i],D[id]])}
+  function tick(){raf=0;var vh=window.innerHeight,j,el,op,top,p,v;
+    for(j=0;L.length>j;j++){el=L[j][0];op=el.offsetParent;top=(op?op.getBoundingClientRect().top+op.clientTop:0)+el.offsetTop;
+      p=(vh-top)/Math.max(1,vh+el.offsetHeight);p=Math.max(0,Math.min(1,p));v=plInterp(L[j][1],p);
+      el.style.opacity=v.o;el.style.transform='translate('+v.x+'px,'+v.y+'px) scale('+v.s+') rotate('+v.r+'deg)';if(v.d!=null)el.style.setProperty('--pd',v.d)}}
+  function on(){if(!raf)raf=requestAnimationFrame(tick)}
+  window.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',on);tick();
+  return function(){window.removeEventListener('scroll',on);window.removeEventListener('resize',on);cancelAnimationFrame(raf)};
+}
 function plBlock(m,scroller){
   var D=JSON.parse(m.textContent||'{}'),k=D.k,n=m.nextElementSibling,raf=0;
   while(n&&n.tagName=='SCRIPT')n=n.nextElementSibling;
@@ -73,6 +99,6 @@ function plBlock(m,scroller){
   var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',on);tick();
   return function(){tg.removeEventListener('scroll',on);window.removeEventListener('resize',on);cancelAnimationFrame(raf)};
 }
-function plStart() { var l = document.querySelectorAll('.pl-scene'); for (var i = 0; l.length > i; i++) { var s = l[i]; if (!s.getAttribute('data-pl-on') && s.querySelector('.pl-data')) { s.setAttribute('data-pl-on', '1'); try { plRun(s); } catch (e) {} } }  var b = document.querySelectorAll('.pl-anim'); for (var j = 0; b.length > j; j++) { if (!b[j].getAttribute('data-pl-on')) { b[j].setAttribute('data-pl-on', '1'); try { plBlock(b[j]); } catch (e) {} } } }
+function plStart() { var l = document.querySelectorAll('.pl-scene'); for (var i = 0; l.length > i; i++) { var s = l[i]; if (!s.getAttribute('data-pl-on') && s.querySelector('.pl-data')) { s.setAttribute('data-pl-on', '1'); try { plRun(s); } catch (e) {} } }  var b = document.querySelectorAll('.pl-anim'); for (var j = 0; b.length > j; j++) { if (!b[j].getAttribute('data-pl-on')) { b[j].setAttribute('data-pl-on', '1'); try { plBlock(b[j]); } catch (e) {} } }  var t = document.querySelectorAll('.plb-k'); for (var q = 0; t.length > q; q++) { if (!t[q].getAttribute('data-pl-on')) { t[q].setAttribute('data-pl-on', '1'); try { plTeile(t[q]); } catch (e) {} } } }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', plStart); else plStart();
 })();

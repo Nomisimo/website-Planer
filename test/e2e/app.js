@@ -24,7 +24,7 @@ async function startApp({ wordpress = false, wpOptionen = {}, args = [], exe = n
   const { _electron } = playwright();
   const wp = wordpress ? await startWp(wpOptionen) : null;
   const cfg = fs.mkdtempSync(path.join(os.tmpdir(), 'spcfg-'));
-  const app = await _electron.launch({ executablePath: exe || require('electron'), args: [...(exe ? [] : [ROOT]), '--no-sandbox', ...args], env: { ...process.env, XDG_CONFIG_HOME: cfg, PLANER_KEIN_UPDATE: '1', ...env } }); // Tests ohne Netz: Update-Prüfung aus, außer ein Test stellt sie ein
+  const app = await _electron.launch({ executablePath: exe || require('electron'), args: [...(exe ? [] : [ROOT]), '--no-sandbox', ...args], env: { ...process.env, XDG_CONFIG_HOME: cfg, PLANER_KEIN_START: '1', PLANER_KEIN_UPDATE: '1', ...env } }); // Tests ohne Netz: Update-Prüfung aus, außer ein Test stellt sie ein
   const fehler = [];
   const w = await app.firstWindow();
   w.on('pageerror', (e) => fehler.push('PAGEERR ' + e.message));

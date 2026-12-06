@@ -3,7 +3,7 @@ Tags: blocks, slider, carousel, scroll animation, gutenberg
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -45,6 +45,11 @@ Pages keep their texts, images and buttons as regular blocks. Only layout and an
 Deleting the plugin removes the blueprints of custom blocks (option scrollplaner_bausteine). The plugin creates no transients or tables.
 
 == Changelog ==
+= 1.6.0 =
+* Runtime: smoother scroll-driven videos (one seek at a time), SVG path drawing.
+* Custom blocks: keyframes per part (scroll animation relative to each part), runtime in laufzeit.js.
+* Custom blocks: SVG parts that draw their lines while scrolling (sanitized with an allowlist).
+* Custom blocks: new layout "free" for groups (parts placed by position and size, stacked on phones).
 = 1.5.0 =
 * New block scrollplaner/animation: scroll keyframes for the following regular block, relative to its position on the page.
 * Runtime: custom easing curves (cubic Bézier), hold, scroll-driven videos without video-time keyframes.

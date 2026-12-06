@@ -7,12 +7,12 @@
 	// Muss identisch mit bausteine/regeln.json sein (Test FA-80).
 	var REGELN = {
 		v: 1,
-		typen: [ 'gruppe', 'ueberschrift', 'text', 'bild', 'button', 'wiederholung' ],
+		typen: [ 'gruppe', 'ueberschrift', 'text', 'bild', 'button', 'wiederholung', 'svg' ],
 		symbole: [ 'block-default', 'list-view', 'grid-view', 'clock', 'calendar-alt', 'star-filled', 'format-quote', 'editor-help', 'chart-bar', 'groups', 'admin-site', 'images-alt2' ],
 		animationen: [ 'keine', 'einblenden', 'von-unten', 'linie' ],
-		grenzen: { tiefe: 6, knoten: 80, bytes: 60000, titel: 60, beschreibung: 200, platzhalter: 80 },
+		grenzen: { tiefe: 6, knoten: 80, bytes: 60000, titel: 60, beschreibung: 200, platzhalter: 80, svg: 40000 },
 		stil: {
-			layout: { typ: 'wahl', werte: [ 'stapel', 'reihe', 'raster' ], std: 'stapel' },
+			layout: { typ: 'wahl', werte: [ 'stapel', 'reihe', 'raster', 'frei' ], std: 'stapel' },
 			spalten: { typ: 'zahl', min: 1, max: 6, std: 3 },
 			mobil: { typ: 'wahl', werte: [ 'stapel', 'gleich' ], std: 'stapel' },
 			abstand: { typ: 'zahl', min: 0, max: 120, std: 16 },
@@ -29,7 +29,12 @@
 			textAusrichtung: { typ: 'wahl', werte: [ '', 'links', 'mitte', 'rechts' ], std: '' },
 			deko: { typ: 'wahl', werte: [ 'keine', 'linie', 'linie-mitte', 'punkt', 'nummer' ], std: 'keine' },
 			dekoFarbe: { typ: 'farbe', std: '' },
-			dekoGroesse: { typ: 'zahl', min: 6, max: 48, std: 14 }
+			dekoGroesse: { typ: 'zahl', min: 6, max: 48, std: 14 },
+			hoehe: { typ: 'zahl', min: 0, max: 3000, std: 320 },
+			x: { typ: 'zahl', min: 0, max: 1000, std: 0 },
+			y: { typ: 'zahl', min: 0, max: 3000, std: 0 },
+			w: { typ: 'zahl', min: 0, max: 1000, std: 0 },
+			h: { typ: 'zahl', min: 0, max: 3000, std: 0 }
 		}
 	};
 	var R = REGELN;
@@ -72,20 +77,51 @@
 		return out;
 	}
 
+	// Keyframes eines Teils (ZUS-49), wie scrollplaner_baustein_keyframes
+	function zahlOk( v ) { return typeof v === 'number' && isFinite( v ); }
+	function keyframes( k ) {
+		var out = [];
+		if ( ! Array.isArray( k ) ) return out;
+		function z( a, n, std, min, max ) { var v = Object.prototype.hasOwnProperty.call( a, n ) ? a[ n ] : null; return zahlOk( v ) ? Math.max( min, Math.min( max, v ) ) : std; }
+		k.slice( 0, 20 ).forEach( function ( a ) {
+			if ( ! istObjekt( a ) || Array.isArray( a ) || ! Object.keys( a ).length ) return;
+			var e = Object.prototype.hasOwnProperty.call( a, 'e' ) ? a.e : 0;
+			var neu = { t: z( a, 't', 0, 0, 1 ), o: z( a, 'o', 1, 0, 1 ), x: z( a, 'x', 0, -3000, 3000 ), y: z( a, 'y', 0, -3000, 3000 ), s: z( a, 's', 1, 0, 10 ), r: z( a, 'r', 0, -3600, 3600 ), e: Number.isInteger( e ) && e >= 0 && e <= 3 ? e : 0 };
+			if ( zahlOk( a.d ) ) neu.d = Math.max( 0, Math.min( 1, a.d ) );
+			var c = a.c;
+			if ( Array.isArray( c ) && c.length === 4 && c.every( zahlOk ) ) neu.c = [ Math.max( 0, Math.min( 1, c[ 0 ] ) ), Math.max( -2, Math.min( 3, c[ 1 ] ) ), Math.max( 0, Math.min( 1, c[ 2 ] ) ), Math.max( -2, Math.min( 3, c[ 3 ] ) ) ];
+			out.push( neu );
+		} );
+		return out.sort( function ( a, b ) { return a.t - b.t; } );
+	}
+	// Alle Keyframes eines Bauplans als { id: [ … ] } (für die Laufzeit auf der Website)
+	function keyframesAlle( b ) {
+		var m = {}, n = 0;
+		( function such( k ) { if ( k.k && k.k.length ) { m[ k.id ] = k.k; n++; } ( k.kinder || [] ).forEach( such ); } )( b.wurzel );
+		return n ? m : null;
+	}
 	function knoten( k, tiefe, inWdh, z, ids ) {
 		if ( ! istObjekt( k ) ) return fehler( 'baustein_knoten', 'Ein Teil des Bauplans ist kein Objekt. Bauplan in der App neu speichern.' );
 		if ( tiefe > R.grenzen.tiefe ) return fehler( 'baustein_tiefe', 'Der Bauplan ist zu tief verschachtelt (höchstens ' + R.grenzen.tiefe + ' Ebenen). Gruppen zusammenfassen.' );
 		if ( ++z.n > R.grenzen.knoten ) return fehler( 'baustein_knoten', 'Der Bauplan hat zu viele Teile (höchstens ' + R.grenzen.knoten + '). Teile entfernen.' );
 		var typ = k.typ;
-		if ( typeof typ !== 'string' || R.typen.indexOf( typ ) < 0 ) return fehler( 'baustein_typ', 'Unbekannter Bauteil-Typ. Erlaubt sind Gruppe, Überschrift, Text, Bild, Button und Wiederholung.' );
+		if ( typeof typ !== 'string' || R.typen.indexOf( typ ) < 0 ) return fehler( 'baustein_typ', 'Unbekannter Bauteil-Typ. Erlaubt sind Gruppe, Überschrift, Text, Bild, Button, Wiederholung und SVG.' );
 		var id = k.id;
 		if ( typeof id !== 'string' || ! /^[a-z0-9]{1,12}$/.test( id ) || ids[ id ] ) return fehler( 'baustein_id', 'Ein Bauteil hat keine gültige oder eine doppelte Kennung. Bauplan in der App neu speichern.' );
 		ids[ id ] = true;
 		if ( typ === 'wiederholung' && inWdh ) return fehler( 'baustein_wdh', 'Eine Wiederholung darf nicht in einer anderen Wiederholung stehen.' );
 		var out = { id: id, typ: typ, stil: stil( k.stil ) };
+		var kf = keyframes( k.k );
+		if ( kf.length ) out.k = kf;
 		if ( typ === 'ueberschrift' ) {
 			var e = k.ebene === undefined ? 3 : k.ebene;
 			out.ebene = Number.isInteger( e ) && e >= 1 && e <= 6 ? e : 3;
+		}
+		// ZUS-53: SVG-Teil; bereinigt wird beim Einlesen (App) und bei der Ausgabe (Plugin, wp_kses)
+		if ( typ === 'svg' ) {
+			var sv = k.svg;
+			if ( typeof sv !== 'string' || ! /^\s*<svg[\s>]/i.test( sv ) || bytes( sv ) > R.grenzen.svg ) return fehler( 'baustein_svg', 'Ein SVG-Teil ist leer oder größer als ' + R.grenzen.svg / 1000 + ' KB. Ein kleineres SVG wählen.' );
+			out.svg = sv;
 		}
 		if ( typ === 'ueberschrift' || typ === 'text' || typ === 'button' ) out.platzhalter = text( k.platzhalter === undefined ? '' : k.platzhalter, R.grenzen.platzhalter );
 		if ( typ === 'wiederholung' ) {
@@ -140,6 +176,8 @@
 	}
 	function cssContainer( s ) {
 		var d = [], l = s.deko === 'linie-mitte' ? 'stapel' : s.layout;
+		// Frei: Kinder liegen an festen Stellen (ZUS-47); auf dem Handy untereinander, außer „Wie Desktop“
+		if ( l === 'frei' ) return s.mobil === 'stapel' ? [ 'display:flex', 'flex-direction:column', 'gap:' + s.abstand + 'px' ] : [ 'position:relative', 'min-height:' + s.hoehe + 'px' ];
 		if ( l === 'stapel' ) d.push( 'display:flex', 'flex-direction:column' );
 		else if ( l === 'reihe' ) d.push( 'display:flex', 'flex-direction:row', 'flex-wrap:wrap' );
 		else d.push( 'display:grid', 'grid-template-columns:repeat(' + s.spalten + ',minmax(0,1fr))' );
@@ -163,15 +201,31 @@
 		if ( ta[ s.textAusrichtung ] ) d.push( 'text-align:' + ta[ s.textAusrichtung ] );
 		return d;
 	}
+	// Freie Anordnung: Lage in Promille der Breite (x, w) und in px (y, h), Höhe der Fläche in px
+	function cssFrei( k, s, sel, root, n, out ) {
+		var r = [];
+		( k.kinder || [] ).forEach( function ( c ) {
+			var c2 = voll( c.stil ), cs = root + ' .plb-' + n + '__' + c.id + ( c.typ === 'wiederholung' ? '-liste' : '' );
+			var d = [ 'position:absolute', 'left:' + c2.x / 10 + '%', 'top:' + c2.y + 'px', 'margin:0' ];
+			if ( c2.w > 0 ) d.push( 'width:' + c2.w / 10 + '%' );
+			if ( c2.h > 0 ) d.push( 'height:' + c2.h + 'px' );
+			r.push( cs + '{' + d.join( ';' ) + '}' );
+			if ( c.typ === 'bild' && c2.h > 0 ) r.push( cs + ' img{height:100%;object-fit:cover}' );
+		} );
+		if ( s.mobil === 'stapel' ) out.push( '@media (min-width:601px){' + sel + '{display:block;position:relative;min-height:' + s.hoehe + 'px}' + r.join( '' ) + '}' );
+		else Array.prototype.push.apply( out, r );
+	}
 	function regel( out, sel, d ) { if ( d.length ) out.push( sel + '{' + d.join( ';' ) + '}' ); }
 	function cssKnoten( k, root, n, istWurzel, out ) {
 		var s = voll( k.stil ), sel = istWurzel ? root : root + ' .plb-' + n + '__' + k.id;
 		if ( k.typ === 'gruppe' ) {
 			regel( out, sel, cssContainer( s ).concat( cssBox( s ) ) );
 			out.push( sel + '>*{margin-block:0}' );
+			if ( s.layout === 'frei' ) cssFrei( k, s, sel, root, n, out );
 			if ( s.layout === 'reihe' ) out.push( sel + '>*{flex:1 1 0;min-width:0}' );
 			if ( s.mobil === 'stapel' && s.layout !== 'stapel' ) out.push( '@media (max-width:600px){' + sel + '{display:flex;flex-direction:column}}' );
 		} else if ( k.typ === 'wiederholung' ) {
+			if ( s.layout === 'frei' ) s.layout = 'stapel';
 			var L = sel + '-liste', E = sel, dl = cssContainer( s );
 			if ( s.deko !== 'keine' ) {
 				dl.push( '--plb-g:' + s.dekoGroesse + 'px' );
@@ -208,6 +262,10 @@
 				out.push( E + '{position:relative;counter-increment:plb;padding-left:calc(var(--plb-g)*3)}' );
 				out.push( E + '::before{content:counter(plb);position:absolute;left:0;top:0;width:calc(var(--plb-g)*2);height:calc(var(--plb-g)*2);border-radius:50%;background:var(--plb-f,currentColor);color:#fff;display:grid;place-items:center;font-size:var(--plb-g);font-weight:600;line-height:1}' );
 			}
+		} else if ( k.typ === 'svg' ) {
+			regel( out, sel, cssBox( s ) );
+			out.push( sel + ' svg{display:block;width:100%;height:auto}' );
+			out.push( sel + ' [pathLength]{stroke-dasharray:1 1;stroke-dashoffset:calc(1 - var(--pd,1))}' );
 		} else if ( k.typ === 'button' ) {
 			var ta = { links: 'flex-start', mitte: 'center', rechts: 'flex-end' };
 			if ( ta[ s.textAusrichtung ] ) out.push( sel + '{justify-content:' + ta[ s.textAusrichtung ] + '}' );
@@ -237,6 +295,7 @@
 			case 'ueberschrift': return '<h' + k.ebene + ' class="wp-block-heading ' + kl + '">' + esc( ( k.platzhalter || 'Überschrift' ) + nr ) + '</h' + k.ebene + '>';
 			case 'text': return '<p class="' + kl + '">' + esc( k.platzhalter || 'Text' ) + '</p>';
 			case 'bild': return '<figure class="wp-block-image ' + kl + '"><img src="' + BILD + '" alt=""></figure>';
+			case 'svg': return '<div class="plb-svg ' + kl + '">' + k.svg + '</div>';
 			case 'button': return '<div class="wp-block-buttons ' + kl + '"><div class="wp-block-button"><a class="wp-block-button__link wp-element-button">' + esc( k.platzhalter || 'Button' ) + '</a></div></div>';
 			case 'wiederholung':
 				var e = [];
@@ -284,6 +343,15 @@
 					{ id: 'fr', typ: 'ueberschrift', ebene: 3, platzhalter: 'Frage' },
 					{ id: 'an', typ: 'text', platzhalter: 'Antwort.' }
 				] }
+			] }
+		},
+		frei: {
+			name: 'freie-flaeche', titel: 'Freie Fläche', beschreibung: 'Teile frei platziert wie im Szenen-Editor, auf dem Handy untereinander.', symbol: 'block-default', anim: 'von-unten',
+			wurzel: { id: 'w', typ: 'gruppe', stil: { layout: 'frei', hoehe: 360, abstand: 16 }, kinder: [
+				{ id: 'ti', typ: 'ueberschrift', ebene: 2, platzhalter: 'Überschrift', stil: { x: 50, y: 40, w: 450 } },
+				{ id: 'tx', typ: 'text', platzhalter: 'Text', stil: { x: 50, y: 120, w: 400 } },
+				{ id: 'bt', typ: 'button', platzhalter: 'Mehr erfahren', stil: { x: 50, y: 240 } },
+				{ id: 'bi', typ: 'bild', stil: { x: 550, y: 40, w: 400, h: 280, rundung: 12 } }
 			] }
 		},
 		zahlen: {
@@ -379,7 +447,21 @@
 		return { name: name, titel: titel, beschreibung: 'Aus einem SVG erzeugt.', wurzel: w };
 	}
 
-	var api = { REGELN: REGELN, text: text, farbe: farbe, stil: stil, pruefen: pruefen, css: css, vorschau: vorschau, istFehler: istFehler, VORLAGEN: VORLAGEN, ausSvg: ausSvg };
+	// Verlauf zwischen Keyframes, wie auf der Website (Kopie aus renderer/index.html, scripts/plugin-laufzeit.js hält sie gleich)
+	/* plInterp-Anfang (erzeugt) */
+	function plInterp(ks,p){
+	  if(!ks||!ks.length)return null;
+	  if(ks[0].t>=p)return ks[0];
+	  for(var i=0;ks.length-1>i;i++){var a=ks[i],b=ks[i+1];
+	    if(b.t>=p){var f=b.t>a.t?(p-a.t)/(b.t-a.t):1,c=a.c;
+	      /* ZUS-43: eigene Kurve (kubische Bézierkurve wie in CSS, x per Halbierung gelöst); 3 = Halten bis zum nächsten Keyframe */
+	      if(c&&c.length==4){var l=0,h=1,m=f,j,bz=function(t,p1,p2){var r=1-t;return 3*r*r*t*p1+3*r*t*t*p2+t*t*t};for(j=0;24>j;j++){m=(l+h)/2;if(bz(m,c[0],c[2])>f)h=m;else l=m}f=f>=1?1:bz(m,c[1],c[3])}
+	      else f=a.e==1?f*f*(3-2*f):a.e==2?1-(1-f)*(1-f):a.e==3?(f>=1?1:0):f;
+	      return{o:a.o+(b.o-a.o)*f,x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,s:a.s+(b.s-a.s)*f,r:a.r+(b.r-a.r)*f,v:a.v!=null&&b.v!=null?a.v+(b.v-a.v)*f:(a.v!=null?a.v:b.v),d:a.d!=null&&b.d!=null?a.d+(b.d-a.d)*f:(a.d!=null?a.d:b.d)}}}
+	  return ks[ks.length-1];
+	}
+	/* plInterp-Ende */
+	var api = { REGELN: REGELN, text: text, farbe: farbe, stil: stil, pruefen: pruefen, css: css, vorschau: vorschau, istFehler: istFehler, VORLAGEN: VORLAGEN, ausSvg: ausSvg, keyframesAlle: keyframesAlle, plInterp: plInterp };
 	if ( typeof module === 'object' && module.exports ) module.exports = api;
 	else global.Bauplan = api;
 }( typeof window !== 'undefined' ? window : this ) );

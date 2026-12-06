@@ -107,3 +107,12 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-42 Leerer Bildrahmen, Bild hineinziehen oder hineinklicken · 06.12.2026, test/editor-bildrahmen.test.js
 - [x] ZUS-45 Eigene Keyframes je Block im Block-Editor (Plugin-Block scrollplaner/animation) · 06.12.2026, test/editor-block-animation.test.js
 - [x] ZUS-46 Ebenen-Manager im Block-Editor (alle Blöcke, umbenennen, einklappen) · 06.12.2026, test/editor-block-animation.test.js
+- [x] ZUS-47 Blöcke bauen als freie Fläche (ziehen, Griffe, Anordnung Frei, Plugin 1.6.0) · 06.12.2026, test/bloecke-frei.test.js, test/bausteine.test.js
+- [x] ZUS-48 Kurven-Spur unter der Keyframe-Spur mit Griffen und Presets per Rechtsklick · 06.12.2026, test/editor-kurvenspur.test.js
+- [x] ZUS-49 Keyframe-Timeline je Teil in Blöcke bauen, Laufzeit im Plugin · 06.12.2026, test/bloecke-keyframes.test.js, test/bausteine.test.js
+- [x] ZUS-50 SVG-Pfad zeichnen per Keyframe (Editor, Export, Laufzeit, Laden) · 06.12.2026, test/editor-pfad-zeichnen.test.js
+- [x] ZUS-51 Video per Scroll ohne Sprung-Stau · 06.12.2026, test/editor-video.test.js
+- [x] ZUS-52 Startbildschirm mit Seiten und Szenen, Auswahl nach Seite, Vorschau merkt sich alle Szenen · 06.12.2026, test/editor-start.test.js, test/e2e/start.test.js
+- [x] ZUS-53 SVG-Teile mit „Pfad zeichnen“ in „Blöcke bauen“ und im Plugin · 06.12.2026, test/bloecke-svg.test.js, test/bausteine.test.js
+- [x] ZUS-54 WordPress-Blöcke als freie Elemente in Szenen · 06.12.2026, test/editor-block-element.test.js, test/blockvalidierung.test.js
+- [x] ZUS-55 Schalter Frei/Fluss je Abschnitt mit Umwandlung · 06.12.2026, test/editor-modus.test.js

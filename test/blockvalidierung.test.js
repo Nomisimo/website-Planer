@@ -34,11 +34,13 @@ test('FA-41 Exportierte Blöcke sind im Block-Editor gültig (keine Meldung „u
     add('img', { src: 'https://example.org/bild.jpg', alt: 'Ein "Bild"' });
     for (const vmode of ['scroll', 'loop', 'controls']) add('vid', { src: 'https://example.org/v.mp4', vmode });
     add('box', {});
+    // ZUS-54: WordPress-Block als freies Element (Liste mit Bild-Block in einer Gruppe)
+    add('wp', { name: 'core/list', raw: '<!-- wp:list -->\n<ul class="wp-block-list"><!-- wp:list-item -->\n<li>Eins</li>\n<!-- /wp:list-item --></ul>\n<!-- /wp:list -->\n\n<!-- wp:group {"layout":{"type":"constrained"}} -->\n<div class="wp-block-group"><!-- wp:image -->\n<figure class="wp-block-image"><img src="https://example.org/b.jpg" alt=""/></figure>\n<!-- /wp:image --></div>\n<!-- /wp:group -->' });
     return S.buildBlocks();
   });
   const r = pruefe(out);
   const typen = new Set(r.map((b) => b.name));
-  for (const n of ['core/group', 'core/heading', 'core/paragraph', 'core/image', 'core/video', 'core/buttons', 'core/button', 'core/html']) assert.ok(typen.has(n), n);
+  for (const n of ['core/list', 'core/list-item', 'core/group', 'core/heading', 'core/paragraph', 'core/image', 'core/video', 'core/buttons', 'core/button', 'core/html']) assert.ok(typen.has(n), n);
   const schlecht = r.filter((b) => !b.valid || b.migrated);
   assert.deepStrictEqual(schlecht, [], JSON.stringify(schlecht).slice(0, 800));
 });

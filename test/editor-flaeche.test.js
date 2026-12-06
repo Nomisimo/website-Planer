@@ -12,7 +12,7 @@ const box = (id) => page.locator(`.el[data-id="${id}"]`).boundingBox();
 
 test('FA-01 Werkzeugleiste legt Überschrift, Text, Fläche, Bild, Video, Button an, neues Element ist ausgewählt', async () => {
   const typen = await page.locator('#adds [data-add]').evaluateAll((b) => b.map((x) => x.dataset.add));
-  assert.deepStrictEqual(typen.sort(), ['btn', 'box', 'h', 'img', 'p', 'svg', 'vid'].sort());
+  assert.deepStrictEqual(typen.sort(), ['btn', 'box', 'h', 'img', 'p', 'svg', 'vid', 'wp'].sort());
   for (const t of ['h', 'p', 'box', 'btn', 'img']) {
     const e = await neu(page, t);
     assert.strictEqual(e.type, t);
