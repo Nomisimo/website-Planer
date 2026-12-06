@@ -1546,7 +1546,8 @@ addEventListener('keydown',ev=>{
   if(mod&&k==='z'){ev.preventDefault();return ev.shiftKey?redo():undo()}
   if(mod&&k==='y'){ev.preventDefault();return redo()}
   if(FLOW()){if((k==='delete'||k==='backspace')&&selB){ev.preventDefault();flowDel()}return}
-  if(mod&&ev.shiftKey&&k==='r'){ev.preventDefault();if(!NB)linealUm();return}
+  /* In der App schaltet der Menüeintrag „Lineal ein/aus“ (Umschalt+Cmd/Strg+R). preventDefault hier würde auf dem Mac den Menü-Kurzbefehl blockieren */
+  if(mod&&ev.shiftKey&&k==='r'){if(!NB){ev.preventDefault();linealUm()}return}
   if(mod&&k==='a'){ev.preventDefault();const ids=doc.els.map(x=>x.id);multi=ids.length>1?ids:[];sel=ids[ids.length-1]||null;selK=null;kfSel=[];return renderAll()}
   const e=sel&&byId(sel);if(!e)return;
   if(mod&&k==='d'){ev.preventDefault();return dup()}
