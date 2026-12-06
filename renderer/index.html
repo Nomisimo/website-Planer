@@ -139,6 +139,9 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select,[contentedi
 .modal[hidden],.mbd [hidden]{display:none!important}
 .mbox{background:var(--bg);color:var(--ink);border-radius:14px;width:min(900px,100%);max-height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;box-shadow:0 20px 60px #0006}
 .mbox.big{width:100%;height:100%}
+.el.t-wp .wpf{display:block;width:100%;height:100%;border:0;pointer-events:none;background:transparent}
+.wpbox{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0;width:100%;height:100%;min-height:0;justify-self:stretch}
+.wpbox .wped{overflow:auto;background:#fff;min-height:0}.wpbox .wpinsp{overflow:auto;border-left:1px solid var(--line);background:var(--bg);min-height:0}
 .mhd{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
 .mhd h2{font-size:18px;margin:0;flex:1}
 .mbd{overflow:auto;padding:16px;display:grid;gap:12px;align-content:start}
@@ -178,6 +181,7 @@ body{overflow:auto}
     <button data-add="svg" title="SVG importieren: wird in einzelne Elemente zerlegt, die du einzeln animieren kannst"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l5-14 5 9 3-5 3 10z"/><circle cx="18" cy="5" r="1.6"/></svg>SVG</button>
     <button data-add="vid" title="Video hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Video</button>
     <button data-add="btn" title="Button hinzufügen"><svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="10" rx="5"/></svg>Button</button>
+    <button data-add="wp" title="WordPress-Block frei platzieren, zum Beispiel Liste, Zitat, Tabelle oder Spalten"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg>Block</button>
   </div>
   <div class="grp" id="scGrp"><span id="seiteLbl" class="seitelbl"></span><select id="scSel" aria-label="Szene"></select><button class="ic" id="scAdd" title="Szene hinzufügen" aria-label="Szene hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
   <div class="seg" role="group" aria-label="Ansicht">
@@ -607,7 +611,7 @@ function setTheme(t,merken=true){if(!THEMES[t])t='system';const r=document.docum
   if(window.planer&&window.planer.setTheme)window.planer.setTheme(t)}
 function nextTheme(){const k=Object.keys(THEMES),t=($('#theme')&&$('#theme').dataset.t)||'system',n=k[(k.indexOf(t)+1)%k.length];setTheme(n);flash('Erscheinungsbild: '+THEMES[n]+'.')}
 const FONTS={theme:['Schrift des Themes','inherit'],sans:['Sans (System)',"system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"],serif:['Serif',"Georgia,'Times New Roman',serif"],mono:['Mono','ui-monospace,Menlo,Consolas,monospace']};
-const TYPES={h:'Überschrift',p:'Text',box:'Fläche',img:'Bild',vid:'Video',btn:'Button'};
+const TYPES={h:'Überschrift',p:'Text',box:'Fläche',img:'Bild',vid:'Video',btn:'Button',wp:'Block'};
 const NB=window.planer||null;if(NB)document.documentElement.classList.add('is-app');
 const VMODE=[['scroll','Scroll steuert die Videozeit'],['loop','Läuft automatisch in Schleife'],['controls','Mit Steuerleiste, startet per Klick']];
 const EASE=['Linear','Weich','Auslaufen','Halten'];
@@ -692,6 +696,7 @@ function mk(type,x,y){
   if(type==='img')Object.assign(e.d,{w:400,h:300}),e.st.rad=12;
   if(type==='vid')Object.assign(e.d,{w:640,h:360}),e.st.rad=12;
   if(type==='btn')Object.assign(e,{text:'Mehr erfahren',href:'#'}),Object.assign(e.d,{w:220,h:54,fs:16}),Object.assign(e.st,{bg:'#1d1f24',color:'#ffffff',rad:27,fw:600});
+  if(type==='wp')Object.assign(e,{raw:'',name:''}),Object.assign(e.d,{w:560,h:200});
   return e;
 }
 const byId=id=>doc.els.find(e=>e.id===id);
@@ -731,6 +736,7 @@ function guess(){
       if(isText(e)){const fs=fsm(g.fs);m={x:M,y,w:CW,fs,h:0};m.h=textH(e,CW,fs)}
       else if(e.type==='btn'){const w=Math.min(g.w,CW);m={x:centered?(W.m-w)/2:M,y,w,h:g.h,fs:Math.min(g.fs,18)}}
       else if(e.type==='img'||e.type==='vid'){m={x:M,y,w:CW,h:Math.round(Math.min(CW*1.25,CW*g.h/g.w)),fs:g.fs}}
+      else if(e.type==='wp'){m={x:M,y,w:CW,h:g.h,fs:g.fs}}
       else{const w=Math.round(Math.min(g.w*.6,CW)),h=Math.round(g.h*w/g.w);m={x:Math.round(M+clamp(g.x/Math.max(1,W.d-g.w),0,1)*(CW-w)),y,w,h,fs:g.fs}}
       m.x=Math.round(m.x);pos.set(e.id,m);y=m.y+m.h;lastE=e});
     prevBot=r.bot;prevBg=bk});
@@ -825,6 +831,7 @@ function elHTML(e,i){
   else if(e.type==='img'&&zg(e)){const d=zgWert(e);s+=`border-radius:${st.rad}px;overflow:hidden;`+(d!=null?`--pd:${r3(d)};`:'');inner=`<span class="zg${e.zr?' zr':''}">${zgMarkup(e.src)}</span>`}
   else if(e.type==='img'){s+=`border-radius:${st.rad}px;overflow:hidden;`;inner=e.src?`<img src="${esc(e.src)}" alt="">`:'<span class="noimg leerbild"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 5 5 2-2 6 6"/><circle cx="15.5" cy="9" r="1.5"/></svg>Bild hierher ziehen oder klicken</span>'}
   else if(e.type==='vid'){s+=`border-radius:${st.rad}px;overflow:hidden;background:#111;`;inner=e.src?`<span class="vslot" data-v="${e.id}"></span>`:'<span class="noimg">Video wählen im Bereich rechts</span>'}
+  else if(e.type==='wp')inner=e.raw?`<span class="wslot" data-w="${e.id}"></span>`:'<span class="noimg">Leerer Block: Doppelklick zum Bearbeiten</span>';
   else inner=`<span class="bt" style="background:${st.bg};color:${st.color};border-radius:${st.rad}px;font-size:${g.fs}px;font-weight:${st.fw};font-family:${ffOf(e)}">${esc(e.text)}</span>`;
   /* ZUS-38: unsichtbare Elemente (Deckkraft unter 5 %) lassen Klicks durch, damit das sichtbare darunter getroffen wird */
   return `<div class="el t-${e.type}${v&&v.o<.05?' unsicht':''}" data-id="${e.id}" style="${s}">${inner}</div>`;
@@ -839,6 +846,7 @@ function renderCanvas(){
   sizer.style.width=w*z+'px';sizer.style.height=h*z+'px';
   canvas.innerHTML=doc.els.map(elHTML).join('')+overlayHTML();linealMalen();
   canvas.querySelectorAll('.vslot').forEach(sl=>{const e=byId(sl.dataset.v),v=vidNode(e);sl.replaceWith(v);vidZeit(e,v)});
+  canvas.querySelectorAll('.wslot').forEach(sl=>sl.replaceWith(wpNode(byId(sl.dataset.w))));
   canvas.querySelectorAll('img').forEach(im=>im.onerror=()=>{im.replaceWith(Object.assign(document.createElement('span'),{className:'noimg',textContent:'Bild aus WordPress: wird erst auf der Website angezeigt'}))});
 }
 /* Auswahlrahmen, Bildschirm-Rahmen, Hilfslinien: alles, was über den Elementen liegt */
@@ -924,7 +932,7 @@ function renderTL(){
   phPos();
 }
 function phPos(){const ph=$('#ph');if(ph)ph.style.left=`calc(180px + 8px + ${P} * (100% - 196px))`;$('#pOut').textContent=FLOW()?(GB?`Fortschritt ${Math.round(P*100)} %`:''):`Scroll ${px(P)} px`+(bp==='m'?' (Mobil)':'')}
-const label=e=>e.type==='img'||e.type==='vid'?(e.alt||TYPES[e.type]):e.type==='box'?'Fläche '+(e.st.bg||''):(e.text||TYPES[e.type]).split('\n')[0].slice(0,40);
+const label=e=>e.type==='wp'?wpTitel(e):e.type==='img'||e.type==='vid'?(e.alt||TYPES[e.type]):e.type==='box'?'Fläche '+(e.st.bg||''):(e.text||TYPES[e.type]).split('\n')[0].slice(0,40);
 function setP(p){P=clamp(p,0,1);phPos();bewege();folgeVpf();if(sel&&!selK&&!playing)renderPanelKF()}
 /* Bildschirm-Rahmen bleibt beim Schieben der Timeline im Blick: Fläche scrollt mit (Rahmen oben mit 60 px Abstand) */
 function folgeVpf(){const vf=canvas.querySelector('.vpf');if(vf)stage.scrollTop=Math.max(0,vf.offsetTop*z-60)}
@@ -1046,6 +1054,7 @@ function renderPanel(){
   if(e.type==='btn')h+=F('Link','href',e.href,'text','placeholder="https://…"');
   if(e.type==='img')h+=`<button data-act="img">Bild wählen …</button>${F('Alternativtext','alt',e.alt,'text')}`+(svgSrc(e)?`<label class="chk"><input type="checkbox" data-k="zr"${e.zr?' checked':''}>Pfad zeichnen: Richtung umkehren</label><p class="tip">Linien zeichnen sich mit dem Scroll: im Keyframe „Pfad zeichnen %“ setzen (0 = nichts, 100 = ganz). Gezeichnet wird in der Richtung des Pfads im SVG.</p>`:'');
   if(e.type==='vid')h+=`<button data-act="vid">Video wählen …</button>${F('Beschreibung','alt',e.alt,'text')}${S('Wiedergabe','vmode',e.vmode,VMODE)}<p class="tip">Länge: ${e.dur?e.dur.toFixed(1).replace('.',',')+' s':'unbekannt'}.${e.vmode==='scroll'?' Die Videozeit stellst du in den Keyframes ein (Feld „Videozeit s“).':''}</p>${e.vmode==='scroll'?`<button data-act="scrub">Video über den Scroll-Weg abspielen</button><p class="tip">Für flüssiges Spulen das Video mit vielen Schlüsselbildern speichern, z.&nbsp;B. <code>ffmpeg -i in.mp4 -g 5 -an out.mp4</code></p>`:''}`;
+  if(e.type==='wp')h+=`<button data-act="wpEdit">Block bearbeiten …</button><button data-act="wpFit">Höhe an Inhalt anpassen</button><p class="tip">${esc(wpTitel(e))}: ein normaler WordPress-Block, frei platziert. Doppelklick öffnet den Block-Editor. Lage und Animation stellst du hier ein wie bei jedem Element.</p>`;
   if(e.type==='box')h+=`<p class="tip">Farbfläche. Liegt sie hinter anderen Elementen, wird sie auf Mobil zum Abschnitts-Hintergrund.</p>`;
   h+=`</div><div class="sec"><h3>Position ${bp==='d'?'Desktop':'Mobil'}</h3>`;
   if(bp==='m')h+=`<label class="chk"><input type="checkbox" data-k="mAuto" ${e.mAuto?'checked':''}>Automatisch platzieren</label>${e.mAuto?'':'<p class="tip">Von Hand platziert. Häkchen setzen, damit das Programm die Position wieder rät.</p>'}`;
@@ -1134,6 +1143,7 @@ side.addEventListener('click',ev=>{
   if(b.dataset.al){e.st.al=b.dataset.al;commit();return renderAll()}
   if(b.dataset.kf){selK=e.kf[+b.dataset.kf];setP(clamp(selK.t+shift(e),0,1));return renderAll()}
   const a=b.dataset.act;
+  if(a==='wpEdit'&&e)return wpBearbeiten(e);if(a==='wpFit'&&e)return wpHoehe(e,true);
   if(a==='dup')dup();if(a==='del')del();if(a==='grp')gruppieren();if(a==='ungrp')aufloesen();
   if(a==='fwd'||a==='back'){const i=doc.els.indexOf(e),j=clamp(i+(a==='fwd'?1:-1),0,doc.els.length-1);doc.els.splice(i,1);doc.els.splice(j,0,e);commit();renderAll()}
   if(a==='img')$('#imgFile').click();
@@ -1288,12 +1298,13 @@ stage.addEventListener('pointerup',()=>{if(!drag||drag.tl)return;
   const m=drag.moved;drag=null;guides=[];if(m){commit();renderAll()}});
 /* ZUS-35: Block an einer Stelle einfügen (Rechtsklick-Menü, „/“-Befehl). Bild und Video öffnen die Dateiauswahl */
 let neuPos=null;
-const ALIAS={h:['überschrift','ueberschrift','heading','titel','h'],p:['text','absatz','paragraph','p'],img:['bild','image','foto','img'],vid:['video','film','vid'],btn:['button','knopf','link'],box:['fläche','flaeche','box','form','rechteck']};
+const ALIAS={h:['überschrift','ueberschrift','heading','titel','h'],p:['text','absatz','paragraph','p'],img:['bild','image','foto','img'],vid:['video','film','vid'],btn:['button','knopf','link'],box:['fläche','flaeche','box','form','rechteck'],wp:['block','wordpress','liste','zitat','tabelle','spalten']};
 function einfuegen(t,x,y,ersetze){if(FLOW())return flowAdd(t);x=Math.max(0,Math.round(x));y=Math.max(0,Math.round(y));
   if(ersetze){doc.els=doc.els.filter(o=>o!==ersetze)}
   if(t==='vid'){neuPos={x,y};if(ersetze){commit();renderAll()}vidTarget='new';return $('#vidFile').click()}
+  if(t==='wp'&&!gbAn()){flash('Der Block-Editor lädt noch. In ein paar Sekunden erneut versuchen.');return}
   const e=mk(t,x,y);if(bp==='m'){e.m={x,y,w:Math.min(e.d.w,350),h:e.d.h,fs:Math.min(e.d.fs,36)};e.mAuto=false;e.d.y=Math.round(y*doc.h/Math.max(doc.mh,1))}
-  doc.els.push(e);sel=e.id;multi=[];selK=null;commit();renderAll();return e}
+  doc.els.push(e);sel=e.id;multi=[];selK=null;if(t==='wp'){renderAll();wpBearbeiten(e,true);return e}commit();renderAll();return e}
 /* ---------- ZUS-43: Kurven-Editor für den Übergang zum nächsten Keyframe ---------- */
 const KPRESETS=[['Linear',0,null],['Halten',3,null],['Weich (Easy Ease)',0,[.33,0,.67,1]],['Langsam los',0,[.42,0,1,1]],['Langsam an',0,[0,0,.58,1]],['Stark weich',0,[.87,0,.13,1]],['Überschwingen',0,[.34,1.56,.64,1]],['Ausholen',0,[.36,0,.66,-.56]],['Ausholen und überschwingen',0,[.68,-.6,.32,1.6]]];
 /* Ziele: markierte Keyframes, sonst der gewählte, sonst der gewählte Gruppen-Keyframe; der letzte einer Spur hat keinen Übergang */
@@ -1386,7 +1397,7 @@ function slashPruefen(n,e){const tx=n.innerText.replace(/\n+$/,'').trim();if(!/^
   const m=ctxAuf(r.left,r.bottom+4,[{kopf:'Block einfügen'},...tr.map(t=>({t:TYPES[t],f:()=>{editing=null;einfuegen(t,g.x,g.y,e)}}))],false);m.dataset.erst=tr[0]}
 stage.addEventListener('dblclick',ev=>{
   if(FLOW())return;
-  const el=ev.target.closest('.el');if(!el)return;const e=byId(el.dataset.id);if(isText(e)||e.type==='btn'){
+  const el=ev.target.closest('.el');if(!el)return;const e=byId(el.dataset.id);if(e&&e.type==='wp')return wpBearbeiten(e);if(isText(e)||e.type==='btn'){
     const n=e.type==='btn'?el.querySelector('.bt'):el;
     try{n.contentEditable='plaintext-only'}catch(_){n.contentEditable='true'}
     if(n.contentEditable!=='plaintext-only')n.contentEditable='true';
@@ -1480,6 +1491,7 @@ $('#adds').addEventListener('click',ev=>{
   let x=bp==='d'?160:20,y=Math.round(stage.scrollTop/z)+120;
   /* nicht exakt auf ein vorhandenes Element legen: je 24 px versetzen */
   while(doc.els.some(o=>Math.abs(o[bp]?.x-x)<4&&Math.abs(o[bp]?.y-y)<4)){x+=24;y+=24}
+  if(t==='wp')return einfuegen('wp',x,y);
   const e=mk(t,x,y);
   if(bp==='m'){e.m={x:20,y,w:Math.min(e.d.w,350),h:e.d.h,fs:Math.min(e.d.fs,36)};e.mAuto=false;e.d.y=Math.round(y*doc.h/Math.max(doc.mh,1))}
   doc.els.push(e);sel=e.id;selK=null;commit();renderAll();
@@ -1602,6 +1614,47 @@ function fbHTML(b,i){
   else if(istAnim(b))return `<script type="application/json" class="pl-anim">${JSON.stringify({k:animK(b)}).replace(/</g,'\\u003c')}<\/script>`;
   else inner=`<small class="fraw">${esc(b.name||'Block')} · aus WordPress, dort bearbeiten</small><iframe sandbox="allow-same-origin" data-i="${i}" tabindex="-1" title="${esc(b.name)}"></iframe>`;
   return `<div class="fb${b.id===selB?' on':''}" data-fb="${b.id}">${inner}</div>`;
+}
+/* ---------- Ein Editor: WordPress-Blöcke als freie Elemente (Typ wp) ---------- */
+const wpName=raw=>{const m=/<!-- wp:([a-z0-9-]+(?:\/[a-z0-9-]+)?)/.exec(raw||'');return m?(m[1].includes('/')?m[1]:'core/'+m[1]):''};
+function wpTitel(e){const n=e.name||wpName(e.raw);if(!n)return 'Leerer Block';const t=GB&&GB.blockTypen().find(x=>x.name===n);return t?t.title:n.replace(/^core\//,'')}
+/* Inhalt der Gruppe mit der Element-Klasse aus dem gespeicherten Markup (verschachtelte Gruppen werden mitgezählt) */
+function wpInnen(txt,id){
+  const re=new RegExp('<!-- wp:group \\{[^\\n]*?"className":"pl-el pl-e'+id+' pl-wp"[^\\n]*?-->\\s*<div[^>]*>'),m=re.exec(txt||'');if(!m)return '';
+  let i=m.index+m[0].length,tief=1;const auf=/<!-- (\/?)wp:group\b[^>]*?(\/)?-->/g;auf.lastIndex=i;let t;
+  while((t=auf.exec(txt))){if(t[2])continue;tief+=t[1]?-1:1;if(!tief){const innen=txt.slice(i,t.index);return innen.replace(/\s*<\/div>\s*$/,'').trim()}}
+  return '';
+}
+const wpCache=new Map();
+function wpNode(e){
+  let c=wpCache.get(e.id);
+  if(!c||c.raw!==e.raw){const f=document.createElement('iframe');f.setAttribute('sandbox','allow-same-origin');f.tabIndex=-1;f.className='wpf';f.title=wpTitel(e);
+    f.srcdoc=fbDoc(e.raw).replace('</head>',`<style>${String(window.plPluginCss||'')}${document.getElementById('plPluginCss')?document.getElementById('plPluginCss').textContent:''}</style></head>`);
+    f.onload=()=>{if(f._fit){f._fit=0;wpHoehe(e)}};c={raw:e.raw,f};wpCache.set(e.id,c)}
+  return c.f;
+}
+/* Höhe an den Inhalt anpassen (nach dem Einfügen, nach dem Bearbeiten oder per Knopf) */
+function wpHoehe(e,jetzt){
+  const c=wpCache.get(e.id),d=c&&c.f.contentDocument;
+  if(!d||!d.body||d.readyState!=='complete'){if(c)c.f._fit=1;return}
+  const g=e[bp],h=Math.max(24,Math.ceil(d.documentElement.scrollHeight));if(Math.abs(g.h-h)<2)return;
+  g.h=h;if(bp==='d'&&e.mAuto)mcache.clear();commit();renderAll();if(jetzt)flash('Höhe angepasst: '+h+' px.');
+}
+let wpEd=null;
+function wpBearbeiten(e,neu){
+  if(!gbAn()){flash('Der Block-Editor lädt noch. In ein paar Sekunden erneut versuchen.');return}
+  const id=e.id,vorher=e.raw;
+  openModal('Block bearbeiten',`<button id="wpFertig" class="pri">Fertig</button>`,'<div class="wpbox"><div class="plg-root wped"></div><div class="plg-root plg-insp wpinsp"></div></div>',true);
+  const host=$('#mbd .wped'),insp=$('#mbd .wpinsp');let html=vorher;
+  wpEd=GB.oeffnen(host,{html:vorher,inspektor:insp,mediaUpload:gbMedien,settings:{bodyPlaceholder:'Tippe / für einen Block, zum Beispiel Liste, Zitat, Tabelle oder Spalten'},onChange:x=>{html=x}});
+  pvStop=()=>{try{wpEd.destroy()}catch(_){}wpEd=null;const o=byId(id);if(!o)return;
+    html=String(html||'').trim();
+    if(!html){if(neu||!vorher){doc.els=doc.els.filter(x=>x!==o);sel=null;renderAll();flash('Kein Block gewählt: nichts eingefügt.')}return}
+    if(html===vorher&&!neu)return;
+    o.raw=html;o.name=wpName(html);const c=wpCache.get(id);wpCache.delete(id);commit();renderAll();
+    const n=wpCache.get(id);if(n)n.f._fit=1};
+  $('#wpFertig').onclick=closeModal;
+  setTimeout(()=>{const t=host.querySelector('[contenteditable],.block-editor-default-block-appender__content');if(t)t.focus()},60);
 }
 function fbDoc(raw){const site=wpSite||'';return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: http: data:; media-src https: http:; style-src 'unsafe-inline'">${/^https?:\/\//.test(site)?`<base href="${esc(site.replace(/\/*$/,'/'))}">`:''}<style>body{margin:0;font:16px/1.55 system-ui,sans-serif;color:#1d1f24}img,video,iframe{max-width:100%;height:auto}figure{margin:0}a{color:inherit}</style></head><body>${String(raw).replace(/<!--[\s\S]*?-->/g,'')}</body></html>`}
 /* ---------- Alle Core-Blöcke (ZUS-37): echter Gutenberg-Editor in der Desktop-App ----------
@@ -1780,6 +1833,7 @@ function flowSet(k,v){const b=selB&&doc.bl.find(x=>x.id===selB);if(!b)return;
   else if(k==='al')b.st.al=v;else if(k==='fw')b.st.fw=+v;else if(k==='color')b.st.color=hexOr(v);else if(k==='bg')b.st.bg=hexOr(v);
   else if(k==='colorOn')b.st.color=v?'#1d1f24':'';else if(k==='bgOn')b.st.bg=v?'#f1ede6':''}
 function flowAdd(t){
+  if(t==='wp')return flash('Im Fluss ist jeder Block ein WordPress-Block: im Block-Editor / tippen und den Block wählen.');
   if(t==='box')return flash('Flächen gibt es nur in Szenen. Hier sind es normale Blöcke.');
   if(t==='img'){imgTarget='flow';return $('#imgFile').click()}
   if(t==='vid'){vidTarget='flow';return $('#vidFile').click()}
@@ -1807,7 +1861,7 @@ ${S} .pl-el{position:absolute${I};margin:0${I};max-width:none${I};box-sizing:bor
 ${S} .wp-block-buttons{display:contents${I}}
 `+(PIN()?`${S}{--oy:0px}
 ${S} .pl-buehne{position:sticky${I};top:0;height:100vh;height:100svh;overflow:clip${I};margin:0${I};padding:0${I};max-width:none${I}}
-`:'')+`${S} img,${S} video{width:100%${I};height:100%${I};object-fit:cover;display:block;margin:0${I};max-width:none${I}}
+`:'')+`${S} img:not(.pl-wp img),${S} video:not(.pl-wp video){width:100%${I};height:100%${I};object-fit:cover;display:block;margin:0${I};max-width:none${I}}
 `;
   /* ZUS-23: Anker auf breiten Bildschirmen (Desktop): Mitte = mit dem Inhalt, links/rechts = Abstand zum Rand bleibt, mitwachsen = Anteil der Breite */
   const geo=(e,b)=>{const g=e[b],full=g.x<=0&&g.x+g.w>=W[b],an=b==='d'?e.an:'',q=n=>r5(n/W.d);
@@ -1831,7 +1885,7 @@ function pack(){
   const g={};
   (doc.gruppen||[]).forEach(x=>{if(x.kf&&x.kf.length&&doc.els.some(e=>e.grp===x.id)){const m=grpKfs(x,'m');g[x.id]={d:x.kf.map(k=>({...k})),m,c:{d:grpMitte(x.id,'d'),m:grpMitte(x.id,'m')}}}});
   doc.els.forEach(e=>{const ga=e.grp&&g[e.grp],vk=vidAuto(e,'d');if(e.kf.length||ga||vk)a[e.id]={d:e.kf.map(k=>({...k})),m:kfsFor(e,'m'),...(vk?{vk:{d:vk,m:vidAuto(e,'m')}}:{}),...(e.snap?{sn:1}:{}),...(e.once?{on:1}:{}),...(ga?{g:e.grp,c:{d:elMitte(e,'d'),m:elMitte(e,'m')}}:{})}});
-  const slim=JSON.parse(JSON.stringify(doc));slim.els.forEach(e=>{delete e.src;delete e.text});
+  const slim=JSON.parse(JSON.stringify(doc));slim.els.forEach(e=>{delete e.src;delete e.text;delete e.raw});
   return{v:1,ns:1,bp:BP,...(PIN()?{pin:1}:{}),...(doc.sn?{sn:1}:{}),...(doc.on?{on:1}:{}),...(doc.du>0?{du:doc.du}:{}),...(Object.keys(g).length?{g}:{}),d:{w:W.d,h:doc.h,vh:VH.d},m:{w:W.m,h:doc.mh,vh:VH.m},a,doc:slim};
 }
 /* Block-Attribute wie serializeAttributes() in WordPress kodieren (sonst zerbricht „--“ den Kommentar) */
@@ -1863,6 +1917,8 @@ function buildBlocks(plugin){
     if(e.type==='img')return blk('image',{className:cn,...(n.at?{style:n.at}:{})},`<figure class="wp-block-image${n.at?' has-custom-border':''} ${cn}"><img src="${esc(e.src)}" alt="${esc(e.alt)}"${n.css}/></figure>`);
     if(e.type==='vid'){const at=e.vmode==='loop'?'autoplay loop muted playsinline':e.vmode==='controls'?'controls playsinline':'muted preload="auto" playsinline';
       return blk('video',{className:cn},`<figure class="wp-block-video ${cn}"><video ${at} src="${esc(e.src)}"></video></figure>`)}
+    /* ein Block. Element: der Block unverändert in einer normalen Gruppe mit der Element-Klasse */
+    if(e.type==='wp')return blk('group',{className:cn+' pl-wp',layout:{type:'default'}},`<div class="wp-block-group ${cn} pl-wp">\n${e.raw}\n</div>`);
     if(e.type==='box')return blk('group',{className:cn,...(n.at?{style:n.at}:{}),layout:{type:'default'}},`<div class="wp-block-group ${cn}${n.cls}"${n.css}></div>`);
     return blk('buttons',null,`<div class="wp-block-buttons">${blk('button',{className:cn,style:n.at},`<div class="wp-block-button ${cn}"><a class="wp-block-button__link${n.cls} wp-element-button"${e.href?` href="${esc(e.href)}"`:''}${n.css}>${esc(e.text)}</a></div>`)}</div>`)});
   const sc=`pl-scene pl-s${doc.id}`;
@@ -1919,7 +1975,7 @@ function cleanDoc0(d){
     els:(d.els||[]).filter(e=>e&&TYPES[e.type]).map(e=>{let i=id(e.id);if(seen.has(i))i=uid();seen.add(i);const s=e.st||{};
       return{id:i,type:e.type,vmode:VMODE.some(x=>x[0]===e.vmode)?e.vmode:'scroll',dur:Math.max(0,num(e.dur,0)),text:String(e.text??''),lvl:[1,2,3].includes(+e.lvl)?+e.lvl:2,href:String(e.href||''),src:typeof e.src==='string'?e.src:'',alt:String(e.alt||''),d:geo(e.d)||geo({}),m:geo(e.m),mAuto:e.mAuto!==false||!e.m,
         st:{color:col(s.color,'#1d1f24'),bg:s.bg?col(s.bg,''):'',ff:FONTS[s.ff]?s.ff:'theme',fw:clamp(Math.round(num(s.fw,400)/100)*100,100,900),al:['left','center','right'].includes(s.al)?s.al:'left',rad:clamp(num(s.rad,0),0,999),rot:clamp(num(s.rot,0),-360,360)},
-        ...(['l','r','s'].includes(e.an)?{an:e.an}:{}),...(e.snap?{snap:true}:{}),...(e.once?{once:true}:{}),...(e.zr?{zr:1}:{}),...(e.grp?{grp:String(e.grp).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),kf:(Array.isArray(e.kf)?e.kf:[]).map(k=>({t:clamp(num(k.t,0),0,1),o:clamp(num(k.o,1),0,1),x:num(k.x,0),y:num(k.y,0),s:clamp(num(k.s,1),0,20),r:num(k.r,0),e:[0,1,2,3].includes(+k.e)?+k.e:1,...kurveOk(k.c),...(k.pin?{pin:1}:{}),...(num(k.du,0)>0?{du:clamp(num(k.du,0),.05,60)}:{}),...(k.v!=null&&Number.isFinite(+k.v)?{v:Math.max(0,+k.v)}:{}),...(k.d!=null&&Number.isFinite(+k.d)?{d:clamp(+k.d,0,1)}:{})})).sort((a,b)=>a.t-b.t)}})};
+        ...(['l','r','s'].includes(e.an)?{an:e.an}:{}),...(e.snap?{snap:true}:{}),...(e.once?{once:true}:{}),...(e.zr?{zr:1}:{}),...(e.type==='wp'?{raw:String(e.raw||'').slice(0,2e6),name:String(e.name||'').replace(/[^a-z0-9/-]/g,'').slice(0,80)}:{}),...(e.grp?{grp:String(e.grp).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),kf:(Array.isArray(e.kf)?e.kf:[]).map(k=>({t:clamp(num(k.t,0),0,1),o:clamp(num(k.o,1),0,1),x:num(k.x,0),y:num(k.y,0),s:clamp(num(k.s,1),0,20),r:num(k.r,0),e:[0,1,2,3].includes(+k.e)?+k.e:1,...kurveOk(k.c),...(k.pin?{pin:1}:{}),...(num(k.du,0)>0?{du:clamp(num(k.du,0),.05,60)}:{}),...(k.v!=null&&Number.isFinite(+k.v)?{v:Math.max(0,+k.v)}:{}),...(k.d!=null&&Number.isFinite(+k.d)?{d:clamp(+k.d,0,1)}:{})})).sort((a,b)=>a.t-b.t)}})};
 }
 /* ZUS-07: in WordPress geänderte Block-Einstellungen zurücklesen (nur Hex-Farben; Farben aus der Theme-Palette bleiben wie in der App) */
 function stileAus(e,n){
@@ -1953,6 +2009,7 @@ function importText(txt,prefer){
     if(e.type==='img'){const im=n.querySelector('img'),sv=!im&&n.querySelector('svg');if(im){e.src=im.getAttribute('src')||'';e.alt=im.getAttribute('alt')||''}else if(sv)e.src=svgURI(new XMLSerializer().serializeToString(sv))}
     if(e.type==='vid'){const vd=n.tagName==='VIDEO'?n:n.querySelector('video');if(vd)e.src=vd.getAttribute('src')||''}
     if(e.type==='btn'){const a=n.querySelector('a');if(a){e.text=a.textContent.trim();e.href=a.getAttribute('href')||''}}
+    if(e.type==='wp'){e.raw=wpInnen(txt,e.id);e.name=wpName(e.raw);return true}
     if(D.ns)stileAus(e,n);
     return true});
   let y=Math.max(400,...nd.els.map(e=>e.d.y+e.d.h))+60,added=0;
@@ -2165,9 +2222,9 @@ async function wpPush(asNew,force){
       const r=await NB.wp.upload({src,name:e.alt||(e.type==='vid'||e.t==='vid'?'Video':'Bild')});e.src=r.url;commit();
     }
     /* ZUS-37: Bilder, Videos und Dateien aus dem Block-Editor stecken als data-URL im Markup */
-    const rohe=items.flatMap(d=>d.kind==='bloecke'?d.bl.filter(b=>b.t==='raw'&&/data:[a-z]+\/[^;,"]+;base64,/i.test(b.raw)):[]);
+    const rohe=items.flatMap(d=>d.kind==='bloecke'?d.bl.filter(b=>b.t==='raw'&&/data:[a-z]+\/[^;,"]+;base64,/i.test(b.raw)):d.els.filter(e=>e.type==='wp'&&/data:[a-z]+\/[^;,"]+;base64,/i.test(e.raw)));
     for(const b of rohe){const urls=[...new Set(b.raw.match(/data:[a-z]+\/[a-z0-9.+-]+;base64,[a-z0-9+\/=]+/gi))];
-      for(const u of urls){wpMsg('Lade Medien hoch …');const src=/^data:image\/svg/.test(u)?await rasterize(u):u,r=await NB.wp.upload({src,name:b.name.replace(/^core\//,'')});b.raw=b.raw.split(u).join(r.url)}
+      for(const u of urls){wpMsg('Lade Medien hoch …');const src=/^data:image\/svg/.test(u)?await rasterize(u):u,r=await NB.wp.upload({src,name:(b.name||'block').replace(/^core\//,'').replace(/\//g,'-')});b.raw=b.raw.split(u).join(r.url)}
       commit()}
     const type=asNew?(wpKind||'page'):(doc.wp&&doc.wp.type)||'page';
     wpMsg('Sende …');
@@ -2304,7 +2361,7 @@ startVersion();
 $('#home').onclick=startAuf;
 if(NB&&NB.app)NB.app.info().then(i=>{if(i&&i.start!==false&&startImmer())startAuf()}).catch(()=>{});
 
-window.__sp={SP,plInterp,plSeek,importText,zgMarkup,vidAuto,pack,KPRESETS,gbLaden,get GB(){return GB},get gbInst(){return gbInst},animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
+window.__sp={SP,plInterp,plSeek,importText,zgMarkup,wpInnen,wpName,get wpEd(){return wpEd},vidAuto,pack,KPRESETS,gbLaden,get GB(){return GB},get gbInst(){return gbInst},animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
   mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP,svgEinfuegen,get multi(){return multi}};
 }
 </script>

@@ -45,7 +45,7 @@ eigenes Modul auslagern, das die HTML-Datei per `<script src>` lädt.
 ```js
 doc = { id:'bx560', name, bg:'#f5efe6', h:2400 /*Desktop*/, mh /*Mobil, berechnet*/, wp:{page,link,title}|null, els:[Element], gruppen?:[{id,name,kf?}] /*ZUS-27*/ }
 Element = {
-  id, type:'h'|'p'|'box'|'img'|'vid'|'btn', text, lvl(1–3), href, src, alt, vmode:'scroll'|'loop'|'controls', dur,
+  id, type:'h'|'p'|'box'|'img'|'vid'|'btn'|'wp' /*wp: raw = Block-Markup, name = Blockname (ZUS-54)*/, text, lvl(1–3), href, src, alt, vmode:'scroll'|'loop'|'controls', dur,
   d:{x,y,w,h,fs},  m:{x,y,w,h,fs}|null,  mAuto:true,      // Desktop / Mobil in Design-px, mAuto → guess() überschreibt m
   st:{color,bg,ff:'theme'|'sans'|'serif'|'mono',fw,al,rad,rot},
   an?:'l'|'r'|'s',  grp?, snap?, once?,                   // Rand-Anker Desktop (ZUS-23), Gruppe (ZUS-17), fertig/einmal abspielen (ZUS-25/26)

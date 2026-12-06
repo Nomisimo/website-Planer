@@ -5,6 +5,7 @@
 - Videos per Scroll laufen ruhiger: kein Stau mehr beim schnellen Scrollen (Seite nach dem Update neu senden).
 - SVG-Linien zeichnen sich beim Scrollen: im Keyframe „Pfad zeichnen %“ setzen, „Richtung umkehren“ am Element.
 - „Blöcke bauen“: Keyframe-Timeline für jedes Teil (Deckkraft, Lage, Größe, Drehung, Übergänge, Vorlagen). Auf der Website läuft jedes Teil nach seiner Lage im Bild.
+- Szenen: WordPress-Blöcke als freie Elemente (Werkzeug „Block“): Liste, Zitat, Tabelle, Spalten und alle anderen Blöcke frei platzieren und per Scroll animieren. Fluss-Abschnitte bleiben schlankes natives Gutenberg.
 - „Blöcke bauen“: SVG-Teile (Datei wählen oder ersetzen), Linien zeichnen sich mit dem Keyframe-Wert „Pfad zeichnen“.
 - Timeline: Kurven-Spur unter einem Element aufklappen, Kurven direkt ziehen, Rechtsklick auf einen Anker wendet Presets an.
 - „Blöcke bauen“ als freie Fläche: Teile im View anklicken und ziehen, Griffe ändern die Größe, Einrasten, Pfeiltasten, Cmd/Strg+Z. Gruppen mit Anordnung „Frei“, auf dem Handy untereinander. „Leer“ und die neue Vorlage „Freie Fläche“ starten frei.
