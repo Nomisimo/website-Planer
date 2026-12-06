@@ -29,10 +29,14 @@ test('FA-30 Timeline mit Lineal 0–100 %, Spur je Element, Abspielkopf per Klic
   assert.ok(Math.abs((await P()) - 0.5) < 0.01);
   assert.strictEqual(await page.textContent('.vpf'), `Bildschirm bei ${Math.round((await P()) * sp)} px Scroll`);
   assert.strictEqual(await page.textContent('#pOut'), `Scroll ${Math.round((await P()) * sp)} px`);
-  // Ziehen auf einer Spur
+  // Ziehen auf dem Lineal (oder mit Alt auf einer Spur, ZUS-31); Klick auf eine Spur setzt den Abspielkopf
   const t = await page.locator(`#tlg .tt[data-id="${a.id}"]`).boundingBox();
+  await page.mouse.click(t.x + 8 + 0.4 * (t.width - 16), t.y + 10);
+  assert.ok(Math.abs((await P()) - 0.4) < 0.01);
+  await page.keyboard.down('Alt');
   await page.mouse.move(t.x + 8 + 0.2 * (t.width - 16), t.y + 10); await page.mouse.down();
   await page.mouse.move(t.x + 8 + 0.7 * (t.width - 16), t.y + 10, { steps: 5 }); await page.mouse.up();
+  await page.keyboard.up('Alt');
   assert.ok(Math.abs((await P()) - 0.7) < 0.01);
   assert.strictEqual(await page.evaluate(() => window.__sp.sel), a.id, 'Klick auf Spur wählt Element');
   // Fläche zeigt Zustand am Abspielkopf, abschaltbar

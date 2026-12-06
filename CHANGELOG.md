@@ -1,5 +1,17 @@
 # Änderungen
 
+## [0.0.1-beta-5]
+- Plugin 1.4.0 gehört dazu: nach dem Update auch das Plugin-ZIP auf der Website installieren.
+- Timeline: Gruppen sind einklappbare Ordner, Mitglieder stehen eingerückt darunter und behalten eigene Keyframes.
+- Browser-Version (Artifact) entfällt, nur noch Desktop-App (D-74).
+- Fertig abspielen und Nur einmal abspielen gelten für die ganze Szene; die Animation passt sich dem Scroll-Tempo an, ohne Scrollen läuft sie in der eingestellten Dauer (Szene oder Keyframe).
+- Timeline: mehrere Elemente mit Umschalt/Strg wählen und gemeinsam einstellen, Keyframes per Rahmen wählen, Zoom bis 1 %.
+- Rechtsklick-Menü „Block hier einfügen“ und „/“-Befehl in Texten.
+- Vorschau für diese Szene oder die ganze Seite.
+- Timeline-Höhe und rechte Leiste mit der Maus ziehbar.
+- Programmtext lässt sich nicht mehr versehentlich markieren, Strg/Cmd+A wählt alle Elemente.
+- Plugin: Im Block-Editor lässt sich die Animation einer Szene Schritt für Schritt durchschalten, damit übereinanderliegende Texte bearbeitbar sind.
+
 ## [0.0.1-beta-4]
 - Neue Seite aus der App: nimmt nur neue Abschnitte mit, nie die Inhalte einer geladenen Seite.
 - Fertig abspielen: ein angefangener Animationsabschnitt läuft von selbst bis zum nächsten Keyframe.

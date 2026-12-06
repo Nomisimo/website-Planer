@@ -119,6 +119,6 @@ bearbeitest du in Gutenberg. Rechts unter **Abschnitte** legst du einen neuen Ab
 main.js        Hauptprozess: Fenster, Menü, Dateien, WordPress-Zugang
 preload.js     sichere Brücke (window.planer) zwischen Editor und Hauptprozess
 wp.js          WordPress-REST-API: Seiten, Medien-Upload, Szene in Seite ersetzen
-renderer/      der Editor (eine HTML-Datei, läuft auch im Browser)
+renderer/      der Editor (eine HTML-Datei)
 test/          Tests gegen einen nachgebauten WordPress-Server (npm test)
 ```

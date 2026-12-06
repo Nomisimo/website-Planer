@@ -43,5 +43,5 @@ FARBEN = {
 - Kontrast mind. WCAG AA, sichtbarer Tastatur-Fokus (2 px blau), `aria-label` an Symbolknöpfen.
 - Leerzustand immer mit Satz + Hinweis („Noch keine Elemente. Oben eine Überschrift, einen Text oder ein Bild hinzufügen.“).
 - Hell und Dunkel über `light-dark()`; beide prüfen.
-- Kein `alert`/`confirm`/`prompt` im Editor (Browser-Version!). In der App Rückfragen über `NB.ask()`.
+- Kein `alert`/`confirm`/`prompt` im Editor. In der App Rückfragen über `NB.ask()`.
 - Ab 860 px Breite muss alles ohne waagerechtes Scrollen der Seite gehen; die Timeline scrollt in sich.

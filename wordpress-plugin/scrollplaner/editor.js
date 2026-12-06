@@ -1,7 +1,8 @@
 /* Website-Planer-Block im Block-Editor: Live-Vorschau des Layouts, Inhalte als normale Core-Blöcke (FA-64).
    Ohne Build-Schritt: nutzt die wp.*-Globals von WordPress. */
 ( function ( wp ) {
-	var el = wp.element.createElement, useRef = wp.element.useRef, useEffect = wp.element.useEffect;
+	var el = wp.element.createElement, useRef = wp.element.useRef, useEffect = wp.element.useEffect, useState = wp.element.useState;
+	var comp = wp.components || {};
 	var be = wp.blockEditor, InnerBlocks = be.InnerBlocks;
 	var __ = wp.i18n && wp.i18n.__ ? wp.i18n.__ : function ( s ) { return s; };
 
@@ -57,20 +58,81 @@
 		node.style.height = L.h * u + 'px';
 	}
 
+	// Animation in Schritten ansehen (ZUS-28): Zustand an jedem Keyframe-Zeitpunkt, damit übereinanderliegende Elemente erreichbar sind.
+	/* plInterp-Anfang (erzeugt aus renderer/index.html: node scripts/plugin-laufzeit.js) */
+	function plInterp(ks,p){
+	  if(!ks||!ks.length)return null;
+	  if(ks[0].t>=p)return ks[0];
+	  for(var i=0;ks.length-1>i;i++){var a=ks[i],b=ks[i+1];
+	    if(b.t>=p){var f=b.t>a.t?(p-a.t)/(b.t-a.t):1;f=a.e==1?f*f*(3-2*f):a.e==2?1-(1-f)*(1-f):f;
+	      return{o:a.o+(b.o-a.o)*f,x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,s:a.s+(b.s-a.s)*f,r:a.r+(b.r-a.r)*f,v:a.v!=null&&b.v!=null?a.v+(b.v-a.v)*f:(a.v!=null?a.v:b.v)}}}
+	  return ks[ks.length-1];
+	}
+	/* plInterp-Ende */
+	function schritte( data, mode ) {
+		var t = [], a = data && data.a || {}, g = data && data.g || {}, k, i, ks;
+		var nimm = function ( l ) { for ( i = 0; l && i < l.length; i++ ) { var v = Math.round( l[ i ].t * 1000 ) / 1000; if ( t.indexOf( v ) < 0 ) t.push( v ); } };
+		for ( k in a ) { if ( a.hasOwnProperty( k ) ) { ks = a[ k ][ mode ] || a[ k ].d; nimm( ks ); } }
+		for ( k in g ) { if ( g.hasOwnProperty( k ) ) { nimm( g[ k ][ mode ] || g[ k ].d ); } }
+		return t.sort( function ( x, y ) { return x - y; } );
+	}
+	// Zustand je Element wie die Laufzeit (eigene Keyframes plus Gruppe um die Gruppenmitte), ohne Anheften
+	function zustand( data, mode, p ) {
+		var out = {}, a = data && data.a || {}, k;
+		for ( k in a ) {
+			if ( ! a.hasOwnProperty( k ) || ! /^[a-z0-9]+$/i.test( k ) ) continue;
+			var e = a[ k ], v = plInterp( e[ mode ] || e.d, p ), G = e.g && data.g ? data.g[ e.g ] : null, gv = G ? plInterp( G[ mode ] || G.d, p ) : null;
+			if ( ! v && ! gv ) continue;
+			v = v || { o: 1, x: 0, y: 0, s: 1, r: 0 };
+			if ( gv && e.c && G.c ) {
+				var ce = e.c[ mode ] || e.c.d, cg = G.c[ mode ] || G.c.d, gx = ce[ 0 ] + v.x - cg[ 0 ], gy = ce[ 1 ] + v.y - cg[ 1 ], w = gv.r * Math.PI / 180, c = Math.cos( w ) * gv.s, sn = Math.sin( w ) * gv.s;
+				v = { o: v.o * gv.o, x: cg[ 0 ] + gv.x + c * gx - sn * gy - ce[ 0 ], y: cg[ 1 ] + gv.y + sn * gx + c * gy - ce[ 1 ], s: v.s * gv.s, r: v.r + gv.r };
+			}
+			out[ k ] = { o: v.o, x: v.x, y: v.y, s: v.s, r: v.r };
+		}
+		return out;
+	}
+	if ( typeof window !== 'undefined' ) { window.scrollplanerSchritte = schritte; window.scrollplanerZustand = zustand; }
+	function zeigen( node, data, p ) {
+		if ( ! node || ! data ) return;
+		var mode = node.classList.contains( 'pl-m' ) ? 'm' : 'd', u = parseFloat( node.style.getPropertyValue( '--u' ) ) || 1;
+		var z = p === null ? {} : zustand( data, mode, p ), l = node.querySelectorAll( '.pl-el' ), i;
+		for ( i = 0; i < l.length; i++ ) {
+			var n = l[ i ], m = /(?:^|\s)pl-e([a-z0-9]+)(?:\s|$)/i.exec( n.className ), v = m && z[ m[ 1 ] ];
+			if ( ! v ) { n.style.opacity = ''; n.style.transform = ''; n.style.pointerEvents = ''; continue; }
+			n.style.opacity = String( v.o );
+			n.style.transform = 'translate(' + ( v.x * u ) + 'px,' + ( v.y * u ) + 'px) scale(' + v.s + ') rotate(' + v.r + 'deg)';
+			// Unsichtbare Elemente lassen Klicks durch, damit die sichtbaren darunter erreichbar sind
+			n.style.pointerEvents = v.o < 0.05 ? 'none' : '';
+		}
+	}
+
 	function Edit( props ) {
-		var a = props.attributes, ref = useRef();
+		var a = props.attributes, ref = useRef(), st = useState( -1 ), schritt = st[ 0 ], setSchritt = st[ 1 ];
 		var blockProps = be.useBlockProps( { ref: ref, className: 'pl-scene pl-s' + sid( a.sceneId ) } );
 		useEffect( function () {
 			var n = ref.current; if ( ! n ) return;
-			var go = function () { layout( n, a.data ); };
+			var go = function () {
+				layout( n, a.data );
+				var mode = n.classList.contains( 'pl-m' ) ? 'm' : 'd', t = schritte( a.data, mode );
+				zeigen( n, a.data, schritt >= 0 && t.length ? t[ Math.min( schritt, t.length - 1 ) ] : null );
+			};
 			go();
 			var ro = new ( n.ownerDocument.defaultView.ResizeObserver )( go ); ro.observe( n );
 			return function () { ro.disconnect(); };
-		}, [ a.data ] );
-		return el( wp.element.Fragment, null,
+		}, [ a.data, schritt ] );
+		var alle = schritte( a.data, 'd' ), anz = alle.length;
+		var text = schritt < 0 || ! anz ? __( 'Animation aus', 'scrollplaner' ) : wp.i18n.sprintf( /* translators: 1: step number, 2: number of steps */ __( 'Schritt %1$d von %2$d', 'scrollplaner' ), Math.min( schritt, anz - 1 ) + 1, anz );
+		var leiste = anz && comp.ToolbarGroup ? el( be.BlockControls, null,
+			el( comp.ToolbarGroup, { label: __( 'Animation in Schritten ansehen', 'scrollplaner' ) },
+				el( comp.ToolbarButton, { icon: 'arrow-left-alt2', label: __( 'Vorheriger Schritt', 'scrollplaner' ), disabled: schritt < 0, onClick: function () { setSchritt( schritt - 1 ); } } ),
+				el( comp.ToolbarButton, { onClick: function () { setSchritt( schritt < 0 ? 0 : -1 ); } }, text ),
+				el( comp.ToolbarButton, { icon: 'arrow-right-alt2', label: __( 'Nächster Schritt', 'scrollplaner' ), disabled: schritt >= anz - 1, onClick: function () { setSchritt( schritt + 1 ); } } ) ) ) : null;
+		return el( wp.element.Fragment, null, leiste,
 			el( be.InspectorControls, null,
 				el( 'div', { style: { padding: '0 16px 16px' } },
-					el( 'p', null, __( 'Texte, Bilder, Videos und Buttons bearbeitest du direkt hier. Position, Farben und Animation stellst du im Website Planer ein und sendest die Szene erneut.', 'scrollplaner' ) ) ) ),
+					el( 'p', null, __( 'Texte, Bilder, Videos und Buttons bearbeitest du direkt hier. Position, Farben und Animation stellst du im Website Planer ein und sendest die Szene erneut.', 'scrollplaner' ) ),
+					anz ? el( 'p', null, __( 'Liegen Elemente übereinander, schalte oben in der Werkzeugleiste die Animation Schritt für Schritt durch. Jeder Schritt zeigt die Szene an einem Keyframe, so kommst du an jeden Text heran. Auf der Website ändert das nichts.', 'scrollplaner' ) ) : null ) ),
 			el( 'div', blockProps,
 				el( 'style', null, sauberCss( a.css, a.sceneId ) ),
 				el( InnerBlocks, null ) ) );

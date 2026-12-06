@@ -1,6 +1,6 @@
 # website-Planer: Website Planer
 
-Desktop-App (Electron) und Browser-Editor, um Webseiten-Abschnitte frei zu gestalten (Text, Bilder, Videos, Farbflächen, Buttons)
+Desktop-App (Electron), um Webseiten-Abschnitte frei zu gestalten (Text, Bilder, Videos, Farbflächen, Buttons)
 und mit einer Keyframe-Timeline beim Scrollen zu animieren. Das Ergebnis sind **native Gutenberg-Blöcke**:
 Inhalte pflegt man im WordPress-Editor, Layout und Animation kommen aus der App. Teil der Planer-App-Familie.
 
@@ -31,7 +31,7 @@ Die CI führt alles aus, auch den Test gegen echtes WordPress (Job `wordpress`).
 
 ## Aufbau
 ```
-renderer/index.html     Editor (eine Datei, läuft auch im Browser)
+renderer/index.html     Editor (eine Datei)
 main.js, preload.js     Electron-Hauptprozess und sichere Brücke
 wp.js                   WordPress-REST-Anbindung
 verbinden.js            Direkt verbinden über die WordPress-Freigabe für Apps

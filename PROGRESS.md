@@ -85,6 +85,11 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-25 Fertig abspielen · 05.12.2026, test/editor-abspielen.test.js
 - [x] ZUS-26 Nur einmal abspielen · 05.12.2026, test/editor-abspielen.test.js
 - [x] ZUS-27 Gruppen mit eigener Animation · 05.12.2026, test/editor-gruppen-animation.test.js, test/editor-gruppen.test.js
+- [x] ZUS-28 Schritte im Block-Editor · 05.12.2026, test/plugin-schritte.test.js
+- [x] ZUS-29 Tempo beim Fertigabspielen, Einstellungen je Szene · 05.12.2026, test/editor-abspielen.test.js
+- [x] ZUS-30 bis ZUS-34 Bedienung (Mehrfachauswahl Timeline, Rahmen, Zoom 1 %, nicht markierbar, Vorschau ganze Seite, ziehbare Bereiche) · 05.12.2026, test/editor-bedienung2.test.js
+- [x] ZUS-35 Rechtsklick-Menü und „/“-Befehl · 05.12.2026, test/editor-einfuegen.test.js
+- [x] ZUS-36 Gruppen in der Timeline einklappbar · 05.12.2026, test/editor-timeline-gruppen.test.js
 - [x] Release 0.0.1-beta-1: Version, Release-Schritt im Build-Workflow (Pre-Release mit allen Builds und Plugin-ZIP) · 05.12.2026
 
 ## Phase X – Abschluss
