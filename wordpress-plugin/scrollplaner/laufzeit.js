@@ -41,7 +41,8 @@ function plRun(sc,scroller){
     function ziel(k,L2,sn,on1){var q=p,i;
       if(sn&&L2.length){q=L2[L2.length-1].t;for(i=0;L2.length>i;i++){if(L2[i].t>=p){q=L2[i].t;break}}}
       if(on1){if(M[k]!=null&&M[k]>q)q=M[k];M[k]=q}
-      if(sn&&Q[k]!=null){var c=Q[k],d=q-c;if(Math.abs(d)>.0005){weiter=true;
+      /* ohne eigene Keyframes (z. B. nur Gruppen-Animation) gibt es nichts zu gleiten; vorher brach die Laufzeit hier ab */
+      if(sn&&L2.length&&Q[k]!=null){var c=Q[k],d=q-c;if(Math.abs(d)>.0005){weiter=true;
         /* ZUS-29: mindestens so schnell wie gescrollt wird; sonst Dauer je Abschnitt (Keyframe, dann Szene, sonst 0,6 s) */
         var j=0,lo=Math.min(c,q);for(i=0;L2.length>i;i++){if(lo+1e-9>=L2[i].t)j=i}
         var nb=L2[j+1]||L2[j],len=Math.max(.001,nb.t-L2[j].t),du=L2[j].du>0?L2[j].du:D.du>0?D.du:.6,rate=Math.max(len/(du*1e3),VS),st=rate*dt;

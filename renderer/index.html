@@ -636,7 +636,8 @@ function plRun(sc,scroller){
     function ziel(k,L2,sn,on1){var q=p,i;
       if(sn&&L2.length){q=L2[L2.length-1].t;for(i=0;L2.length>i;i++){if(L2[i].t>=p){q=L2[i].t;break}}}
       if(on1){if(M[k]!=null&&M[k]>q)q=M[k];M[k]=q}
-      if(sn&&Q[k]!=null){var c=Q[k],d=q-c;if(Math.abs(d)>.0005){weiter=true;
+      /* ohne eigene Keyframes (z. B. nur Gruppen-Animation) gibt es nichts zu gleiten; vorher brach die Laufzeit hier ab */
+      if(sn&&L2.length&&Q[k]!=null){var c=Q[k],d=q-c;if(Math.abs(d)>.0005){weiter=true;
         /* ZUS-29: mindestens so schnell wie gescrollt wird; sonst Dauer je Abschnitt (Keyframe, dann Szene, sonst 0,6 s) */
         var j=0,lo=Math.min(c,q);for(i=0;L2.length>i;i++){if(lo+1e-9>=L2[i].t)j=i}
         var nb=L2[j+1]||L2[j],len=Math.max(.001,nb.t-L2[j].t),du=L2[j].du>0?L2[j].du:D.du>0?D.du:.6,rate=Math.max(len/(du*1e3),VS),st=rate*dt;
@@ -1134,7 +1135,8 @@ tlg.addEventListener('pointerdown',ev=>{
   if(ev.button===2){const r=ev.target.closest('.tn[data-id]');if(r&&selIds().includes(r.dataset.id))return}
   const tz=ev.target.closest('.tz');if(tz){const g=tz.dataset.g;tlZu.has(g)?tlZu.delete(g):tlZu.add(g);renderTL();ev.preventDefault();return}
   const gkf=ev.target.closest('.gkf'),grow=ev.target.closest('.gr');
-  if(gkf||grow){const G=grpObj((gkf||grow).dataset.g);if(!G)return;grpWaehlen(G.id);
+  if(gkf||grow){const G=grpObj((gkf||grow).dataset.g);if(!G)return;const schon=selGruppe()===G.id&&!gkf&&!grow.classList.contains('tt');grpWaehlen(G.id);
+    if(schon){if(!ev.target.closest('button'))drag={tl:'ebene',g:G.id,y0:ev.clientY,pid:ev.pointerId};return}
     const track=tlg.querySelector(`.tt.gr[data-g="${G.id}"]`),sh=grpShift(G);
     if(gkf){const k=G.kf[+gkf.dataset.i];selGK={g:G.id,k};setP(clamp(k.t+sh,0,1));renderAll();drag={tl:'gkf',G,k,sh,moved:false,pid:ev.pointerId};ev.preventDefault();return}
     selGK=null;if(grow.classList.contains('tt')){setP(tFromX(ev.clientX,grow));drag={tl:'scrub',ref:grow,pid:ev.pointerId}}
@@ -1435,6 +1437,8 @@ function buildAll(plugin){syncScene();const keep=doc,out=scenes.map(d=>{doc=d;re
 /* ---------- Ziehen und Größe ändern ---------- */
 stage.addEventListener('pointerdown',ev=>{
   if(editing||ev.button>0)return;
+  /* Eingabefeld verlassen, damit Tastenkürzel (K, Pfeile, Alt+Pfeile) gleich wirken */
+  {const ae=document.activeElement;if(ae&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName))ae.blur()}
   if(FLOW()){const f=ev.target.closest('.fb');selB=f?f.dataset.fb:null;return renderAll()}
   const hd=ev.target.closest('.selbox i,.mgrp i'),el=ev.target.closest('.el');if(!hd)selGrpFest=null;
   if(!hd&&!el){if(ev.target===stage||ev.target===sizer||ev.target===canvas||ev.target.closest('.note')||ev.target.closest('.vpf')){
@@ -2771,7 +2775,7 @@ $('#home').onclick=startAuf;
 if(NB&&NB.app)NB.app.info().then(i=>{if(i&&i.start!==false&&startImmer())startAuf()}).catch(()=>{});
 
 window.__sp={ausrichten,kfSprung,vhSetzen,grpKette,grpEls,svgFarben,svgFarbeSetzen,ebeneAblegen,grpWaehlen,get ausZiel(){return ausZiel},set ausZiel(v){ausZiel=v},VH,agAnlegen,agLoesen,agPack,SP,plInterp,plSeek,importText,zgMarkup,wpInnen,wpName,zuFrei,zuFluss,modusSetzen,get wpEd(){return wpEd},vidAuto,pack,KPRESETS,gbLaden,get GB(){return GB},get gbInst(){return gbInst},animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
-  mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP,svgEinfuegen,get multi(){return multi}};
+  mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP,svgEinfuegen,get multi(){return multi},set multi(v){multi=v},gruppieren,gbHinweis};
 }
 </script>
 </body>
