@@ -91,6 +91,11 @@ const ANGRIFFE = [
   mit((b) => { b.wurzel.kinder[0].k = [{ t: 0.6, o: 0.5, x: 9999, y: -12.5, s: 1.5, r: 45, e: 0, c: [0.3, 2, 0.6, 1], boese: '<x>' }, { t: 0.1, o: 2, e: 7, c: [1, 2, 'x', 4] }, 'kein', [1, 2], { t: '0.3', o: '1', e: 1.5 }]; }),
   mit((b) => { b.wurzel.kinder[1].k = Array.from({ length: 30 }, (_, i) => ({ t: 1 - i / 30, x: i })); b.wurzel.k = { a: { t: 0 } }; }),
   mit((b) => { b.wurzel.kinder[1].kinder[0].k = [{ t: -1, s: 99, r: -99999, c: [-1, -9, 2, 9] }]; }),
+  // ZUS-53 SVG-Teile: nur echtes SVG bis 40 000 Bytes, Pfad zeichnen (d) begrenzt
+  mit((b) => { b.wurzel.kinder.push({ id: 'bild', typ: 'svg', svg: '<svg viewBox="0 0 10 10"><path d="M0 0L9 9" pathLength="1"/></svg>', k: [{ t: 0, d: 0 }, { t: 0.5, d: 7 }, { t: 1, d: -1, o: 1 }] }); }),
+  mit((b) => { b.wurzel.kinder.push({ id: 'bild', typ: 'svg', svg: '<div>kein svg</div>' }); }),
+  mit((b) => { b.wurzel.kinder.push({ id: 'bild', typ: 'svg', svg: '<svg>' + 'ä'.repeat(20000) + '</svg>' }); }),
+  mit((b) => { b.wurzel.kinder.push({ id: 'bild', typ: 'svg', svg: { a: 1 } }); }),
   'kein json', null, [], 42,
 ];
 
@@ -257,4 +262,23 @@ echo json_encode($out);`, { gut: B.VORLAGEN.zeitstrahl, schlecht: ANGRIFFE[0] })
   assert.deepStrictEqual(r.grenze, [48, 'baustein_anzahl'], 'höchstens 50 Blöcke (zeitstrahl + boese zählen mit)');
   assert.deepStrictEqual(r.loeschen, { geloescht: 'zeitstrahl' });
   assert.deepStrictEqual(r.fehlt, { __fehler: 'baustein_fehlt', status: 404 });
+});
+
+test('ZUS-53 SVG-Teil: gültig mit Pfad zeichnen, sonst klarer Fehler; CSS zeichnet über --pd', () => {
+  const r = jsPruefen(ANGRIFFE);
+  const i = ANGRIFFE.length - 8;
+  assert.deepStrictEqual(r.slice(i + 1, i + 4).map((x) => x.__fehler), ['baustein_svg', 'baustein_svg', 'baustein_svg'], 'kein SVG, über 40 000 Bytes (Umlaute zählen doppelt), kein Text');
+  const g = r[i].b, k = g.wurzel.kinder.find((x) => x.id === 'bild');
+  assert.match(k.svg, /^<svg/);
+  assert.deepStrictEqual(k.k.map((x) => x.d), [0, 1, 0], 'd auf 0..1 begrenzt');
+  assert.match(r[i].css, /\.plb-zeitstrahl__bild \[pathLength\]\{stroke-dasharray:1 1;stroke-dashoffset:calc\(1 - var\(--pd,1\)\)\}/);
+  assert.match(B.vorschau(g), /<div class="plb-svg plb-zeitstrahl__bild"><svg/);
+  assert.ok(B.keyframesAlle(g).bild, 'Keyframes des SVG-Teils gehen an die Laufzeit');
+});
+
+test('ZUS-53 Plugin: SVG wird mit Allowlist bereinigt (kein script, style, on…, href)', { skip: ohnePhp }, () => {
+  const a = php(`function wp_kses($s, $e) { return $e; } echo json_encode(scrollplaner_baustein_svg_sicher('<svg/>'));`, null);
+  for (const t of ['script', 'style', 'foreignobject', 'a', 'image', 'use', 'animate', 'set']) assert.ok(!(t in a), 'Tag erlaubt: ' + t);
+  for (const [t, at] of Object.entries(a)) for (const n of Object.keys(at)) assert.ok(!/^on|href|style/.test(n), t + ' erlaubt ' + n);
+  assert.ok(a.path.pathlength && a.path.d && a.svg.viewbox, 'Pfad und viewBox bleiben');
 });

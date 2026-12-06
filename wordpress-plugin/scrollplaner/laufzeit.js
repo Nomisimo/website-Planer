@@ -81,7 +81,7 @@ function plTeile(m){
   function tick(){raf=0;var vh=window.innerHeight,j,el,op,top,p,v;
     for(j=0;L.length>j;j++){el=L[j][0];op=el.offsetParent;top=(op?op.getBoundingClientRect().top+op.clientTop:0)+el.offsetTop;
       p=(vh-top)/Math.max(1,vh+el.offsetHeight);p=Math.max(0,Math.min(1,p));v=plInterp(L[j][1],p);
-      el.style.opacity=v.o;el.style.transform='translate('+v.x+'px,'+v.y+'px) scale('+v.s+') rotate('+v.r+'deg)'}}
+      el.style.opacity=v.o;el.style.transform='translate('+v.x+'px,'+v.y+'px) scale('+v.s+') rotate('+v.r+'deg)';if(v.d!=null)el.style.setProperty('--pd',v.d)}}
   function on(){if(!raf)raf=requestAnimationFrame(tick)}
   window.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',on);tick();
   return function(){window.removeEventListener('scroll',on);window.removeEventListener('resize',on);cancelAnimationFrame(raf)};

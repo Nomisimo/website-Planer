@@ -1,9 +1,9 @@
 {
 	"v": 1,
-	"typen": [ "gruppe", "ueberschrift", "text", "bild", "button", "wiederholung" ],
+	"typen": [ "gruppe", "ueberschrift", "text", "bild", "button", "wiederholung", "svg" ],
 	"symbole": [ "block-default", "list-view", "grid-view", "clock", "calendar-alt", "star-filled", "format-quote", "editor-help", "chart-bar", "groups", "admin-site", "images-alt2" ],
 	"animationen": [ "keine", "einblenden", "von-unten", "linie" ],
-	"grenzen": { "tiefe": 6, "knoten": 80, "bytes": 60000, "titel": 60, "beschreibung": 200, "platzhalter": 80 },
+	"grenzen": { "tiefe": 6, "knoten": 80, "bytes": 60000, "titel": 60, "beschreibung": 200, "platzhalter": 80, "svg": 40000 },
 	"stil": {
 		"layout": { "typ": "wahl", "werte": [ "stapel", "reihe", "raster", "frei" ], "std": "stapel" },
 		"spalten": { "typ": "zahl", "min": 1, "max": 6, "std": 3 },

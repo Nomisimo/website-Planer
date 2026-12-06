@@ -145,7 +145,7 @@ function scrollplaner_baustein_knoten( $k, $tiefe, $in_wdh, &$z, &$ids ) {
 	}
 	$typ = isset( $k['typ'] ) ? $k['typ'] : '';
 	if ( ! is_string( $typ ) || ! in_array( $typ, $regeln['typen'], true ) ) {
-		return scrollplaner_baustein_fehler( 'baustein_typ', __( 'Unbekannter Bauteil-Typ. Erlaubt sind Gruppe, Überschrift, Text, Bild, Button und Wiederholung.', 'scrollplaner' ) );
+		return scrollplaner_baustein_fehler( 'baustein_typ', __( 'Unbekannter Bauteil-Typ. Erlaubt sind Gruppe, Überschrift, Text, Bild, Button, Wiederholung und SVG.', 'scrollplaner' ) );
 	}
 	$id = isset( $k['id'] ) ? $k['id'] : '';
 	if ( ! is_string( $id ) || ! preg_match( '/^[a-z0-9]{1,12}$/D', $id ) || isset( $ids[ $id ] ) ) {
@@ -168,6 +168,15 @@ function scrollplaner_baustein_knoten( $k, $tiefe, $in_wdh, &$z, &$ids ) {
 	if ( 'ueberschrift' === $typ ) {
 		$e            = isset( $k['ebene'] ) ? $k['ebene'] : 3;
 		$out['ebene'] = is_int( $e ) && $e >= 1 && $e <= 6 ? $e : 3;
+	}
+	if ( 'svg' === $typ ) {
+		// SVG-Teil (ZUS-53): hier nur Form und Größe; ausgegeben wird es nur über scrollplaner_baustein_svg_sicher().
+		$sv = isset( $k['svg'] ) ? $k['svg'] : null;
+		if ( ! is_string( $sv ) || ! preg_match( '/^\s*<svg[\s>]/i', $sv ) || strlen( $sv ) > $regeln['grenzen']['svg'] ) {
+			/* translators: %d: höchste Größe in KB. */
+			return scrollplaner_baustein_fehler( 'baustein_svg', sprintf( __( 'Ein SVG-Teil ist leer oder größer als %d KB. Ein kleineres SVG wählen.', 'scrollplaner' ), $regeln['grenzen']['svg'] / 1000 ) );
+		}
+		$out['svg'] = $sv;
 	}
 	if ( in_array( $typ, array( 'ueberschrift', 'text', 'button' ), true ) ) {
 		$out['platzhalter'] = scrollplaner_baustein_text( isset( $k['platzhalter'] ) ? $k['platzhalter'] : '', $regeln['grenzen']['platzhalter'] );
@@ -228,6 +237,9 @@ function scrollplaner_baustein_keyframes( $k ) {
 			'r' => $zahl( $a, 'r', 0, -3600, 3600 ),
 			'e' => is_int( $e ) && $e >= 0 && $e <= 3 ? $e : 0,
 		);
+		if ( array_key_exists( 'd', $a ) && ( is_int( $a['d'] ) || is_float( $a['d'] ) ) && is_finite( $a['d'] ) ) {
+			$neu['d'] = max( 0, min( 1, $a['d'] ) );
+		}
 		if ( isset( $a['c'] ) && is_array( $a['c'] ) && array_keys( $a['c'] ) === array( 0, 1, 2, 3 ) ) {
 			$c  = $a['c'];
 			$ok = true;
@@ -282,7 +294,7 @@ function scrollplaner_baustein_pruefen( $roh ) {
 	if ( ! is_array( $roh ) ) {
 		return scrollplaner_baustein_fehler( 'baustein_format', __( 'Der Bauplan ist kein gültiges JSON-Objekt. Datei in der App neu speichern.', 'scrollplaner' ) );
 	}
-	if ( strlen( (string) wp_json_encode( $roh ) ) > $regeln['grenzen']['bytes'] ) {
+	if ( strlen( (string) wp_json_encode( $roh, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) ) > $regeln['grenzen']['bytes'] ) {
 		return scrollplaner_baustein_fehler( 'baustein_gross', __( 'Der Bauplan ist zu groß. Teile entfernen.', 'scrollplaner' ), 413 );
 	}
 	$name = isset( $roh['name'] ) ? $roh['name'] : '';
@@ -518,6 +530,10 @@ function scrollplaner_baustein_css_knoten( $k, $root, $n, $ist_wurzel, &$out ) {
 			$out[] = $eintrag_sel . '{position:relative;counter-increment:plb;padding-left:calc(var(--plb-g)*3)}';
 			$out[] = $eintrag_sel . '::before{content:counter(plb);position:absolute;left:0;top:0;width:calc(var(--plb-g)*2);height:calc(var(--plb-g)*2);border-radius:50%;background:var(--plb-f,currentColor);color:#fff;display:grid;place-items:center;font-size:var(--plb-g);font-weight:600;line-height:1}';
 		}
+	} elseif ( 'svg' === $k['typ'] ) {
+		scrollplaner_baustein_regel( $out, $sel, scrollplaner_baustein_css_box( $s ) );
+		$out[] = $sel . ' svg{display:block;width:100%;height:auto}';
+		$out[] = $sel . ' [pathLength]{stroke-dasharray:1 1;stroke-dashoffset:calc(1 - var(--pd,1))}';
 	} elseif ( 'button' === $k['typ'] ) {
 		// Ausrichtung am Button-Container, Fläche/Farbe/Ecken am eigentlichen Button.
 		$ta = array(
@@ -606,6 +622,26 @@ function scrollplaner_baustein_html( $klasse, $content, $extra = array() ) {
 }
 
 /**
+ * Bauplan für den Block-Editor: SVG-Teile nur in bereinigter Form.
+ *
+ * @param array $b Bauplan oder Knoten.
+ * @return array
+ */
+function scrollplaner_baustein_svg_editor( $b ) {
+	if ( isset( $b['wurzel'] ) ) {
+		$b['wurzel'] = scrollplaner_baustein_svg_editor( $b['wurzel'] );
+		return $b;
+	}
+	if ( isset( $b['typ'] ) && 'svg' === $b['typ'] ) {
+		$b['svg'] = scrollplaner_baustein_svg_sicher( $b['svg'] );
+	}
+	if ( ! empty( $b['kinder'] ) ) {
+		$b['kinder'] = array_map( 'scrollplaner_baustein_svg_editor', $b['kinder'] );
+	}
+	return $b;
+}
+
+/**
  * Blöcke aus allen gespeicherten Bauplänen anmelden.
  */
 function scrollplaner_bausteine_register() {
@@ -624,7 +660,8 @@ function scrollplaner_bausteine_register() {
 	wp_register_script( 'scrollplaner-bausteine-editor', plugins_url( 'editor.js', __FILE__ ), array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n' ), $v, true );
 	wp_set_script_translations( 'scrollplaner-bausteine-editor', 'scrollplaner' );
 	$alle = scrollplaner_bausteine_alle();
-	wp_add_inline_script( 'scrollplaner-bausteine-editor', 'window.scrollplanerBausteine=' . wp_json_encode( array_values( $alle ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
+	$fuer_editor = array_map( 'scrollplaner_baustein_svg_editor', array_values( $alle ) );
+	wp_add_inline_script( 'scrollplaner-bausteine-editor', 'window.scrollplanerBausteine=' . wp_json_encode( $fuer_editor, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
 	$rahmen = array(
 		'radius' => true,
 		'color'  => true,
@@ -730,7 +767,81 @@ function scrollplaner_bausteine_register() {
 				)
 			);
 		}
+		// ZUS-53: SVG-Teile als eigene, dynamische Blöcke; das SVG kommt immer aus dem Bauplan (nicht aus dem Inhalt der Seite).
+		$svgs = array();
+		scrollplaner_baustein_svgs( $b['wurzel'], $svgs );
+		foreach ( $svgs as $sv ) {
+			$id   = $sv['id'];
+			$bild = scrollplaner_baustein_svg_sicher( $sv['svg'] );
+			register_block_type(
+				$wurzel . '--' . $id,
+				array(
+					'api_version'     => 3,
+					'title'           => $b['titel'] . ': SVG',
+					'category'        => 'design',
+					'icon'            => $b['symbol'],
+					'ancestor'        => array( $wurzel ),
+					'supports'        => array(
+						'html'     => false,
+						'inserter' => false,
+						'reusable' => false,
+					),
+					'render_callback' => function () use ( $n, $id, $bild ) {
+						return '<div class="plb-svg plb-' . esc_attr( $n ) . '__' . esc_attr( $id ) . '">' . $bild . '</div>';
+					},
+				)
+			);
+		}
 	}
+}
+
+/**
+ * Alle SVG-Teile eines Baums.
+ *
+ * @param array $k   Knoten.
+ * @param array $out Ausgabe (Referenz).
+ */
+function scrollplaner_baustein_svgs( $k, &$out ) {
+	if ( 'svg' === $k['typ'] ) {
+		$out[] = $k;
+	}
+	foreach ( ( empty( $k['kinder'] ) ? array() : $k['kinder'] ) as $kind ) {
+		scrollplaner_baustein_svgs( $kind, $out );
+	}
+}
+
+/**
+ * SVG nur mit erlaubten Elementen und Attributen (keine Skripte, Ereignisse, Stil-Elemente oder externen Verweise).
+ *
+ * @param string $svg SVG aus dem Bauplan.
+ * @return string
+ */
+function scrollplaner_baustein_svg_sicher( $svg ) {
+	$praes = array_fill_keys( array( 'fill', 'fill-opacity', 'fill-rule', 'clip-rule', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'stroke-opacity', 'opacity', 'transform', 'pathlength', 'id', 'class', 'clip-path', 'mask' ), true );
+	$form  = array(
+		'path'     => array( 'd' => true ),
+		'circle'   => array_fill_keys( array( 'cx', 'cy', 'r' ), true ),
+		'ellipse'  => array_fill_keys( array( 'cx', 'cy', 'rx', 'ry' ), true ),
+		'line'     => array_fill_keys( array( 'x1', 'y1', 'x2', 'y2' ), true ),
+		'polyline' => array( 'points' => true ),
+		'polygon'  => array( 'points' => true ),
+		'rect'     => array_fill_keys( array( 'x', 'y', 'width', 'height', 'rx', 'ry' ), true ),
+		'g'        => array(),
+		'defs'     => array(),
+		'clippath' => array( 'clippathunits' => true ),
+		'title'    => array(),
+		'desc'     => array(),
+	);
+	$erlaubt = array(
+		'svg'            => array_merge( $praes, array_fill_keys( array( 'xmlns', 'viewbox', 'width', 'height', 'preserveaspectratio', 'aria-hidden', 'focusable', 'role' ), true ) ),
+		'lineargradient' => array_fill_keys( array( 'id', 'x1', 'y1', 'x2', 'y2', 'gradientunits', 'gradienttransform' ), true ),
+		'radialgradient' => array_fill_keys( array( 'id', 'cx', 'cy', 'r', 'fx', 'fy', 'gradientunits', 'gradienttransform' ), true ),
+		'stop'           => array_fill_keys( array( 'offset', 'stop-color', 'stop-opacity' ), true ),
+	);
+	foreach ( $form as $tag => $attr ) {
+		$erlaubt[ $tag ] = array_merge( $praes, $attr );
+	}
+	return wp_kses( $svg, $erlaubt );
 }
 add_action( 'init', 'scrollplaner_bausteine_register', 20 );
 

@@ -7,10 +7,10 @@
 	// Muss identisch mit bausteine/regeln.json sein (Test FA-80).
 	var REGELN = {
 		v: 1,
-		typen: [ 'gruppe', 'ueberschrift', 'text', 'bild', 'button', 'wiederholung' ],
+		typen: [ 'gruppe', 'ueberschrift', 'text', 'bild', 'button', 'wiederholung', 'svg' ],
 		symbole: [ 'block-default', 'list-view', 'grid-view', 'clock', 'calendar-alt', 'star-filled', 'format-quote', 'editor-help', 'chart-bar', 'groups', 'admin-site', 'images-alt2' ],
 		animationen: [ 'keine', 'einblenden', 'von-unten', 'linie' ],
-		grenzen: { tiefe: 6, knoten: 80, bytes: 60000, titel: 60, beschreibung: 200, platzhalter: 80 },
+		grenzen: { tiefe: 6, knoten: 80, bytes: 60000, titel: 60, beschreibung: 200, platzhalter: 80, svg: 40000 },
 		stil: {
 			layout: { typ: 'wahl', werte: [ 'stapel', 'reihe', 'raster', 'frei' ], std: 'stapel' },
 			spalten: { typ: 'zahl', min: 1, max: 6, std: 3 },
@@ -87,6 +87,7 @@
 			if ( ! istObjekt( a ) || Array.isArray( a ) || ! Object.keys( a ).length ) return;
 			var e = Object.prototype.hasOwnProperty.call( a, 'e' ) ? a.e : 0;
 			var neu = { t: z( a, 't', 0, 0, 1 ), o: z( a, 'o', 1, 0, 1 ), x: z( a, 'x', 0, -3000, 3000 ), y: z( a, 'y', 0, -3000, 3000 ), s: z( a, 's', 1, 0, 10 ), r: z( a, 'r', 0, -3600, 3600 ), e: Number.isInteger( e ) && e >= 0 && e <= 3 ? e : 0 };
+			if ( zahlOk( a.d ) ) neu.d = Math.max( 0, Math.min( 1, a.d ) );
 			var c = a.c;
 			if ( Array.isArray( c ) && c.length === 4 && c.every( zahlOk ) ) neu.c = [ Math.max( 0, Math.min( 1, c[ 0 ] ) ), Math.max( -2, Math.min( 3, c[ 1 ] ) ), Math.max( 0, Math.min( 1, c[ 2 ] ) ), Math.max( -2, Math.min( 3, c[ 3 ] ) ) ];
 			out.push( neu );
@@ -104,7 +105,7 @@
 		if ( tiefe > R.grenzen.tiefe ) return fehler( 'baustein_tiefe', 'Der Bauplan ist zu tief verschachtelt (höchstens ' + R.grenzen.tiefe + ' Ebenen). Gruppen zusammenfassen.' );
 		if ( ++z.n > R.grenzen.knoten ) return fehler( 'baustein_knoten', 'Der Bauplan hat zu viele Teile (höchstens ' + R.grenzen.knoten + '). Teile entfernen.' );
 		var typ = k.typ;
-		if ( typeof typ !== 'string' || R.typen.indexOf( typ ) < 0 ) return fehler( 'baustein_typ', 'Unbekannter Bauteil-Typ. Erlaubt sind Gruppe, Überschrift, Text, Bild, Button und Wiederholung.' );
+		if ( typeof typ !== 'string' || R.typen.indexOf( typ ) < 0 ) return fehler( 'baustein_typ', 'Unbekannter Bauteil-Typ. Erlaubt sind Gruppe, Überschrift, Text, Bild, Button, Wiederholung und SVG.' );
 		var id = k.id;
 		if ( typeof id !== 'string' || ! /^[a-z0-9]{1,12}$/.test( id ) || ids[ id ] ) return fehler( 'baustein_id', 'Ein Bauteil hat keine gültige oder eine doppelte Kennung. Bauplan in der App neu speichern.' );
 		ids[ id ] = true;
@@ -115,6 +116,12 @@
 		if ( typ === 'ueberschrift' ) {
 			var e = k.ebene === undefined ? 3 : k.ebene;
 			out.ebene = Number.isInteger( e ) && e >= 1 && e <= 6 ? e : 3;
+		}
+		// ZUS-53: SVG-Teil; bereinigt wird beim Einlesen (App) und bei der Ausgabe (Plugin, wp_kses)
+		if ( typ === 'svg' ) {
+			var sv = k.svg;
+			if ( typeof sv !== 'string' || ! /^\s*<svg[\s>]/i.test( sv ) || bytes( sv ) > R.grenzen.svg ) return fehler( 'baustein_svg', 'Ein SVG-Teil ist leer oder größer als ' + R.grenzen.svg / 1000 + ' KB. Ein kleineres SVG wählen.' );
+			out.svg = sv;
 		}
 		if ( typ === 'ueberschrift' || typ === 'text' || typ === 'button' ) out.platzhalter = text( k.platzhalter === undefined ? '' : k.platzhalter, R.grenzen.platzhalter );
 		if ( typ === 'wiederholung' ) {
@@ -255,6 +262,10 @@
 				out.push( E + '{position:relative;counter-increment:plb;padding-left:calc(var(--plb-g)*3)}' );
 				out.push( E + '::before{content:counter(plb);position:absolute;left:0;top:0;width:calc(var(--plb-g)*2);height:calc(var(--plb-g)*2);border-radius:50%;background:var(--plb-f,currentColor);color:#fff;display:grid;place-items:center;font-size:var(--plb-g);font-weight:600;line-height:1}' );
 			}
+		} else if ( k.typ === 'svg' ) {
+			regel( out, sel, cssBox( s ) );
+			out.push( sel + ' svg{display:block;width:100%;height:auto}' );
+			out.push( sel + ' [pathLength]{stroke-dasharray:1 1;stroke-dashoffset:calc(1 - var(--pd,1))}' );
 		} else if ( k.typ === 'button' ) {
 			var ta = { links: 'flex-start', mitte: 'center', rechts: 'flex-end' };
 			if ( ta[ s.textAusrichtung ] ) out.push( sel + '{justify-content:' + ta[ s.textAusrichtung ] + '}' );
@@ -284,6 +295,7 @@
 			case 'ueberschrift': return '<h' + k.ebene + ' class="wp-block-heading ' + kl + '">' + esc( ( k.platzhalter || 'Überschrift' ) + nr ) + '</h' + k.ebene + '>';
 			case 'text': return '<p class="' + kl + '">' + esc( k.platzhalter || 'Text' ) + '</p>';
 			case 'bild': return '<figure class="wp-block-image ' + kl + '"><img src="' + BILD + '" alt=""></figure>';
+			case 'svg': return '<div class="plb-svg ' + kl + '">' + k.svg + '</div>';
 			case 'button': return '<div class="wp-block-buttons ' + kl + '"><div class="wp-block-button"><a class="wp-block-button__link wp-element-button">' + esc( k.platzhalter || 'Button' ) + '</a></div></div>';
 			case 'wiederholung':
 				var e = [];

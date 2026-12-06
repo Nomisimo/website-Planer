@@ -82,6 +82,7 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 	<button id="neu">Neu aus Vorlage</button>
 	<button id="svgStart" title="SVG öffnen: Flächen werden Gruppen, Texte Überschriften und Text, Grafiken Bild-Platzhalter">Aus SVG …</button>
 	<input type="file" id="svgDatei" accept="image/svg+xml,.svg" hidden>
+	<input type="file" id="svgTeil" accept="image/svg+xml,.svg" hidden>
 	<button id="oeffnen">Datei öffnen …</button>
 	<button id="speichern">Datei speichern …</button>
 	<span class="luecke"></span>
@@ -145,7 +146,7 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 ( function () {
 	var NB = window.planer && window.planer.bausteine ? window.planer : null;
 	var B = window.Bauplan, R = B.REGELN, $ = function ( id ) { return document.getElementById( id ); };
-	var TYPEN = { gruppe: 'Gruppe', ueberschrift: 'Überschrift', text: 'Text', bild: 'Bild', button: 'Button', wiederholung: 'Wiederholung' };
+	var TYPEN = { gruppe: 'Gruppe', ueberschrift: 'Überschrift', text: 'Text', bild: 'Bild', button: 'Button', wiederholung: 'Wiederholung', svg: 'SVG' };
 	var ANIM = { keine: 'Keine', einblenden: 'Einblenden', 'von-unten': 'Von unten einblenden', linie: 'Linie wächst mit (Zeitstrahl)' };
 	var SYMBOLE = { 'block-default': 'Block', 'list-view': 'Liste', 'grid-view': 'Raster', clock: 'Uhr', 'calendar-alt': 'Kalender', 'star-filled': 'Stern', 'format-quote': 'Zitat', 'editor-help': 'Frage', 'chart-bar': 'Diagramm', groups: 'Gruppe', 'admin-site': 'Welt', 'images-alt2': 'Bilder' };
 	var STIL = {
@@ -163,7 +164,7 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 	};
 	// welche Stilwerte bei welchem Typ sinnvoll sind
 	var CONTAINER = [ 'layout', 'spalten', 'mobil', 'abstand', 'ausrichten' ], BOX = [ 'innen', 'breite', 'hg', 'farbe', 'rundung', 'rahmen', 'rahmenFarbe', 'schatten', 'schrift', 'textAusrichtung' ];
-	var JE_TYP = { gruppe: CONTAINER.concat( BOX ), wiederholung: CONTAINER.concat( BOX, [ 'deko', 'dekoFarbe', 'dekoGroesse' ] ), ueberschrift: BOX, text: BOX, bild: [ 'breite', 'rundung', 'rahmen', 'rahmenFarbe', 'schatten' ], button: [ 'innen', 'hg', 'farbe', 'rundung', 'rahmen', 'rahmenFarbe', 'schatten', 'schrift', 'textAusrichtung' ] };
+	var JE_TYP = { gruppe: CONTAINER.concat( BOX ), wiederholung: CONTAINER.concat( BOX, [ 'deko', 'dekoFarbe', 'dekoGroesse' ] ), ueberschrift: BOX, text: BOX, bild: [ 'breite', 'rundung', 'rahmen', 'rahmenFarbe', 'schatten' ], svg: [ 'innen', 'breite', 'hg', 'rundung', 'rahmen', 'rahmenFarbe', 'schatten' ], button: [ 'innen', 'hg', 'farbe', 'rundung', 'rahmen', 'rahmenFarbe', 'schatten', 'schrift', 'textAusrichtung' ] };
 	var THEME = { farben: [ { slug: 'base', name: 'Grund', farbe: '#ffffff' }, { slug: 'contrast', name: 'Kontrast', farbe: '#111111' }, { slug: 'primary', name: 'Akzent', farbe: '#2f5bff' }, { slug: 'secondary', name: 'Akzent 2', farbe: '#ff5b2e' } ],
 		schriften: [ { slug: 'small', name: 'Klein', px: 13 }, { slug: 'medium', name: 'Mittel', px: 18 }, { slug: 'large', name: 'Groß', px: 26 }, { slug: 'x-large', name: 'Sehr groß', px: 36 }, { slug: 'xx-large', name: 'Riesig', px: 48 } ] };
 
@@ -185,9 +186,23 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 		for ( var i = 1; ; i++ ) { if ( ! ids[ 't' + i ] ) return 't' + i; }
 	}
 	function markiere() { geaendert = true; }
+	// ZUS-53: SVG-Teil bereinigen (wie im Editor): neu aufgebaut, ohne Stil-Elemente und Skripte, Formen mit pathLength="1"
+	function svgSauber( text ) {
+		var w = window.SvgImport.lesen( text );
+		[].forEach.call( w.querySelectorAll( 'style,script' ), function ( n ) { n.parentNode.removeChild( n ); } );
+		[].forEach.call( w.querySelectorAll( 'path,line,polyline,polygon,circle,ellipse,rect' ), function ( n ) { n.setAttribute( 'pathLength', '1' ); } );
+		w.setAttribute( 'width', '100%' ); w.removeAttribute( 'height' ); w.setAttribute( 'aria-hidden', 'true' ); w.setAttribute( 'focusable', 'false' );
+		return new XMLSerializer().serializeToString( w ).replace( /<\/?script/gi, '' );
+	}
+	function svgeSaeubern( roh ) {
+		( function such( k ) { if ( k && k.typ === 'svg' && typeof k.svg === 'string' ) { try { k.svg = svgSauber( k.svg ); } catch ( e ) { k.svg = ''; } } ( k && k.kinder || [] ).forEach( such ); } )( roh && roh.wurzel );
+		return roh;
+	}
 
 	// ---------- Laden und Prüfen ----------
 	function setzePlan( roh, quelle ) {
+		if ( typeof roh === 'string' ) { try { roh = JSON.parse( roh ); } catch ( e ) { /* Fehlertext kommt von B.pruefen */ } }
+		if ( roh && typeof roh === 'object' ) svgeSaeubern( roh );
 		var x = B.pruefen( roh );
 		if ( B.istFehler( x ) ) { msg( x.text, true ); return false; }
 		plan = x; auswahl = plan.wurzel.id; zSel = null; geaendert = false; hist = []; fut = []; stand = JSON.stringify( plan );
@@ -264,6 +279,7 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 			sec.appendChild( feld( 'Einträge am Anfang (1 bis 12)', eingabe( 'number', k.anzahl, function ( v ) { setze( 'anzahl', v ); } ) ) );
 			var p = document.createElement( 'p' ); p.className = 'hinweis'; p.textContent = 'Im Block-Editor fügst du weitere Einträge hinzu oder verschiebst sie.'; sec.appendChild( p );
 		}
+		if ( k.typ === 'svg' ) { var sb = document.createElement( 'button' ); sb.className = 'klein'; sb.textContent = 'SVG ersetzen …'; sb.addEventListener( 'click', function () { svgZiel = k.id; $( 'svgTeil' ).click(); } ); sec.appendChild( sb ); }
 		if ( k.typ === 'bild' ) { var pb = document.createElement( 'p' ); pb.className = 'hinweis'; pb.textContent = 'Das Bild wählst du im Block-Editor aus der Mediathek.'; sec.appendChild( pb ); }
 		box.appendChild( sec );
 		var st = document.createElement( 'section' ), h2 = document.createElement( 'h2' ); h2.textContent = 'Gestaltung'; st.appendChild( h2 );
@@ -347,6 +363,7 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 	} );
 	$( 'hinzu' ).addEventListener( 'click', function () {
 		var f = finde( plan.wurzel, auswahl, null ), typ = $( 'neuTyp' ).value;
+		if ( typ === 'svg' ) { svgZiel = null; $( 'svgTeil' ).click(); return; }
 		var ziel = f.k.typ === 'gruppe' || f.k.typ === 'wiederholung' ? f.k : f.eltern;
 		var k = { id: neueId(), typ: typ, stil: {} };
 		if ( typ === 'gruppe' ) k.kinder = [];
@@ -357,6 +374,24 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 		var x = B.pruefen( plan );
 		if ( B.istFehler( x ) ) { ziel.kinder.splice( pos, 1 ); msg( x.text, true ); return; }
 		auswahl = k.id; neu();
+	} );
+	// SVG-Teil hinzufügen oder ersetzen (svgZiel = Knoten beim Ersetzen)
+	var svgZiel = null;
+	function svgTeilSetzen( text, name ) {
+		var sv; try { sv = svgSauber( text ); } catch ( e ) { msg( e && e.svgImport ? e.message : 'Das SVG ließ sich nicht lesen. Als SVG neu exportieren und erneut wählen.', true ); return; }
+		if ( svgZiel ) { var z = finde( plan.wurzel, svgZiel, null ); if ( z ) { var vorher = z.k.svg; z.k.svg = sv; var y = B.pruefen( plan ); if ( B.istFehler( y ) ) { z.k.svg = vorher; msg( y.text, true ); return; } neu(); msg( 'SVG „' + name + '“ ersetzt.' ); } return; }
+		var f = finde( plan.wurzel, auswahl, null ), ziel = f.k.typ === 'gruppe' || f.k.typ === 'wiederholung' ? f.k : f.eltern;
+		var k = { id: neueId(), typ: 'svg', svg: sv, stil: {} };
+		if ( ziel.typ === 'gruppe' && ziel.stil.layout === 'frei' ) freiPlatz( ziel, k );
+		var pos = ziel === f.k ? ziel.kinder.length : ziel.kinder.indexOf( f.k ) + 1;
+		ziel.kinder.splice( pos, 0, k );
+		var x = B.pruefen( plan );
+		if ( B.istFehler( x ) ) { ziel.kinder.splice( pos, 1 ); msg( x.text, true ); return; }
+		auswahl = k.id; neu(); msg( 'SVG „' + name + '“ eingefügt. Linien zeichnen sich mit dem Keyframe-Wert „Pfad zeichnen“.' );
+	}
+	$( 'svgTeil' ).addEventListener( 'change', function () {
+		var f = $( 'svgTeil' ).files[ 0 ]; $( 'svgTeil' ).value = ''; if ( ! f ) return;
+		f.text().then( function ( t ) { svgTeilSetzen( t, f.name.replace( /\.[^.]+$/, '' ) ); } );
 	} );
 	function schiebe( d ) {
 		var f = finde( plan.wurzel, auswahl, null ); if ( ! f || ! f.eltern ) return;
@@ -689,11 +724,11 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 	var KF0 = { o: 1, x: 0, y: 0, s: 1, r: 0, e: 0 };
 	function kfVoll( a ) { return Object.assign( {}, KF0, a ); }
 	function teileEl( id ) { var d = fdoc(); return d && plan ? [].slice.call( d.querySelectorAll( '.plb-' + plan.name + '__' + id ) ) : []; }
-	function animAus() { var d = fdoc(); if ( ! d ) return; [].forEach.call( d.querySelectorAll( '[style]' ), function ( e ) { if ( e.closest( '.plb' ) ) { e.style.opacity = ''; e.style.transform = ''; } } ); }
+	function animAus() { var d = fdoc(); if ( ! d ) return; [].forEach.call( d.querySelectorAll( '[style]' ), function ( e ) { if ( e.closest( '.plb' ) ) { e.style.opacity = ''; e.style.transform = ''; e.style.removeProperty( '--pd' ); } } ); }
 	function animVorschau() {
 		if ( ! plan ) return; animAus();
 		( function such( k ) {
-			if ( k.k && k.k.length && k.id !== plan.wurzel.id ) { var v = B.plInterp( k.k.map( kfVoll ), ZP ); teileEl( k.id ).forEach( function ( e ) { e.style.opacity = v.o; e.style.transform = 'translate(' + v.x + 'px,' + v.y + 'px) scale(' + v.s + ') rotate(' + v.r + 'deg)'; } ); }
+			if ( k.k && k.k.length && k.id !== plan.wurzel.id ) { var v = B.plInterp( k.k.map( kfVoll ), ZP ); teileEl( k.id ).forEach( function ( e ) { e.style.opacity = v.o; e.style.transform = 'translate(' + v.x + 'px,' + v.y + 'px) scale(' + v.s + ') rotate(' + v.r + 'deg)'; if ( v.d != null ) e.style.setProperty( '--pd', v.d ); } ); }
 			( k.kinder || [] ).forEach( such );
 		} )( plan.wurzel );
 		rahmenZeichnen();
@@ -745,6 +780,10 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 			var i = eingabe( 'number', Math.round( ( q[ f[ 0 ] ] !== undefined ? q[ f[ 0 ] ] : KF0[ f[ 0 ] ] ) * f[ 2 ] * 10 ) / 10, function ( v ) { var t = f[ 0 ] === 't' ? v / 100 : q.t; q[ f[ 0 ] ] = v / f[ 2 ]; neu(); zNachNeu( k.id, Math.max( 0, Math.min( 1, t ) ) ); zeitZeichnen(); eigenschaftenZeichnen(); animVorschau(); } );
 			i.setAttribute( 'data-kf', f[ 0 ] ); r.appendChild( feld( f[ 1 ], i ) );
 		} );
+		if ( k.typ === 'svg' ) {
+			var di = eingabe( 'number', q.d !== undefined ? Math.round( q.d * 1000 ) / 10 : '', function () { var v = parseFloat( di.value ); if ( di.value === '' || ! isFinite( v ) ) delete q.d; else q.d = Math.max( 0, Math.min( 1, v / 100 ) ); var t = q.t; neu(); zNachNeu( k.id, t ); zeitZeichnen(); eigenschaftenZeichnen(); animVorschau(); } );
+			di.placeholder = 'aus'; di.min = 0; di.max = 100; di.step = 5; di.setAttribute( 'data-kf', 'd' ); r.appendChild( feld( 'Pfad zeichnen (%)', di ) );
+		}
 		var ue = {}; UEBERGAENGE.forEach( function ( u, i ) { ue[ i ] = u[ 0 ]; } ); if ( uebergangVon( q ) === 'eigen' ) ue.eigen = 'Eigene Kurve';
 		var s = auswahlFeld( ue, uebergangVon( q ), function ( v ) { if ( v === 'eigen' ) return; uebergangSetzen( q, +v ); var t = q.t; neu(); zNachNeu( k.id, t ); zeitZeichnen(); animVorschau(); } );
 		s.setAttribute( 'data-kf', 'e' ); var l = feld( 'Übergang zum nächsten Keyframe', s ); l.style.gridColumn = '1 / -1'; r.appendChild( l );

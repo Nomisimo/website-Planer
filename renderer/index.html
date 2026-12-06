@@ -576,7 +576,7 @@ function plTeile(m){
   function tick(){raf=0;var vh=window.innerHeight,j,el,op,top,p,v;
     for(j=0;L.length>j;j++){el=L[j][0];op=el.offsetParent;top=(op?op.getBoundingClientRect().top+op.clientTop:0)+el.offsetTop;
       p=(vh-top)/Math.max(1,vh+el.offsetHeight);p=Math.max(0,Math.min(1,p));v=plInterp(L[j][1],p);
-      el.style.opacity=v.o;el.style.transform='translate('+v.x+'px,'+v.y+'px) scale('+v.s+') rotate('+v.r+'deg)'}}
+      el.style.opacity=v.o;el.style.transform='translate('+v.x+'px,'+v.y+'px) scale('+v.s+') rotate('+v.r+'deg)';if(v.d!=null)el.style.setProperty('--pd',v.d)}}
   function on(){if(!raf)raf=requestAnimationFrame(tick)}
   window.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',on);tick();
   return function(){window.removeEventListener('scroll',on);window.removeEventListener('resize',on);cancelAnimationFrame(raf)};
@@ -632,11 +632,13 @@ const zgCache=new Map();
 function zgMarkup(src){
   if(zgCache.has(src))return zgCache.get(src);let out='';
   try{const i=src.indexOf(','),kopf=src.slice(0,i),roh=src.slice(i+1),text=/;base64/i.test(kopf)?decodeURIComponent(escape(atob(roh))):decodeURIComponent(roh);
-    const w=SvgImport.lesen(text);w.querySelectorAll('style,script').forEach(n=>n.remove());
-    w.querySelectorAll('path,line,polyline,polygon,circle,ellipse,rect').forEach(n=>n.setAttribute('pathLength','1'));
-    w.setAttribute('width','100%');w.setAttribute('height','100%');w.setAttribute('aria-hidden','true');w.setAttribute('focusable','false');
-    out=new XMLSerializer().serializeToString(w).replace(/<\/?script/gi,'')}catch(_){out=''}
+    out=svgBereinigt(text,'100%')}catch(_){out=''}
   zgCache.set(src,out);return out}
+/* SVG neu aufbauen (SvgImport), ohne Stil-Elemente und Skripte, jede Form mit pathLength="1" (auch für SVG-Teile in eigenen Blöcken, ZUS-53) */
+function svgBereinigt(text,hoehe){const w=SvgImport.lesen(text);w.querySelectorAll('style,script').forEach(n=>n.remove());
+  w.querySelectorAll('path,line,polyline,polygon,circle,ellipse,rect').forEach(n=>n.setAttribute('pathLength','1'));
+  w.setAttribute('width','100%');if(hoehe)w.setAttribute('height',hoehe);else w.removeAttribute('height');w.setAttribute('aria-hidden','true');w.setAttribute('focusable','false');
+  return new XMLSerializer().serializeToString(w).replace(/<\/?script/gi,'')}
 const zgWert=e=>{if(!$('#showAnim').checked)return null;const v=plInterp(kfsFor(e,bp),P);return v&&v.d!=null?v.d:null};
 const isText=e=>e.type==='h'||e.type==='p';
 const wrapDeg=a=>{a=Math.round(a);return a===180?180:((a+180)%360+360)%360-180};/* Drehung auf −180…180 ° (FA-04) */
@@ -1627,6 +1629,7 @@ async function gbBausteineHolen(){
 }
 function gbEigeneBloecke(liste){
   const B=window.Bauplan,ok=(Array.isArray(liste)?liste:[]).map(b=>B?B.pruefen(b):b).filter(b=>b&&!(B&&B.istFehler(b)));
+  ok.forEach(b=>(function such(k){if(k.typ==='svg'){try{k.svg=svgBereinigt(k.svg)}catch(_){k.svg=''}}(k.kinder||[]).forEach(such)})(b.wurzel));
   try{window.plPluginBloecke(ok)}catch(e){console.warn('Eigene Blöcke',e)}
   const st=document.createElement('style');st.id='plPluginCss';st.textContent=String(window.plPluginCss||'')+'\n'+(B?ok.map(B.css).join('\n'):'');document.head.appendChild(st);
 }
