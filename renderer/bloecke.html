@@ -29,6 +29,7 @@ label.feld{display:block;margin-bottom:10px}
 label.feld>span{display:block;font-size:13px;color:var(--leise);margin-bottom:3px}
 label.feld input,label.feld select,label.feld textarea{width:100%;font-size:15px;padding:6px 8px;border-radius:7px;border:1px solid var(--linie);background:var(--hg)}
 .raster{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.farben{display:flex;flex-wrap:wrap;gap:6px}.farben input{width:36px;height:30px;padding:0;border:1px solid var(--line,#ccc);border-radius:6px;background:none}
 .hinweis{font-size:13px;color:var(--leise);margin:0 0 10px}
 #baum{list-style:none;margin:0;padding:0}
 #baum li{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:6px;cursor:pointer}
@@ -186,11 +187,17 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 		for ( var i = 1; ; i++ ) { if ( ! ids[ 't' + i ] ) return 't' + i; }
 	}
 	function markiere() { geaendert = true; }
+	// ZUS-73: Farben in SVG-Text finden und ersetzen (fill, stroke, stop-color, color)
+	var FARB_RE = /(fill|stroke|stop-color|color)(\s*=\s*["']|\s*:\s*)(#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|[a-z]+)/gi, fCtx = document.createElement( 'canvas' ).getContext( '2d' );
+	function hexVon( c ) { fCtx.fillStyle = '#000'; fCtx.fillStyle = c; var v = fCtx.fillStyle; return /^#[0-9a-f]{6}$/i.test( v ) ? v.toLowerCase() : null; }
+	var leerF = /^(none|transparent|currentcolor|inherit|url)$/i;
+	function svgFarben( t ) { var m = []; String( t ).replace( FARB_RE, function ( all, a, b, c ) { if ( leerF.test( c ) ) return all; var h = hexVon( c ); if ( h && m.indexOf( h ) < 0 ) m.push( h ); return all; } ); if ( ! m.length ) m.push( '#000000' ); return m.slice( 0, 16 ); }
+	function svgFarbeSetzen( t, alt, neu2 ) { var n = 0; t = String( t ).replace( FARB_RE, function ( all, a, b, c ) { if ( leerF.test( c ) ) return all; if ( hexVon( c ) === alt ) { n++; return a + b + neu2; } return all; } ); if ( ! n ) t = t.replace( /<svg\b/i, '<svg fill="' + neu2 + '"' ); return t; }
 	// ZUS-53: SVG-Teil bereinigen (wie im Editor): neu aufgebaut, ohne Stil-Elemente und Skripte, Formen mit pathLength="1"
+	// ZUS-76: Farben aus Stil-Klassen bleiben, gefüllte Formen zeichnen sich über eine Maske
+	function kurzHash( t ) { var h = 5381, i; for ( i = 0; i < t.length; i++ ) h = ( ( h * 33 ) ^ t.charCodeAt( i ) ) >>> 0; return h.toString( 36 ); }
 	function svgSauber( text ) {
-		var w = window.SvgImport.lesen( text );
-		[].forEach.call( w.querySelectorAll( 'style,script' ), function ( n ) { n.parentNode.removeChild( n ); } );
-		[].forEach.call( w.querySelectorAll( 'path,line,polyline,polygon,circle,ellipse,rect' ), function ( n ) { n.setAttribute( 'pathLength', '1' ); } );
+		var w = window.SvgImport.zeichnen( window.SvgImport.lesen( text ), 'pz' + kurzHash( String( text ) ) );
 		w.setAttribute( 'width', '100%' ); w.removeAttribute( 'height' ); w.setAttribute( 'aria-hidden', 'true' ); w.setAttribute( 'focusable', 'false' );
 		return new XMLSerializer().serializeToString( w ).replace( /<\/?script/gi, '' );
 	}
@@ -280,6 +287,13 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 			var p = document.createElement( 'p' ); p.className = 'hinweis'; p.textContent = 'Im Block-Editor fügst du weitere Einträge hinzu oder verschiebst sie.'; sec.appendChild( p );
 		}
 		if ( k.typ === 'svg' ) { var sb = document.createElement( 'button' ); sb.className = 'klein'; sb.textContent = 'SVG ersetzen …'; sb.addEventListener( 'click', function () { svgZiel = k.id; $( 'svgTeil' ).click(); } ); sec.appendChild( sb ); }
+		// ZUS-73: Farben des SVG bearbeiten (jede Stelle mit dieser Farbe)
+		if ( k.typ === 'svg' && k.svg ) {
+			var fl = svgFarben( k.svg ), fb = document.createElement( 'div' ); fb.className = 'farben';
+			fl.forEach( function ( c ) { var i = document.createElement( 'input' ); i.type = 'color'; i.value = c; i.title = 'Farbe ' + c + ' ändern'; i.setAttribute( 'aria-label', 'SVG-Farbe ' + c ); i.setAttribute( 'data-svgf', c );
+				i.addEventListener( 'change', function () { k.svg = svgFarbeSetzen( k.svg, c, i.value.toLowerCase() ); neu(); } ); fb.appendChild( i ); } );
+			if ( fl.length ) sec.appendChild( feld( 'Farben des SVG', fb ) );
+		}
 		if ( k.typ === 'bild' ) { var pb = document.createElement( 'p' ); pb.className = 'hinweis'; pb.textContent = 'Das Bild wählst du im Block-Editor aus der Mediathek.'; sec.appendChild( pb ); }
 		box.appendChild( sec );
 		var st = document.createElement( 'section' ), h2 = document.createElement( 'h2' ); h2.textContent = 'Gestaltung'; st.appendChild( h2 );

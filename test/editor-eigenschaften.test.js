@@ -44,7 +44,7 @@ test('FA-06 Eigenschaften wirken auf Fläche und Export', async () => {
   await page.uncheck('#side [data-k="nobg"]');
   await setze('st.bg', '#abcdef');
   await setze('st.rot', 10);
-  await setze('g.x', 200); await setze('g.y', 300); await setze('g.w', 500);
+  await setze('g.w', 500); await setze('g.x', 200); await setze('g.y', 300);
   const e = await el(page, h.id);
   assert.strictEqual(e.text, 'Unsere Werkstatt'); assert.strictEqual(e.lvl, 3);
   assert.deepStrictEqual([e.d.x, e.d.y, e.d.w, e.d.fs], [200, 300, 500, 40]);

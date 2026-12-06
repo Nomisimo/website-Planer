@@ -41,6 +41,12 @@ function client({ url, user, pass }, fetchImpl = fetch) {
   return {
     site,
     me: () => req('/users/me?context=edit'),
+    // ZUS-77: nur lesende Anfragen der Blöcke im Block-Editor der App (Navigation, Seitenliste, Abfrage …), nur wp/v2 und wp-block-editor/v1
+    async lesen(pfad) {
+      const m = /^\/?(wp\/v2|wp-block-editor\/v1)(\/[^#\s]*)?$/.exec(String(pfad || ''));
+      if (!m || /\/users(\/|\?|$)(?!me\b)/.test(m[2] || '')) throw new Error('Diese Anfrage beantwortet die App nicht.');
+      return req(m[2] || '/', { method: 'GET' }, true, m[1]);
+    },
     // Seiten (type 'page') bzw. Beiträge (type 'post', WP-09), je bis 500, alle Status
     async pages(type = 'page') {
       const r = route(type), out = [];

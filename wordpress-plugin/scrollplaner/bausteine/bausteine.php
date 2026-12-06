@@ -534,6 +534,7 @@ function scrollplaner_baustein_css_knoten( $k, $root, $n, $ist_wurzel, &$out ) {
 		scrollplaner_baustein_regel( $out, $sel, scrollplaner_baustein_css_box( $s ) );
 		$out[] = $sel . ' svg{display:block;width:100%;height:auto}';
 		$out[] = $sel . ' [pathLength]{stroke-dasharray:1 1;stroke-dashoffset:calc(1 - var(--pd,1))}';
+		$out[] = $sel . ' .zgm{stroke-dasharray:calc(var(--pd,1) * .5) 2;stroke-dashoffset:0}';
 	} elseif ( 'button' === $k['typ'] ) {
 		// Ausrichtung am Button-Container, Fläche/Farbe/Ecken am eigentlichen Button.
 		$ta = array(
@@ -829,6 +830,7 @@ function scrollplaner_baustein_svg_sicher( $svg ) {
 		'g'        => array(),
 		'defs'     => array(),
 		'clippath' => array( 'clippathunits' => true ),
+		'mask'     => array_fill_keys( array( 'maskunits', 'x', 'y', 'width', 'height' ), true ),
 		'title'    => array(),
 		'desc'     => array(),
 	);

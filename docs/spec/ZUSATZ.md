@@ -73,3 +73,23 @@ Format: Abschnitt je Phase, darunter je Anforderung eine Zeile mit ID (eigenes P
 - ZUS-56 Ruhige obere Leiste: zwei feste Zeilen (oben Projekt, Abschnitt, Ansicht, Senden; darunter Werkzeuge, Zoom, Verlauf). Kein Umspringen bei Breiten- oder Kontextwechsel; bei wenig Platz bleiben nur die Symbole. Szenen-Auswahl mit fester Breite, immer sichtbar.
 - ZUS-57 Animationsgruppen: mehrere Elemente wählen, Rechtsklick (Fläche oder Timeline-Liste) „Animationsgruppe anlegen“. Links in der Timeline-Liste markieren Farbbalken und Marke „A1“, „A2“ … die Mitglieder. Die Gruppe spielt zusammen fertig ab: ist ein Abschnitt angefangen, laufen alle Mitglieder bis zum nächsten Keyframe irgendeines Mitglieds (ein Element raus, das nächste rein), auch ohne „Fertig abspielen“ an der Szene. „Aus Animationsgruppe nehmen“ löst sie.
 - ZUS-58 Kontextmenüs der App sind native Menüs des Systems (Fläche, Timeline-Liste, Rauten, Kurven-Spur, „Blöcke bauen“). Die „/“-Vorschläge im Text bleiben ein eigenes Popup. Im Browser (Tests) bleibt das eigene Menü, Untermenüs werden dort zu Kopfzeile und Einträgen.
+- ZUS-59 Keyframes entstehen nur mit K (oder „Keyframe setzen“), nie automatisch beim Ziehen. Ist ein Keyframe gewählt (Abspielkopf darauf), ändern Ziehen, Pfeiltasten und Felder diesen Keyframe; sonst ändern sie die Grundlage des Elements, alle Keyframes wandern als Versatz mit.
+- ZUS-60 Breite und Höhe im rechten Feld ändern die Größe um die Mitte des Elements.
+- ZUS-61 Lineal klebt beim Scrollen ohne Verzögerung (CSS sticky) und verdeckt die orange Scroll-Marke nicht. Hilfslinien rasten an Elementkanten und -mitten und an Mitte und Rändern der Scroll-Ansicht ein (Alt aus); nach dem Loslassen bleibt kein Cursor hängen.
+- ZUS-62 Tastenkürzel: Alt+←/→ springt zum vorigen/nächsten Keyframe, Alt+↑/↓ bewegt die Scroll-Ansicht um 20 px (mit Umschalt um eine Fensterhöhe). Ein Eingabefeld für die Lage des Abspielkopfs in px.
+- ZUS-63 Breite und Höhe auch in vw, vh und % (z. B. „100vw“, „100vh“). Export als CSS-Einheit (vh mit svh), Mobil übernimmt die Einheit.
+- ZUS-64 Neue Elemente haben Ecken 0 px.
+- ZUS-65 Ebenen: Die Timeline-Liste zeigt die Stapelfolge (unten liegt vorn). Zeilen ziehen ändert die Reihenfolge und die Gruppe (Ablegen in eine Gruppe), Feld „Ebene“ im rechten Panel.
+- ZUS-66 Timeline mit Marken alle 100vh (Fensterhöhe), der Abspielkopf rastet daran ein; die Fensterhöhe Desktop ist je Szene einstellbar (300 bis 3000 px), Keyframes behalten ihre Lage in px.
+- ZUS-67 Gruppen in Gruppen: Gruppieren mit ganzen Gruppen in der Auswahl macht sie zu Untergruppen. Gruppen-Keyframes wirken von innen nach außen, auch auf der Website.
+- ZUS-68 In der Timeline-Liste wählt ein Klick auf ein Element in einer Gruppe nur dieses Element.
+- ZUS-69 Benannte Gruppen zeigen nur ihren Namen (Timeline und Fläche), ohne „Gruppe:“; Doppelklick benennt um.
+- ZUS-70 Gruppen und Mehrfachauswahl haben gemeinsame Griffe zum Skalieren und Drehen.
+- ZUS-71 „Fertig abspielen“ gilt auch für Gruppen-Keyframes (Editor-Vorschau und Website).
+- ZUS-72 Bilder: Fokuspunkt (Klick ins Vorschaubild) bestimmt Ausschnitt und Zoom-Mitte, Zoom als Wert und als Keyframe; Überlagerungsfarbe mit Deckkraft, animierbar.
+- ZUS-73 SVG-Farben: Die Farben eines SVG lassen sich im Scroll-Editor und in „Blöcke bauen“ ändern.
+- ZUS-74 Transparenz bleibt beim Import: nur JPEG wird als JPEG verkleinert, alles andere als PNG.
+- ZUS-75 Ausrichten und Verteilen wie in Illustrator: links, Mitte, rechts, oben, Mitte, unten, waagerecht und senkrecht verteilen, an der Auswahl oder an der Scroll-Ansicht.
+- ZUS-76 Pfad zeichnen auch für gefüllte Formen (Linien als Fläche gezeichnet, Farben aus Klassen-Stilen): Die Form wird über eine Maske entlang ihrer Mittellinie aufgedeckt.
+- ZUS-77 Block-Editor: Blöcke, die Website-Daten brauchen (Navigation, Beiträge, Seitentitel …), lesen sie über die Verbindung der App. Ohne Netz oder Verbindung nennt ein Hinweis den Grund, die Szene zeigt einen Platzhalter.
+- ZUS-78 Deckkraft als fester Wert des Elements, ohne Keyframe; Keyframe-Deckkraft multipliziert sich damit.

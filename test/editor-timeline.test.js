@@ -21,7 +21,7 @@ test('FA-30 Timeline mit Lineal 0–100 %, Spur je Element, Abspielkopf per Klic
   const a = await neu(page, 'box'); const b = await neu(page, 'p');
   // ZUS-22: Lineal in px Scroll ab Szenenanfang (statt 0–100 %)
   const sp = await page.evaluate(() => window.__sp.SP('d'));
-  const lab = await page.locator('#tlg .ruler span').allTextContents();
+  const lab = await page.locator('#tlg .ruler b span').allTextContents();
   assert.strictEqual(lab[0], '0 px'); assert.ok(lab.length >= 4 && lab.every((x) => /^\d+ px$/.test(x)), lab.join());
   assert.ok(+lab.at(-1).split(' ')[0] <= sp);
   assert.strictEqual(await page.locator('#tlg .tt').count(), 2);

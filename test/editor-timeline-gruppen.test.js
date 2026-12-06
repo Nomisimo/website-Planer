@@ -21,10 +21,10 @@ async function aufbau() {
 }
 const reihen = () => page.$$eval('#tlg .tn', (n) => n.map((x) => (x.classList.contains('gr') ? 'G' : x.classList.contains('ing') ? 'i' + x.dataset.id : x.dataset.id)));
 
-test('ZUS-36 Mitglieder stehen eingerückt direkt unter ihrer Gruppe', async () => {
+test('ZUS-36 ZUS-65 Mitglieder stehen eingerückt direkt unter ihrer Gruppe, unten liegt vorn', async () => {
   const [a, b, c] = await aufbau();
-  assert.deepStrictEqual(await reihen(), [c.id, 'G', 'i' + b.id, 'i' + a.id]);
-  assert.match(await page.textContent('#tlg .tn.gr'), /Gruppe: Karte\s*2/);
+  assert.deepStrictEqual(await reihen(), ['G', 'i' + a.id, 'i' + b.id, c.id]);
+  assert.match(await page.textContent('#tlg .tn.gr'), /^\W*Karte\s*2/);
   assert.strictEqual(await page.locator(`#tlg .tt.ing[data-id="${b.id}"] .kf`).count(), 2, 'eigene Keyframes des Mitglieds');
 });
 
@@ -32,7 +32,7 @@ test('ZUS-36 Gruppe einklappen versteckt Mitglieder, Striche zeigen ihre Keyfram
   const [, b, c] = await aufbau();
   const vorher = await page.evaluate(() => window.__sp.auswahl);
   await page.click('#tlg .tz');
-  assert.deepStrictEqual(await reihen(), [c.id, 'G']);
+  assert.deepStrictEqual(await reihen(), ['G', c.id]);
   assert.strictEqual(await page.locator('#tlg .tt.gr .ksub').count(), 2);
   assert.strictEqual(await page.getAttribute('#tlg .tz', 'aria-expanded'), 'false');
   assert.deepStrictEqual(await page.evaluate(() => window.__sp.auswahl), vorher, 'Pfeil ändert die Auswahl nicht');

@@ -119,3 +119,4 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-56 Ruhige obere Leiste · 06.12.2026, test/editor-leiste.test.js
 - [x] ZUS-57 Animationsgruppen · 06.12.2026, test/editor-animgruppe.test.js
 - [x] ZUS-58 Native Kontextmenüs · 06.12.2026, test/e2e/kontextmenue.test.js
+- [x] ZUS-59 bis ZUS-78 Feedback Beta 8 (Keyframes nur mit K, Einheiten, Ausrichten, Ebenen, verschachtelte Gruppen, Bilder, SVG-Farben, Pfad zeichnen für Flächen, Block-Editor offline) · 06.12.2026, test/editor-beta9.test.js

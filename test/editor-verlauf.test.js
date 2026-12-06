@@ -11,9 +11,9 @@ beforeEach(() => leer(page));
 const ids = () => page.evaluate(() => window.__sp.doc.els.map((e) => e.id));
 const klick = (id) => page.click(`#tlg .tn[data-id="${id}"]`);
 
-test('FA-07 Nach vorn/hinten, Duplizieren (Strg+D, +24 px), Löschen (Entf/Rücktaste), Timeline zeigt oben vorn', async () => {
+test('FA-07 Nach vorn/hinten, Duplizieren (Strg+D, +24 px), Löschen (Entf/Rücktaste), Timeline zeigt unten vorn (ZUS-65)', async () => {
   const a = await neu(page, 'box'), b = await neu(page, 'p'), c = await neu(page, 'h');
-  assert.deepStrictEqual(await page.locator('#tlg .tn').evaluateAll((l) => l.map((n) => n.dataset.id)), [c.id, b.id, a.id], 'oben liegt vorn');
+  assert.deepStrictEqual(await page.locator('#tlg .tn').evaluateAll((l) => l.map((n) => n.dataset.id)), [a.id, b.id, c.id], 'unten liegt vorn');
   await klick(a.id); await page.click('#side [data-act="fwd"]');
   assert.deepStrictEqual(await ids(), [b.id, a.id, c.id]);
   await page.click('#side [data-act="back"]'); await page.click('#side [data-act="back"]');

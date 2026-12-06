@@ -24,9 +24,9 @@ async function bildWaehlen(datei) {
   });
 }
 
-test('FA-10 Bilder über 1600 px werden als JPEG auf 1600 px verkleinert, kleinere und SVG bleiben', async () => {
+test('FA-10 ZUS-74 Bilder über 1600 px werden auf 1600 px verkleinert (PNG bleibt PNG, damit Transparenz bleibt), kleinere und SVG bleiben', async () => {
   let r = await bildWaehlen(await png(page, path.join(tmp, 'gross.png'), 2400, 1200));
-  assert.match(r.src, /^data:image\/jpeg/);
+  assert.match(r.src, /^data:image\/png/);
   assert.deepStrictEqual([r.w, r.h], [1600, 800]);
   assert.strictEqual(r.dh, Math.round(r.dw * 1200 / 2400), 'Seitenverhältnis auf der Fläche');
   assert.strictEqual(r.alt, 'gross'); assert.ok(r.sel);
