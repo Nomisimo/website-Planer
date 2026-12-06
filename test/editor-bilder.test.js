@@ -11,10 +11,12 @@ after(() => E && E.close());
 beforeEach(() => leer(page));
 
 async function bildWaehlen(datei) {
-  const n = await page.evaluate(() => window.__sp.doc.els.length);
-  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-add="img"]')]);
+  // ZUS-42: „Bild“ legt einen leeren Rahmen an, Klick hinein öffnet die Dateiauswahl
+  await page.click('[data-add="img"]');
+  const id = await page.evaluate(() => window.__sp.doc.els.at(-1).id);
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click(`.el[data-id="${id}"] .leerbild`)]);
   await fc.setFiles(datei);
-  await page.waitForFunction((n) => window.__sp.doc.els.length > n, n);
+  await page.waitForFunction((id) => window.__sp.doc.els.find((e) => e.id === id).src, id);
   return page.evaluate(async () => {
     const e = window.__sp.doc.els.at(-1);
     const im = new Image(); im.src = e.src; await im.decode();

@@ -103,3 +103,5 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-40 Videos laufen ohne Videozeit-Keyframes mit dem Scroll · 06.12.2026, test/editor-video.test.js
 - [x] ZUS-43 Kurven-Editor mit Presets und Griffen · 06.12.2026, test/editor-kurven.test.js
 - [x] ZUS-44 Abspielkopf ohne Neuaufbau der Fläche · 06.12.2026, test/editor-sichtbar.test.js
+- [x] ZUS-41 Lineal (Umschalt+Cmd/Strg+R) und Hilfslinien mit Einrasten · 06.12.2026, test/editor-lineal.test.js
+- [x] ZUS-42 Leerer Bildrahmen, Bild hineinziehen oder hineinklicken · 06.12.2026, test/editor-bildrahmen.test.js

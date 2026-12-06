@@ -44,7 +44,10 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .el{position:absolute;cursor:move;user-select:none;-webkit-user-select:none;overflow-wrap:break-word}
 .el:hover{outline:calc(1px/var(--z)) solid var(--sel)}
 .el[contenteditable],.el [contenteditable]{cursor:text;user-select:text;-webkit-user-select:text;outline:calc(2px/var(--z)) solid var(--key)}
-.el.unsicht{pointer-events:none}
+.el.unsicht{pointer-events:none}.leerbild{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;height:100%;border:calc(2px/var(--z)) dashed #9aa0a8;background:#eef0f3;color:#5c6270;cursor:pointer;font-size:calc(14px/var(--z,1))}.leerbild .i{width:calc(32px/var(--z));height:calc(32px/var(--z))}.el.dropziel{outline:calc(3px/var(--z)) solid var(--sel)}
+.lin{position:absolute;z-index:5;background:var(--bg);color:var(--mute);font-size:10px;overflow:hidden;user-select:none}.lin.lo{left:0;top:-22px;height:20px;border-bottom:1px solid var(--line);cursor:row-resize}.lin.ll{top:0;left:-22px;width:20px;border-right:1px solid var(--line);cursor:col-resize}
+.lin b{position:absolute;background:var(--mute)}.lo b{bottom:0;width:1px}.ll b{right:0;height:1px}.lin span{position:absolute;line-height:1}.lo span{top:2px}.ll span{left:2px;writing-mode:vertical-rl;transform:rotate(180deg)}
+.hl{position:absolute;z-index:99996;background:#00b3d6}.hl.v{top:-100000px;bottom:-100000px;width:calc(1px/var(--z));cursor:col-resize}.hl.h{left:-100000px;right:-100000px;height:calc(1px/var(--z));cursor:row-resize}.hl::before{content:'';position:absolute;inset:calc(-4px/var(--z))}
 .kurve{position:fixed;z-index:10001;width:340px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px #0004;padding:12px 14px;display:grid;gap:10px}.kurve .khd{display:flex;justify-content:space-between;align-items:center}.kurve h3{margin:0;font-size:14px}.kurve [data-kzu]{border:0;background:none;font-size:20px;line-height:1;color:var(--mute);cursor:pointer}.kurve .kbody{display:grid;gap:10px}
 .kurve{max-height:calc(100vh - 16px);overflow:auto}.kgraph svg{height:250px;width:auto;margin:0 auto;display:block;background:var(--soft);border-radius:8px;touch-action:none}.kraster{fill:none;stroke:var(--line)}.kgitter{stroke:var(--line);stroke-dasharray:3 4}.klinie{fill:none;stroke:var(--sel);stroke-width:3;stroke-linejoin:round}.karm{stroke:var(--mute);stroke-width:1.5}.kgriff{fill:#fff;stroke:var(--sel);stroke-width:2.5;cursor:grab}
 .kpre{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.kpre button{display:grid;gap:2px;justify-items:center;padding:4px;font-size:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}.kpre button[aria-pressed=true]{border-color:var(--sel);background:color-mix(in srgb,var(--sel) 10%,var(--bg))}.kpre svg{width:30px;height:40px}.kpre .klinie{stroke-width:8}.kpre .kraster{stroke-width:4}.kurve .r4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.el img,.el video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
@@ -623,6 +626,7 @@ function mk(type,x,y){
   if(type==='h')Object.assign(e,{text:'Neue Überschrift'}),Object.assign(e.d,{w:560,fs:48}),e.st.fw=700;
   if(type==='p')e.text='Neuer Absatz. Doppelklick zum Bearbeiten.';
   if(type==='box')Object.assign(e.d,{w:320,h:220}),Object.assign(e.st,{bg:'#e9b949',rad:16});
+  if(type==='img')Object.assign(e.d,{w:420,h:280});
   if(type==='img')Object.assign(e.d,{w:400,h:300}),e.st.rad=12;
   if(type==='vid')Object.assign(e.d,{w:640,h:360}),e.st.rad=12;
   if(type==='btn')Object.assign(e,{text:'Mehr erfahren',href:'#'}),Object.assign(e.d,{w:220,h:54,fs:16}),Object.assign(e.st,{bg:'#1d1f24',color:'#ffffff',rad:27,fw:600});
@@ -756,7 +760,7 @@ function elHTML(e,i){
   const v=animAt(e);if(v)s+=`opacity:${r3(v.o)};transform:translate(${r3(v.x)}px,${r3(v.y)}px) scale(${r3(v.s)}) rotate(${r3(v.r)}deg);`;
   if(isText(e)){s+=textCSS(e,g.fs)+(st.bg?`background:${st.bg};`:'');inner=br(e.text)}
   else if(e.type==='box')s+=`background:${st.bg||'transparent'};border-radius:${st.rad}px;`;
-  else if(e.type==='img'){s+=`border-radius:${st.rad}px;overflow:hidden;`;inner=e.src?`<img src="${esc(e.src)}" alt="">`:'<span class="noimg">Bild wählen im Bereich rechts</span>'}
+  else if(e.type==='img'){s+=`border-radius:${st.rad}px;overflow:hidden;`;inner=e.src?`<img src="${esc(e.src)}" alt="">`:'<span class="noimg leerbild"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 5 5 2-2 6 6"/><circle cx="15.5" cy="9" r="1.5"/></svg>Bild hierher ziehen oder klicken</span>'}
   else if(e.type==='vid'){s+=`border-radius:${st.rad}px;overflow:hidden;background:#111;`;inner=e.src?`<span class="vslot" data-v="${e.id}"></span>`:'<span class="noimg">Video wählen im Bereich rechts</span>'}
   else inner=`<span class="bt" style="background:${st.bg};color:${st.color};border-radius:${st.rad}px;font-size:${g.fs}px;font-weight:${st.fw};font-family:${ffOf(e)}">${esc(e.text)}</span>`;
   /* ZUS-38: unsichtbare Elemente (Deckkraft unter 5 %) lassen Klicks durch, damit das sichtbare darunter getroffen wird */
@@ -770,7 +774,7 @@ function renderCanvas(){
   z=zoomF?zoomF/100:Math.min(1,Math.max(.2,avail/w));
   canvas.style.cssText=`width:${w}px;height:${h}px;background:${doc.bg};transform:scale(${z});--z:${z}`;
   sizer.style.width=w*z+'px';sizer.style.height=h*z+'px';
-  canvas.innerHTML=doc.els.map(elHTML).join('')+overlayHTML();
+  canvas.innerHTML=doc.els.map(elHTML).join('')+overlayHTML();linealMalen();
   canvas.querySelectorAll('.vslot').forEach(sl=>{const e=byId(sl.dataset.v),v=vidNode(e);sl.replaceWith(v);vidZeit(e,v)});
   canvas.querySelectorAll('img').forEach(im=>im.onerror=()=>{im.replaceWith(Object.assign(document.createElement('span'),{className:'noimg',textContent:'Bild aus WordPress: wird erst auf der Website angezeigt'}))});
 }
@@ -791,6 +795,7 @@ function overlayHTML(){
   if(PIN())html+=`<div class="pinlbl">Angeheftet: Der Bildschirm steht, Scrollen spielt die Timeline ab (${px(P)} von ${doc.h} px)</div>`;
   else if($('#showAnim').checked){const vh=Math.min(VH[bp],h),top=P*(h-vh);
     html+=`<div class="vpf" style="top:${top}px;height:${vh}px"><span>Bildschirm bei ${px(P)} px Scroll</span></div>`}
+  if(lineal){const q=hlOf();html+=q.x.map((x,i)=>`<div class="hl v" data-hl="x" data-i="${i}" style="left:${x}px" title="Hilfslinie ${x} px (ins Lineal ziehen löscht)"></div>`).join('')+q.y.map((y,i)=>`<div class="hl h" data-hl="y" data-i="${i}" style="top:${y}px" title="Hilfslinie ${y} px (ins Lineal ziehen löscht)"></div>`).join('')}
   html+=guides.map(g=>g.x!=null?`<div class="guide v" style="left:${g.x}px"></div>`:`<div class="guide h" style="top:${g.y}px"></div>`).join('');
   if(drag&&drag.mode==='band'&&drag.moved){const b=drag.box;html+=`<div class="band" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px"></div>`}
   return html;
@@ -806,7 +811,7 @@ function bewege(){
     const v=animAt(e);if(v){n.style.opacity=r3(v.o);n.style.transform=`translate(${r3(v.x)}px,${r3(v.y)}px) scale(${r3(v.s)}) rotate(${r3(v.r)}deg)`}else{n.style.opacity='';n.style.transform=''}
     n.classList.toggle('unsicht',!!v&&v.o<.05);
     if(e.type==='vid'&&e.src){const vd=n.querySelector('video');if(vd)vidZeit(e,vd)}}
-  canvas.querySelectorAll('.selbox,.msel,.mgrp,.vpf,.pinlbl,.guide,.band').forEach(x=>x.remove());
+  canvas.querySelectorAll('.selbox,.msel,.mgrp,.vpf,.pinlbl,.guide,.band,.hl').forEach(x=>x.remove());
   canvas.insertAdjacentHTML('beforeend',overlayHTML());
 }
 
@@ -1106,10 +1111,31 @@ stage.addEventListener('pointerdown',ev=>{
   drag.pid=ev.pointerId;ev.preventDefault();
 });
 /* Magnetische Hilfslinien (FA-61): Kanten und Mitten anderer Elemente und der Fläche, Fangbereich 6 Bildschirm-px */
+/* ---------- ZUS-41: Lineal und Hilfslinien (nur im Editor, nicht im Export) ---------- */
+let lineal=(()=>{try{return localStorage.getItem('scrollplaner-lineal')==='1'}catch(_){return false}})();
+const hlOf=()=>{doc.hl=doc.hl||{};return doc.hl[bp]=doc.hl[bp]||{x:[],y:[]}};
+function linealUm(){lineal=!lineal;try{localStorage.setItem('scrollplaner-lineal',lineal?'1':'0')}catch(_){}flash(lineal?'Lineal an. Hilfslinien aus dem Lineal auf die Fläche ziehen.':'Lineal aus.');renderCanvas()}
+function linealMalen(){let lo=$('#linO'),ll=$('#linL');
+  if(!lineal||FLOW()){if(lo)lo.remove();if(ll)ll.remove();return}
+  if(!lo){lo=Object.assign(document.createElement('div'),{id:'linO',className:'lin lo',title:'Lineal: nach unten ziehen für eine Hilfslinie'});ll=Object.assign(document.createElement('div'),{id:'linL',className:'lin ll',title:'Lineal: nach rechts ziehen für eine Hilfslinie'});sizer.append(lo,ll)}
+  const w=W[bp],h=HH(bp),st=[10,20,50,100,200,500,1000].find(n=>n*z>=60)||1000,mi=st/5;
+  const sk=(len,horiz)=>{let o='';for(let v=0;v<=len;v+=mi){const p=r3(v*z),gross=v%st===0;o+=horiz?`<b style="left:${p}px;height:${gross?10:5}px"></b>${gross?`<span style="left:${p+3}px">${v}</span>`:''}`:`<b style="top:${p}px;width:${gross?10:5}px"></b>${gross?`<span style="top:${p+3}px">${v}</span>`:''}`}return o};
+  lo.style.width=w*z+'px';ll.style.height=h*z+'px';lo.innerHTML=sk(w,true);ll.innerHTML=sk(h,false);linealKleben()}
+/* oberes Lineal bleibt beim Scrollen der Fläche sichtbar */
+function linealKleben(){const lo=$('#linO');if(lo)lo.style.top=Math.max(-22,stage.scrollTop-sizer.offsetTop)+'px';const ll=$('#linL');if(ll)ll.style.left=Math.max(-22,stage.scrollLeft-sizer.offsetLeft)+'px'}
+stage.addEventListener('scroll',linealKleben,{passive:true});
+/* Ziehen aus dem Lineal oder an einer Hilfslinie; zurück ins Lineal (oder aus der Fläche) löscht sie */
+function hlZiehen(ev,ach,i){ev.preventDefault();ev.stopPropagation();const q=hlOf();if(i==null){q[ach].push(0);i=q[ach].length-1}
+  const mv=e2=>{const r=canvas.getBoundingClientRect(),v=Math.round(ach==='x'?(e2.clientX-r.left)/z:(e2.clientY-r.top)/z);q[ach][i]=v;bewege()};
+  const up=e2=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);const r=canvas.getBoundingClientRect(),v=q[ach][i],max=ach==='x'?W[bp]:HH(bp),lin=e2.target&&e2.target.closest&&e2.target.closest('.lin');
+    if(lin||v<0||v>max)q[ach].splice(i,1);renderCanvas()};
+  mv(ev);addEventListener('pointermove',mv);addEventListener('pointerup',up)}
+sizer.addEventListener('pointerdown',ev=>{const l=ev.target.closest('.lin');if(l)return hlZiehen(ev,l.id==='linO'?'y':'x',null);const h=ev.target.closest('.hl');if(h)hlZiehen(ev,h.dataset.hl,+h.dataset.i)},true);
 function snapLines(moving,box){
   const others=doc.els.filter(o=>!moving.includes(o.id)),tol=6/z,W0=W[bp],H0=HH(bp);
   const xs=[0,W0/2,W0],ys=[0,H0/2,H0];
   others.forEach(o=>{const g=o[bp],h=hOf(o,bp);xs.push(g.x,g.x+g.w/2,g.x+g.w);ys.push(g.y,g.y+h/2,g.y+h)});
+  if(lineal){const q=hlOf();xs.push(...q.x);ys.push(...q.y)}
   const best=(cands,vals)=>{let b=null;for(const v of vals)for(const c of cands){const d=c-v;if(Math.abs(d)<=tol&&(!b||Math.abs(d)<Math.abs(b.d)))b={d,c}}return b};
   const bx=best(xs,[box.x,box.x+box.w/2,box.x+box.w]),by=best(ys,[box.y,box.y+box.h/2,box.y+box.h]);
   return{dx:bx?bx.d:null,dy:by?by.d:null,lines:[...(bx?[{x:bx.c}]:[]),...(by?[{y:by.c}]:[])]};
@@ -1183,7 +1209,7 @@ let neuPos=null;
 const ALIAS={h:['überschrift','ueberschrift','heading','titel','h'],p:['text','absatz','paragraph','p'],img:['bild','image','foto','img'],vid:['video','film','vid'],btn:['button','knopf','link'],box:['fläche','flaeche','box','form','rechteck']};
 function einfuegen(t,x,y,ersetze){if(FLOW())return flowAdd(t);x=Math.max(0,Math.round(x));y=Math.max(0,Math.round(y));
   if(ersetze){doc.els=doc.els.filter(o=>o!==ersetze)}
-  if(t==='img'||t==='vid'){neuPos={x,y};if(ersetze){commit();renderAll()}if(t==='img'){imgTarget='new';return $('#imgFile').click()}vidTarget='new';return $('#vidFile').click()}
+  if(t==='vid'){neuPos={x,y};if(ersetze){commit();renderAll()}vidTarget='new';return $('#vidFile').click()}
   const e=mk(t,x,y);if(bp==='m'){e.m={x,y,w:Math.min(e.d.w,350),h:e.d.h,fs:Math.min(e.d.fs,36)};e.mAuto=false;e.d.y=Math.round(y*doc.h/Math.max(doc.mh,1))}
   doc.els.push(e);sel=e.id;multi=[];selK=null;commit();renderAll();return e}
 /* ---------- ZUS-43: Kurven-Editor für den Übergang zum nächsten Keyframe ---------- */
@@ -1273,19 +1299,32 @@ $('#vidFile').addEventListener('change',ev=>{
 
 /* ---------- Bilder ---------- */
 let imgTarget=null;
-$('#imgFile').addEventListener('change',ev=>{
-  const f=ev.target.files[0];ev.target.value='';if(!f)return;
+$('#imgFile').addEventListener('change',ev=>{const f=ev.target.files[0];ev.target.value='';if(f)bildDatei(f)});
+/* ZUS-42: Bild in einen Rahmen; ziel = Element (Drop/Klick auf Platzhalter), sonst wie bisher */
+function bildDatei(f,ziel){
+  if(!/^image\/(png|jpeg|webp|gif|svg\+xml)$/.test(f.type))return flash(`„${f.name}“ ist kein Bild (PNG, JPEG, WebP, GIF oder SVG). Eine Bilddatei wählen.`);
   const rd=new FileReader();rd.onload=()=>{
     const im=new Image();im.onload=()=>{
       let src=rd.result,w=im.naturalWidth||800,h=im.naturalHeight||600;
       if(!/svg/.test(f.type)&&Math.max(w,h)>1600){const s=1600/Math.max(w,h),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);src=c.toDataURL('image/jpeg',.85)}
       if(FLOW()){flowMedia('img',src,f.name.replace(/\.[^.]+$/,''),imgTarget);imgTarget=null;return}
-      let e=imgTarget==='new'?null:sel&&byId(sel);
+      let e=ziel||(imgTarget==='new'?null:sel&&byId(sel));
       if(!e||e.type!=='img'){const np=neuPos||{x:Math.round(stage.scrollLeft/z)+120,y:Math.round(stage.scrollTop/z)+80};neuPos=null;e=mk('img',np.x,np.y);e.d.h=Math.round(e.d.w*h/w);doc.els.push(e);sel=e.id}
+      /* leerer Rahmen: Breite bleibt, Höhe folgt dem Seitenverhältnis (FA-10) */
+      if(!e.src&&e.type==='img'){e.d.h=Math.round(e.d.w*h/w);if(e.m&&!e.mAuto)e.m.h=Math.round(e.m.w*h/w)}
       e.src=src;e.alt=e.alt||f.name.replace(/\.[^.]+$/,'');imgTarget=null;commit();renderAll()};
     im.src=rd.result};
   rd.readAsDataURL(f);
-});
+}
+/* Klick in einen leeren Bildrahmen öffnet die Dateiauswahl (nicht nach Ziehen) */
+stage.addEventListener('click',ev=>{const l=ev.target.closest('.leerbild');if(!l||FLOW())return;const n=l.closest('.el');if(!n)return;sel=n.dataset.id;multi=[];imgTarget=null;$('#imgFile').click()});
+/* Bilddatei auf die Fläche ziehen: auf einen Bildrahmen = ersetzt dessen Bild, sonst neues Bild an der Stelle */
+stage.addEventListener('dragover',ev=>{if(FLOW()||![...(ev.dataTransfer?.types||[])].includes('Files'))return;ev.preventDefault();ev.dataTransfer.dropEffect='copy';
+  stage.querySelectorAll('.el.dropziel').forEach(n=>n.classList.remove('dropziel'));const n=ev.target.closest('.el.t-img');if(n)n.classList.add('dropziel')});
+stage.addEventListener('dragleave',ev=>{if(!stage.contains(ev.relatedTarget))stage.querySelectorAll('.el.dropziel').forEach(n=>n.classList.remove('dropziel'))});
+stage.addEventListener('drop',ev=>{if(FLOW())return;const f=ev.dataTransfer&&ev.dataTransfer.files[0];if(!f)return;ev.preventDefault();stage.querySelectorAll('.el.dropziel').forEach(n=>n.classList.remove('dropziel'));
+  const n=ev.target.closest('.el.t-img'),e=n&&byId(n.dataset.id);if(e){sel=e.id;multi=[];return bildDatei(f,e)}
+  const r=canvas.getBoundingClientRect();neuPos={x:Math.max(0,Math.round((ev.clientX-r.left)/z)),y:Math.max(0,Math.round((ev.clientY-r.top)/z))};imgTarget='new';bildDatei(f)});
 
 /* ---------- SVG-Import (FA-91): ein Block aus einzelnen Elementen, ohne Animation ---------- */
 /* Flächen und Texte werden echte Elemente (in WordPress normale Blöcke), alles andere Bildteile (beim Senden PNG wie jedes SVG-Bild). */
@@ -1320,7 +1359,7 @@ $('#adds').addEventListener('click',ev=>{
   const b=ev.target.closest('[data-add]');if(!b)return;const t=b.dataset.add;
   if(t==='svg')return $('#svgFile').click();
   if(FLOW())return flowAdd(t);
-  if(t==='img'){imgTarget='new';return $('#imgFile').click()}
+  /* ZUS-42: „Bild“ legt einen leeren Bildrahmen an (Bild hineinziehen oder hineinklicken) */
   if(t==='vid'){vidTarget='new';return $('#vidFile').click()}
   let x=bp==='d'?160:20,y=Math.round(stage.scrollTop/z)+120;
   /* nicht exakt auf ein vorhandenes Element legen: je 24 px versetzen */
@@ -1355,6 +1394,7 @@ addEventListener('keydown',ev=>{
   if(mod&&k==='z'){ev.preventDefault();return ev.shiftKey?redo():undo()}
   if(mod&&k==='y'){ev.preventDefault();return redo()}
   if(FLOW()){if((k==='delete'||k==='backspace')&&selB){ev.preventDefault();flowDel()}return}
+  if(mod&&ev.shiftKey&&k==='r'){ev.preventDefault();if(!NB)linealUm();return}
   if(mod&&k==='a'){ev.preventDefault();const ids=doc.els.map(x=>x.id);multi=ids.length>1?ids:[];sel=ids[ids.length-1]||null;selK=null;kfSel=[];return renderAll()}
   const e=sel&&byId(sel);if(!e)return;
   if(mod&&k==='d'){ev.preventDefault();return dup()}
@@ -1669,7 +1709,10 @@ function loadProject(j){
 /* ZUS-43: eigene Kurve nur als vier Zahlen; x zwischen 0 und 1, y mit Spielraum für Überschwingen */
 const kurveOk=c=>Array.isArray(c)&&c.length===4&&c.every(n=>Number.isFinite(+n))?{c:[clamp(+c[0],0,1),clamp(+c[1],-2,3),clamp(+c[2],0,1),clamp(+c[3],-2,3)].map(r3)}:{};
 function cleanDoc(d){const o=cleanDoc0(d);{const da=new Set(o.els.map(e=>e.grp).filter(Boolean));const g=(Array.isArray(d&&d.gruppen)?d.gruppen:[]).filter(x=>x&&da.has(String(x.id))).map(x=>{const n=(v,d)=>Number.isFinite(+v)?+v:d,kf=(Array.isArray(x.kf)?x.kf:[]).filter(k=>k&&typeof k==='object').map(k=>({t:clamp(n(k.t,0),0,1),o:clamp(n(k.o,1),0,1),x:n(k.x,0),y:n(k.y,0),s:clamp(n(k.s,1),0,20),r:n(k.r,0),e:[0,1,2,3].includes(+k.e)?+k.e:1,...kurveOk(k.c)})).sort((a,b)=>a.t-b.t);
-    return{id:String(x.id).replace(/[^a-z0-9]/gi,'').slice(0,12),name:String(x.name||'Gruppe').slice(0,60),...(kf.length?{kf}:{})}});o.els.forEach(e=>{if(e.grp&&!g.some(x=>x.id===e.grp))g.push({id:e.grp,name:'Gruppe'})});if(g.length)o.gruppen=g}if(d&&d.kind==='bloecke'){o.kind='bloecke';o.els=[];delete o.pin;o.bl=cleanBl(d.bl);o.h=400;o.mh=400}if(o.wp&&d.wp&&d.wp.ganz)o.wp.ganz=true;return o}
+    return{id:String(x.id).replace(/[^a-z0-9]/gi,'').slice(0,12),name:String(x.name||'Gruppe').slice(0,60),...(kf.length?{kf}:{})}});o.els.forEach(e=>{if(e.grp&&!g.some(x=>x.id===e.grp))g.push({id:e.grp,name:'Gruppe'})});if(g.length)o.gruppen=g}if(d&&d.kind==='bloecke'){o.kind='bloecke';o.els=[];delete o.pin;o.bl=cleanBl(d.bl);o.h=400;o.mh=400}if(o.wp&&d.wp&&d.wp.ganz)o.wp.ganz=true;
+  /* ZUS-41: Hilfslinien je Ansicht, nur Zahlen */
+  if(d&&d.hl&&typeof d.hl==='object'){const hl={};['d','m'].forEach(b=>{const q=d.hl[b];if(!q)return;const z=a=>(Array.isArray(a)?a:[]).map(Number).filter(Number.isFinite).slice(0,200).map(Math.round);const x=z(q.x),y=z(q.y);if(x.length||y.length)hl[b]={x,y}});if(Object.keys(hl).length)o.hl=hl}
+  return o}
 function cleanDoc0(d){
   const col=(v,f)=>/^#[0-9a-f]{3,8}$/i.test(v||'')?v:f,num=(v,f)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:f,id=v=>String(v||'').replace(/[^a-z0-9]/gi,'').slice(0,12)||uid();
   const geo=g=>g?{x:num(g.x,0),y:num(g.y,0),w:Math.max(8,num(g.w,100)),h:Math.max(8,num(g.h,100)),fs:clamp(num(g.fs,18),6,400)}:null;
@@ -1772,6 +1815,7 @@ async function cmd(c,f){
     if(!$('#modal').hidden)closeModal();
     if(c==='wp')return openWpNeu();
     if(c==='preview')return $('#openPv').click();
+    if(c==='lineal')return linealUm();
     if(c==='themeSystem'||c==='themeLight'||c==='themeDark')return setTheme(c.slice(5).toLowerCase());
     if(c==='export')return $('#openEx').click();
     if(c==='import')return $('#openIm').click();
