@@ -84,6 +84,9 @@ const ANGRIFFE = [
   mit((b) => { for (let i = 0; i < 90; i++) b.wurzel.kinder.push({ id: 't' + i, typ: 'text' }); }),
   mit((b) => { b.beschreibung = 'x'.repeat(70000); }),
   mit((b) => { b.wurzel.kinder = { a: { id: 'a', typ: 'text' } }; }),
+  // ZUS-47 freie Anordnung: Werte begrenzt, Wiederholung mit „Frei“ fällt auf Untereinander zurück
+  mit((b) => { b.wurzel.stil.layout = 'frei'; b.wurzel.stil.mobil = 'gleich'; b.wurzel.kinder[0].stil = { x: 333, y: 17, w: 1e9, h: -4 }; b.wurzel.kinder[1].stil.x = '10%;}body{'; b.wurzel.kinder[1].stil.layout = 'frei'; }),
+  mit((b) => { b.wurzel.stil.layout = 'frei'; b.wurzel.stil.hoehe = 12.7; b.wurzel.kinder[1].stil.y = 5000; b.wurzel.kinder[1].stil.w = 1; }),
   'kein json', null, [], 42,
 ];
 

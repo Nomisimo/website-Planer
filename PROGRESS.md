@@ -107,3 +107,4 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-42 Leerer Bildrahmen, Bild hineinziehen oder hineinklicken · 06.12.2026, test/editor-bildrahmen.test.js
 - [x] ZUS-45 Eigene Keyframes je Block im Block-Editor (Plugin-Block scrollplaner/animation) · 06.12.2026, test/editor-block-animation.test.js
 - [x] ZUS-46 Ebenen-Manager im Block-Editor (alle Blöcke, umbenennen, einklappen) · 06.12.2026, test/editor-block-animation.test.js
+- [x] ZUS-47 Blöcke bauen als freie Fläche (ziehen, Griffe, Anordnung Frei, Plugin 1.6.0) · 06.12.2026, test/bloecke-frei.test.js, test/bausteine.test.js

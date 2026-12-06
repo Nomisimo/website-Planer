@@ -261,6 +261,10 @@ function scrollplaner_baustein_voll( $stil ) {
 function scrollplaner_baustein_css_container( $s ) {
 	$d = array();
 	$l = 'linie-mitte' === $s['deko'] ? 'stapel' : $s['layout'];
+	// Frei: Kinder liegen an festen Stellen; auf dem Handy untereinander, außer „Wie Desktop“.
+	if ( 'frei' === $l ) {
+		return 'stapel' === $s['mobil'] ? array( 'display:flex', 'flex-direction:column', 'gap:' . $s['abstand'] . 'px' ) : array( 'position:relative', 'min-height:' . $s['hoehe'] . 'px' );
+	}
 	if ( 'stapel' === $l ) {
 		array_push( $d, 'display:flex', 'flex-direction:column' );
 	} elseif ( 'reihe' === $l ) {
@@ -326,6 +330,39 @@ function scrollplaner_baustein_css_box( $s ) {
 	return $d;
 }
 /**
+ * Freie Anordnung: Lage der Kinder in Promille der Breite (x, w) und in px (y, h).
+ *
+ * @param array  $k    Gruppe.
+ * @param array  $s    Stilwerte der Gruppe.
+ * @param string $sel  Selektor der Gruppe.
+ * @param string $root Selektor des Blocks.
+ * @param string $n    Name des Bauplans.
+ * @param array  $out  Ausgabe (Referenz).
+ */
+function scrollplaner_baustein_css_frei( $k, $s, $sel, $root, $n, &$out ) {
+	$r = array();
+	foreach ( ( empty( $k['kinder'] ) ? array() : $k['kinder'] ) as $c ) {
+		$c2 = scrollplaner_baustein_voll( $c['stil'] );
+		$cs = $root . ' .plb-' . $n . '__' . $c['id'] . ( 'wiederholung' === $c['typ'] ? '-liste' : '' );
+		$d  = array( 'position:absolute', 'left:' . ( $c2['x'] / 10 ) . '%', 'top:' . $c2['y'] . 'px', 'margin:0' );
+		if ( $c2['w'] > 0 ) {
+			$d[] = 'width:' . ( $c2['w'] / 10 ) . '%';
+		}
+		if ( $c2['h'] > 0 ) {
+			$d[] = 'height:' . $c2['h'] . 'px';
+		}
+		$r[] = $cs . '{' . implode( ';', $d ) . '}';
+		if ( 'bild' === $c['typ'] && $c2['h'] > 0 ) {
+			$r[] = $cs . ' img{height:100%;object-fit:cover}';
+		}
+	}
+	if ( 'stapel' === $s['mobil'] ) {
+		$out[] = '@media (min-width:601px){' . $sel . '{display:block;position:relative;min-height:' . $s['hoehe'] . 'px}' . implode( '', $r ) . '}';
+	} else {
+		$out = array_merge( $out, $r );
+	}
+}
+/**
  * Hängt eine CSS-Regel an, wenn es Deklarationen gibt.
  *
  * @param array  $out Ausgabe (Referenz).
@@ -352,6 +389,9 @@ function scrollplaner_baustein_css_knoten( $k, $root, $n, $ist_wurzel, &$out ) {
 	if ( 'gruppe' === $k['typ'] ) {
 		scrollplaner_baustein_regel( $out, $sel, array_merge( scrollplaner_baustein_css_container( $s ), scrollplaner_baustein_css_box( $s ) ) );
 		$out[] = $sel . '>*{margin-block:0}';
+		if ( 'frei' === $s['layout'] ) {
+			scrollplaner_baustein_css_frei( $k, $s, $sel, $root, $n, $out );
+		}
 		if ( 'reihe' === $s['layout'] ) {
 			$out[] = $sel . '>*{flex:1 1 0;min-width:0}';
 		}
@@ -359,6 +399,9 @@ function scrollplaner_baustein_css_knoten( $k, $root, $n, $ist_wurzel, &$out ) {
 			$out[] = '@media (max-width:600px){' . $sel . '{display:flex;flex-direction:column}}';
 		}
 	} elseif ( 'wiederholung' === $k['typ'] ) {
+		if ( 'frei' === $s['layout'] ) {
+			$s['layout'] = 'stapel';
+		}
 		$liste_sel   = $sel . '-liste';
 		$eintrag_sel = $sel;
 		$dl          = scrollplaner_baustein_css_container( $s );

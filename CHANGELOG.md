@@ -1,5 +1,9 @@
 # Änderungen
 
+## [0.0.1-beta-7]
+- „Blöcke bauen“ als freie Fläche: Teile im View anklicken und ziehen, Griffe ändern die Größe, Einrasten, Pfeiltasten, Cmd/Strg+Z. Gruppen mit Anordnung „Frei“, auf dem Handy untereinander. „Leer“ und die neue Vorlage „Freie Fläche“ starten frei.
+- Plugin 1.6.0 (freie Anordnung in eigenen Blöcken): nach dem Update auch das Plugin-ZIP installieren.
+
 ## [0.0.1-beta-6]
 - Normale Blöcke im echten Block-Editor von WordPress (alle Core-Blöcke, auch eigene Blöcke).
 - Klick auf der Fläche trifft immer ein sichtbares Element; unsichtbare bleiben über die Timeline wählbar.

@@ -40,7 +40,14 @@ label.feld input,label.feld select,label.feld textarea{width:100%;font-size:15px
 .segment{display:inline-flex;background:var(--flaeche);border:1px solid var(--linie);border-radius:8px;padding:2px}
 .segment button{height:30px;border:0;background:transparent}
 .segment button[aria-pressed="true"]{background:var(--hg);box-shadow:0 1px 2px rgba(0,0,0,.15)}
-.buehne{flex:1;overflow:auto;padding:0 12px 12px;display:flex;justify-content:center}
+.buehne{flex:1;overflow:auto;padding:0 12px 12px;display:flex;justify-content:center;position:relative}
+#rahmen{position:absolute;outline:2px solid var(--blau);pointer-events:none;z-index:2}
+#rahmen i{position:absolute;width:10px;height:10px;background:#fff;border:2px solid var(--blau);border-radius:2px;pointer-events:auto;display:none}
+#rahmen[data-art="frei"] i,#rahmen[data-art="flaeche"] i[data-g="s"],#rahmen[data-art="fluss"] i[data-g="e"],#rahmen[data-art="fluss"] i[data-g="w"]{display:block}
+#rahmen i[data-g="nw"]{left:-6px;top:-6px;cursor:nwse-resize}#rahmen i[data-g="n"]{left:calc(50% - 5px);top:-6px;cursor:ns-resize}#rahmen i[data-g="ne"]{right:-6px;top:-6px;cursor:nesw-resize}
+#rahmen i[data-g="e"]{right:-6px;top:calc(50% - 5px);cursor:ew-resize}#rahmen i[data-g="se"]{right:-6px;bottom:-6px;cursor:nwse-resize}#rahmen i[data-g="s"]{left:calc(50% - 5px);bottom:-6px;cursor:ns-resize}
+#rahmen i[data-g="sw"]{left:-6px;bottom:-6px;cursor:nesw-resize}#rahmen i[data-g="w"]{left:-6px;top:calc(50% - 5px);cursor:ew-resize}
+#einfuegen{position:absolute;background:var(--blau);z-index:3;pointer-events:none}
 #vorschau{border:0;background:#fff;width:100%;max-width:1200px;height:100%;min-height:400px;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,.12)}
 #vorschau.handy{width:390px}
 footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);min-height:32px}
@@ -103,9 +110,10 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 				<button id="v-desktop" aria-pressed="true">Desktop</button>
 				<button id="v-handy" aria-pressed="false">Handy</button>
 			</div>
+			<span class="hinweis" id="zieh-info" style="margin:0">Teile anklicken und ziehen. In einer Gruppe mit Anordnung „Frei“ liegen sie frei, sonst sortiert Ziehen um. Alt beim Ziehen: ohne Einrasten.</span>
 			<span class="hinweis" id="theme-info" style="margin:0">Farben und Schriftgrößen: Standard. Mit WordPress verbunden kommen sie aus dem Theme.</span>
 		</div>
-		<div class="buehne"><iframe id="vorschau" title="Vorschau des Blocks" sandbox=""></iframe></div>
+		<div class="buehne" id="buehne"><iframe id="vorschau" title="Vorschau des Blocks" sandbox="allow-same-origin"></iframe><div id="rahmen" hidden><i data-g="nw"></i><i data-g="n"></i><i data-g="ne"></i><i data-g="e"></i><i data-g="se"></i><i data-g="s"></i><i data-g="sw"></i><i data-g="w"></i></div><div id="einfuegen" hidden></div></div>
 	</div>
 	<aside class="rechts" id="eigenschaften"></aside>
 </main>
@@ -121,7 +129,8 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 	var ANIM = { keine: 'Keine', einblenden: 'Einblenden', 'von-unten': 'Von unten einblenden', linie: 'Linie wächst mit (Zeitstrahl)' };
 	var SYMBOLE = { 'block-default': 'Block', 'list-view': 'Liste', 'grid-view': 'Raster', clock: 'Uhr', 'calendar-alt': 'Kalender', 'star-filled': 'Stern', 'format-quote': 'Zitat', 'editor-help': 'Frage', 'chart-bar': 'Diagramm', groups: 'Gruppe', 'admin-site': 'Welt', 'images-alt2': 'Bilder' };
 	var STIL = {
-		layout: [ 'Anordnung', { stapel: 'Untereinander', reihe: 'Nebeneinander', raster: 'Raster' } ],
+		layout: [ 'Anordnung', { stapel: 'Untereinander', reihe: 'Nebeneinander', raster: 'Raster', frei: 'Frei (ziehen wie im Szenen-Editor)' } ],
+		hoehe: [ 'Höhe der Fläche (px)' ],
 		spalten: [ 'Spalten (Raster)' ], mobil: [ 'Auf dem Handy', { stapel: 'Untereinander', gleich: 'Wie Desktop' } ],
 		abstand: [ 'Abstand (px)' ], innen: [ 'Innenabstand (px)' ],
 		ausrichten: [ 'Ausrichten', { strecken: 'Strecken', start: 'Anfang', mitte: 'Mitte', ende: 'Ende' } ],
@@ -138,7 +147,7 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 	var THEME = { farben: [ { slug: 'base', name: 'Grund', farbe: '#ffffff' }, { slug: 'contrast', name: 'Kontrast', farbe: '#111111' }, { slug: 'primary', name: 'Akzent', farbe: '#2f5bff' }, { slug: 'secondary', name: 'Akzent 2', farbe: '#ff5b2e' } ],
 		schriften: [ { slug: 'small', name: 'Klein', px: 13 }, { slug: 'medium', name: 'Mittel', px: 18 }, { slug: 'large', name: 'Groß', px: 26 }, { slug: 'x-large', name: 'Sehr groß', px: 36 }, { slug: 'xx-large', name: 'Riesig', px: 48 } ] };
 
-	var plan = null, auswahl = 'w', geaendert = false, handy = false;
+	var plan = null, auswahl = 'w', geaendert = false, handy = false, hist = [], fut = [], stand = '', scrollMerk = 0;
 
 	function msg( t, schlecht ) { var m = $( 'msg' ); m.textContent = t || ''; m.className = 'msg' + ( schlecht ? ' bad' : '' ); }
 	function opts( sel, obj, wert ) {
@@ -161,7 +170,7 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 	function setzePlan( roh, quelle ) {
 		var x = B.pruefen( roh );
 		if ( B.istFehler( x ) ) { msg( x.text, true ); return false; }
-		plan = x; auswahl = plan.wurzel.id; geaendert = false;
+		plan = x; auswahl = plan.wurzel.id; geaendert = false; hist = []; fut = []; stand = JSON.stringify( plan );
 		allesZeichnen();
 		if ( quelle ) msg( quelle );
 		return true;
@@ -243,6 +252,15 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 			var r = R.stil[ name ], wert = k.stil[ name ] !== undefined ? k.stil[ name ] : r.std, el;
 			var bei = function ( v ) { k.stil[ name ] = v; neu(); };
 			if ( name === 'spalten' && ( k.stil.layout || 'stapel' ) !== 'raster' ) return;
+			if ( name === 'ausrichten' && k.stil.layout === 'frei' ) return;
+			if ( name === 'breite' && f.eltern && f.eltern.typ === 'gruppe' && f.eltern.stil.layout === 'frei' ) return;
+			if ( name === 'layout' ) {
+				var lo = Object.assign( {}, STIL.layout[ 1 ] ); if ( k.typ !== 'gruppe' ) delete lo.frei;
+				el = auswahlFeld( lo, wert, function ( v ) { if ( v === 'frei' ) freiStart( k ); k.stil.layout = v; neu(); } );
+				var ll = feld( STIL.layout[ 0 ], el ); ll.style.gridColumn = '1 / -1'; raster.appendChild( ll );
+				if ( k.stil.layout === 'frei' ) { var hh = eingabe( 'number', k.stil.hoehe !== undefined ? k.stil.hoehe : R.stil.hoehe.std, function ( v ) { k.stil.hoehe = v; neu(); } ); hh.min = 0; hh.max = 3000; raster.appendChild( feld( STIL.hoehe[ 0 ], hh ) ); }
+				return;
+			}
 			if ( /^deko(Farbe|Groesse)$/.test( name ) && ( k.stil.deko || 'keine' ) === 'keine' ) return;
 			if ( name === 'rahmenFarbe' && ! ( k.stil.rahmen > 0 ) ) return;
 			if ( r.typ === 'wahl' ) el = auswahlFeld( STIL[ name ][ 1 ], wert, bei );
@@ -254,6 +272,17 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 			raster.appendChild( l );
 		} );
 		st.appendChild( raster ); box.appendChild( st );
+		if ( f.eltern && f.eltern.typ === 'gruppe' && f.eltern.stil.layout === 'frei' ) {
+			var lg = document.createElement( 'section' ), h3 = document.createElement( 'h2' ); h3.textContent = 'Lage in der freien Fläche'; lg.appendChild( h3 );
+			var r2 = document.createElement( 'div' ); r2.className = 'raster';
+			[ [ 'x', 'Links (%)', 10 ], [ 'y', 'Oben (px)', 1 ], [ 'w', 'Breite (%, 0 = automatisch)', 10 ], [ 'h', 'Höhe (px, 0 = automatisch)', 1 ] ].forEach( function ( q ) {
+				var i = eingabe( 'number', ( k.stil[ q[ 0 ] ] || 0 ) / q[ 2 ], function ( v ) { k.stil[ q[ 0 ] ] = Math.round( v * q[ 2 ] ); neu(); } );
+				i.min = 0; i.step = q[ 2 ] === 10 ? '0.1' : '1'; i.setAttribute( 'data-lage', q[ 0 ] ); r2.appendChild( feld( q[ 1 ], i ) );
+			} );
+			var ph = document.createElement( 'p' ); ph.className = 'hinweis'; ph.textContent = 'Im View ziehen verschiebt, die Griffe ändern die Größe. Pfeiltasten verschieben um 1 px, mit Umschalt um 10 px.';
+			lg.appendChild( r2 ); lg.appendChild( ph ); box.appendChild( lg );
+		}
+		rahmenZeichnen();
 	}
 	function themeCss() {
 		var d = THEME.farben.map( function ( f ) { return '--wp--preset--color--' + f.slug + ':' + f.farbe; } )
@@ -268,12 +297,14 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 		var b = B.pruefen( plan );
 		if ( B.istFehler( b ) ) { msg( b.text, true ); return; }
 		var doc = '<!doctype html><html><head><meta charset="utf-8"><style>' + themeCss() + BASIS + '</style><style>' + B.css( b ) + '</style></head><body>' + B.vorschau( b ) + '</body></html>';
+		var d = fdoc(); if ( d && d.scrollingElement ) scrollMerk = d.scrollingElement.scrollTop;
 		$( 'vorschau' ).srcdoc = doc;
 	}
 	function neu() {
 		var x = B.pruefen( plan );
 		if ( B.istFehler( x ) ) { msg( x.text, true ); return; }
-		var alt = auswahl; plan = x; auswahl = finde( plan.wurzel, alt, null ) ? alt : plan.wurzel.id; markiere();
+		var alt = auswahl, js = JSON.stringify( x ); if ( js !== stand ) { hist.push( stand ); if ( hist.length > 60 ) hist.shift(); fut = []; stand = js; }
+		plan = x; auswahl = finde( plan.wurzel, alt, null ) ? alt : plan.wurzel.id; markiere();
 		msg( '' ); baumZeichnen(); eigenschaftenZeichnen(); vorschauZeichnen();
 	}
 
@@ -301,6 +332,7 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 		if ( typ === 'gruppe' ) k.kinder = [];
 		if ( typ === 'wiederholung' ) { k.kinder = [ { id: k.id + 'a', typ: 'ueberschrift', ebene: 3, platzhalter: 'Titel' }, { id: k.id + 'b', typ: 'text', platzhalter: 'Text' } ]; k.anzahl = 3; k.titel = 'Eintrag'; }
 		var pos = ziel === f.k ? ziel.kinder.length : ziel.kinder.indexOf( f.k ) + 1;
+		if ( ziel.typ === 'gruppe' && ziel.stil.layout === 'frei' ) freiPlatz( ziel, k );
 		ziel.kinder.splice( pos, 0, k );
 		var x = B.pruefen( plan );
 		if ( B.istFehler( x ) ) { ziel.kinder.splice( pos, 1 ); msg( x.text, true ); return; }
@@ -322,14 +354,14 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 	} );
 	$( 'v-desktop' ).addEventListener( 'click', function () { handy = false; ansicht(); } );
 	$( 'v-handy' ).addEventListener( 'click', function () { handy = true; ansicht(); } );
-	function ansicht() { $( 'vorschau' ).className = handy ? 'handy' : ''; $( 'v-desktop' ).setAttribute( 'aria-pressed', String( ! handy ) ); $( 'v-handy' ).setAttribute( 'aria-pressed', String( handy ) ); }
+	function ansicht() { setTimeout( rahmenZeichnen, 50 ); $( 'vorschau' ).className = handy ? 'handy' : ''; $( 'v-desktop' ).setAttribute( 'aria-pressed', String( ! handy ) ); $( 'v-handy' ).setAttribute( 'aria-pressed', String( handy ) ); }
 
 	var VNAMEN = {}; Object.keys( B.VORLAGEN ).forEach( function ( k ) { VNAMEN[ k ] = B.VORLAGEN[ k ].titel; } ); VNAMEN.leer = 'Leer';
 	opts( $( 'vorlage' ), VNAMEN, 'zeitstrahl' );
 	opts( $( 'b-anim' ), ANIM, 'keine' ); opts( $( 'b-symbol' ), SYMBOLE, 'block-default' );
 	$( 'neu' ).addEventListener( 'click', function () {
 		var v = $( 'vorlage' ).value;
-		var roh = v === 'leer' ? { name: 'mein-block', titel: 'Mein Block', wurzel: { id: 'w', typ: 'gruppe', kinder: [ { id: 't1', typ: 'ueberschrift', ebene: 2, platzhalter: 'Überschrift' }, { id: 't2', typ: 'text', platzhalter: 'Text' } ] } } : kopie( B.VORLAGEN[ v ] );
+		var roh = v === 'leer' ? { name: 'mein-block', titel: 'Mein Block', wurzel: { id: 'w', typ: 'gruppe', stil: { layout: 'frei', hoehe: 320 }, kinder: [ { id: 't1', typ: 'ueberschrift', ebene: 2, platzhalter: 'Überschrift', stil: { x: 50, y: 40, w: 600 } }, { id: 't2', typ: 'text', platzhalter: 'Text', stil: { x: 50, y: 120, w: 600 } } ] } } : kopie( B.VORLAGEN[ v ] );
 		setzePlan( roh, 'Vorlage „' + VNAMEN[ v ] + '“ geladen. Name und Titel anpassen, dann an WordPress senden.' );
 	} );
 	$( 'speichern' ).addEventListener( 'click', function () {
@@ -418,6 +450,209 @@ footer{padding:6px 12px;background:var(--hg);border-top:1px solid var(--linie);m
 			return NB.bausteine.loeschen( name ).then( function () { online = online.filter( function ( o ) { return o.name !== name; } ); onlineZeichnen(); msg( 'Block „' + name + '“ gelöscht.' ); } );
 		} ).catch( wpFehler );
 	} );
+
+	// ---------- Im View anklicken, ziehen und Größe ändern (ZUS-47) ----------
+	// Vorschau ist ein iframe ohne Skripte (sandbox="allow-same-origin"); Ereignisse und Lage liest dieses Fenster.
+	var KL = /(?:^|\s)plb-[a-z0-9-]+__([a-z0-9]+)(?:-liste)?(?=\s|$)/;
+	function fdoc() { try { return $( 'vorschau' ).contentDocument; } catch ( e ) { return null; } }
+	function istFreiFlaeche( k ) { return !! k && k.typ === 'gruppe' && k.stil.layout === 'frei' && ! ( handy && ( k.stil.mobil || 'stapel' ) === 'stapel' ); }
+	function alleEl( id ) {
+		var d = fdoc(); if ( ! d || ! plan ) return [];
+		if ( id === plan.wurzel.id ) return [].slice.call( d.querySelectorAll( '.plb' ) );
+		var f = finde( plan.wurzel, id, null );
+		return [].slice.call( d.querySelectorAll( '.plb-' + plan.name + '__' + id + ( f && f.k.typ === 'wiederholung' ? '-liste' : '' ) ) );
+	}
+	function elVon( id ) { return alleEl( id )[ 0 ] || null; }
+	function idVon( el ) {
+		for ( ; el && el.nodeType === 1; el = el.parentElement ) {
+			var m = typeof el.className === 'string' && KL.exec( el.className );
+			if ( m && finde( plan.wurzel, m[ 1 ], null ) ) return m[ 1 ];
+			if ( el.classList.contains( 'plb' ) ) return plan.wurzel.id;
+		}
+		return null;
+	}
+	// Lage eines Elements in seiner Eltern-Fläche (px, ab Innenkante)
+	function lage( el ) {
+		var p = el.offsetParent || el.parentElement, r = el.getBoundingClientRect(), pr = p.getBoundingClientRect();
+		return { l: r.left - pr.left - p.clientLeft, t: r.top - pr.top - p.clientTop, w: r.width, h: r.height, pw: p.clientWidth || 1, ph: p.clientHeight };
+	}
+	function artVon( f ) {
+		if ( ! f ) return '';
+		if ( f.eltern && istFreiFlaeche( f.eltern ) ) return 'frei';
+		if ( istFreiFlaeche( f.k ) ) return 'flaeche';
+		return JE_TYP[ f.k.typ ].indexOf( 'breite' ) >= 0 ? 'fluss' : 'nur';
+	}
+	function rahmenZeichnen() {
+		var r = $( 'rahmen' ), el = plan && elVon( auswahl ), fr = $( 'vorschau' ), bu = $( 'buehne' );
+		if ( ! el ) { r.hidden = true; return; }
+		var b = el.getBoundingClientRect(), o = fr.getBoundingClientRect(), u = bu.getBoundingClientRect();
+		var x = o.left - u.left + bu.scrollLeft + fr.clientLeft + b.left, y = o.top - u.top + bu.scrollTop + fr.clientTop + b.top;
+		r.hidden = false; r.style.left = x + 'px'; r.style.top = y + 'px'; r.style.width = b.width + 'px'; r.style.height = b.height + 'px';
+		r.dataset.art = artVon( finde( plan.wurzel, auswahl, null ) );
+	}
+	function waehle( id ) { if ( id === auswahl ) { rahmenZeichnen(); return; } auswahl = id; baumZeichnen(); eigenschaftenZeichnen(); rahmenZeichnen(); }
+
+	// Einrasten an Kante, Mitte und an den Kanten der Geschwister (6 px)
+	function rasten( wert, groesse, ziele ) {
+		var best = null;
+		ziele.forEach( function ( z ) { [ [ z, 0 ], [ z - groesse, 0 ], [ z - groesse / 2, 0 ] ].forEach( function ( c ) { var dd = Math.abs( c[ 0 ] - wert ); if ( dd < 6 && ( ! best || dd < best.d ) ) best = { v: c[ 0 ], d: dd }; } ); } );
+		return best ? best.v : wert;
+	}
+	function rastZiele( f, el ) {
+		var L = lage( el ), xs = [ 0, L.pw / 2, L.pw ], ys = [ 0 ];
+		f.eltern.kinder.forEach( function ( c ) { if ( c === f.k ) return; var e = elVon( c.id ); if ( ! e ) return; var q = lage( e ); xs.push( q.l, q.l + q.w ); ys.push( q.t, q.t + q.h ); } );
+		return { xs: xs, ys: ys };
+	}
+	function setzeFrei( id, l, t, w, h, pw ) {
+		alleEl( id ).forEach( function ( e ) {
+			e.style.left = ( l / pw * 100 ) + '%'; e.style.top = t + 'px';
+			if ( w !== null ) e.style.width = ( w / pw * 100 ) + '%';
+			if ( h !== null ) e.style.height = h + 'px';
+		} );
+		rahmenZeichnen();
+	}
+	function freiSpeichern( k, l, t, w, h, pw ) {
+		k.stil.x = Math.round( l / pw * 1000 ); k.stil.y = Math.round( t );
+		if ( w !== null ) k.stil.w = Math.round( w / pw * 1000 );
+		if ( h !== null ) k.stil.h = Math.round( h );
+		neu();
+	}
+	// Wechsel auf „Frei“: Teile bleiben dort, wo sie gerade stehen
+	function freiStart( k ) {
+		var p = elVon( k.id ); if ( ! p ) return;
+		k.stil.hoehe = Math.round( p.clientHeight );
+		k.kinder.forEach( function ( c ) {
+			var e = elVon( c.id ); if ( ! e ) return;
+			var r = e.getBoundingClientRect(), pr = p.getBoundingClientRect(), pw = p.clientWidth || 1;
+			c.stil.x = Math.round( ( r.left - pr.left - p.clientLeft ) / pw * 1000 ); c.stil.y = Math.round( r.top - pr.top - p.clientTop );
+			c.stil.w = Math.round( r.width / pw * 1000 );
+			if ( c.typ === 'bild' ) c.stil.h = Math.round( r.height );
+		} );
+	}
+	// Neues Teil in einer freien Fläche: unter die vorhandenen Teile
+	function freiPlatz( ziel, k ) {
+		var unten = 24;
+		ziel.kinder.forEach( function ( c ) { var e = elVon( c.id ); if ( e ) { var q = lage( e ); unten = Math.max( unten, q.t + q.h + 16 ); } } );
+		k.stil = Object.assign( { x: 50, y: Math.round( unten ) }, k.typ === 'button' ? {} : { w: 400 }, k.stil || {} );
+		if ( ( ziel.stil.hoehe || R.stil.hoehe.std ) < unten + 80 ) ziel.stil.hoehe = Math.round( unten + 80 );
+	}
+
+	var zug = null;
+	function zugEnde() { var d = fdoc(); if ( d ) { d.removeEventListener( 'pointermove', zugBewegt ); d.removeEventListener( 'pointerup', zugLos ); d.removeEventListener( 'pointercancel', zugLos ); } $( 'einfuegen' ).hidden = true; zug = null; }
+	function drueck( e ) {
+		if ( e.button !== 0 || ! plan ) return;
+		var id = idVon( e.target ); if ( ! id ) return;
+		e.preventDefault(); waehle( id );
+		var f = finde( plan.wurzel, id, null ); if ( ! f || ! f.eltern ) return;
+		var el = elVon( id ); if ( ! el ) return;
+		try { e.target.setPointerCapture( e.pointerId ); } catch ( x ) { /* ohne Capture geht es auch */ }
+		zug = { f: f, el: el, x0: e.clientX, y0: e.clientY, art: artVon( f ), L: lage( el ), los: false, alt: false };
+		if ( zug.art === 'frei' ) zug.Z = rastZiele( f, el );
+		var d = fdoc(); d.addEventListener( 'pointermove', zugBewegt ); d.addEventListener( 'pointerup', zugLos ); d.addEventListener( 'pointercancel', zugLos );
+	}
+	function einfuegeStelle( e ) {
+		var f = zug.f, lay = f.eltern.typ === 'wiederholung' ? 'stapel' : ( f.eltern.stil.layout || 'stapel' ), n = 0, letzte = null;
+		f.eltern.kinder.forEach( function ( c ) {
+			if ( c === f.k ) return; var q = elVon( c.id ); if ( ! q ) return; var r = q.getBoundingClientRect();
+			var vor = lay === 'reihe' ? r.left + r.width / 2 < e.clientX : lay === 'raster' ? r.bottom < e.clientY || ( r.top <= e.clientY && r.left + r.width / 2 < e.clientX ) : r.top + r.height / 2 < e.clientY;
+			if ( vor ) { n++; letzte = r; }
+		} );
+		return { n: n, nach: letzte, lay: lay };
+	}
+	function zugBewegt( e ) {
+		if ( ! zug ) return;
+		var dx = e.clientX - zug.x0, dy = e.clientY - zug.y0;
+		if ( ! zug.los && Math.abs( dx ) + Math.abs( dy ) < 4 ) return;
+		zug.los = true;
+		if ( zug.art === 'frei' ) {
+			var L = zug.L, l = L.l + dx, t = Math.max( 0, L.t + dy );
+			if ( ! e.altKey ) { l = rasten( l, L.w, zug.Z.xs ); t = Math.max( 0, rasten( t, L.h, zug.Z.ys ) ); }
+			zug.l = l; zug.t = t; setzeFrei( zug.f.k.id, l, t, null, null, L.pw );
+			return;
+		}
+		// im Fluss: Element folgt der Maus, blaue Linie zeigt die neue Stelle
+		zug.el.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; zug.el.style.opacity = '.6'; zug.el.style.position = 'relative'; zug.el.style.zIndex = '5';
+		var s = einfuegeStelle( e ); zug.n = s.n;
+		var fr = $( 'vorschau' ), o = fr.getBoundingClientRect(), u = $( 'buehne' ).getBoundingClientRect(), bu = $( 'buehne' ), ln = $( 'einfuegen' );
+		var pr = ( alleEl( zug.f.eltern.id )[ 0 ] || zug.el.parentElement ).getBoundingClientRect(), ref = s.nach;
+		var ox = o.left - u.left + bu.scrollLeft + fr.clientLeft, oy = o.top - u.top + bu.scrollTop + fr.clientTop;
+		ln.hidden = false;
+		if ( s.lay === 'reihe' ) { var x = ref ? ref.right + 2 : pr.left; ln.style.left = ( ox + x - 1 ) + 'px'; ln.style.top = ( oy + pr.top ) + 'px'; ln.style.width = '3px'; ln.style.height = pr.height + 'px'; }
+		else { var y = ref ? ref.bottom + 2 : pr.top; ln.style.left = ( ox + pr.left ) + 'px'; ln.style.top = ( oy + y - 1 ) + 'px'; ln.style.width = pr.width + 'px'; ln.style.height = '3px'; }
+	}
+	function zugLos() {
+		var z = zug; zugEnde(); if ( ! z || ! z.los ) return;
+		if ( z.art === 'frei' ) { freiSpeichern( z.f.k, z.l, z.t, null, null, z.L.pw ); return; }
+		var l = z.f.eltern.kinder, i = l.indexOf( z.f.k ); l.splice( i, 1 ); l.splice( Math.min( z.n, l.length ), 0, z.f.k ); neu();
+	}
+
+	// Griffe am Auswahlrahmen
+	$( 'rahmen' ).addEventListener( 'pointerdown', function ( e ) {
+		var g = e.target.dataset && e.target.dataset.g; if ( ! g || e.button !== 0 ) return;
+		var f = finde( plan.wurzel, auswahl, null ), el = elVon( auswahl ); if ( ! f || ! el ) return;
+		e.preventDefault(); e.stopPropagation(); e.target.setPointerCapture( e.pointerId );
+		var art = artVon( f ), L = lage( el ), x0 = e.clientX, y0 = e.clientY, neuW = null, neuH = null, neuL = L.l, neuT = L.t, wert = null;
+		var Z = art === 'frei' ? rastZiele( f, el ) : null;
+		function bewegt( ev ) {
+			var dx = ev.clientX - x0, dy = ev.clientY - y0;
+			if ( art === 'frei' ) {
+				var l = L.l, t = L.t, w = L.w, h = L.h;
+				if ( /e/.test( g ) ) { w = L.w + dx; if ( ! ev.altKey ) w = rasten( l + w, 0, Z.xs ) - l; }
+				if ( /w/.test( g ) ) { l = L.l + dx; if ( ! ev.altKey ) l = rasten( l, 0, Z.xs ); w = L.w + L.l - l; }
+				if ( /s/.test( g ) ) { h = L.h + dy; if ( ! ev.altKey ) h = rasten( t + h, 0, Z.ys ) - t; }
+				if ( /n/.test( g ) ) { t = Math.max( 0, L.t + dy ); if ( ! ev.altKey ) t = rasten( t, 0, Z.ys ); h = L.h + L.t - t; }
+				w = Math.max( 16, w ); h = Math.max( 16, h );
+				neuL = l; neuT = t; neuW = /[ew]/.test( g ) ? w : null; neuH = /[ns]/.test( g ) ? h : null;
+				setzeFrei( f.k.id, l, t, neuW, neuH, L.pw );
+			} else if ( art === 'flaeche' ) {
+				wert = Math.max( 40, Math.round( L.h + dy ) ); alleEl( f.k.id ).forEach( function ( q ) { q.style.minHeight = wert + 'px'; } ); rahmenZeichnen();
+			} else if ( art === 'fluss' ) {
+				wert = Math.max( 40, Math.round( L.w + ( g === 'e' ? dx : -dx ) * 2 ) ); alleEl( f.k.id ).forEach( function ( q ) { q.style.maxWidth = wert + 'px'; q.style.marginInline = 'auto'; } ); rahmenZeichnen();
+			}
+		}
+		function los() {
+			e.target.removeEventListener( 'pointermove', bewegt ); e.target.removeEventListener( 'pointerup', los ); e.target.removeEventListener( 'pointercancel', los );
+			if ( art === 'frei' && ( neuW !== null || neuH !== null ) ) freiSpeichern( f.k, neuL, neuT, neuW, neuH, L.pw );
+			else if ( art === 'flaeche' && wert !== null ) { f.k.stil.hoehe = wert; neu(); }
+			else if ( art === 'fluss' && wert !== null ) { f.k.stil.breite = wert; neu(); }
+		}
+		e.target.addEventListener( 'pointermove', bewegt ); e.target.addEventListener( 'pointerup', los ); e.target.addEventListener( 'pointercancel', los );
+	} );
+
+	// Tasten: Pfeile verschieben frei liegende Teile, Entf entfernt, Cmd/Strg+Z rückgängig
+	function zurueck( von, nach ) {
+		if ( ! von.length ) return;
+		nach.push( stand ); stand = von.pop(); plan = JSON.parse( stand );
+		if ( ! finde( plan.wurzel, auswahl, null ) ) auswahl = plan.wurzel.id;
+		markiere(); allesZeichnen();
+	}
+	function taste( e ) {
+		var t = e.target, tag = t && t.tagName;
+		if ( tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ! plan ) return;
+		var mod = e.metaKey || e.ctrlKey;
+		if ( mod && ( e.key === 'z' || e.key === 'Z' ) ) { e.preventDefault(); if ( e.shiftKey ) zurueck( fut, hist ); else zurueck( hist, fut ); return; }
+		if ( mod && e.key === 'y' ) { e.preventDefault(); zurueck( fut, hist ); return; }
+		var f = finde( plan.wurzel, auswahl, null ); if ( ! f || ! f.eltern ) return;
+		if ( e.key === 'Delete' || e.key === 'Backspace' ) { e.preventDefault(); $( 'entfernen' ).click(); return; }
+		var pf = { ArrowLeft: [ -1, 0 ], ArrowRight: [ 1, 0 ], ArrowUp: [ 0, -1 ], ArrowDown: [ 0, 1 ] }[ e.key ];
+		if ( ! pf || artVon( f ) !== 'frei' || t.closest && t.closest( '#baum' ) ) return;
+		e.preventDefault();
+		var el = elVon( auswahl ); if ( ! el ) return;
+		var L = lage( el ), n = e.shiftKey ? 10 : 1;
+		freiSpeichern( f.k, Math.max( 0, L.l + pf[ 0 ] * n ), Math.max( 0, L.t + pf[ 1 ] * n ), null, null, L.pw );
+	}
+	document.addEventListener( 'keydown', taste );
+	$( 'vorschau' ).addEventListener( 'load', function () {
+		var d = fdoc(); if ( ! d ) return;
+		d.addEventListener( 'pointerdown', drueck ); d.addEventListener( 'keydown', taste );
+		d.addEventListener( 'dragstart', function ( e ) { e.preventDefault(); } );
+		var st = d.createElement( 'style' ); st.textContent = '.plb *{cursor:default;user-select:none}'; d.head.appendChild( st );
+		if ( d.scrollingElement ) d.scrollingElement.scrollTop = scrollMerk;
+		d.defaultView.addEventListener( 'scroll', rahmenZeichnen );
+		rahmenZeichnen();
+	} );
+	$( 'buehne' ).addEventListener( 'scroll', rahmenZeichnen );
+	window.addEventListener( 'resize', rahmenZeichnen );
 
 	window.__bloecke = { plan: function () { return plan; }, auswahl: function ( id ) { auswahl = id; baumZeichnen(); eigenschaftenZeichnen(); }, setzePlan: setzePlan };
 	setzePlan( kopie( B.VORLAGEN.zeitstrahl ) );

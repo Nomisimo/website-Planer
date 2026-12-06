@@ -12,7 +12,7 @@
 		animationen: [ 'keine', 'einblenden', 'von-unten', 'linie' ],
 		grenzen: { tiefe: 6, knoten: 80, bytes: 60000, titel: 60, beschreibung: 200, platzhalter: 80 },
 		stil: {
-			layout: { typ: 'wahl', werte: [ 'stapel', 'reihe', 'raster' ], std: 'stapel' },
+			layout: { typ: 'wahl', werte: [ 'stapel', 'reihe', 'raster', 'frei' ], std: 'stapel' },
 			spalten: { typ: 'zahl', min: 1, max: 6, std: 3 },
 			mobil: { typ: 'wahl', werte: [ 'stapel', 'gleich' ], std: 'stapel' },
 			abstand: { typ: 'zahl', min: 0, max: 120, std: 16 },
@@ -29,7 +29,12 @@
 			textAusrichtung: { typ: 'wahl', werte: [ '', 'links', 'mitte', 'rechts' ], std: '' },
 			deko: { typ: 'wahl', werte: [ 'keine', 'linie', 'linie-mitte', 'punkt', 'nummer' ], std: 'keine' },
 			dekoFarbe: { typ: 'farbe', std: '' },
-			dekoGroesse: { typ: 'zahl', min: 6, max: 48, std: 14 }
+			dekoGroesse: { typ: 'zahl', min: 6, max: 48, std: 14 },
+			hoehe: { typ: 'zahl', min: 0, max: 3000, std: 320 },
+			x: { typ: 'zahl', min: 0, max: 1000, std: 0 },
+			y: { typ: 'zahl', min: 0, max: 3000, std: 0 },
+			w: { typ: 'zahl', min: 0, max: 1000, std: 0 },
+			h: { typ: 'zahl', min: 0, max: 3000, std: 0 }
 		}
 	};
 	var R = REGELN;
@@ -140,6 +145,8 @@
 	}
 	function cssContainer( s ) {
 		var d = [], l = s.deko === 'linie-mitte' ? 'stapel' : s.layout;
+		// Frei: Kinder liegen an festen Stellen (ZUS-47); auf dem Handy untereinander, außer „Wie Desktop“
+		if ( l === 'frei' ) return s.mobil === 'stapel' ? [ 'display:flex', 'flex-direction:column', 'gap:' + s.abstand + 'px' ] : [ 'position:relative', 'min-height:' + s.hoehe + 'px' ];
 		if ( l === 'stapel' ) d.push( 'display:flex', 'flex-direction:column' );
 		else if ( l === 'reihe' ) d.push( 'display:flex', 'flex-direction:row', 'flex-wrap:wrap' );
 		else d.push( 'display:grid', 'grid-template-columns:repeat(' + s.spalten + ',minmax(0,1fr))' );
@@ -163,15 +170,31 @@
 		if ( ta[ s.textAusrichtung ] ) d.push( 'text-align:' + ta[ s.textAusrichtung ] );
 		return d;
 	}
+	// Freie Anordnung: Lage in Promille der Breite (x, w) und in px (y, h), Höhe der Fläche in px
+	function cssFrei( k, s, sel, root, n, out ) {
+		var r = [];
+		( k.kinder || [] ).forEach( function ( c ) {
+			var c2 = voll( c.stil ), cs = root + ' .plb-' + n + '__' + c.id + ( c.typ === 'wiederholung' ? '-liste' : '' );
+			var d = [ 'position:absolute', 'left:' + c2.x / 10 + '%', 'top:' + c2.y + 'px', 'margin:0' ];
+			if ( c2.w > 0 ) d.push( 'width:' + c2.w / 10 + '%' );
+			if ( c2.h > 0 ) d.push( 'height:' + c2.h + 'px' );
+			r.push( cs + '{' + d.join( ';' ) + '}' );
+			if ( c.typ === 'bild' && c2.h > 0 ) r.push( cs + ' img{height:100%;object-fit:cover}' );
+		} );
+		if ( s.mobil === 'stapel' ) out.push( '@media (min-width:601px){' + sel + '{display:block;position:relative;min-height:' + s.hoehe + 'px}' + r.join( '' ) + '}' );
+		else Array.prototype.push.apply( out, r );
+	}
 	function regel( out, sel, d ) { if ( d.length ) out.push( sel + '{' + d.join( ';' ) + '}' ); }
 	function cssKnoten( k, root, n, istWurzel, out ) {
 		var s = voll( k.stil ), sel = istWurzel ? root : root + ' .plb-' + n + '__' + k.id;
 		if ( k.typ === 'gruppe' ) {
 			regel( out, sel, cssContainer( s ).concat( cssBox( s ) ) );
 			out.push( sel + '>*{margin-block:0}' );
+			if ( s.layout === 'frei' ) cssFrei( k, s, sel, root, n, out );
 			if ( s.layout === 'reihe' ) out.push( sel + '>*{flex:1 1 0;min-width:0}' );
 			if ( s.mobil === 'stapel' && s.layout !== 'stapel' ) out.push( '@media (max-width:600px){' + sel + '{display:flex;flex-direction:column}}' );
 		} else if ( k.typ === 'wiederholung' ) {
+			if ( s.layout === 'frei' ) s.layout = 'stapel';
 			var L = sel + '-liste', E = sel, dl = cssContainer( s );
 			if ( s.deko !== 'keine' ) {
 				dl.push( '--plb-g:' + s.dekoGroesse + 'px' );
@@ -284,6 +307,15 @@
 					{ id: 'fr', typ: 'ueberschrift', ebene: 3, platzhalter: 'Frage' },
 					{ id: 'an', typ: 'text', platzhalter: 'Antwort.' }
 				] }
+			] }
+		},
+		frei: {
+			name: 'freie-flaeche', titel: 'Freie Fläche', beschreibung: 'Teile frei platziert wie im Szenen-Editor, auf dem Handy untereinander.', symbol: 'block-default', anim: 'von-unten',
+			wurzel: { id: 'w', typ: 'gruppe', stil: { layout: 'frei', hoehe: 360, abstand: 16 }, kinder: [
+				{ id: 'ti', typ: 'ueberschrift', ebene: 2, platzhalter: 'Überschrift', stil: { x: 50, y: 40, w: 450 } },
+				{ id: 'tx', typ: 'text', platzhalter: 'Text', stil: { x: 50, y: 120, w: 400 } },
+				{ id: 'bt', typ: 'button', platzhalter: 'Mehr erfahren', stil: { x: 50, y: 240 } },
+				{ id: 'bi', typ: 'bild', stil: { x: 550, y: 40, w: 400, h: 280, rundung: 12 } }
 			] }
 		},
 		zahlen: {
