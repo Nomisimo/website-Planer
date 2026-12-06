@@ -1,6 +1,7 @@
 # Änderungen
 
 ## [0.0.1-beta-7]
+- Timeline: Kurven-Spur unter einem Element aufklappen, Kurven direkt ziehen, Rechtsklick auf einen Anker wendet Presets an.
 - „Blöcke bauen“ als freie Fläche: Teile im View anklicken und ziehen, Griffe ändern die Größe, Einrasten, Pfeiltasten, Cmd/Strg+Z. Gruppen mit Anordnung „Frei“, auf dem Handy untereinander. „Leer“ und die neue Vorlage „Freie Fläche“ starten frei.
 - Plugin 1.6.0 (freie Anordnung in eigenen Blöcken): nach dem Update auch das Plugin-ZIP installieren.
 
