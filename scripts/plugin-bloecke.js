@@ -1,4 +1,4 @@
-// Baut renderer/vendor/plugin-bloecke.js: die Editor-Skripte der eigenen Blöcke des Plugins (Slider, Folie, Bausteine)
+// Baut renderer/vendor/plugin-bloecke.js: die Editor-Skripte der eigenen Blöcke des Plugins (Slider, Folie, Scroll-Animation, Bausteine)
 // für den Block-Editor der App (ZUS-37). Gleicher Code wie in WordPress, nur mit den Daten, die dort PHP mitgibt.
 // Aufruf nach jeder Änderung am Plugin: node scripts/plugin-bloecke.js (Test ZUS-37 prüft, dass die Datei aktuell ist).
 'use strict';
@@ -13,11 +13,13 @@ window.plPluginBloecke = function ( bausteine ) {
 	'use strict';
 	var wp = window.wp;
 	// Wie register_block_type( block.json ) in PHP: Metadaten zuerst, dann registriert editor.js Bearbeiten und Speichern.
-	wp.blocks.unstable__bootstrapServerSideBlockDefinitions( { 'scrollplaner/slider': ${json('slider/block.json')}, 'scrollplaner/folie': ${json('slider/folie/block.json')} } );
+	wp.blocks.unstable__bootstrapServerSideBlockDefinitions( { 'scrollplaner/slider': ${json('slider/block.json')}, 'scrollplaner/folie': ${json('slider/folie/block.json')}, 'scrollplaner/animation': ${json('animation/block.json')} } );
 	window.scrollplanerSliderRegeln = ${json('slider/regeln.json')};
 	window.scrollplanerBausteine = Array.isArray( bausteine ) ? bausteine : [];
 	/* slider/editor.js */
 	${lies('slider/editor.js').trim()}
+	/* animation/editor.js */
+	${lies('animation/editor.js').trim()}
 	/* bausteine/editor.js */
 	${lies('bausteine/editor.js').trim()}
 };

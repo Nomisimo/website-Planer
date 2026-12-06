@@ -46,6 +46,7 @@ Deleting the plugin removes the blueprints of custom blocks (option scrollplaner
 
 == Changelog ==
 = 1.5.0 =
+* New block scrollplaner/animation: scroll keyframes for the following regular block, relative to its position on the page.
 * Runtime: custom easing curves (cubic Bézier), hold, scroll-driven videos without video-time keyframes.
 = 1.4.0 =
 * Block editor: step through a scene's animation from the block toolbar so overlapping texts can be reached and edited.

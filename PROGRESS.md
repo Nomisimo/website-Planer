@@ -105,3 +105,4 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-44 Abspielkopf ohne Neuaufbau der Fläche · 06.12.2026, test/editor-sichtbar.test.js
 - [x] ZUS-41 Lineal (Umschalt+Cmd/Strg+R) und Hilfslinien mit Einrasten · 06.12.2026, test/editor-lineal.test.js
 - [x] ZUS-42 Leerer Bildrahmen, Bild hineinziehen oder hineinklicken · 06.12.2026, test/editor-bildrahmen.test.js
+- [x] ZUS-45 Eigene Keyframes je Block im Block-Editor (Plugin-Block scrollplaner/animation) · 06.12.2026, test/editor-block-animation.test.js

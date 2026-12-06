@@ -200,6 +200,7 @@ add_action( 'init', 'scrollplaner_register' );
 
 require_once __DIR__ . '/slider/slider.php';
 require_once __DIR__ . '/bausteine/bausteine.php';
+require_once __DIR__ . '/animation/animation.php';
 
 /**
  * Einstellungen → Website Planer (ZUS-01): nur Anzeige von Status und Anleitung, kein Formular.

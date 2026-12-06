@@ -1,4 +1,4 @@
-/* Website-Planer-Laufzeit für den Block scrollplaner/szene. Erzeugt aus renderer/index.html, nicht von Hand ändern. */
+/* Website-Planer-Laufzeit für die Blöcke scrollplaner/szene und scrollplaner/animation. Erzeugt aus renderer/index.html, nicht von Hand ändern. */
 (function () {
 function plInterp(ks,p){
   if(!ks||!ks.length)return null;
@@ -58,6 +58,21 @@ function plRun(sc,scroller){
   var ro=new ResizeObserver(size);ro.observe(sc);if(bu)window.addEventListener('resize',size);size();
   return function(){tg.removeEventListener('scroll',on);ro.disconnect();cancelAnimationFrame(raf)};
 }
-function plStart() { var l = document.querySelectorAll('.pl-scene'); for (var i = 0; l.length > i; i++) { var s = l[i]; if (!s.getAttribute('data-pl-on') && s.querySelector('.pl-data')) { s.setAttribute('data-pl-on', '1'); try { plRun(s); } catch (e) {} } } }
+/* ZUS-45: Scroll-Animation eines normalen Blocks. m = Markierung (.pl-anim, JSON {k:[Keyframes]}), animiert wird das nächste Element.
+   Fortschritt 0 = Block kommt unten ins Fenster, 1 = Block hat das Fenster oben verlassen (relativ zur eigenen Lage auf der Seite). */
+function plBlock(m,scroller){
+  var D=JSON.parse(m.textContent||'{}'),k=D.k,n=m.nextElementSibling,raf=0;
+  while(n&&n.tagName=='SCRIPT')n=n.nextElementSibling;
+  if(!n||!k||!k.length)return function(){};
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return function(){};
+  function tick(){raf=0;var r=n.getBoundingClientRect(),top=r.top,vh=window.innerHeight;
+    if(scroller){top-=scroller.getBoundingClientRect().top;vh=scroller.clientHeight}
+    var p=(vh-top)/Math.max(1,vh+r.height);p=Math.max(0,Math.min(1,p));var v=plInterp(k,p);
+    n.style.opacity=v.o;n.style.transform='translate('+v.x+'px,'+v.y+'px) scale('+v.s+') rotate('+v.r+'deg)'}
+  function on(){if(!raf)raf=requestAnimationFrame(tick)}
+  var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',on);tick();
+  return function(){tg.removeEventListener('scroll',on);window.removeEventListener('resize',on);cancelAnimationFrame(raf)};
+}
+function plStart() { var l = document.querySelectorAll('.pl-scene'); for (var i = 0; l.length > i; i++) { var s = l[i]; if (!s.getAttribute('data-pl-on') && s.querySelector('.pl-data')) { s.setAttribute('data-pl-on', '1'); try { plRun(s); } catch (e) {} } }  var b = document.querySelectorAll('.pl-anim'); for (var j = 0; b.length > j; j++) { if (!b[j].getAttribute('data-pl-on')) { b[j].setAttribute('data-pl-on', '1'); try { plBlock(b[j]); } catch (e) {} } } }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', plStart); else plStart();
 })();

@@ -8,7 +8,8 @@
 - Lineal mit Umschalt+Cmd/Strg+R, Hilfslinien aus dem Lineal ziehen, Elemente rasten daran ein.
 - „Bild“ legt einen leeren Bildrahmen an: Bild hineinziehen oder hineinklicken.
 - Abspielen und Abspielkopf laufen flüssiger.
-- Plugin 1.5.0 (eigene Kurven und Videos in der Laufzeit): nach dem Update auch das Plugin-ZIP installieren.
+- Normale Blöcke bekommen eigene Scroll-Animationen: Block wählen, „Scroll-Animation hinzufügen“, Keyframes in der Timeline (relativ zur Lage des Blocks).
+- Plugin 1.5.0 (eigene Kurven, Videos, Block-Animation in der Laufzeit): nach dem Update auch das Plugin-ZIP installieren.
 
 ## [0.0.1-beta-5]
 - Plugin 1.4.0 gehört dazu: nach dem Update auch das Plugin-ZIP auf der Website installieren.

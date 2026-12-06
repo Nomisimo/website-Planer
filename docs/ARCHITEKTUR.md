@@ -153,6 +153,11 @@ wp.{config, connect, disconnect, pages, pull, push, upload}`. Menü → IPC `men
 - Anzeige: `renderFlow()`, raw in `<iframe sandbox="allow-same-origin" srcdoc>` mit CSP `default-src 'none'` (`fbDoc`).
 - Senden: `doc.wp.ganz` → alle Abschnitte mit `buildBlocks()` aneinander → `wp.push({ inhalt })` ersetzt den ganzen Inhalt.
 
+### 4.5d Scroll-Animation für normale Blöcke (ZUS-45, D-80)
+- Markierung `<!-- wp:scrollplaner/animation {"k":[…]} /-->` direkt vor dem animierten Block (in `doc.bl` ein `raw`-Block mit `name` = `scrollplaner/animation`). Helfer: `animK()`, `animRaw()`, `faZu()`, Zustand `faI`/`faKs`/`selFK`.
+- Laufzeit `plBlock(m, scroller)`: animiert `m.nextElementSibling`, Fortschritt `(vh − top) / (vh + Höhe)`; Plugin gibt `<script type="application/json" class="pl-anim">` aus (`animation/animation.php`, Werte geprüft), `laufzeit.js` startet alle `.pl-anim`.
+- App: Timeline `renderTLFlow()`, Panel `faSec()`, Vorschau im Block-Editor `faZeigen()`; Kurven-Editor wie bei Elementen.
+
 ### 4.5c Alle Core-Blöcke (ZUS-37)
 - Nur Desktop-App: `gbLaden()` lädt `renderer/vendor/gutenberg.css`, `gutenberg.js` (offizielle `@wordpress/*`-Pakete, Versionen von WordPress 7.0 per `overrides` festgelegt), `bauplan.js` und `vendor/plugin-bloecke.js`. Die Browser-Version lädt nichts davon und zeigt die Ansicht aus 4.5b.
 - Bundle bauen: `cd tools/gutenberg && npm install && npm run build` (esbuild, ein IIFE). Weggelassen: `@wordpress/vips`, `@wordpress/video-conversion`, Zeitzonendaten. Deutsch: `tools/gutenberg/sprache/de_DE.json` (JS-Übersetzungen + Block-Titel aus de_DE.po von WordPress).

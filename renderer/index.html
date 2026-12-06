@@ -549,6 +549,21 @@ function plRun(sc,scroller){
   var ro=new ResizeObserver(size);ro.observe(sc);if(bu)window.addEventListener('resize',size);size();
   return function(){tg.removeEventListener('scroll',on);ro.disconnect();cancelAnimationFrame(raf)};
 }
+/* ZUS-45: Scroll-Animation eines normalen Blocks. m = Markierung (.pl-anim, JSON {k:[Keyframes]}), animiert wird das nächste Element.
+   Fortschritt 0 = Block kommt unten ins Fenster, 1 = Block hat das Fenster oben verlassen (relativ zur eigenen Lage auf der Seite). */
+function plBlock(m,scroller){
+  var D=JSON.parse(m.textContent||'{}'),k=D.k,n=m.nextElementSibling,raf=0;
+  while(n&&n.tagName=='SCRIPT')n=n.nextElementSibling;
+  if(!n||!k||!k.length)return function(){};
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return function(){};
+  function tick(){raf=0;var r=n.getBoundingClientRect(),top=r.top,vh=window.innerHeight;
+    if(scroller){top-=scroller.getBoundingClientRect().top;vh=scroller.clientHeight}
+    var p=(vh-top)/Math.max(1,vh+r.height);p=Math.max(0,Math.min(1,p));var v=plInterp(k,p);
+    n.style.opacity=v.o;n.style.transform='translate('+v.x+'px,'+v.y+'px) scale('+v.s+') rotate('+v.r+'deg)'}
+  function on(){if(!raf)raf=requestAnimationFrame(tick)}
+  var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',on);tick();
+  return function(){tg.removeEventListener('scroll',on);window.removeEventListener('resize',on);cancelAnimationFrame(raf)};
+}
 </script>
 <script>
 {
@@ -805,7 +820,7 @@ function vidZeit(e,v){const a=animAt(e);let t=a&&a.v!=null?a.v:0;const f=vidAuto
   if(v.readyState>=1){if(Math.abs(v.currentTime-t)>.03)v.currentTime=Math.max(0,Math.min(t,(v.duration||1e9)-.05))}else v._want=t}
 /* ZUS-44: Abspielkopf bewegt nur Deckkraft und Position der vorhandenen Knoten, statt die Fläche neu aufzubauen (flüssiger, Bilder und Videos bleiben geladen) */
 function bewege(){
-  if(editing)return;if(FLOW()||!canvas.querySelector('.el')&&doc.els.length)return renderCanvas();
+  if(editing)return;if(FLOW()){if(GB&&gbInst)return faZeigen();return renderCanvas()}if(!canvas.querySelector('.el')&&doc.els.length)return renderCanvas();
   const ns=canvas.querySelectorAll('.el');if(ns.length!==doc.els.length)return renderCanvas();
   for(let i=0;i<doc.els.length;i++){const e=doc.els[i],n=ns[i];if(n.dataset.id!==e.id)return renderCanvas();
     const v=animAt(e);if(v){n.style.opacity=r3(v.o);n.style.transform=`translate(${r3(v.x)}px,${r3(v.y)}px) scale(${r3(v.s)}) rotate(${r3(v.r)}deg)`}else{n.style.opacity='';n.style.transform=''}
@@ -832,7 +847,7 @@ const SP=b=>PIN()?doc.h:Math.max(1,HH(b)-Math.min(VH[b],HH(b))),px=t=>Math.round
 function hoeheSetzen(h){const s0=SP('d');doc.h=h;if(!PIN())guess();const s1=SP('d');if(s0!==s1)[...doc.els,...(doc.gruppen||[])].forEach(e=>(e.kf||[]).forEach(k=>{k.t=Math.min(1,Math.round(k.t*s0/s1*1e5)/1e5)}))}
 const tlZu=new Set();
 function renderTL(){
-  if(FLOW()){tlg.innerHTML='<p class="empty">Normale Blöcke haben keine Animation. Für Animationen eine Szene nutzen (Plus neben der Szenen-Auswahl).</p>';$('#pOut').textContent='';return}
+  if(FLOW()){if(GB)return renderTLFlow();tlg.innerHTML='<p class="empty">Scroll-Animationen für normale Blöcke gibt es im Block-Editor der App.</p>';$('#pOut').textContent='';return}
   const sp=SP(bp),lab=[10,20,25,50,100,200,250,500,1000,2000,5000,10000,20000,50000,100000].find(n=>n>=sp/(5*Math.max(zoomT,.2)))||100000,st=lab/(zoomT>=2?5:2),tk=[];for(let v=0;v<=sp;v+=st)tk.push(v);
   const ticks=tk.map(v=>`<b style="left:${tpos(r5(v/sp))}">${v%lab===0?`<span>${v} px</span>`:''}</b>`).join('');
   /* ZUS-36: Gruppen als einklappbare Ordner; Mitglieder darunter eingerückt (eigene Keyframes wirken relativ zur Gruppe) */
@@ -855,7 +870,7 @@ function renderTL(){
   tlg.innerHTML=`<div class="hd">Ebenen, oben liegt vorn</div><div class="ruler" data-r="1">${ticks}</div>${grows}${rows||'<p class="empty">Noch keine Elemente. Oben eine Überschrift, einen Text oder ein Bild hinzufügen.</p>'}<div class="ph" id="ph"></div>`;
   phPos();
 }
-function phPos(){const ph=$('#ph');if(ph)ph.style.left=`calc(180px + 8px + ${P} * (100% - 196px))`;$('#pOut').textContent=`Scroll ${px(P)} px`+(bp==='m'?' (Mobil)':'')}
+function phPos(){const ph=$('#ph');if(ph)ph.style.left=`calc(180px + 8px + ${P} * (100% - 196px))`;$('#pOut').textContent=FLOW()?(GB?`Fortschritt ${Math.round(P*100)} %`:''):`Scroll ${px(P)} px`+(bp==='m'?' (Mobil)':'')}
 const label=e=>e.type==='img'||e.type==='vid'?(e.alt||TYPES[e.type]):e.type==='box'?'Fläche '+(e.st.bg||''):(e.text||TYPES[e.type]).split('\n')[0].slice(0,40);
 function setP(p){P=clamp(p,0,1);phPos();bewege();folgeVpf();if(sel&&!selK&&!playing)renderPanelKF()}
 /* Bildschirm-Rahmen bleibt beim Schieben der Timeline im Blick: Fläche scrollt mit (Rahmen oben mit 60 px Abstand) */
@@ -873,12 +888,14 @@ function rasteT(t,el,ohne,alt){if(alt)return t;const w=(el.getBoundingClientRect
 function markTL(){const ids=selIds();tlg.querySelectorAll('.tn,.tt').forEach(n=>n.classList.toggle('on',ids.includes(n.dataset.id)));tlg.querySelectorAll('.kf.on').forEach(n=>n.classList.remove('on'))}
 /* ZUS-43: Rechtsklick auf einen Keyframe öffnet den Kurven-Editor */
 tlg.addEventListener('contextmenu',ev=>{const kf=ev.target.closest('.kf');if(!kf)return;ev.preventDefault();
+  if(kf.classList.contains('fkf')){const i=+kf.dataset.fa;if(i!==faI)faWahl(i);selFK=faKs[+kf.dataset.i];renderTLFlow();faSecMalen();return kurveAuf(ev.clientX+8,ev.clientY-360)}
   if(kf.classList.contains('gkf')){const G=grpObj(kf.dataset.g);if(!G)return;selGK={g:G.id,k:G.kf[+kf.dataset.i]};selK=null;kfSel=[]}
   else{const e=byId(kf.dataset.id);if(!e)return;const k=e.kf[+kf.dataset.i];if(!kfIstSel(e,k)){sel=e.id;multi=[];kfSel=[];selGK=null}selK=k}
   renderAll();kurveAuf(ev.clientX+8,ev.clientY-360)});
 /* Tastatur: Enter/Leertaste auf dem Pfeil klappt ebenfalls */
 tlg.addEventListener('click',ev=>{const tz=ev.target.closest('.tz');if(tz&&ev.detail===0){const g=tz.dataset.g;tlZu.has(g)?tlZu.delete(g):tlZu.add(g);renderTL();const n=tlg.querySelector(`.tz[data-g="${g}"]`);if(n)n.focus()}});
 tlg.addEventListener('pointerdown',ev=>{
+  if(FLOW()){if(GB)faTlDown(ev);return}
   const tz=ev.target.closest('.tz');if(tz){const g=tz.dataset.g;tlZu.has(g)?tlZu.delete(g):tlZu.add(g);renderTL();ev.preventDefault();return}
   const gkf=ev.target.closest('.gkf'),grow=ev.target.closest('.gr');
   if(gkf||grow){const G=grpObj((gkf||grow).dataset.g);if(!G)return;multi=doc.els.filter(e=>e.grp===G.id).map(e=>e.id);sel=multi[0]||null;selK=null;kfSel=[];
@@ -907,7 +924,8 @@ tlg.addEventListener('pointermove',ev=>{
   if(!drag||!drag.tl)return;
   /* erst beim Ziehen einfangen, damit Doppelklick in die Spur ankommt (FA-31) */
   if(!drag.cap){drag.cap=1;try{tlg.setPointerCapture(drag.pid)}catch(_){}}
-  if(drag.tl==='scrub')return setP(rasteT(tFromX(ev.clientX,drag.ref),drag.ref,[],ev.altKey));
+  if(drag.tl==='scrub'){if(FLOW()){drag.ref=tlg.querySelector(drag.ref.dataset.fa?`.tt[data-fa="${drag.ref.dataset.fa}"]`:'.ruler')||drag.ref;return setP(tFromX(ev.clientX,drag.ref))}return setP(rasteT(tFromX(ev.clientX,drag.ref),drag.ref,[],ev.altKey))}
+  if(drag.tl==='fkf'){const tr=tlg.querySelector(`.tt[data-fa="${faI}"]`)||drag.tr,t=rasteT(tFromX(ev.clientX,tr),tr,[],ev.altKey);drag.moved=true;drag.k.t=r3(t);P=t;renderTLFlow();faZeigen();faSecMalen();return}
   if(drag.tl==='band'){const x1=Math.min(drag.x0,ev.clientX),x2=Math.max(drag.x0,ev.clientX),y1=Math.min(drag.y0,ev.clientY),y2=Math.max(drag.y0,ev.clientY);
     if(!drag.on&&x2-x1<5&&y2-y1<5)return;drag.on=true;let b=$('#kfband');if(!b){b=document.createElement('div');b.id='kfband';document.body.appendChild(b)}
     Object.assign(b.style,{left:x1+'px',top:y1+'px',width:(x2-x1)+'px',height:(y2-y1)+'px'});
@@ -925,6 +943,7 @@ tlg.addEventListener('pointermove',ev=>{
   renderTL();phPos();renderCanvas();renderPanelKF();
 });
 tlg.addEventListener('pointerup',()=>{
+  if(drag&&drag.tl==='fkf'){const m=drag.moved;drag=null;if(m)faSchreiben();return}
   if(drag&&drag.tl==='band'){const b=$('#kfband');if(b)b.remove();if(drag.on){const l=(drag.treffer||[]).map(n=>{const e=byId(n.dataset.id);return e&&{e,k:e.kf[+n.dataset.i]}}).filter(q=>q&&q.k);
     kfSel=l.length>1?l:[];multi=[];if(l.length){const q=l[l.length-1];sel=q.e.id;selK=q.k}else selK=null;renderAll()}drag=null;return}
   if(drag&&(drag.tl==='kf'||drag.tl==='gkf')&&drag.moved)commit();if(drag&&drag.tl)drag=null});
@@ -936,6 +955,7 @@ function kfAnP(e,neu){const t=r3(clamp(P-shift(e),0,1));let k=e.kf.find(x=>Math.
   if(!k&&neu){const v=plInterp(e.kf,t)||KF0;k={...KF0,o:r3(v.o),x:Math.round(v.x),y:Math.round(v.y),s:r3(v.s),r:Math.round(v.r),t};if(e.type==='vid')k.v=r3(v.v!=null?v.v:0);e.kf.push(k);e.kf.sort((a,b)=>a.t-b.t)}
   return k||null}
 function addKF(){
+  if(FLOW()){if(faI!=null)faKlick({dataset:{fa:'kf'}});return}
   const sg=selGruppe();if(sg){const G=grpObj(sg),ex=grpKfAnP(G,false);selGK={g:sg,k:ex||grpKfAnP(G,true)};if(!ex)commit();return renderAll()}
   if(isMulti()){selIds().forEach(id=>{const o=byId(id);if(o&&!kfAnP(o,false))kfAnP(o,true)});selK=null;commit();return renderAll()}
   const e=sel&&byId(sel);if(!e)return;
@@ -1045,8 +1065,9 @@ function setKey(k,t){
   e[k]=v;
 }
 side.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.k;if(!k||k==='doc.h')return;setKey(k,t);renderCanvas();renderTL()});
-side.addEventListener('change',ev=>{const t=ev.target,k=t.dataset.k;if(!k)return;setKey(k,t);commit();renderAll()});
+side.addEventListener('change',ev=>{const t=ev.target,k=t.dataset.k;if(!k)return;if(k.startsWith('fk.'))return faSetzen(k,t);setKey(k,t);commit();renderAll()});
 side.addEventListener('click',ev=>{
+  {const fb=ev.target.closest('[data-fa]');if(fb&&FLOW())return faKlick(fb)}
   const b=ev.target.closest('button');if(!b)return;
   if(b.dataset.act==='flAdd')return addFlow();
   if(FLOW()&&flowSideClick(b))return;const e=sel&&byId(sel);
@@ -1215,7 +1236,8 @@ function einfuegen(t,x,y,ersetze){if(FLOW())return flowAdd(t);x=Math.max(0,Math.
 /* ---------- ZUS-43: Kurven-Editor für den Übergang zum nächsten Keyframe ---------- */
 const KPRESETS=[['Linear',0,null],['Halten',3,null],['Weich (Easy Ease)',0,[.33,0,.67,1]],['Langsam los',0,[.42,0,1,1]],['Langsam an',0,[0,0,.58,1]],['Stark weich',0,[.87,0,.13,1]],['Überschwingen',0,[.34,1.56,.64,1]],['Ausholen',0,[.36,0,.66,-.56]],['Ausholen und überschwingen',0,[.68,-.6,.32,1.6]]];
 /* Ziele: markierte Keyframes, sonst der gewählte, sonst der gewählte Gruppen-Keyframe; der letzte einer Spur hat keinen Übergang */
-function kurveZiele(){const km=kfMulti();if(km.length)return km.filter(q=>q.e.kf.indexOf(q.k)<q.e.kf.length-1).map(q=>q.k);
+function kurveZiele(){if(FLOW()){if(!selFK||!faKs)return[];return faKs.indexOf(selFK)<faKs.length-1?[selFK]:[]}
+  const km=kfMulti();if(km.length)return km.filter(q=>q.e.kf.indexOf(q.k)<q.e.kf.length-1).map(q=>q.k);
   const e=sel&&byId(sel);if(selK&&e&&e.kf.indexOf(selK)>=0)return e.kf.indexOf(selK)<e.kf.length-1?[selK]:[];
   const gk=gkOk();if(gk){const G=grpObj(gk.g);return G.kf.indexOf(gk.k)<G.kf.length-1?[gk.k]:[]}return[]}
 /* Verlauf 0 bis 1 als Punkte, mit derselben Laufzeit-Funktion wie auf der Website */
@@ -1231,7 +1253,9 @@ function kurveMalen(){const m=$('#kurve');if(!m)return;const z=kurveZiele();if(!
   const k=z[0],c=k.c||[];m.querySelector('.kgraph').innerHTML=kurveSVG(k,true);
   m.querySelectorAll('[data-kp]').forEach(b=>{const p=KPRESETS[+b.dataset.kp];b.setAttribute('aria-pressed',String(p[2]?!!k.c&&p[2].every((v,i)=>Math.abs(v-k.c[i])<.001):!k.c&&k.e===p[1]))});
   m.querySelectorAll('[data-kc]').forEach(n=>{if(document.activeElement!==n)n.value=c.length?c[+n.dataset.kc]:''})}
-function kurveSetzen(c,e){kurveZiele().forEach(k=>{if(c){k.c=kurveOk(c).c;k.e=0}else{delete k.c;k.e=e}});kurveMalen();bewege()}
+let faT=0;function kurveSetzen(c,e){kurveZiele().forEach(k=>{if(c){k.c=kurveOk(c).c;k.e=0}else{delete k.c;k.e=e}});kurveMalen();
+  /* Block-Animation: Markierung sofort aktualisieren, Block-Editor kurz danach neu aufbauen (sonst überschreibt er die Kurve) */
+  if(FLOW()&&faI!=null&&istAnim(doc.bl[faI])){doc.bl[faI].raw=animRaw(faKs);faZeigen();clearTimeout(faT);faT=setTimeout(()=>{if(FLOW())renderCanvas()},300);return}bewege()}
 function kurveAuf(x,y){kurveZu();const m=document.createElement('div');m.id='kurve';m.className='kurve';m.setAttribute('role','dialog');m.setAttribute('aria-label','Kurven-Editor');
   m.innerHTML=`<div class="khd"><h3>Übergang zum nächsten Keyframe</h3><button class="ib" data-kzu aria-label="Schließen" title="Schließen (Esc)">×</button></div><div class="kbody"><div class="kgraph"></div>
   <div class="kpre">${KPRESETS.map((p,i)=>`<button data-kp="${i}" title="${p[0]}">${kurveSVG({...KF0,e:p[1],...(p[2]?{c:p[2]}:{})})}<span>${p[0]}</span></button>`).join('')}</div>
@@ -1484,6 +1508,7 @@ function fbHTML(b,i){
   else if(b.t==='img')inner=b.src?`<img src="${esc(b.src)}" alt="">`:'<span class="noimg">Bild wählen im Bereich rechts</span>';
   else if(b.t==='vid')inner=b.src?`<video src="${esc(b.src)}" muted preload="metadata"></video>`:'<span class="noimg">Video wählen im Bereich rechts</span>';
   else if(b.t==='btn')inner=`<span class="fbtn" style="${b.st.bg?`background:${b.st.bg};`:''}${b.st.color?`color:${b.st.color};`:''}">${esc(b.text)||'Button'}</span>`;
+  else if(istAnim(b))return `<script type="application/json" class="pl-anim">${JSON.stringify({k:animK(b)}).replace(/</g,'\\u003c')}<\/script>`;
   else inner=`<small class="fraw">${esc(b.name||'Block')} · aus WordPress, dort bearbeiten</small><iframe sandbox="allow-same-origin" data-i="${i}" tabindex="-1" title="${esc(b.name)}"></iframe>`;
   return `<div class="fb${b.id===selB?' on':''}" data-fb="${b.id}">${inner}</div>`;
 }
@@ -1534,7 +1559,7 @@ function gbUebernehmen(html){
 function gbFlow(){
   const w=Math.max(320,Math.min(W[bp],stage.clientWidth-(innerWidth<860?32:64)));z=1;
   canvas.style.cssText=`width:${w}px;height:auto;min-height:240px;background:#fff;transform:none;--z:1`;
-  if(!gbHost){gbHost=document.createElement('div');gbHost.className='plg-root';gbInsp=document.createElement('div');gbInsp.className='plg-root plg-insp'}
+  if(!gbHost){gbHost=document.createElement('div');gbHost.className='plg-root';const neuWahl=()=>setTimeout(()=>{if(FLOW()&&GB){const a=faI;faSecMalen();if(a!==faI)renderTLFlow()}},0);gbHost.addEventListener('click',neuWahl);gbHost.addEventListener('keyup',neuWahl);gbInsp=document.createElement('div');gbInsp.className='plg-root plg-insp'}
   const stand=flowBlocks();
   if(!gbInst||gbInst.doc!==doc.id||gbInst.stand!==stand){
     if(gbInst)gbInst.ed.destroy();
@@ -1543,10 +1568,62 @@ function gbFlow(){
       onChange:html=>{const d=doc.id;clearTimeout(gbT);gbT=setTimeout(()=>{if(doc.id===d&&FLOW())gbUebernehmen(html)},250)}})};
   }
   if(canvas.firstChild!==gbHost||canvas.childNodes.length!==1)canvas.replaceChildren(gbHost);
-  sizer.style.width=w+'px';sizer.style.height='auto';
+  sizer.style.width=w+'px';sizer.style.height='auto';faZeigen();
 }
+/* ---------- ZUS-45: Scroll-Animation für normale Blöcke ----------
+   Die Keyframes stehen im Inhalt selbst: ein Block scrollplaner/animation direkt vor dem animierten Block (übersteht WordPress und den Block-Editor).
+   Fortschritt 0 bis 1 = Block kommt unten ins Fenster bis Block verlässt es oben. */
+const ANIM='scrollplaner/animation',istAnim=b=>!!b&&b.t==='raw'&&b.name===ANIM;
+const KFB=(t,o,y)=>({t,o,x:0,y,s:1,r:0,e:0});
+function animK(b){const m=/^<!--\s+wp:scrollplaner\/animation\s+(\{[\s\S]*\})\s+\/-->$/.exec(String(b.raw).trim());let a={};try{a=m?JSON.parse(m[1]):{}}catch(_){}
+  const n=(v,d)=>Number.isFinite(+v)?+v:d;return(Array.isArray(a.k)?a.k:[]).slice(0,50).filter(k=>k&&typeof k==='object').map(k=>({t:clamp(n(k.t,0),0,1),o:clamp(n(k.o,1),0,1),x:n(k.x,0),y:n(k.y,0),s:clamp(n(k.s,1),0,20),r:n(k.r,0),e:[0,1,2,3].includes(+k.e)?+k.e:0,...kurveOk(k.c)})).sort((x,y)=>x.t-y.t)}
+/* so wie Gutenberg den Block speichert (Attribut-JSON, „--“ und < > & maskiert) */
+const animRaw=k=>`<!-- wp:scrollplaner/animation ${JSON.stringify({k}).replace(/--/g,'\\u002d\\u002d').replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026')} /-->`;
+let faI=null,faKs=null,selFK=null;
+/* Markierung zum Block i: der Block selbst ist eine, oder sie steht direkt davor */
+const faZu=i=>i==null||i<0||!doc.bl[i]?null:istAnim(doc.bl[i])?i:istAnim(doc.bl[i-1])?i-1:null;
+function faWahl(i){faI=i;faKs=i==null?null:animK(doc.bl[i]);if(!faKs||!faKs.includes(selFK))selFK=null}
+function faSchreiben(){if(faI==null||!istAnim(doc.bl[faI]))return;faKs.sort((a,b)=>a.t-b.t);doc.bl[faI].raw=animRaw(faKs);commit();renderAll()}
+/* gewählter oberster Block im Block-Editor (DOM-Reihenfolge = Reihenfolge in doc.bl) */
+function gbAuswahl(){const root=gbHost&&gbHost.querySelector('.is-root-container');if(!root)return null;
+  const kids=[...root.children].filter(n=>n.classList.contains('wp-block')),i=kids.findIndex(n=>n.classList.contains('is-selected')||n.classList.contains('has-child-selected'));return i<0?null:i}
+const faName=i=>{const b=doc.bl[i];if(!b)return'Block';if(b.t==='raw')return(GB&&GB.blockTypen().find(x=>x.name===b.name)||{}).title||b.name;return(b.text||BT[b.t]||'Block').split('\n')[0].slice(0,40)};
+function faSec(){
+  const gi=gbAuswahl(),mi=gi!=null?faZu(gi):faI;if(mi!==faI)faWahl(mi);
+  let h='<h3>Scroll-Animation</h3>';
+  if(faI==null){h+=gi==null?'<p class="tip">Block anklicken, dann hier eine Scroll-Animation hinzufügen. Sie bezieht sich auf die Lage des Blocks auf der Seite.</p>':`<p class="tip">Animiert „${esc(faName(gi))}“ beim Scrollen: 0 % = Block kommt unten ins Fenster, 100 % = Block verlässt es oben.</p><button data-fa="neu">Scroll-Animation hinzufügen</button>`;return h}
+  h+=`<p class="tip">Für „${esc(faName(faI+1))}“, ${faKs.length} Keyframes. Keyframes in der Timeline unten ziehen, Rechtsklick für die Kurve.</p><div class="r2"><button data-fa="kf">Keyframe am Abspielkopf</button><button data-fa="weg" class="dz">Animation entfernen</button></div>`;
+  const k=selFK;if(k){h+=`<h3 class="sub">Keyframe bei ${Math.round(k.t*100)} %</h3><div class="r3">${F('Zeitpunkt %','fk.t',Math.round(k.t*100),'number','min="0" max="100"')}${F('Deckkraft %','fk.o',Math.round(k.o*100),'number','min="0" max="100" step="5"')}${F('Größe %','fk.s',Math.round(k.s*100),'number','min="1" step="5"')}${F('X (px)','fk.x',k.x)}${F('Y (px)','fk.y',k.y)}${F('Drehung °','fk.r',k.r)}</div>${S('Übergang zum nächsten','fk.e',easeVal(k),easeOpts(k))}<div class="r2"><button data-act="kurve">Kurve bearbeiten …</button><button data-fa="kfweg" class="dz">Keyframe löschen</button></div>`}
+  return h}
+function faSecMalen(){const n=$('#faSec');if(n)n.innerHTML=faSec()}
+function faKlick(b){const a=b.dataset.fa;
+  if(a==='neu'){const gi=gbAuswahl();if(gi==null)return;doc.bl.splice(gi,0,cleanBl([{t:'raw',name:ANIM,raw:animRaw([KFB(0,0,60),KFB(.3,1,0)])}])[0]);faWahl(gi);selFK=faKs[0];commit();renderAll();return flash('Scroll-Animation angelegt: Block blendet von unten ein. Keyframes unten in der Timeline anpassen.')}
+  if(faI==null)return;
+  if(a==='weg'){doc.bl.splice(faI,1);faWahl(null);commit();return renderAll()}
+  if(a==='kf'){const ex=faKs.find(k=>Math.abs(k.t-P)<.005);if(ex){selFK=ex;return renderAll()}const v=plInterp(faKs,P)||KFB(0,1,0);selFK={t:r3(P),o:r3(v.o),x:Math.round(v.x),y:Math.round(v.y),s:r3(v.s),r:Math.round(v.r),e:0};faKs.push(selFK);return faSchreiben()}
+  if(a==='kfweg'&&selFK){faKs=faKs.filter(k=>k!==selFK);selFK=null;return faSchreiben()}}
+function faSetzen(k,t){if(!selFK)return;const b=k.slice(3);if(b==='e'){if(t.value==='k')return;selFK.e=+t.value;delete selFK.c;return faSchreiben()}
+  const v=parseFloat(t.value);if(!Number.isFinite(v))return;selFK[b]=b==='t'?clamp(v/100,0,1):b==='o'?clamp(v/100,0,1):b==='s'?Math.max(.01,v/100):v;faSchreiben()}
+/* Vorschau im Block-Editor der App: Deckkraft und Lage am Abspielkopf */
+function faZeigen(){const root=gbHost&&gbHost.querySelector('.is-root-container');if(!root)return;const kids=[...root.children].filter(n=>n.classList.contains('wp-block')),an=$('#showAnim').checked;
+  doc.bl.forEach((b,i)=>{const n=kids[i+1];if(!istAnim(b)||!n)return;const v=an?plInterp(i===faI?faKs:animK(b),P):null;n.style.opacity=v?r3(v.o):'';n.style.transform=v?`translate(${r3(v.x)}px,${r3(v.y)}px) scale(${r3(v.s)}) rotate(${r3(v.r)}deg)`:''})}
+function renderTLFlow(){
+  const ticks=[0,.25,.5,.75,1].map(v=>`<b style="left:${tpos(v)}"><span>${v===0?'unten rein':v===1?'oben raus':Math.round(v*100)+' %'}</span></b>`).join('');
+  const rows=doc.bl.map((b,i)=>{if(!istAnim(b))return'';const ks=i===faI?faKs:animK(b),on=i===faI?' on':'';
+    const span=ks.length>1?`<b class="span" style="left:${tpos(ks[0].t)};width:calc(${r3(ks[ks.length-1].t-ks[0].t)} * (100% - 16px))"></b>`:'';
+    const dots=ks.map((k,j)=>`<i class="kf fkf${i===faI&&k===selFK?' on':''}" data-fa="${i}" data-i="${j}" style="left:${tpos(k.t)}" title="${Math.round(k.t*100)} %"></i>`).join('');
+    return `<div class="tn${on}" data-fa="${i}"><svg class="i" viewBox="0 0 24 24"><path d="M4 18c4 0 5-12 8-12s4 12 8 12"/></svg><span>${esc(faName(i+1))}</span></div><div class="tt${on}" data-fa="${i}">${span}${dots}</div>`}).join('');
+  tlg.style.width=zoomT!==1?`calc(180px + ${zoomT} * (100% - 180px))`:'';
+  tlg.innerHTML=`<div class="hd">Blöcke mit Scroll-Animation</div><div class="ruler" data-r="1">${ticks}</div>${rows||'<p class="empty">Noch keine Block-Animation. Einen Block anklicken und rechts „Scroll-Animation hinzufügen“.</p>'}<div class="ph" id="ph"></div>`;
+  const ph=$('#ph');if(ph)ph.style.left=`calc(180px + 8px + ${P} * (100% - 196px))`;$('#pOut').textContent=`Fortschritt ${Math.round(P*100)} %`}
+/* Timeline: Zeile wählen, Raute wählen und ziehen, Spur klicken = Abspielkopf */
+function faTlDown(ev){const kf=ev.target.closest('.fkf'),row=ev.target.closest('[data-fa]'),ru=ev.target.closest('.ruler');
+  if(ru){setP(tFromX(ev.clientX,ru));drag={tl:'scrub',ref:ru,pid:ev.pointerId};return}
+  if(!row)return;const i=+row.dataset.fa;if(i!==faI)faWahl(i);
+  if(kf){selFK=faKs[+kf.dataset.i];setP(selFK.t);renderTLFlow();faSecMalen();const tr=tlg.querySelector(`.tt[data-fa="${i}"]`);drag={tl:'fkf',tr,k:selFK,moved:false,pid:ev.pointerId};ev.preventDefault();return}
+  if(row.classList.contains('tt')){setP(tFromX(ev.clientX,row));drag={tl:'scrub',ref:row,pid:ev.pointerId}}renderTLFlow();faSecMalen()}
 function gbPanel(){
-  side.innerHTML=`<div class="sec"><h2>Normale Blöcke</h2><p class="tip">Alle Blöcke von WordPress, bearbeitet wie im Block-Editor. Tippe / im Text für einen neuen Block. Hier rechts stehen die Einstellungen des gewählten Blocks.</p></div><div class="sec" id="gbInspSec"></div>${scSec()}`;
+  side.innerHTML=`<div class="sec"><h2>Normale Blöcke</h2><p class="tip">Alle Blöcke von WordPress, bearbeitet wie im Block-Editor. Tippe / im Text für einen neuen Block. Hier rechts stehen die Einstellungen des gewählten Blocks.</p></div><div class="sec" id="faSec">${faSec()}</div><div class="sec" id="gbInspSec"></div>${scSec()}`;
   $('#gbInspSec').appendChild(gbInsp);
 }
 /* Markup des Block-Editors in den Abschnitt übernehmen (für Tests und Import) */
@@ -1782,7 +1859,7 @@ $('#openPv').onclick=()=>{
     try{teile.forEach((d,si)=>{doc=d;if(d.kind==='bloecke')html+=`<div class="flow ${b}" data-s="${si}">${d.bl.map(fbHTML).join('')}</div>`;else{guess();html+=buildBlocks()}})}finally{doc=keep;guess()}
     pv.innerHTML=html;pv.scrollTop=0;
     pv.querySelectorAll('.flow[data-s]').forEach(fl=>{const d=teile[+fl.dataset.s];fl.querySelectorAll('iframe[data-i]').forEach(f=>{f.onload=()=>{try{f.style.height=f.contentDocument.documentElement.scrollHeight+'px'}catch(_){}};f.srcdoc=fbDoc(d.bl[+f.dataset.i].raw)})});
-    const stops=[...pv.querySelectorAll('.pl-scene')].map(sc=>plRun(sc,pv));pvStop=()=>stops.forEach(f=>f())};
+    const stops=[...[...pv.querySelectorAll('.pl-scene')].map(sc=>plRun(sc,pv)),...[...pv.querySelectorAll('.pl-anim')].map(m=>plBlock(m,pv))];pvStop=()=>stops.forEach(f=>f())};
   $('#pvUmf').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;pvU=b.dataset.u;$('#pvUmf').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));show(pvB)};
   $('#pvBp').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;pvB=b.dataset.b;pvW=W[pvB];$('#pvW').value=pvW;show(pvB)};
   $('#pvW').addEventListener('input',ev=>{pvW=+ev.target.value;const nb=pvW<BP?'m':'d';groesse();if(nb!==pvB){pvB=nb;show(nb)}});
