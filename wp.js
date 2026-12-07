@@ -51,8 +51,8 @@ function client({ url, user, pass }, fetchImpl = fetch) {
     async pages(type = 'page') {
       const r = route(type), out = [];
       for (let page = 1; page <= 5; page++) {
-        const list = await req(`/${r}?per_page=100&page=${page}&context=edit&status=publish,draft,private,pending,future&orderby=modified&order=desc&_fields=id,title,status,link,date,modified,modified_gmt,content`);
-        list.forEach((p) => out.push({ id: p.id, type, title: p.title?.raw ?? p.title?.rendered ?? '', status: p.status, date: p.date, link: p.link, modified: p.modified, mod: p.modified_gmt, hasScene: hatSzene(p.content?.raw || '') }));
+        const list = await req(`/${r}?per_page=100&page=${page}&context=edit&status=publish,draft,private,pending,future&orderby=modified&order=desc&_fields=id,title,status,link,date,modified,modified_gmt,parent,menu_order,content`);
+        list.forEach((p) => out.push({ id: p.id, type, title: p.title?.raw ?? p.title?.rendered ?? '', status: p.status, date: p.date, link: p.link, modified: p.modified, mod: p.modified_gmt, parent: p.parent || 0, order: p.menu_order || 0, hasScene: hatSzene(p.content?.raw || '') }));
         if (list.length < 100) break;
       }
       return out;

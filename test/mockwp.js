@@ -29,6 +29,9 @@ function start({ port = 0, pretty = true, plugin = false } = {}) {
         return j(200, s);
       }
       if (url.pathname.startsWith('/wp-json/') && !url.pathname.startsWith('/wp-json/wp/v2')) return j(404, { code: 'rest_no_route', message: 'Keine Route' });
+      // Öffentliche Seiten als HTML (Vorschaubilder im Startbildschirm, ZUS-82)
+      const oeff = !url.pathname.startsWith('/wp-json') && req.method === 'GET' && Object.values(pages).find((x) => x.status === 'publish' && x.link && new URL(x.link).host === req.headers.host && new URL(x.link).pathname === url.pathname);
+      if (oeff) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(`<!doctype html><html><body style="margin:0;background:#2f5bff;color:#fff;font:48px sans-serif"><h1 style="margin:0;padding:80px">${oeff.title.raw}</h1></body></html>`); }
       if (!url.pathname.startsWith('/wp-json/wp/v2')) { res.writeHead(404, { 'Content-Type': 'text/html' }); return res.end('<html>nope</html>'); }
       if (req.headers.authorization !== auth) return j(401, { code: 'rest_not_logged_in', message: 'Sie sind nicht angemeldet.' });
       const p = url.pathname.slice('/wp-json/wp/v2'.length);

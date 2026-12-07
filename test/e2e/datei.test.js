@@ -87,7 +87,7 @@ test('FA-52 Deutsches Menü mit üblichen Tastenkürzeln', async () => {
   const titel = m.map((x) => x.l).filter((l) => l !== 'Website Planer');
   assert.deepStrictEqual(titel, ['Datei', 'Bearbeiten', 'WordPress', 'Ansicht', 'Fenster', 'Hilfe']);
   const alle = Object.fromEntries(m.flatMap((x) => x.sub).filter(([l]) => l));
-  for (const [l, k] of [['Neue Szene', 'CmdOrCtrl+N'], ['Öffnen …', 'CmdOrCtrl+O'], ['Speichern', 'CmdOrCtrl+S'], ['Speichern unter …', 'CmdOrCtrl+Shift+S'], ['Gutenberg-Code als Datei exportieren …', 'CmdOrCtrl+E'], ['Vorschau', 'CmdOrCtrl+P'], ['Rückgängig', 'CmdOrCtrl+Z']]) assert.strictEqual(alle[l], k, l);
+  for (const [l, k] of [['Neue Szene', 'CmdOrCtrl+N'], ['Öffnen …', 'CmdOrCtrl+O'], ['Speichern …', 'CmdOrCtrl+S'], ['Projekt lokal speichern', 'CmdOrCtrl+Alt+S'], ['Startbildschirm: alle Seiten', 'CmdOrCtrl+Shift+H'], ['Speichern unter …', 'CmdOrCtrl+Shift+S'], ['Gutenberg-Code als Datei exportieren …', 'CmdOrCtrl+E'], ['Vorschau', 'CmdOrCtrl+P'], ['Rückgängig', 'CmdOrCtrl+Z']]) assert.strictEqual(alle[l], k, l);
   for (const l of Object.keys(alle)) assert.ok(!/^(File|Edit|View|Window|Help|Undo|Redo|Save|Open|Quit)\b/.test(l), `deutsch: ${l}`);
 });
 
@@ -148,7 +148,7 @@ test('FA-65 Projekt mit mehreren Szenen speichern und wieder öffnen (Electron)'
   await A.menu('new'); await A.w.waitForFunction(() => window.__sp.scenes.length === 1 && window.__sp.doc.els.length === 0);
   await A.menu('open'); await A.w.waitForFunction(() => window.__sp.scenes.length === 2);
   assert.deepStrictEqual(await A.w.evaluate(() => [window.__sp.cur, window.__sp.doc.name]), [1, 'Zweite']);
-  assert.ok(await A.w.locator('#scSel').isVisible());
-  await A.w.selectOption('#scSel', '0');
+  assert.ok(await A.w.locator('#scBtn').isVisible());
+  await A.w.click('#scBtn'); await A.w.click('#scPop [data-i="0"]');
   assert.strictEqual(await A.w.evaluate(() => window.__sp.doc.name), 'Start');
 });

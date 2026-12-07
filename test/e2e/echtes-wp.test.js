@@ -65,7 +65,7 @@ after(async () => {
 async function senden(titel, plugin) {
   const { w } = A;
   await w.evaluate((t) => { const S = window.__sp; S.scenes = null; S.sel = null; S.sample(); S.doc.name = t; S.commit(); S.renderAll(); }, titel);
-  await w.click('#openWp');
+  await A.menu('wp'); await w.waitForSelector('#wpUrl, #wpNew', { timeout: 30000 }); // Menü kommt über den Hauptprozess, Dialog erst danach
   if (await w.locator('#wpUrl').count()) {
     await w.fill('#wpUrl', site); await w.fill('#wpUser', WP_USER); await w.fill('#wpPass', WP_APP_PASSWORD);
     await w.click('#wpGo');
@@ -148,7 +148,7 @@ test('FA-41 WP-04 Echtes WordPress: Szene senden, Block-Editor ohne ungültige B
     assert.deepStrictEqual(v.fremd, [], 'keine externen Dienste');
     // in der App zurückladen
     await A.app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 0 }); });
-    await A.w.click('#openWp');
+    await A.menu('wp');
     await A.w.waitForSelector(`#wpList [data-pull="${id}"]`, { timeout: 30000 });
     await A.w.click(`#wpList [data-pull="${id}"]`);
     await A.w.waitForFunction(() => window.__sp.doc.els.some((e) => e.text === 'Im Block-Editor geändert'), null, { timeout: 20000 });
@@ -391,7 +391,7 @@ test('ZUS-02 ZUS-03 App verbindet sich direkt: Im Browser genehmigen, Rücksprun
   try {
     const { w, app } = C;
     await app.evaluate(({ shell }) => { global.__extern = []; shell.openExternal = async (u) => { global.__extern.push(u); }; });
-    await w.click('#openWp');
+    await C.menu('wp');
     await w.fill('#wpUrl', site + '/');
     await w.click('#wpAuth');
     await w.waitForFunction(() => /genehmigen/.test(document.querySelector('#wpMsg')?.textContent || ''), null, { timeout: 20000 });
