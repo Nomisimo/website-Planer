@@ -87,7 +87,7 @@ test('FA-52 Deutsches Menü mit üblichen Tastenkürzeln', async () => {
   const titel = m.map((x) => x.l).filter((l) => l !== 'Website Planer');
   assert.deepStrictEqual(titel, ['Datei', 'Bearbeiten', 'WordPress', 'Ansicht', 'Fenster', 'Hilfe']);
   const alle = Object.fromEntries(m.flatMap((x) => x.sub).filter(([l]) => l));
-  for (const [l, k] of [['Neue Szene', 'CmdOrCtrl+N'], ['Öffnen …', 'CmdOrCtrl+O'], ['Speichern', 'CmdOrCtrl+S'], ['Speichern unter …', 'CmdOrCtrl+Shift+S'], ['Gutenberg-Code als Datei exportieren …', 'CmdOrCtrl+E'], ['Vorschau', 'CmdOrCtrl+P'], ['Rückgängig', 'CmdOrCtrl+Z']]) assert.strictEqual(alle[l], k, l);
+  for (const [l, k] of [['Neue Szene', 'CmdOrCtrl+N'], ['Öffnen …', 'CmdOrCtrl+O'], ['Speichern …', 'CmdOrCtrl+S'], ['Projekt lokal speichern', 'CmdOrCtrl+Alt+S'], ['Startbildschirm: alle Seiten', 'CmdOrCtrl+Shift+H'], ['Speichern unter …', 'CmdOrCtrl+Shift+S'], ['Gutenberg-Code als Datei exportieren …', 'CmdOrCtrl+E'], ['Vorschau', 'CmdOrCtrl+P'], ['Rückgängig', 'CmdOrCtrl+Z']]) assert.strictEqual(alle[l], k, l);
   for (const l of Object.keys(alle)) assert.ok(!/^(File|Edit|View|Window|Help|Undo|Redo|Save|Open|Quit)\b/.test(l), `deutsch: ${l}`);
 });
 

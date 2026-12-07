@@ -33,6 +33,7 @@
       "CHANGELOG.md",
       "update.js",
       "verbinden.js",
+      "vorschau.js",
       "renderer/**/*",
       "build/icon.png"
     ],

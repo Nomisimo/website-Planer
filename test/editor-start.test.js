@@ -52,3 +52,19 @@ test('ZUS-52 Auswahl oben gruppiert nach Seite; Vorschau merkt sich „Alle Szen
   assert.strictEqual(await page.locator('#pvs .pl-scene').count(), 2);
   await page.click('#pvUmf [data-u="s"]'); await page.keyboard.press('Escape');
 });
+
+test('ZUS-82 Seiten ordnen: zuletzt bearbeitet zuerst oder nach Aufbau (Eltern vor Unterseiten, Reihenfolge aus WordPress)', async () => {
+  const r = await page.evaluate(() => {
+    const l = [
+      { id: 1, title: 'Start', parent: 0, order: 0, mod: '2026-12-01T10:00:00' },
+      { id: 2, title: 'Team', parent: 3, order: 1, mod: '2026-12-05T10:00:00' },
+      { id: 3, title: 'Über uns', parent: 0, order: 2, mod: '2026-11-01T10:00:00' },
+      { id: 4, title: 'Kontakt', parent: 3, order: 0, mod: '2026-12-03T10:00:00' },
+      { id: 5, title: 'Waise', parent: 99, order: 3, mod: '2026-10-01T10:00:00' },
+    ];
+    const f = (o) => window.__sp.seitenOrdnen(l, o).map((x) => x.p.title + ':' + x.tiefe);
+    return { z: f('zuletzt'), a: f('aufbau') };
+  });
+  assert.deepStrictEqual(r.z, ['Team:0', 'Kontakt:0', 'Start:0', 'Über uns:0', 'Waise:0']);
+  assert.deepStrictEqual(r.a, ['Start:0', 'Über uns:0', 'Kontakt:1', 'Team:1', 'Waise:0'], 'Unterseite einer fehlenden Seite steht oben');
+});
