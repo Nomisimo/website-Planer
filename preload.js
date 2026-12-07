@@ -45,6 +45,7 @@ contextBridge.exposeInMainWorld('planer', {
     push: (d) => ipcRenderer.invoke('wp:push', d),
     hasPlugin: () => ipcRenderer.invoke('wp:hasPlugin'),
     lesen: (pfad) => ipcRenderer.invoke('wp:lesen', pfad),
+    stile: (link) => ipcRenderer.invoke('wp:stile', link),
     upload: (d) => ipcRenderer.invoke('wp:upload', d),
     use: (url) => ipcRenderer.invoke('wp:use', url),
     forget: (url) => ipcRenderer.invoke('wp:forget', url),

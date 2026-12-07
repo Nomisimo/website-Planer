@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, Menu, shell, safeStorage, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell, safeStorage, nativeTheme, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { fileURLToPath } = require('url');
@@ -259,6 +259,25 @@ ipcMain.handle('wp:pull', (_e, id, type) => wpClient().pull(id, type === 'post' 
 ipcMain.handle('wp:push', (_e, data) => wpClient().push(data));
 ipcMain.handle('wp:hasPlugin', () => wpClient().hasPlugin());
 ipcMain.handle('wp:lesen', (_e, pfad) => wpClient().lesen(pfad));
+/* Seite wie auf der Website: Stile der Website und Theme-Einstellungen für den Block-Editor */
+/* Schriften der Website: Browser laden Webfonts nur mit CORS-Freigabe. Die App (file://) bekommt sie für die verbundenen Websites,
+   damit der Editor dieselbe Schrift zeigt wie die Website. Nur Schriften, nur diese Websites. */
+const schriftQuellen = new Set();
+let schriftFilter = false;
+function schriftenErlauben(site) {
+  try { schriftQuellen.add(new URL(site).origin); } catch (_) { return; }
+  if (schriftFilter) return;
+  schriftFilter = true;
+  session.defaultSession.webRequest.onHeadersReceived({ urls: ['https://*/*', 'http://*/*'] }, (d, cb) => {
+    let o = '';
+    try { o = new URL(d.url).origin; } catch (_) {}
+    if (d.resourceType !== 'font' || !schriftQuellen.has(o)) return cb({});
+    const h = { ...d.responseHeaders };
+    if (!Object.keys(h).some((k) => k.toLowerCase() === 'access-control-allow-origin')) h['Access-Control-Allow-Origin'] = ['*'];
+    cb({ responseHeaders: h });
+  });
+}
+ipcMain.handle('wp:stile', async (_e, link) => { const cl = wpClient(); schriftenErlauben(cl.site); const [st, features] = await Promise.all([cl.stile(link), cl.themeEinstellungen()]); return { ...st, features, site: cl.site }; });
 ipcMain.handle('wp:upload', (_e, data) => wpClient().upload(data));
 ipcMain.handle('wp:setStatus', (_e, data) => wpClient().setStatus(data));
 ipcMain.handle('wp:sperre', (_e, id, was) => { const cl = wpClient(); return was === 'setzen' ? cl.sperreSetzen(id) : was === 'frei' ? cl.sperreFrei(id) : cl.sperre(id); });

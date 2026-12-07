@@ -193,7 +193,13 @@ body{overflow:auto}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 .plg-root{--wp-admin-theme-color:#3858e9;--wp-admin-theme-color--rgb:56,88,233;--wp-admin-theme-color-darker-10:#2145e6;--wp-admin-theme-color-darker-20:#183ad6;--wp-admin-border-width-focus:2px}
 .plg-root .plg-flaeche{padding:24px 32px 64px;font:16px/1.6 system-ui,sans-serif;color:#1d1f24;min-height:240px}
+.plg-root .plg-flaeche.plg-mit-rahmen{padding:0;min-height:0}.plg-mit-rahmen iframe{display:block;border:0}
 .plg-insp{overflow-x:hidden;max-width:100%}.plg-insp .block-editor-block-inspector{background:transparent}
+/* Dark Mode: Gutenberg-Oberflächen (Einstellungen, Werkzeugleisten, Menüs) gibt es nur hell. In dunkler App bleiben sie hell, sonst dunkle Schrift auf dunklem Grund */
+.plg-root,.components-popover,.components-modal__screen-overlay,.components-popover__fallback-container{color-scheme:light}
+.plg-root,.components-popover,.components-modal__frame{color:#1e1e1e}
+.plg-insp{background:#fff;border-radius:8px}.plg-insp:empty{display:none}
+.components-popover__content,.block-editor-block-contextual-toolbar,.components-modal__frame{background:#fff}
 </style>
 </head>
 <body>
@@ -2189,17 +2195,38 @@ function gbUebernehmen(html){
   doc.bl=cleanBl(teile(html).map(zuBlock));
   if(gbInst)gbInst.stand=flowBlocks();commit();renderScenes();
 }
+/* Seite wie auf der Website: Stile der verbundenen Website (Theme, Schriften, Farben, Abschnitts-Stile) für den Block-Editor.
+   WordPress lädt manche Stile nur für Blöcke, die auf der Seite vorkommen; darum je Seite gelesen.
+   Zwischengespeichert (höchstens 15 Seiten), damit die Seite auch offline so aussieht; einmal je Start neu von der Website gelesen. */
+const STIL_LS='scrollplaner-stile:',stilMem={},stilLaeuft={};
+function stilAblegen(k,x){try{const alt=Object.keys(localStorage).filter(n=>n.startsWith(STIL_LS)&&n!==STIL_LS+k).map(n=>{let z=0;try{z=JSON.parse(localStorage.getItem(n)).zeit||0}catch(_){}return{n,z}}).sort((p,q)=>q.z-p.z);
+  alt.slice(14).forEach(o=>localStorage.removeItem(o.n));localStorage.setItem(STIL_LS+k,JSON.stringify(x))}catch(_){}}
+function websiteStil(d){const w=d&&d.wp,site=w&&w.site;if(!site)return null;const k=site+'|'+(w.link||'');
+  if(!stilMem[k]){try{const x=JSON.parse(localStorage.getItem(STIL_LS+k)||'null');if(x&&Array.isArray(x.css))stilMem[k]=x}catch(_){}}
+  /* einmal je Start; schlug es fehl (offline, Website nicht erreichbar), frühestens nach 5 Minuten erneut */
+  const zuletzt=stilLaeuft[k];
+  if(zuletzt!=='ok'&&!(zuletzt>Date.now()-3e5)&&NB&&NB.wp&&NB.wp.stile&&site===wpSite&&navigator.onLine!==false){stilLaeuft[k]=Date.now();
+    NB.wp.stile(w.link||'').then(x=>{if(!x||!Array.isArray(x.css)||!x.css.length)return;stilLaeuft[k]='ok';
+      const neu={css:x.css.map(c=>({css:String(c.css||'')})),features:x.features&&typeof x.features==='object'?x.features:null,zeit:Date.now()};
+      const alt=stilMem[k];if(alt&&JSON.stringify([alt.css,alt.features])===JSON.stringify([neu.css,neu.features]))return;
+      stilMem[k]=neu;stilAblegen(k,neu);
+      if(FLOW()&&doc.wp&&doc.wp.site===site&&(doc.wp.link||'')===(w.link||''))renderAll()}).catch(e=>console.warn('Stile der Website',e))}
+  return stilMem[k]||null}
+/* Wurzel der Blöcke: im iframe (Seite wie auf der Website) dessen body, sonst die Fläche */
+const gbWurzel=()=>gbInst&&gbInst.body&&gbInst.body.isConnected?gbInst.body:gbHost;
 function gbFlow(){
   const w=Math.max(320,Math.min(W[bp],stage.clientWidth-(innerWidth<860?32:64)));z=1;
   canvas.style.cssText=`width:${w}px;height:auto;min-height:240px;background:#fff;transform:none;--z:1`;
   if(!gbHost){gbHost=document.createElement('div');gbHost.className='plg-root';gbInsp=document.createElement('div');gbInsp.className='plg-root plg-insp'}
-  const stand=flowBlocks();
-  if(!gbInst||gbInst.doc!==doc.id||gbInst.stand!==stand){
+  const stand=flowBlocks(),st=websiteStil(doc),sk=st?st.zeit:0;
+  if(!gbInst||gbInst.doc!==doc.id||gbInst.stand!==stand||gbInst.sk!==sk){
     if(gbInst)gbInst.ed.destroy();
     const h=document.createElement('div');gbHost.replaceChildren(h);const i2=document.createElement('div');gbInsp.replaceChildren(i2);
-    gbInst={doc:doc.id,stand,ed:GB.oeffnen(h,{html:stand,inspektor:i2,mediaUpload:gbMedien,settings:{titlePlaceholder:'',bodyPlaceholder:'Tippe / für einen Block, zum Beispiel Tabelle, Spalten, Liste oder Galerie'},
+    const inst={doc:doc.id,stand,sk,body:null};
+    gbInst=inst;inst.ed=GB.oeffnen(h,{html:stand,inspektor:i2,mediaUpload:gbMedien,settings:{titlePlaceholder:'',bodyPlaceholder:'Tippe / für einen Block, zum Beispiel Tabelle, Spalten, Liste oder Galerie'},
+      rahmen:st?{stile:st.css,features:st.features}:null,onRahmen:b=>{inst.body=b;faZeigen()},
       onRegistry:reg=>{let w=0;reg.subscribe(()=>{if(w)return;w=requestAnimationFrame(()=>{w=0;if(!FLOW()||!GB)return;if(faCid&&!gbS().getBlock(faCid))faWahl(null);renderTLFlow();if(!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#faSec')))faSecMalen();faZeigen()})})},
-      onChange:html=>{const d=doc.id;clearTimeout(gbT);gbT=setTimeout(()=>{if(doc.id===d&&FLOW())gbUebernehmen(html)},250)}})};
+      onChange:html=>{const d=doc.id;clearTimeout(gbT);gbT=setTimeout(()=>{if(doc.id===d&&FLOW())gbUebernehmen(html)},250)}});
   }
   if(canvas.firstChild!==gbHost||canvas.childNodes.length!==1)canvas.replaceChildren(gbHost);
   sizer.style.width=w+'px';sizer.style.height='auto';faZeigen();gbHinZeigen();
@@ -2244,9 +2271,9 @@ function faKlick(b){const a=b.dataset.fa,S=gbS(),A=gbA();if(!S||!A)return;
 function faSetzen(k,t){if(!selFK)return;const b=k.slice(3);if(b==='e'){if(t.value==='k')return;selFK.e=+t.value;delete selFK.c;return faSchreiben()}
   const v=parseFloat(t.value);if(!Number.isFinite(v))return;selFK[b]=b==='t'||b==='o'?clamp(v/100,0,1):b==='s'?Math.max(.01,v/100):v;faSchreiben()}
 /* Vorschau im Block-Editor der App: Deckkraft und Lage am Abspielkopf (aus = Stil entfernen) */
-function faZeigen(aus){if(!gbHost)return;const S=gbS(),an=!aus&&$('#showAnim').checked;
-  gbHost.querySelectorAll('[data-pl-fa]').forEach(n=>{n.style.opacity='';n.style.transform='';n.removeAttribute('data-pl-fa')});if(!S||!an)return;
-  const geh=list=>list.forEach((b,i)=>{if(b.name===ANIM&&list[i+1]){const n=gbHost.querySelector(`[data-block="${list[i+1].clientId}"]`),v=n&&plInterp(b.clientId===faCid?faKs:kNorm(b.attributes.k),P);
+function faZeigen(aus){if(!gbHost)return;const S=gbS(),an=!aus&&$('#showAnim').checked,wz=gbWurzel();
+  wz.querySelectorAll('[data-pl-fa]').forEach(n=>{n.style.opacity='';n.style.transform='';n.removeAttribute('data-pl-fa')});if(!S||!an)return;
+  const geh=list=>list.forEach((b,i)=>{if(b.name===ANIM&&list[i+1]){const n=wz.querySelector(`[data-block="${list[i+1].clientId}"]`),v=n&&plInterp(b.clientId===faCid?faKs:kNorm(b.attributes.k),P);
       if(v){n.setAttribute('data-pl-fa','1');n.style.opacity=r3(v.o);n.style.transform=`translate(${r3(v.x)}px,${r3(v.y)}px) scale(${r3(v.s)}) rotate(${r3(v.r)}deg)`}}if(b.innerBlocks.length)geh(b.innerBlocks)});geh(S.getBlocks())}
 /* ZUS-46: Ebenen-Manager = linke Spalte der Timeline: alle Blöcke als Ebenen (verschachtelt, einklappbar, umbenennbar), Spur mit Keyframes bei animierten */
 function renderTLFlow(){
@@ -2269,7 +2296,7 @@ function faTlDown(ev){const tz=ev.target.closest('[data-eb]'),kf=ev.target.close
   if(!row||!A)return;const cid=row.dataset.cid;
   if(ev.target.closest('.ebn input'))return;
   {const jetzt=performance.now(),zwei=row.classList.contains('tn')&&ebKlick.cid===cid&&jetzt-ebKlick.t<450;ebKlick={cid,t:jetzt};if(zwei){ev.preventDefault();ebKlick={};return setTimeout(()=>ebUmbenennen(cid),150)}}
-  if(S.getSelectedBlockClientId()!==cid){A.selectBlock(cid);const n=gbHost&&gbHost.querySelector(`[data-block="${cid}"]`);if(n)n.scrollIntoView({block:'nearest'})}
+  if(S.getSelectedBlockClientId()!==cid){A.selectBlock(cid);const n=gbHost&&gbWurzel().querySelector(`[data-block="${cid}"]`);if(n)n.scrollIntoView({block:'nearest'})}
   faWahl(faZu(cid));
   if(kf){selFK=faKs[+kf.dataset.i];setP(selFK.t);renderTLFlow();faSecMalen();drag={tl:'fkf',m:faCid,k:selFK,moved:false,pid:ev.pointerId};ev.preventDefault();return}
   if(row.classList.contains('tt')){setP(tFromX(ev.clientX,row));drag={tl:'scrub',ref:row,pid:ev.pointerId}}renderTLFlow();faSecMalen()}
@@ -2639,6 +2666,7 @@ async function openWp(){
   const auto=wpAuto;wpAuto=false;
   if(auto&&ds&&ds!==cfg.url&&NB.wp.use&&(cfg.sites||[]).some(s=>s.url===ds)){await NB.wp.use(ds);cfg=await NB.wp.config()}
   if(cfg.url!==wpSite){wpSite=cfg.url;wpPlug=null}
+  if(!$('#wpBody'))return; /* Dialog inzwischen geschlossen */
   const sites=cfg.sites||[];
   const bar=sites.length?`<div class="grp" style="margin-bottom:10px"><label class="f" style="flex:1"><span>Website</span><select id="wpSite">${sites.map(s=>`<option value="${esc(s.url)}"${!wpAdd&&s.url===cfg.url?' selected':''}>${esc(s.name||s.user)} · ${esc(hostOf(s.url))}${s.connected?'':' (getrennt)'}</option>`).join('')}<option value=""${wpAdd?' selected':''}>Weitere Website verbinden …</option></select></label></div>`:'';
   if(wpAdd||!cfg.connected){
@@ -2680,11 +2708,12 @@ async function openWp(){
     zeig();s.onchange=zeig;$('#wpSetStatus').onclick=wpStatusSetzen}
   if(linked&&!fremd)wpSperrePruefen();
   try{const pages=await NB.wp.pages(wpKind);
+    if(!$('#wpList'))return; /* Dialog inzwischen geschlossen */
     $('#wpList').innerHTML=pages.length?pages.map(p=>`<div class="${linked&&!fremd&&p.id===doc.wp.page&&p.type===lt?'on':''}"><span><b>${esc(p.title||'(ohne Titel)')}</b><br><small>${esc(wpStatusText(p.status,p.date))} · ${p.hasScene?'enthält Website-Planer-Szene':'ohne Szene'}</small></span><span class="grp"><button data-pull="${p.id}" data-type="${p.type||'page'}">${p.hasScene?'Laden':'Verknüpfen'}</button></span></div>`).join(''):`<p class="msg">Keine ${wpKind==='post'?'Beiträge':'Seiten'} gefunden.</p>`;
     $('#wpList').onclick=ev=>{const b=ev.target.closest('[data-pull]');if(b)wpPull(+b.dataset.pull,b.dataset.type)};
     const me=linked&&!fremd&&pages.find(p=>p.id===doc.wp.page&&(p.type||'page')===lt);
     if(me&&(me.status!==doc.wp.status||me.date!==doc.wp.date)){doc.wp.status=me.status;doc.wp.date=me.date;if($('#wpStNow'))$('#wpStNow').textContent=wpStatusText(me.status,me.date)}
-  }catch(err){$('#wpList').innerHTML=`<p class="msg bad">${esc(errMsg(err))}</p>`}
+  }catch(err){if($('#wpList'))$('#wpList').innerHTML=`<p class="msg bad">${esc(errMsg(err))}</p>`}
 }
 function wpSiteWahl(){const s=$('#wpSite');if(s)s.onchange=async()=>{if(!s.value){wpAdd=true;return openWp()}wpAdd=false;await NB.wp.use(s.value);openWp()}}
 const wpLink=(id,type,r)=>({page:id,type,link:r.link,title:r.title,site:wpSite,status:r.status||'',date:r.date||'',mod:r.mod||''});
@@ -2863,7 +2892,7 @@ $('#home').onclick=startAuf;
 if(NB&&NB.app)NB.app.info().then(i=>{if(i&&i.start!==false&&startImmer())startAuf()}).catch(()=>{});
 
 window.__sp={kpDazu,kpWeg,kpSicht,KP,ausrichten,kfSprung,vhSetzen,grpKette,grpEls,svgFarben,svgFarbeSetzen,ebeneAblegen,grpWaehlen,get ausZiel(){return ausZiel},set ausZiel(v){ausZiel=v},VH,agAnlegen,agLoesen,agPack,SP,plInterp,plSeek,importText,zgMarkup,wpInnen,wpName,zuFrei,zuFluss,modusSetzen,get wpEd(){return wpEd},vidAuto,pack,KPRESETS,gbLaden,get GB(){return GB},get gbInst(){return gbInst},animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
-  mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP,svgEinfuegen,get multi(){return multi},set multi(v){multi=v},gruppieren,gbHinweis};
+  mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,stilMem,websiteStil,gbWurzel,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP,svgEinfuegen,get multi(){return multi},set multi(v){multi=v},gruppieren,gbHinweis};
 }
 </script>
 </body>
