@@ -102,3 +102,15 @@ test('ZUS-61 Lineal steht fest am Rand der Ansicht, Skala läuft beim Scrollen m
   assert.strictEqual(await page.locator('#linL i.lvh').count(), 1, 'Band für den Bildschirm');
   await page.evaluate(() => localStorage.setItem('scrollplaner-lineal', '0'));
 });
+
+test('ZUS-61 vh-Schub gilt auch in der Tablet-Ansicht (CSS --vhd für .pl-t, k im JSON unter t)', async () => {
+  await S(() => { window.__sp.hoeheSetzen(2000); window.__sp.renderAll(); });
+  const held = await box(0, 0, 1280, 400); await box(100, 450, 300, 100);
+  await S((id) => { window.__sp.sel = id; window.__sp.renderAll(); }, held);
+  await setze('g.h', '100vh');
+  const r = await S(() => { const s = window.__sp; return { css: s.buildCSS(), p: s.pack() }; });
+  assert.match(r.css, /\.pl-t\{--vhd:calc\(1vh - var\(--u\)\*10\)\}/, 'Tablet rechnet mit 1000 px');
+  assert.match(r.css, /\.pl-m\{--vhd:calc\(1vh - var\(--u\)\*7\.6\)\}/);
+  assert.strictEqual(r.p.d.k, 100);
+  assert.ok(r.p.t && r.p.t.k > 0, 'Tablet-Layout trägt k');
+});

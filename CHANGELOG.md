@@ -1,16 +1,23 @@
 # Änderungen
 
-## [Unveröffentlicht]
-- Höhe in vh schiebt alles darunter mit: Stellst du eine Fläche auf 100vh, rutschen die Elemente darunter nach unten statt zu überlappen. Auf der Website passt sich der Abstand der echten Fensterhöhe an. Plugin 1.6.5, Seiten nach dem Update neu senden.
-- 100vh sichtbar: Das Feld unten in der Timeline heißt jetzt „100vh = 800 px“ und steht auch in der Mobil-Ansicht. Der Bildschirm-Rahmen und das Feld Höhe nennen den Wert, das linke Lineal zeigt den Bildschirm als Band.
-- Lineal steht fest am oberen und linken Rand der Ansicht, die Skala läuft beim Scrollen mit.
-
-## [0.0.1-beta-10]
+## [0.0.1-beta-11]
 - Startbildschirm zeigt jetzt alle Seiten deiner verbundenen Websites mit Vorschaubild, Status und wann sie zuletzt bearbeitet wurden. Sortieren nach „Zuletzt bearbeitet“ oder „Aufbau“, Klick öffnet die Seite. Im Menü WordPress ganz oben.
 - Cmd+S fragt jetzt, wohin: auf die Website, veröffentlichen, lokal als Projekt, Speichern unter oder als Export. Zahl drücken oder Enter. Direkt lokal speichern geht mit Cmd+Alt+S.
 - Entwürfe bekommen im Startbildschirm ein Vorschaubild aus der Vorschau der App, veröffentlichte Seiten eins von der Website.
 - Die Szenen-Auswahl oben ist jetzt eine aufgeräumte Liste: nach Seite gruppiert, mit Art und Anzahl der Elemente, Haken an der aktuellen Szene.
 - Oben rechts gibt es statt WordPress, Import und Export jetzt nur noch den blauen Knopf „Speichern“ mit Diskette. Import findest du im Menü Datei, Verbindung und Seiten über das Haus.
+- Höhe in vh schiebt alles darunter mit: Stellst du eine Fläche auf 100vh, rutschen die Elemente darunter nach unten statt zu überlappen. Auf der Website passt sich der Abstand der echten Fensterhöhe an. Plugin 1.6.6, Seiten nach dem Update neu senden.
+- 100vh sichtbar: Das Feld unten in der Timeline heißt jetzt „100vh = 800 px“ und steht auch in der Mobil-Ansicht. Der Bildschirm-Rahmen und das Feld Höhe nennen den Wert, das linke Lineal zeigt den Bildschirm als Band.
+- Lineal steht fest am oberen und linken Rand der Ansicht, die Skala läuft beim Scrollen mit.
+- WordPress-Seiten sehen im Editor jetzt aus wie auf deiner Website: mit den Schriften, Farben und Abständen deines Themes. Was du nicht änderst, bleibt beim Speichern Zeichen für Zeichen gleich.
+- Keine WordPress-Oberfläche mehr auf der Fläche: Einfügen geht über die Werkzeugleiste der App, Einstellungen des gewählten Blocks stehen rechts im Stil der App. Im Dark Mode ist alles dunkel und gut lesbar.
+- Neue Tablet-Ansicht: Sie wird automatisch aus dem Desktop berechnet. Erst wenn du dort selbst etwas verschiebst, gilt deine eigene Lage. „Automatisch platzieren“ setzt sie zurück.
+- Animationen laufen auf der Website flüssiger: Wo der Browser es kann, übernimmt er die Scroll-Animation selbst, auch auf dem iPhone.
+- iPhone: Die Seite springt nicht mehr, wenn die Adressleiste beim Scrollen auftaucht oder verschwindet.
+- Pfad zeichnen klappt jetzt auch in Safari und auf dem iPhone zuverlässig.
+- Braucht Text auf der Website mehr Platz als im Editor, rücken die Elemente darunter nach, statt überdeckt zu werden.
+
+## [0.0.1-beta-10]
 - Handy: Szenen sind nur noch so lang wie ihr Inhalt und ihre letzte Bewegung, kein leerer Platz mehr unten. Bewegungen dauern auf dem Handy genauso viele Pixel Scrollen wie am Computer. Seiten neu senden, damit es auf der Website ankommt.
 - Tablets: unter 960 px Breite gilt die Handy-Ansicht, sie wächst höchstens auf 140 % und steht mittig. Keine winzige Schrift mehr auf dem iPad hochkant, keine riesige auf großen Handys quer. Plugin 1.6.3.
 - Eigene Handy-Keyframes: In der Mobil-Ansicht beim Element das Häkchen „Keyframes vom Desktop übernehmen“ wegnehmen, dann setzt du dort eigene. Häkchen wieder setzen, und die App rechnet wie vorher. Geht auch für Gruppen-Animationen.
