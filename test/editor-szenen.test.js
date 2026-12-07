@@ -15,25 +15,29 @@ const zustand = () => page.evaluate(() => { const S = window.__sp; S.projData();
 
 test('FA-65 Szene hinzufügen, umschalten, umbenennen: jede Szene behält ihre Elemente und ihren eigenen Verlauf', async () => {
   assert.ok(await page.locator('#scGrp').evaluate((g) => g.classList.contains('one')), 'bei einer Szene markiert');
-  assert.ok(await page.locator('#scSel').isVisible(), 'Auswahl bleibt an ihrem Platz, auch mit nur einer Szene (ruhige Leiste)');
+  assert.ok(await page.locator('#scBtn').isVisible(), 'Auswahl bleibt an ihrem Platz, auch mit nur einer Szene (ruhige Leiste)');
   await page.click('[data-add="h"]');
   await page.click('#scAdd');
   let z = await zustand();
   assert.deepStrictEqual([z.cur, z.namen.length, z.els], [1, 2, [1, 0]]);
   assert.strictEqual(z.namen[1], 'Szene 2');
-  assert.ok(await page.locator('#scSel').isVisible());
+  assert.ok(await page.locator('#scBtn').isVisible());
   assert.match(await page.textContent('#side'), /Abschnitt 2 von 2/);
   await page.click('[data-add="p"]'); await page.click('[data-add="box"]');
   await page.fill('#docName', 'Galerie'); await page.locator('#docName').dispatchEvent('change');
   // zurück zu Szene 1: Verlauf beginnt neu, Rückgängig verändert Szene 2 nicht
-  await page.selectOption('#scSel', '0');
+  await page.click('#scBtn'); await page.click('#scPop [data-i="0"]');
   z = await zustand();
   assert.deepStrictEqual([z.cur, z.els, z.hist], [0, [1, 2], 0]);
   assert.strictEqual(z.namen[1], 'Galerie');
-  assert.match(await page.locator('#scSel option').nth(1).textContent(), /^2\. Galerie$/);
+  await page.click('#scBtn');
+  assert.match(await page.locator('#scPop [data-i="1"]').textContent(), /^2.*Galerie.*Szene · 2 Elemente$/);
+  await page.keyboard.press('Escape');
+  assert.strictEqual(await page.locator('#scPop').count(), 0);
   assert.strictEqual(await page.locator('#undo').isDisabled(), true);
   assert.strictEqual(await page.locator('.el').count(), 1);
-  await page.selectOption('#scSel', '1');
+  await page.click('#scBtn'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
+  assert.match(await page.textContent('#scBtn'), /^2\.Galerie$/);
   assert.strictEqual(await page.locator('.el').count(), 2);
   assert.deepStrictEqual(E.fehler, []);
 });

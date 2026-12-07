@@ -22,7 +22,14 @@ body{background:var(--bg);color:var(--ink);font:14px/1.4 "Instrument Sans",syste
 .top{grid-area:top;display:grid;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);container-type:inline-size}
 .top .zeile{display:flex;flex-wrap:nowrap;align-items:center;gap:14px;min-width:0;overflow-x:auto;scrollbar-width:none}.top .zeile::-webkit-scrollbar{display:none}
 .top .grp,.top .seg,.top .brand{flex:none;flex-wrap:nowrap}
-#abschnitt{gap:8px}#scSel{width:230px;text-overflow:ellipsis}@container (max-width:1180px){#scSel{width:170px}}
+#abschnitt{gap:8px}#scBtn{width:230px;justify-content:flex-start;gap:8px;padding:0 10px}@container (max-width:1180px){#scBtn{width:170px}}
+#scBtn .scnr{font-size:12px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}#scBtn .scnm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}#scBtn .i{flex:none;width:14px;height:14px;color:var(--mute)}#scBtn[aria-expanded="true"]{border-color:var(--sel)}
+.scpop{position:fixed;z-index:105;width:320px;max-height:min(70vh,520px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:6px;display:grid;gap:2px}
+.scpop .scgh{font-size:12px;font-weight:600;color:var(--mute);padding:8px 10px 4px;display:flex;gap:6px;align-items:center}.scpop .scgh:not(:first-child){border-top:1px solid var(--line);margin-top:4px;padding-top:10px}
+.scpop [role=option]{display:grid;grid-template-columns:22px 18px 1fr auto;align-items:center;gap:8px;height:auto;min-height:40px;padding:6px 10px;border:0;background:none;text-align:left;border-radius:8px;justify-content:stretch}
+.scpop [role=option]:hover,.scpop [role=option]:focus-visible{background:var(--soft)}.scpop [role=option][aria-selected="true"]{background:color-mix(in srgb,var(--sel) 12%,var(--bg))}
+.scpop .n{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;text-align:right}.scpop .t{display:grid;min-width:0}.scpop .t b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.scpop .t small{font-size:12px;color:var(--mute)}.scpop .ok{color:var(--sel);width:16px;height:16px}
+.scpop .scfuss{display:flex;gap:6px;border-top:1px solid var(--line);margin-top:4px;padding:8px 4px 2px}.scpop .scfuss button{flex:1;height:32px;font-size:13px}
 #ver{min-width:9.5em;text-align:left}#ver[hidden]{display:inline-block;visibility:hidden}
 #abschnitt,#scGrp{flex:0 1 auto;min-width:0}.seitelbl{flex:0 1 170px;min-width:0}
 @container (max-width:1360px){#adds .lbl{display:none}#adds button{padding-inline:9px}}
@@ -54,8 +61,10 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .el:hover{outline:calc(1px/var(--z)) solid var(--sel)}
 .el[contenteditable],.el [contenteditable]{cursor:text;user-select:text;-webkit-user-select:text;outline:calc(2px/var(--z)) solid var(--key)}
 .el.unsicht{pointer-events:none}.tn.eb{gap:4px}.tn.eb .tz{border:0;background:none;color:var(--mute);width:16px;padding:0;cursor:pointer;font-size:12px}.tn.eb .tzl{display:inline-block;width:16px;flex:none}.tn.eb .ebn{overflow:hidden;text-overflow:ellipsis;flex:1}.tn.eb .fa-i{flex:none;color:var(--sel)}.ebin{font:inherit;width:100%;padding:1px 4px;border:1px solid var(--sel);border-radius:4px;background:var(--bg);color:var(--ink)}.leerbild{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;height:100%;border:calc(2px/var(--z)) dashed #9aa0a8;background:#eef0f3;color:#5c6270;cursor:pointer;font-size:calc(14px/var(--z,1))}.leerbild .i{width:calc(32px/var(--z));height:calc(32px/var(--z))}.el.dropziel{outline:calc(3px/var(--z)) solid var(--sel)}
-/* ZUS-61: Lineale kleben per CSS (sticky) am Rand der Fläche, damit sie beim Scrollen nicht nachziehen */
-.lin{position:sticky;z-index:5;background:var(--bg);color:var(--mute);font-size:10px;overflow:hidden;user-select:none;box-sizing:border-box}.lin.lo{top:0;margin-top:-22px;height:22px;z-index:6;border-bottom:1px solid var(--line);cursor:row-resize}.lin.ll{left:0;margin-left:-22px;width:22px;border-right:1px solid var(--line);cursor:col-resize}
+/* ZUS-61, Momo nach Beta 10: Lineale stehen fest am Rand der Ansicht (wie in Grafikprogrammen), die Skala läuft beim Scrollen mit */
+.linr{grid-area:stage;position:relative;pointer-events:none;z-index:5;overflow:hidden;min-width:0;min-height:0}
+.lin{position:absolute;pointer-events:auto;background:var(--bg);color:var(--mute);font-size:10px;overflow:hidden;user-select:none;box-sizing:border-box}.lin.lo{top:0;left:22px;height:22px;border-bottom:1px solid var(--line);cursor:row-resize}.lin.ll{left:0;top:22px;width:22px;border-right:1px solid var(--line);cursor:col-resize}.lin.le{left:0;top:0;width:22px;height:22px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);pointer-events:none}
+.ll i.lvh{position:absolute;left:0;right:0;background:color-mix(in srgb,var(--key) 16%,transparent);border-top:1px solid var(--key);border-bottom:1px solid var(--key);pointer-events:none}
 body.hlzieht,body.hlzieht *{cursor:var(--hlc)!important;user-select:none}
 .lin b{position:absolute;background:var(--mute)}.lo b{bottom:0;width:1px}.ll b{right:0;height:1px}.lin span{position:absolute;line-height:1}.lo span{top:2px}.ll span{left:2px;writing-mode:vertical-rl;transform:rotate(180deg)}
 .hl{position:absolute;z-index:99996;background:#00b3d6}.hl.v{top:-100000px;bottom:-100000px;width:calc(1px/var(--z));cursor:col-resize}.hl.h{left:-100000px;right:-100000px;height:calc(1px/var(--z));cursor:row-resize}.hl::before{content:'';position:absolute;inset:calc(-4px/var(--z))}
@@ -106,6 +115,11 @@ body.hlzieht,body.hlzieht *{cursor:var(--hlc)!important;user-select:none}
 .chk input{width:18px;height:18px;accent-color:var(--sel)}
 .seitelbl{font-size:12px;color:var(--mute);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .start{position:fixed;inset:0;z-index:110;background:var(--bg);overflow:auto}.stin{max-width:980px;margin:0 auto;padding:28px 24px 40px;display:grid;gap:14px}.sthd{display:flex;align-items:center;justify-content:space-between}.sthd h2{margin:0;font-size:22px}.stak{display:flex;flex-wrap:wrap;gap:8px}.start h3{margin:10px 0 0;font-size:14px;color:var(--mute)}.stkarten{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}.stk{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:8px;align-content:start}.stk.on{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel)}.stk h4{margin:0;font-size:15px}.stk .tip{margin:0}.stsz{display:grid;gap:4px}.stsz button{text-align:left;justify-content:flex-start;gap:8px}.stsz button span{color:var(--mute);min-width:18px}.stsz button[aria-current]{background:color-mix(in srgb,var(--sel) 14%,var(--bg))}.stzl{display:grid;gap:6px}.stzl button{display:grid;justify-items:start;text-align:left;height:auto;padding:8px 12px;gap:2px}.stzl span{font-size:12px;color:var(--mute)}
+.start .tg{font-size:12px;font-weight:400;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 5px;white-space:nowrap}.stwkopf{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.stwkopf h3{margin:0}.stweb{display:grid;gap:14px}.stsite{display:grid;gap:10px}.stsite h4{margin:0;font-size:15px;display:flex;gap:8px;align-items:center}
+.stseiten{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.stp{display:grid;grid-template-rows:auto auto auto 1fr;justify-items:start;align-content:start;text-align:left;height:auto;padding:0 0 12px;gap:4px;overflow:hidden;border-radius:12px;margin-left:calc(var(--tiefe,0)*14px)}
+.stp>b,.stp>.tip,.stp>.stmk{margin:0 12px}.stp>b{font-size:14px}.stp .tip{margin-top:0;margin-bottom:0;font-size:13px}.stmk{display:flex;flex-wrap:wrap;gap:4px}.stp.on{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel)}
+.stbild{position:relative;width:100%;aspect-ratio:16/10;background:var(--board);border-bottom:1px solid var(--line);display:grid;place-items:center;overflow:hidden;margin-bottom:6px}.stbild i{font-style:normal;font-size:40px;font-weight:600;color:var(--mute)}.stbild img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
+.spd{display:grid;gap:8px}.spd button{display:flex;align-items:flex-start;gap:12px;height:auto;padding:10px 14px;text-align:left;justify-content:flex-start}.spd button span{display:grid;gap:2px}.spd small{font-size:13px;color:var(--mute);font-weight:400}.spd button.pri small{color:color-mix(in srgb,#fff 82%,transparent)}.spd kbd{font:600 13px/20px inherit;min-width:22px;text-align:center;border:1px solid currentColor;border-radius:5px;opacity:.7}
 .tip{font-size:13px;color:var(--mute);margin:0}
 h3.sub{font-size:14px;font-weight:600;margin:20px 0 4px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -168,7 +182,7 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select,[contentedi
 .mbox.big{width:100%;height:100%}
 .el.t-wp .wpf{display:block;width:100%;height:100%;border:0;pointer-events:none;background:transparent}
 .wpbox{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0;width:100%;height:100%;min-height:0;justify-self:stretch}
-.wpbox .wped{overflow:auto;background:#fff;min-height:0}.wpbox .wpinsp{overflow:auto;border-left:1px solid var(--line);background:var(--bg);min-height:0}
+.wpbox .wped{overflow:auto;background:#fff;min-height:0}.wpbox .wpseite{overflow:auto;border-left:1px solid var(--line);background:var(--bg);min-height:0;padding:8px}.wpbox .wpseite .plg-leiste:empty{display:none}.wpbox .wpseite .plg-leiste{margin-bottom:8px}
 .mhd{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
 .mhd h2{font-size:18px;margin:0;flex:1}
 .mbd{overflow:auto;padding:16px;display:grid;gap:12px;align-content:start}
@@ -193,7 +207,28 @@ body{overflow:auto}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 .plg-root{--wp-admin-theme-color:#3858e9;--wp-admin-theme-color--rgb:56,88,233;--wp-admin-theme-color-darker-10:#2145e6;--wp-admin-theme-color-darker-20:#183ad6;--wp-admin-border-width-focus:2px}
 .plg-root .plg-flaeche{padding:24px 32px 64px;font:16px/1.6 system-ui,sans-serif;color:#1d1f24;min-height:240px}
+.plg-root .plg-flaeche.plg-mit-rahmen{padding:0;min-height:0}.plg-mit-rahmen iframe{display:block;border:0}
 .plg-insp{overflow-x:hidden;max-width:100%}.plg-insp .block-editor-block-inspector{background:transparent}
+/* Ein Editor (Momo): Leiste und Einstellungen des Block-Editors im Stil der App */
+.plg-root,.components-popover,.components-modal__screen-overlay,.components-popover__fallback-container{color-scheme:light}
+.plg-insp,.plg-leiste,.plg-insp :is(button,input,select,textarea,label,h2,h3,p,.components-base-control,.components-panel__body-title),.plg-leiste button{font-family:"Instrument Sans",system-ui,sans-serif}
+.plg-insp{color:#15171c;background:#fff;border-radius:8px}.plg-insp:empty{display:none}
+.plg-insp .block-editor-block-card{padding:4px 0 12px}.plg-insp .block-editor-block-card__title{font-size:14px}
+.plg-insp .components-panel__body{border-color:#dcdad5}.plg-insp .components-panel__body-title button{font-size:13px;font-weight:600}
+#gbLeisteSec:not(:has(.block-editor-block-toolbar)){display:none}
+.plg-leiste{color:#15171c;background:#fff;border-radius:8px;padding:4px}
+.plg-leiste :is(.block-editor-block-contextual-toolbar,.components-accessible-toolbar,.block-editor-block-toolbar){background:transparent!important;border:0!important}
+.plg-leiste .block-editor-block-toolbar{flex-wrap:wrap;border:0;overflow:visible;row-gap:2px}
+.plg-leiste :is(.components-toolbar-group,.components-toolbar){border:0!important;background:none;min-height:0}
+.plg-leiste .block-editor-block-toolbar .components-button{border-radius:6px}
+.components-popover__content,.components-modal__frame{background:#fff;color:#15171c}
+.bw{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}#bwListe h3{margin:12px 0 4px}#bwListe{max-height:60vh;overflow:auto}
+/* Dunkel: Gutenberg kennt keinen Dark Mode. Die Flächen werden als Ganzes umgekehrt (hell wird dunkel), Farbfelder und Bilder wieder zurück */
+:root[data-theme=dark] :is(.plg-insp,.plg-leiste,.components-popover:not(.block-editor-block-list__block-popover),.components-modal__frame){filter:invert(1) hue-rotate(180deg);background:#e7e6e3}
+:root[data-theme=dark] :is(.plg-insp,.plg-leiste,.components-popover,.components-modal__frame) :is(img,video,.components-circular-option-picker__option,.component-color-indicator,.components-color-palette__custom-color-button,.block-editor-duotone-control__unset-indicator,.components-duotone-picker__color-indicator){filter:invert(1) hue-rotate(180deg)}
+@media (prefers-color-scheme:dark){
+:root:not([data-theme=light]) :is(.plg-insp,.plg-leiste,.components-popover:not(.block-editor-block-list__block-popover),.components-modal__frame){filter:invert(1) hue-rotate(180deg);background:#e7e6e3}
+:root:not([data-theme=light]) :is(.plg-insp,.plg-leiste,.components-popover,.components-modal__frame) :is(img,video,.components-circular-option-picker__option,.component-color-indicator,.components-color-palette__custom-color-button,.block-editor-duotone-control__unset-indicator,.components-duotone-picker__color-indicator){filter:invert(1) hue-rotate(180deg)}}
 </style>
 </head>
 <body>
@@ -201,19 +236,20 @@ body{overflow:auto}
 <header class="top">
   <!-- Zeile 1: Projekt, Abschnitt, Ansicht, Senden. Feste Reihenfolge, nichts bricht um (bei wenig Platz verschwinden nur Beschriftungen) -->
   <div class="zeile">
-  <div class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="6" fill="#15171c" stroke="var(--line)" stroke-width="1"/><path d="M6 18h14" stroke="#fff" stroke-width="1.6"/><path d="M9 14.5l3.5 3.5L9 21.5 5.5 18z" fill="#ff5b2e"/><path d="M18 4.5l3 3-3 3-3-3z" fill="#2f5bff"/></svg><button class="ic" id="home" title="Startbildschirm: Seiten und Szenen (Umschalt+Cmd/Strg+H)" aria-label="Startbildschirm"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button><input id="docName" aria-label="Projektname" value="Website Planer"><button id="ver" class="app-only lnk" title="Was ist neu?" aria-label="Version und Neuigkeiten" hidden></button></div>
+  <div class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="6" fill="#15171c" stroke="var(--line)" stroke-width="1"/><path d="M6 18h14" stroke="#fff" stroke-width="1.6"/><path d="M9 14.5l3.5 3.5L9 21.5 5.5 18z" fill="#ff5b2e"/><path d="M18 4.5l3 3-3 3-3-3z" fill="#2f5bff"/></svg><button class="ic" id="home" title="Startbildschirm: alle Seiten deiner Websites (Umschalt+Cmd/Strg+H)" aria-label="Startbildschirm"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button><input id="docName" aria-label="Projektname" value="Website Planer"><button id="ver" class="app-only lnk" title="Was ist neu?" aria-label="Version und Neuigkeiten" hidden></button></div>
   <div class="grp" id="abschnitt"><div class="seg" role="group" aria-label="Abschnitt" id="modus" title="Frei: Elemente frei platzieren und per Scroll animieren. Fluss: normale WordPress-Blöcke untereinander, ohne Zusatz-Code."><button data-modus="frei" aria-pressed="true">Frei</button><button data-modus="fluss" aria-pressed="false">Fluss</button></div>
-  <div class="grp" id="scGrp"><select id="scSel" aria-label="Szene"></select><button class="ic" id="scAdd" title="Szene hinzufügen" aria-label="Szene hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><span id="seiteLbl" class="seitelbl"></span></div></div>
+  <div class="grp" id="scGrp"><button id="scBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Szene wählen" title="Szene wählen"><span class="scnr"></span><span class="scnm"></span><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><button class="ic" id="scAdd" title="Szene hinzufügen" aria-label="Szene hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><span id="seiteLbl" class="seitelbl"></span></div></div>
   <div class="sp"></div>
   <div class="seg" role="group" aria-label="Ansicht">
     <button id="bpD" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg><span class="lbl">Desktop</span></button>
+    <button id="bpT" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><rect x="4.5" y="2.5" width="15" height="19" rx="2"/><path d="M11 18.5h2"/></svg><span class="lbl">Tablet</span></button>
     <button id="bpM" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><span class="lbl">Mobil</span></button>
   </div>
   <div class="grp" id="aktionen">
-    <button id="openWp" class="app-only"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5 9l4 10 3-8 3 8 4-10"/></svg><span class="lbl">WordPress</span></button>
     <button id="openPv"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl">Vorschau</span></button>
-    <button id="openIm"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg><span class="lbl">Import</span></button>
-    <button id="openEx" class="pri"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 19h16"/></svg><span class="lbl">Export für WordPress</span></button>
+    <button id="openSp" class="app-only pri" title="Speichern: Website, veröffentlichen oder lokal (Cmd/Strg+S)"><svg class="i" viewBox="0 0 24 24"><path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 1-2z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="8" rx="1"/></svg><span class="lbl">Speichern</span></button>
+    <button id="openIm" class="web-only"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg><span class="lbl">Import</span></button>
+    <button id="openEx" class="pri web-only"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 19h16"/></svg><span class="lbl">Export für WordPress</span></button>
   </div>
   </div>
   <!-- Zeile 2: Werkzeuge links, Zoom und Verlauf rechts -->
@@ -244,6 +280,7 @@ body{overflow:auto}
   <div class="sizer" id="sizer"><div class="canvas" id="canvas"></div></div>
   <p class="note" id="note">Beispielinhalt: Keramik-Werkstatt. Doppelklick bearbeitet Text, Alt-Taste schaltet das Raster aus.</p>
 </main>
+<div class="linr" id="linR" hidden></div>
 
 <aside class="side" id="side" aria-label="Eigenschaften"></aside>
 <div class="split v" id="splitV" role="separator" aria-orientation="vertical" aria-label="Breite der Eigenschaften ändern" title="Ziehen: Breite ändern, Doppelklick: zurücksetzen"></div>
@@ -254,7 +291,7 @@ body{overflow:auto}
     <button class="ic" id="play" title="Scroll abspielen" aria-label="Abspielen"><svg class="i" viewBox="0 0 24 24" id="playIc"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg></button>
     <output id="pOut" class="sr">Scroll 0 %</output>
     <label class="pin" title="Abspielkopf in px Scroll ab Szenenanfang (Alt+Pfeil hoch/runter bewegt ihn, Umschalt: eine Bildschirmhöhe)">Scroll <input id="pIn" type="number" min="0" step="10" value="0" aria-label="Abspielkopf in px"> px<span id="pMob"></span></label>
-    <label class="pin" title="Angenommene Bildschirmhöhe der Szene: Rahmen auf der Fläche, 100vh-Marken in der Timeline, Einheit vh">Bildschirm <input id="vhIn" type="number" min="300" max="3000" step="10" value="800" aria-label="Bildschirmhöhe in px"> px</label>
+    <label class="pin" id="vhLab" title="So hoch ist 100vh im Editor (angenommene Bildschirmhöhe): Rahmen auf der Fläche, 100vh-Marken in der Timeline, Größen in vh. Auf der Website gilt die echte Fensterhöhe, Elemente darunter rutschen mit.">100vh = <input id="vhIn" type="number" min="300" max="3000" step="10" value="800" aria-label="Bildschirmhöhe in px"> px</label>
     <button id="kfAdd" title="Keyframe am Abspielkopf setzen (K)"><svg class="i" viewBox="0 0 24 24"><path d="M12 4l8 8-8 8-8-8z"/></svg>Keyframe setzen</button>
     <select id="preset" aria-label="Animations-Vorlage"><option value="">Vorlage anwenden …</option></select>
     <label class="chk"><input type="checkbox" id="showAnim" checked>Animation auf der Fläche zeigen</label>
@@ -580,7 +617,8 @@ body{overflow:auto}
 						mk.appendChild( k ); defs.appendChild( mk ); f.setAttribute( 'mask', 'url(#' + id + ')' );
 					}
 				}
-				f.setAttribute( 'pathLength', '1' );
+				// ZUS-100: Klasse zgp trägt die Strich-Regel (Attribut-Selektoren lässt der CSS-Filter des Plugins nicht durch)
+				f.setAttribute( 'pathLength', '1' ); f.classList.add( 'zgp' );
 			}
 			var st = bild.querySelectorAll( 'style,script' );
 			for ( i = 0; i < st.length; i++ ) st[ i ].parentNode.removeChild( st[ i ] );
@@ -630,23 +668,98 @@ function plFx(n,v,u){
   if(m)L.push([m,'border-radius',L[4][2]]);
   for(i=0;L.length>i;i++){x=L[i];if(x[2]!=null){x[0].style.setProperty(x[1],x[2],'important');x[0]['_fx'+x[1]]=1}else if(x[0]['_fx'+x[1]]){x[0].style.removeProperty(x[1]);x[0]['_fx'+x[1]]=0}}
 }
+/* ZUS-101: Fensterhöhe ohne Springen auf dem iPhone. window.innerHeight ändert sich bei jeder Bewegung der Adressleiste,
+   100lvh (groß) und 100svh (klein) bleiben gleich. Gemessen über zwei unsichtbare Hilfselemente, gemerkt in plVh.c;
+   neu gemessen nur bei resize. Ohne lvh/svh (alte Browser) gilt innerHeight. */
+function plVh(){var V=plVh.e,i=window.innerHeight,l,s;
+  if(!V){var b=document.body||document.documentElement,m=function(h){var d=document.createElement('div');d.setAttribute('aria-hidden','true');d.style.cssText='position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:'+h;b.appendChild(d);return d};
+    V=plVh.e={l:m('100lvh'),s:m('100svh')}}
+  l=V.l.offsetHeight;s=V.s.offsetHeight;if(l>0==false)l=i;if(s>0==false||s>l)s=l;
+  return plVh.c={l:l,s:s}
+}
+/* ZUS-100: Pfad zeichnen ohne pathLength. Safari wertet pathLength für stroke-dash nicht zuverlässig aus (Strich springt oder
+   fehlt auf dem iPhone). Deshalb echte Länge messen (--pl, Einheiten des SVG), pathLength entfernen, CSS rechnet mit --pl. */
+function plPfade(r){var l=r.querySelectorAll('[pathLength]'),i,f,L;
+  for(i=0;l.length>i;i++){f=l[i];L=0;try{L=f.getTotalLength()}catch(e){}
+    if(L>0){f.style.setProperty('--pl',L+'px');if(!f.classList.contains('zgm'))f.classList.add('zgp');f.removeAttribute('pathLength')}}
+}
 function plRun(sc,scroller){
   var D=JSON.parse(sc.querySelector('.pl-data').textContent),A=D.a,mode='d',u=1,raf=0,els={},Q={},M={},T0=0,PL=-1,VS=0;
   var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   for(var k in A){if(!/^[a-z0-9]+$/i.test(k))continue;var n=sc.querySelector('.pl-e'+k);if(n){els[k]=n;n._v=n.tagName=='VIDEO'?n:n.querySelector('video')}}
-  var bu=D.pin?sc.querySelector('.pl-buehne'):null;
+  var bu=D.pin?sc.querySelector('.pl-buehne'):null;plPfade(sc);
   /* Tablet (Momo nach Beta 9): Desktop nur, solange es höchstens auf 75 % schrumpft (sonst winzige Schrift), darunter die Handy-Ansicht.
      Die Handy-Ansicht wächst höchstens auf 140 % und steht dann mittig (Flächen über die volle Breite bleiben randlos) */
-  function size(){var w=sc.clientWidth;mode=D.bp>w||D.d.w*.75>w?'m':'d';var L=D[mode];u=mode=='d'?Math.min(w,L.w)/L.w:Math.min(w/L.w,1.4);
-    sc.classList.toggle('pl-m',mode=='m');sc.style.setProperty('--u',u+'px');
+  /* ZUS-101: HL = Fensterhöhe (lvh), HS = sicher sichtbare Höhe (svh); die Bühne zentriert in HS, damit nichts unter der Adressleiste liegt */
+  var HL=0,HS=0;
+  function hoehen(){if(scroller){HL=HS=scroller.clientHeight}else{var V=plVh();HL=V.l;HS=V.s}}
+  /* ZUS-104: Braucht Text auf der Website mehr Platz als im Editor (Theme-Schrift, größere Browserschrift, längere Übersetzung),
+     rücken die Elemente darunter nach: nur in derselben Spalte (waagerecht überlappend) und nur, wenn sie vorher ganz darunter
+     lagen (gewollte Überlappungen bleiben). Flächen, die den Text umschließen, wachsen mit. NZ = Zuwachs der Szene in Design-px. */
+  var NE=[],NZ=0,TS='';
+  function tSig(){var H=D.ht||{},q,n,o='';for(q in H){n=/^[a-z0-9]+$/i.test(q)?sc.querySelector('.pl-e'+q):null;if(n)o+=n.offsetHeight+','}return o}
+  function nach(){var E=D.doc&&D.doc.els,H=D.ht||{},i,j,e,o,g,t,n,dz,T=[],S={},G={},q,mi=mode=='d'?0:mode=='m'?1:2;NZ=0;
+    for(i=0;NE.length>i;i++){NE[i].style.removeProperty('margin-top');NE[i].style.removeProperty('height')}NE=[];
+    TS=tSig();if(!E||!E.length)return;
+    function nd(id){return /^[a-z0-9]+$/i.test(id)?sc.querySelector('.pl-e'+id):null}
+    for(i=0;E.length>i;i++){e=E[i];g=e[mode];if(!g||!H[e.id])continue;n=nd(e.id);if(!n)continue;
+      if(H[e.id][mi]==null)continue;dz=n.offsetHeight/u-H[e.id][mi];if(dz>2)T.push({id:e.id,x:g.x,y:g.y,w:g.w,h:H[e.id][mi],z:dz})}
+    for(i=0;T.length>i;i++){t=T[i];
+      for(j=0;E.length>j;j++){o=E[j];g=o[mode];if(!g||o.id==t.id)continue;
+        if(g.x+g.w>t.x+1==false||t.x+t.w>g.x+1==false)continue;
+        var oh=H[o.id]&&H[o.id][mi]!=null?H[o.id][mi]:g.h;
+        if(g.y>=t.y+t.h-1)S[o.id]=(S[o.id]||0)+t.z;
+        else if(o.type=='box'&&t.y>=g.y&&g.y+oh>=t.y+t.h-1)G[o.id]=(G[o.id]||0)+t.z}}
+    for(q in S){n=nd(q);if(n){n.style.setProperty('margin-top',S[q]*u+'px','important');NE.push(n);if(S[q]>NZ)NZ=S[q]}}
+    for(q in G){n=nd(q);if(n){g=null;for(j=0;E.length>j;j++){if(E[j].id==q)g=E[j][mode]}
+      if(g){n.style.setProperty('height',(g.h+G[q])*u+'px','important');NE.push(n)}}}
+    for(i=0;T.length>i;i++){if(T[i].y+T[i].h+T[i].z-D[mode].h>NZ)NZ=T[i].y+T[i].h+T[i].z-D[mode].h}
+  }
+  function size(){hoehen();var w=sc.clientWidth;mode=D.bp>w||D.d.w*.75>w?'m':'d';
+    /* ZUS-105: mit Tablet-Daten gilt ab 600 px die Tablet-Ansicht (wächst höchstens auf 120 %), darunter Handy */
+    if(mode=='m'&&D.t&&w>=600)mode='t';
+    var L=D[mode];u=mode=='d'?Math.min(w,L.w)/L.w:Math.min(w/L.w,mode=='t'?1.2:1.4);
+    sc.classList.toggle('pl-m',mode=='m');sc.classList.toggle('pl-t',mode=='t');sc.style.setProperty('--u',u+'px');
     sc.style.setProperty('--ox',Math.max(0,(w-L.w*u)/2)+'px');
-    if(bu){var vh=scroller?scroller.clientHeight:window.innerHeight;bu.style.height=vh+'px';sc.style.setProperty('--oy',Math.max(0,(vh-L.vh*u)/2)+'px');sc.style.height=Math.max(L.h*u,vh+1)+'px'}
-    else sc.style.height=(L.h*u)+'px';tick()}
-  function tick(){raf=0;if(rm)return;var r=sc.getBoundingClientRect(),top=r.top,vh=window.innerHeight;
+    nach();
+    if(bu){var vh=HL;bu.style.height=vh+'px';sc.style.setProperty('--oy',Math.max(0,(HS-L.vh*u)/2)+'px');sc.style.height=Math.max(L.h*u,vh+1)+'px'}
+    else sc.style.height=L.k?'calc('+((L.h+NZ)*u)+'px + var(--vhd)*'+L.k+')':((L.h+NZ)*u)+'px';cssAn();tick()}
+  /* nur echte Größenänderungen (Fenster, Drehen), nicht die Adressleiste: lvh/svh gleich und Breite gleich = nichts tun */
+  function vhZ(L){return L.k?L.k*((HL||window.innerHeight)/u-L.vh)/100:0}
+  var BW=0;function rs(){var a=HL,b=HS,w=sc.clientWidth;hoehen();if(HL!=a||HS!=b||w!=BW){BW=w;size()}}
+  /* ZUS-103: Browser-Animation. Kann der Browser Scroll-Zeitstrahlen (ViewTimeline: Chrome/Edge 115, Safari 26, Firefox 159),
+     laufen reine Scroll-Keyframes als Web-Animation am Zeitstrahl der Szene. Der Browser rechnet sie selbst (ohne Skript im
+     Scroll-Takt), das ruckelt auch auf dem iPhone nicht. Alles mit Zeit (fertig abspielen, einmal, Animationsgruppen), Gruppen,
+     Video und weitere Eigenschaften bleibt bei tick(). Eine Probe vergleicht den Fortschritt des Browsers mit dem eigenen;
+     weicht er ab, übernimmt wieder tick(). window.plNurJs schaltet die Browser-Animation ab. */
+  var CA=[],CE={},CP=0,VT=!rm&&!scroller&&!window.plNurJs&&typeof ViewTimeline=='function'&&!!sc.animate;
+  function pdOk(){var w=window;if(w.plPdOk==null){w.plPdOk=0;try{if(w.CSS&&CSS.registerProperty){CSS.registerProperty({name:'--pd',syntax:'\u003cnumber>',inherits:true,initialValue:'1'});w.plPdOk=1}}catch(e){w.plPdOk=e&&e.name=='InvalidModificationError'?1:0}}return w.plPdOk}
+  function kfOk(a,ks,k){var i,q,hd=0,ok={t:1,o:1,x:1,y:1,s:1,r:1,e:1,c:1,du:1,pin:1,d:1};
+    if(!ks||2>ks.length||a.sn||D.sn||a.on||D.on||a.ag||a.g||a.vk||els[k]._v)return false;
+    for(i=0;ks.length>i;i++){for(q in ks[i]){if(!ok[q])return false}if(ks[i].pin&&!bu)return false;if(ks[i].d!=null)hd++}
+    return !hd||(hd==ks.length&&pdOk())}
+  function ez(f){var c=f.c;if(c&&c.length==4)return 'cubic-bezier('+c.join(',')+')';return f.e==1?'cubic-bezier(0.333333,0,0.666667,1)':f.e==2?'cubic-bezier(0.333333,0.666667,0.666667,1)':f.e==3?'steps(1,end)':'linear'}
+  function fr(f,a,t,e){var o={offset:t,opacity:a.op!=null?f.o*a.op:f.o,transform:'translate('+(f.x*u)+'px,'+(f.y*u)+'px) scale('+f.s+') rotate('+f.r+'deg)',easing:e};if(f.d!=null)o['--pd']=f.d;return o}
+  function cssAus(){for(var i=0;CA.length>i;i++){try{CA[i].cancel()}catch(e){}}CA=[];CE={}}
+  function cssAn(){cssAus();CP=0;if(!VT)return;var L=D[mode],re='contain 100%',k,a,ks,i,F,n,an;
+    if(!bu){var sd=L.h+vhZ(L)-Math.max(L.vh,HL/u);if(sd>0==false)return;re='contain '+(sd*u)+'px'}
+    for(k in els){a=A[k];ks=a[mode];if(!kfOk(a,ks,k))continue;n=els[k];F=[];
+      if(ks[0].t>0)F.push(fr(ks[0],a,0,'linear'));
+      for(i=0;ks.length>i;i++)F.push(fr(ks[i],a,Math.max(0,Math.min(1,ks[i].t)),ez(ks[i])));
+      if(1>ks[ks.length-1].t)F.push(fr(ks[ks.length-1],a,1,'linear'));
+      try{an=n.animate(F,{timeline:new ViewTimeline({subject:sc,axis:'block'}),rangeStart:'contain 0%',rangeEnd:re,fill:'both',duration:'auto'})}catch(e){an=null}
+      if(!an)continue;CA.push(an);CE[k]=1;n.style.opacity='';n.style.transform='';n.style.removeProperty('--pd');plFx(n,null,u)}
+    CP=CA.length?12:0}
+  /* Probe: Fortschritt der ersten Browser-Animation gegen den eigenen (nur mitten in der Strecke aussagekräftig) */
+  function probe(p){if(!CP||p>.02==false||p>.98)return;var g=null;try{g=CA[0].effect.getComputedTiming().progress}catch(e){}
+    if(g==null){CP--;return}CP=0;if(Math.abs(g-p)>.02){VT=false;cssAus()}}
+  function tick(){raf=0;if(rm)return;var r=sc.getBoundingClientRect(),top=r.top,vh=HL||window.innerHeight;
     if(scroller){top-=scroller.getBoundingClientRect().top;vh=scroller.clientHeight}
     var span=r.height-vh,p=span>0?-top/span:(0>top?1:0);
     /* ZUS-22: ohne angeheftete Szene zählt die Timeline Design-px ab Szenenanfang (Strecke = Höhe minus angenommene Fensterhöhe); höhere Fenster stauchen, damit das Ende erreicht wird */
-    if(!bu){var L=D[mode],sd=L.h-Math.max(L.vh,vh/u);if(sd>0){span=sd*u;p=-top/span}}p=Math.max(0,Math.min(1,p));
+    /* vh-Elemente: echte Höhe = Design-Höhe plus k × (Fensterhöhe − angenommene Höhe)/100 */
+    if(!bu){var L=D[mode],sd=L.h+vhZ(L)-Math.max(L.vh,vh/u);if(sd>0){span=sd*u;p=-top/span}}p=Math.max(0,Math.min(1,p));
+    probe(p);
     var now=Date.now(),dt=T0?Math.min(64,now-T0):16,weiter=false,GV={};
     /* Scroll-Tempo (Anteil je ms), geglättet; ohne Scrollen klingt es ab */
     if(PL>=0)VS=VS*.6+Math.abs(p-PL)/dt*.4;PL=p;
@@ -664,6 +777,7 @@ function plRun(sc,scroller){
     /* ZUS-71: Gruppen-Animation spielt ebenfalls fertig ab (einmal je Bild und Gruppe) */
     function gWert(id){if(!(id in GV)){var G=D.g[id];GV[id]=G?plInterp(G[mode],ziel('g:'+id,G[mode],D.sn,D.on)):null}return GV[id]}
     for(var k in els){var a=A[k],ks=a[mode],o=0,i,sn=a.sn||D.sn,AG=a.ag&&D.ag&&D.ag[a.ag]?D.ag[a.ag][mode]:null;
+      if(CE[k])continue;
       /* ZUS-57: Animationsgruppe = alle Mitglieder halten an den gemeinsamen Keyframe-Zeitpunkten und spielen zusammen fertig ab */
       if(AG)sn=1;
       var q=ziel(k,AG||ks,sn,a.on||D.on),v=plInterp(ks,q),n=els[k],GL=a.g&&D.g?(typeof a.g=='string'?[a.g]:a.g):[],gi,gv,hatG=false;
@@ -689,8 +803,11 @@ function plRun(sc,scroller){
     if(t!=null&&vd.readyState>=1){vd._ziel=Math.max(0,Math.min(t,(vd.duration||1e9)-.05));plSeek(vd)}}
   function on(){if(!raf)raf=requestAnimationFrame(tick)}
   var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});
-  var ro=new ResizeObserver(size);ro.observe(sc);if(bu)window.addEventListener('resize',size);size();
-  return function(){tg.removeEventListener('scroll',on);ro.disconnect();cancelAnimationFrame(raf)};
+  var ro=new ResizeObserver(size);ro.observe(sc);window.addEventListener('resize',rs);size();BW=sc.clientWidth;
+  /* Schriften kommen oft später: dann nur neu rechnen, wenn sich eine Texthöhe wirklich geändert hat */
+  function fz(){if(tSig()!=TS)size()}
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fz);window.addEventListener('load',fz);
+  return function(){tg.removeEventListener('scroll',on);window.removeEventListener('resize',rs);ro.disconnect();cancelAnimationFrame(raf);cssAus()};
 }
 /* ZUS-45: Scroll-Animation eines normalen Blocks. m = Markierung (.pl-anim, JSON {k:[Keyframes]}), animiert wird das nächste Element.
    Fortschritt 0 = Block kommt unten ins Fenster, 1 = Block hat das Fenster oben verlassen (relativ zur eigenen Lage auf der Seite). */
@@ -700,35 +817,38 @@ function plTeile(m){
   var D,blk=m.parentNode,n=m.getAttribute('data-plb'),L=[],raf=0,id,i,q;
   try{D=JSON.parse(m.textContent||'{}')}catch(e){return function(){}}
   if(!blk||!n||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches))return function(){};
+  plPfade(blk);
   for(id in D){if(!Object.prototype.hasOwnProperty.call(D,id)||!/^[a-z0-9]+$/.test(id)||!D[id]||!D[id].length)continue;
     q=blk.querySelectorAll('.plb-'+n+'__'+id);for(i=0;q.length>i;i++)L.push([q[i],D[id]])}
-  function tick(){raf=0;var vh=window.innerHeight,j,el,op,top,p,v;
+  function tick(){raf=0;var vh=(plVh.c||plVh()).l,j,el,op,top,p,v;
     for(j=0;L.length>j;j++){el=L[j][0];op=el.offsetParent;top=(op?op.getBoundingClientRect().top+op.clientTop:0)+el.offsetTop;
       p=(vh-top)/Math.max(1,vh+el.offsetHeight);p=Math.max(0,Math.min(1,p));v=plInterp(L[j][1],p);
       el.style.opacity=v.o;el.style.transform='translate('+v.x+'px,'+v.y+'px) scale('+v.s+') rotate('+v.r+'deg)';if(v.d!=null)el.style.setProperty('--pd',v.d)}}
   function on(){if(!raf)raf=requestAnimationFrame(tick)}
-  window.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',on);tick();
-  return function(){window.removeEventListener('scroll',on);window.removeEventListener('resize',on);cancelAnimationFrame(raf)};
+  function rs(){plVh();on()}
+  window.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',rs);tick();
+  return function(){window.removeEventListener('scroll',on);window.removeEventListener('resize',rs);cancelAnimationFrame(raf)};
 }
 function plBlock(m,scroller){
   var D=JSON.parse(m.textContent||'{}'),k=D.k,n=m.nextElementSibling,raf=0;
   while(n&&n.tagName=='SCRIPT')n=n.nextElementSibling;
   if(!n||!k||!k.length)return function(){};
   if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return function(){};
-  function tick(){raf=0;var r=n.getBoundingClientRect(),top=r.top,vh=window.innerHeight;
-    if(scroller){top-=scroller.getBoundingClientRect().top;vh=scroller.clientHeight}
+  function tick(){raf=0;var r=n.getBoundingClientRect(),top=r.top,vh;
+    if(scroller){top-=scroller.getBoundingClientRect().top;vh=scroller.clientHeight}else vh=(plVh.c||plVh()).l;
     var p=(vh-top)/Math.max(1,vh+r.height);p=Math.max(0,Math.min(1,p));var v=plInterp(k,p);
     n.style.opacity=v.o;n.style.transform='translate('+v.x+'px,'+v.y+'px) scale('+v.s+') rotate('+v.r+'deg)'}
   function on(){if(!raf)raf=requestAnimationFrame(tick)}
-  var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',on);tick();
-  return function(){tg.removeEventListener('scroll',on);window.removeEventListener('resize',on);cancelAnimationFrame(raf)};
+  function rs(){if(!scroller)plVh();on()}
+  var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',rs);tick();
+  return function(){tg.removeEventListener('scroll',on);window.removeEventListener('resize',rs);cancelAnimationFrame(raf)};
 }
 </script>
 <script>
 {
 const $=s=>document.querySelector(s);
 /* ZUS-66: angenommene Bildschirmhöhe Desktop je Szene einstellbar (doc.vh), Standard 800 px */
-const W={d:1280,m:390},VH={get d(){return typeof doc!=='undefined'&&doc&&doc.vh||800},m:760},BP=768,KEY='scrollplaner-v1';
+const W={d:1280,t:820,m:390},VH={get d(){return typeof doc!=='undefined'&&doc&&doc.vh||800},t:1000,m:760},BP=768,KT=820/1280,KEY='scrollplaner-v1';
 /* Erscheinungsbild (ZUS-06): wie System, Hell oder Dunkel; gemerkt im Browser-Speicher, in der App auch für Menüs und Dialoge */
 const THEMES={system:'wie System',light:'Hell',dark:'Dunkel'},TKEY='scrollplaner-theme';
 function setTheme(t,merken=true){if(!THEMES[t])t='system';const r=document.documentElement;if(t==='system')delete r.dataset.theme;else r.dataset.theme=t;
@@ -810,7 +930,7 @@ const grpIds=e=>{const a=grpAussen(e);return a?grpEls(a).map(x=>x.id):[]};
 const grpAnker=g=>g?grpEls(g.id).sort((x,y)=>x.d.y-y.d.y)[0]:null;
 /* ZUS-79: eigene Handy-Keyframes auch für Gruppen (g.kfm) */
 const gL=g=>bp==='m'&&g&&g.kfm?g.kfm:(g&&g.kf||[]);
-function grpKfs(g,b){const ks=g&&g.kf||[];if(b==='m'&&g&&g.kfm)return g.kfm;if(b==='d'||!ks.length)return ks;const z=zug(grpAnker(g),ks);
+function grpKfs(g,b){const ks=g&&g.kf||[];if(b==='m'&&g&&g.kfm)return g.kfm;if(b==='d'||!ks.length)return ks;if(b==='t')return ks.map(k=>({...k,x:Math.round(k.x*KT),y:Math.round(k.y*KT)}));const z=zug(grpAnker(g),ks);
   return ks.map(k=>({...k,t:r3(zuM(z,k.t)),x:Math.round(k.x*.6),y:Math.round(k.y*.6)}))}
 const grpShift=g=>bp==='m'&&g&&!g.kfm?zug(grpAnker(g),g.kf||[]):Z0;
 const elMitte=(e,b)=>{const g=e[b];return[r3(g.x+g.w/2),r3(g.y+hOf(e,b)/2)]};
@@ -876,10 +996,22 @@ const hOf=(e,b)=>isText(e)?textH(e,e[b].w,e[b].fs):e[b].h;
 const EINH={vw:b=>W[b],vh:b=>VH[b],'%w':b=>W[b],'%h':b=>HH(b)};
 function einh(e,b){const g=e&&e[b];if(!g)return;if(g.wu&&EINH[g.wu==='%'?'%w':g.wu])g.w=Math.max(8,Math.round(EINH[g.wu==='%'?'%w':g.wu](b)*g.wv/100));
   if(g.hu&&!isText(e)&&EINH[g.hu==='%'?'%h':g.hu])g.h=Math.max(8,Math.round(EINH[g.hu==='%'?'%h':g.hu](b)*g.hv/100))}
+/* Momo nach Beta 10: Höhe in vh schiebt alles darunter mit (wie im normalen Seitenfluss).
+   vhK = Summe der vh-Werte aller vh-Elemente, die oberhalb enden. Auf der Website wächst der Abstand um vhK × (1vh − angenommene Bildschirmhöhe/100) */
+const istVh=(o,b)=>!isText(o)&&!!(o[b]&&o[b].hu==='vh'&&o[b].hv>0);
+function vhK(e,b){const g=e&&e[b];if(!g||PIN())return 0;let k=0;doc.els.forEach(o=>{if(o!==e&&istVh(o,b)&&o[b].y+o[b].h<=g.y+1)k+=o[b].hv});return r3(k)}
+const vhKS=b=>PIN()?0:r3(doc.els.reduce((s,o)=>s+(istVh(o,b)?o[b].hv:0),0));
+/* Elemente ab Oberkante 'ab' um d px verschieben (samt ihrer Keyframes auf Desktop), Szene wächst mit */
+function vhSchub(b,ab,d,ohne){d=Math.round(d);if(!d||PIN())return;const wer=[];
+  doc.els.forEach(o=>{const q=o[b];if(o===ohne||!q||q.y<ab-1||(b==='m'&&o.mAuto))return;q.y=Math.round(q.y+d);wer.push(o)});
+  if(b!=='d')return;hoeheSetzen(Math.max(400,doc.h+d));const sp1=SP('d');
+  wer.forEach(o=>(o.kf||[]).forEach(k=>{k.t=r5(clamp(k.t+d/sp1,0,1))}))}
 const masz=(g,b)=>g[b+'u']?`${r3(g[b+'v'])}${g[b+'u']}`:String(Math.round(g[b]));
 /* Angeheftete Szene (ZUS-12): die Fläche ist ein Bildschirm, doc.h ist die Scrolldauer */
 const PIN=()=>!!(doc&&doc.pin);
-const HH=b=>PIN()?VH[b]:b==='d'?doc.h:doc.mh;
+/* ZUS-105: Wer in Mobil oder Tablet etwas von Hand ändert, schaltet dort „Automatisch platzieren“ für das Element aus */
+const autoAus=e=>{if(bp==='m')e.mAuto=false;else if(bp==='t')e.tAuto=false};
+const HH=b=>PIN()?VH[b]:b==='d'?doc.h:b==='t'?(doc.th||Math.round(doc.h*KT)):doc.mh;
 
 /* Mobil-Layout raten: Reihen erkennen, in eine Spalte stapeln, Hintergründe mitziehen */
 function guess(){
@@ -921,6 +1053,27 @@ function guess(){
   const s0=spM(),eig=[...els,...(doc.gruppen||[])].filter(e=>e.kfm&&e.kfm.length);
   doc.mh=PIN()?doc.h:Math.ceil(Math.max(mh+48,mobilBedarf()>=0?VH.m+mobilBedarf():0));
   const s1=spM();if(s0>1&&s1!==s0&&!PIN())eig.forEach(e=>e.kfm.forEach(k=>{if(k.t<.999)k.t=Math.min(1,Math.round(k.t*s0/s1*1e5)/1e5)}));
+  guessT();
+}
+/* ZUS-105: Tablet (820 px) automatisch aus Desktop: Lage und Größe im Verhältnis 820/1280, Schrift höchstens auf 80 % verkleinert
+   (sonst zu klein zum Lesen). Text, der dadurch höher wird, schiebt Elemente darunter in derselben Spalte nach, Flächen um den Text
+   wachsen mit. Von Hand platzierte Elemente (tAuto false) bleiben, wo sie sind. Die Tablet-Höhe hält die Scroll-Strecke im Verhältnis. */
+function guessT(){
+  const els=doc.els,pos=new Map(),K=KT;
+  els.forEach(e=>{einh(e,'d');const g=e.d,full=g.x<=0&&g.x+g.w>=W.d;
+    const fs=isText(e)?Math.max(Math.round(g.fs*.8),Math.min(g.fs,16)):e.type==='btn'?Math.max(Math.round(g.fs*.85),Math.min(g.fs,14)):g.fs;
+    const h=e.type==='btn'?Math.max(Math.round(g.h*K),Math.min(g.h,40)):Math.round(g.h*K);
+    const t={x:full?0:Math.round(g.x*K),y:Math.round(g.y*K),w:full?W.t:Math.round(g.w*K),h,fs};
+    ['w','h'].forEach(b=>{if(g[b+'u']){t[b+'u']=g[b+'u'];t[b+'v']=g[b+'v']}});
+    if(e.tAuto===false&&e.t)pos.set(e.id,{...e.t,fest:1});else pos.set(e.id,t)});
+  const hT=e=>{const t=pos.get(e.id);return isText(e)?textH(e,t.w,t.fs):t.h};
+  const texte=els.filter(e=>isText(e)&&!pos.get(e.id).fest).sort((a,b)=>pos.get(a.id).y-pos.get(b.id).y);
+  texte.forEach(e=>{const t=pos.get(e.id),soll=Math.round(hOf(e,'d')*K),dz=hT(e)-soll;if(dz<=1)return;
+    els.forEach(o=>{if(o===e)return;const g=pos.get(o.id);if(g.fest||g.x+g.w<=t.x+1||t.x+t.w<=g.x+1)return;
+      if(g.y>=t.y+soll-1)g.y+=dz;else if(o.type==='box'&&t.y>=g.y&&g.y+g.h>=t.y+soll-1)g.h+=dz})});
+  let unten=0;
+  els.forEach(e=>{const p=pos.get(e.id);if(!p.fest){delete p.fest;e.t={...p};einh(e,'t')}unten=Math.max(unten,e.t.y+hOf(e,'t'))});
+  doc.th=PIN()?doc.h:Math.ceil(Math.max(unten+48,VH.t+spD()*K));
 }
 /* Wie viel Scroll-Strecke (px) braucht Mobil? Jede Bewegung behält ihre px-Länge und wandert mit dem Element (zOff).
    Keyframes „bis zum Szenenende“ (t ≥ 0,99) enden auf Mobil am Ende und verlängern nichts. */
@@ -945,7 +1098,7 @@ function zug(e,ks){if(!e||!e.m||PIN())return Z0;const sm=spM();return{f:spD()/sm
 const zuM=(z,t)=>clamp(t*z.f+z.s,0,1),vonM=(z,t)=>clamp((t-z.s)/z.f,0,1);
 const shift=e=>bp==='m'&&!e.kfm?zug(e):Z0;
 // ZUS-21: Keyframe-Werte direkt (sichtbare Lage auf der Fläche), gespeichert bleibt der Versatz zur Grundposition
-const kfF=e=>bp==='m'&&!(e&&e.kfm)?.6:1;
+const kfF=e=>bp==='t'?KT:bp==='m'&&!(e&&e.kfm)?.6:1;
 /* Eigene Handy-Keyframes (Häkchen je Element): e.kfm, t als Anteil der Mobil-Strecke, x/y direkt. Ohne kfm rechnet die App sie aus Desktop */
 const kfL=e=>bp==='m'&&e.kfm?e.kfm:e.kf;
 /* ZUS-80: weitere Eigenschaften im Keyframe. Sichtbar nur, was über „+ Eigenschaft“ dazugeholt wurde (e.kp) oder schon Werte hat.
@@ -983,7 +1136,7 @@ function mobilX(e,dx){const d=e.d,m=e.m||d,rd=W.d-d.w,rm=Math.max(0,W.m-m.w),ab=
   if(ab<0)return Math.round(Math.min(dx*.6,ab/Math.max(1,d.w)*m.w-m.x));
   if(ab>Math.max(0,rd))return Math.round(Math.max(dx*.6,rm+(ab-Math.max(0,rd))/Math.max(1,d.w)*m.w-m.x));
   return Math.round(clamp(m.x+dx*.6,Math.min(m.x,0),Math.max(m.x,rm))-m.x)}
-const kfsFor=(e,b)=>{if(b==='d')return e.kf;if(e.kfm)return e.kfm;const z=zug(e);return e.kf.map(k=>({...k,t:r3(zuM(z,k.t)),x:mobilX(e,k.x),y:Math.round(k.y*.6)}))};
+const kfsFor=(e,b)=>{if(b==='d')return e.kf;if(b==='t')return e.kf.map(k=>({...k,x:Math.round(k.x*KT),y:Math.round(k.y*KT)}));if(e.kfm)return e.kfm;const z=zug(e);return e.kf.map(k=>({...k,t:r3(zuM(z,k.t)),x:mobilX(e,k.x),y:Math.round(k.y*.6)}))};
 /* ZUS-40: Video im Modus Scroll ohne Videozeit-Keyframes: Anteil 0 bis 1 vom Eintreten unten bis zum Verlassen oben */
 function vidAuto(e,b){if(e.type!=='vid'||e.vmode!=='scroll'||!e.src||e.kf.some(k=>k.v!=null))return null;
   let a=0,t1=1;if(!PIN()){const V=VH.d,H=Math.max(doc.h,V+1),g=e.d;a=clamp((g.y-V)/(H-V),0,1);t1=a>0?Math.min(1,a+(g.h+V)/(H-V)):clamp((g.y+g.h)/(H-V),.1,1)}
@@ -1059,7 +1212,7 @@ function elHTML(e,i){
 function renderCanvas(){
   if(editing)return;
   if(FLOW())return renderFlow();
-  if(bp==='m')guess();else doc.els.forEach(e=>einh(e,'d'));
+  if(bp!=='d')guess();else doc.els.forEach(e=>einh(e,'d'));
   const w=W[bp],h=HH(bp),avail=stage.clientWidth-(innerWidth<860?32:64);
   z=zoomF?zoomF/100:Math.min(1,Math.max(.2,avail/w));
   canvas.style.cssText=`width:${w}px;height:${h}px;background:${doc.bg};transform:scale(${z});--z:${z}`;
@@ -1088,7 +1241,7 @@ function overlayHTML(){
   if(PIN())html+=`<div class="pinlbl">Angeheftet: Der Bildschirm steht, Scrollen spielt die Timeline ab (${px(P)} von ${doc.h} px)</div>`;
   else if($('#showAnim').checked){const vh=Math.min(VH[bp],h),top=P*(h-vh);
     /* ZUS-61: ganz oben steht die Beschriftung im Rahmen, sonst läge sie unter dem Lineal */
-    html+=`<div class="vpf" style="top:${top}px;height:${vh}px"><span${top*z<30?' class="in"':''}>Bildschirm bei ${px(P)} px Scroll</span></div>`}
+    html+=`<div class="vpf" style="top:${top}px;height:${vh}px"><span${top*z<30?' class="in"':''}>Bildschirm (100vh = ${VH[bp]} px) bei ${px(P)} px Scroll</span></div>`}
   if(lineal){const q=hlOf();html+=q.x.map((x,i)=>`<div class="hl v" data-hl="x" data-i="${i}" style="left:${x}px" title="Hilfslinie ${x} px (ins Lineal ziehen löscht)"></div>`).join('')+q.y.map((y,i)=>`<div class="hl h" data-hl="y" data-i="${i}" style="top:${y}px" title="Hilfslinie ${y} px (ins Lineal ziehen löscht)"></div>`).join('')}
   html+=guides.map(g=>g.x!=null?`<div class="guide v" style="left:${g.x}px"></div>`:`<div class="guide h" style="top:${g.y}px"></div>`).join('');
   if(drag&&drag.mode==='band'&&drag.moved){const b=drag.box;html+=`<div class="band" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px"></div>`}
@@ -1128,7 +1281,9 @@ const SP=b=>PIN()?doc.h:Math.max(1,HH(b)-Math.min(VH[b],HH(b))),px=t=>Math.round
 /* Höhe ändern: Keyframes behalten ihre px-Stelle */
 function hoeheSetzen(h){const s0=SP('d');doc.h=h;if(!PIN())guess();const s1=SP('d');if(s0!==s1)[...doc.els,...(doc.gruppen||[])].forEach(e=>(e.kf||[]).forEach(k=>{k.t=Math.min(1,Math.round(k.t*s0/s1*1e5)/1e5)}))}
 /* ZUS-66: Bildschirmhöhe ändern, Keyframes behalten ihre px-Stelle */
-function vhSetzen(v){const s0=SP('d');if(v===800)delete doc.vh;else doc.vh=v;guess();const s1=SP('d');if(s0!==s1&&!PIN())[...doc.els,...(doc.gruppen||[])].forEach(e=>(e.kf||[]).forEach(k=>{k.t=Math.min(1,Math.round(k.t*s0/s1*1e5)/1e5)}))}
+function vhSetzen(v){const a=VH.d,ks=PIN()?[]:doc.els.map(o=>[o,vhK(o,'d')]),kt=vhKS('d'),s0=SP('d');if(v===800)delete doc.vh;else doc.vh=v;
+  /* vh-Elemente wachsen, alles darunter rutscht mit (Keyframe-Zeiten bleiben an ihrer px-Stelle) */
+  if(kt&&v!==a){ks.forEach(([o,k])=>{if(k)o.d.y=Math.round(o.d.y+k*(v-a)/100)});doc.h=Math.max(400,Math.round(doc.h+kt*(v-a)/100))}doc.els.forEach(o=>einh(o,'d'));guess();const s1=SP('d');if(s0!==s1&&!PIN())[...doc.els,...(doc.gruppen||[])].forEach(e=>(e.kf||[]).forEach(k=>{k.t=Math.min(1,Math.round(k.t*s0/s1*1e5)/1e5)}))}
 const tlZu=new Set();
 /* ZUS-48: offene Kurven-Spuren (Element-IDs) */
 const kvAuf=new Set();
@@ -1164,9 +1319,9 @@ function renderTL(){
   tlg.innerHTML=`<div class="hd">Ebenen, unten liegt vorn</div><div class="ruler" data-r="1">${ticks}</div>${grows}${rows||'<p class="empty">Noch keine Elemente. Oben eine Überschrift, einen Text oder ein Bild hinzufügen.</p>'}<div class="ph" id="ph"></div>`;
   phPos();
 }
-function phPos(){const ph=$('#ph');if(ph)ph.style.left=`calc(180px + 8px + ${P} * (100% - 196px))`;$('#pOut').textContent=FLOW()?(GB?`Fortschritt ${Math.round(P*100)} %`:''):`Scroll ${px(P)} px`+(bp==='m'?' (Mobil)':'');
+function phPos(){const ph=$('#ph');if(ph)ph.style.left=`calc(180px + 8px + ${P} * (100% - 196px))`;$('#pOut').textContent=FLOW()?(GB?`Fortschritt ${Math.round(P*100)} %`:''):`Scroll ${px(P)} px`+(bp==='m'?' (Mobil)':bp==='t'?' (Tablet)':'');
   /* ZUS-62: Abspielkopf auch per Eingabe */
-  const pi=$('#pIn'),vi=$('#vhIn');pi.closest('.pin').hidden=FLOW();vi.closest('.pin').hidden=FLOW()||bp==='m'||PIN();if(document.activeElement!==pi){pi.value=px(P);pi.max=SP(bp)}$('#pMob').textContent=bp==='m'?' (Mobil)':'';if(document.activeElement!==vi)vi.value=VH.d}
+  const pi=$('#pIn'),vi=$('#vhIn');pi.closest('.pin').hidden=FLOW();vi.closest('.pin').hidden=FLOW()||PIN();vi.disabled=bp!=='d';vi.title=bp==='m'?'Auf dem Handy rechnet der Editor fest mit 760 px. Einstellen geht in der Desktop-Ansicht.':bp==='t'?'Auf dem Tablet rechnet der Editor fest mit 1000 px. Einstellen geht in der Desktop-Ansicht.':'';if(document.activeElement!==pi){pi.value=px(P);pi.max=SP(bp)}$('#pMob').textContent=bp==='m'?' (Mobil)':bp==='t'?' (Tablet)':'';if(document.activeElement!==vi)vi.value=VH[bp]}
 const label=e=>e.type==='wp'?wpTitel(e):e.type==='img'||e.type==='vid'?(e.alt||TYPES[e.type]):e.type==='box'?'Fläche '+(e.st.bg||''):(e.text||TYPES[e.type]).split('\n')[0].slice(0,40);
 /* ZUS-59: gewählter Keyframe gilt nur, solange der Abspielkopf auf ihm steht */
 /* ZUS-81: steht der Abspielkopf genau auf einem Keyframe des gewählten Elements, ist dieser Keyframe gewählt */
@@ -1325,8 +1480,8 @@ function renderPanel(){
   <label class="chk"><input type="checkbox" data-k="doc.on"${doc.on?' checked':''}>Nur einmal abspielen: Beim Hochscrollen läuft nichts zurück</label>
   ${doc.sn||doc.on?'<p class="tip">Wirkt in der Vorschau und auf der Website für die ganze Szene. Wird schnell gescrollt, läuft die Animation mindestens so schnell mit. Die Fläche zeigt weiter genau die Stelle am Abspielkopf.</p>':''}
   <p class="tip">${PIN()?`Die Szene bleibt stehen, solange du ${doc.h} px scrollst. In dieser Zeit läuft die Timeline von 0 bis 100 %, auch Videos per Scroll. Danach geht der normale Scroll weiter. Die Fläche ist ein Bildschirm (${W[bp]} × ${VH[bp]} px).`:'Angeheftet bleibt die Szene stehen, während gescrollt wird, und der Scroll spielt die Animation ab.'}</p>
-  <p class="tip">${PIN()?'':doc.els.length?`Mobil-Höhe ergibt sich automatisch: ${doc.mh} px.`:'Die Mobil-Höhe ergibt sich automatisch, sobald Elemente da sind.'}${PIN()?'':' '}Umschaltpunkt: unter ${W.d*.75} px Breite gilt die Mobil-Ansicht, damit die Schrift auf Tablets nicht winzig wird.</p></div>
-  <div class="sec"><h3>Mobil-Ansicht</h3><p class="tip">${doc.els.length?`${doc.els.filter(x=>!x.mAuto).length} von ${doc.els.length} Elementen sind von Hand platziert, der Rest wird geraten.`:'Die Mobil-Anordnung wird automatisch geraten. Verschiebst du ein Element in der Mobil-Ansicht, bleibt es dort, wo du es hinlegst.'}</p><button data-act="reguess">Alles neu raten lassen</button></div>
+  <p class="tip">${PIN()?'':doc.els.length?`Mobil-Höhe ergibt sich automatisch: ${doc.mh} px.`:'Die Mobil-Höhe ergibt sich automatisch, sobald Elemente da sind.'}${PIN()?'':' '}Umschaltpunkte: unter 600 px Breite gilt die Mobil-Ansicht, von 600 bis 959 px die Tablet-Ansicht, ab 960 px Desktop.</p></div>
+  <div class="sec"><h3>Mobil-Ansicht</h3><p class="tip">${doc.els.length?`${doc.els.filter(x=>!x.mAuto).length} von ${doc.els.length} Elementen sind von Hand platziert, der Rest wird geraten. Tablet wird aus dem Desktop berechnet, außer du änderst dort etwas von Hand.`:'Die Mobil-Anordnung wird automatisch geraten. Verschiebst du ein Element in der Mobil-Ansicht, bleibt es dort, wo du es hinlegst.'}</p><button data-act="reguess">Alles neu raten lassen</button></div>
   ${scSec()}
   <div class="sec"><h3>Projekt</h3><div class="r2"><button data-act="sample">Beispiel laden</button><button data-act="blank">Leere Szene</button></div><p class="tip">Wird automatisch in diesem Browser gespeichert.</p></div>`;return}
   const g=e[bp],st=e.st,txt=e.type!=='box'&&e.type!=='img'&&e.type!=='vid',fnt=txt;
@@ -1338,11 +1493,12 @@ function renderPanel(){
   if(e.type==='vid')h+=`<button data-act="vid">Video wählen …</button>${F('Beschreibung','alt',e.alt,'text')}${S('Wiedergabe','vmode',e.vmode,VMODE)}<p class="tip">Länge: ${e.dur?e.dur.toFixed(1).replace('.',',')+' s':'unbekannt'}.${e.vmode==='scroll'?' Die Videozeit stellst du in den Keyframes ein (Feld „Videozeit s“).':''}</p>${e.vmode==='scroll'?`<button data-act="scrub">Video über den Scroll-Weg abspielen</button><p class="tip">Für flüssiges Spulen das Video mit vielen Schlüsselbildern speichern, z.&nbsp;B. <code>ffmpeg -i in.mp4 -g 5 -an out.mp4</code></p>`:''}`;
   if(e.type==='wp')h+=`<button data-act="wpEdit">Block bearbeiten …</button><button data-act="wpFit">Höhe an Inhalt anpassen</button><p class="tip">${esc(wpTitel(e))}: ein normaler WordPress-Block, frei platziert. Doppelklick öffnet den Block-Editor. Lage und Animation stellst du hier ein wie bei jedem Element.</p>${gbHinweis(e.raw)?`<p class="gbhin">${esc(gbHinweis(e.raw))}</p>`:''}`;
   if(e.type==='box')h+=`<p class="tip">Farbfläche. Liegt sie hinter anderen Elementen, wird sie auf Mobil zum Abschnitts-Hintergrund.</p>`;
-  h+=`</div><div class="sec"><h3>Position ${bp==='d'?'Desktop':'Mobil'}</h3>`;
+  h+=`</div><div class="sec"><h3>Position ${bp==='d'?'Desktop':bp==='t'?'Tablet':'Mobil'}</h3>`;
+  if(bp==='t')h+=`<label class="chk"><input type="checkbox" data-k="tAuto" ${e.tAuto!==false?'checked':''}>Automatisch platzieren</label>${e.tAuto!==false?'<p class="tip">Lage aus dem Desktop berechnet. Verschiebst oder änderst du das Element hier, gilt für Tablets deine Lage.</p>':'<p class="tip">Von Hand platziert. Häkchen setzen, damit das Programm die Tablet-Lage wieder aus dem Desktop berechnet.</p>'}`;
   if(bp==='m')h+=`<label class="chk"><input type="checkbox" data-k="mAuto" ${e.mAuto?'checked':''}>Automatisch platzieren</label>${e.mAuto?'':'<p class="tip">Von Hand platziert. Häkchen setzen, damit das Programm die Position wieder rät.</p>'}`;
   if(kfL(e).length)h+=`<p class="tip">Grundposition ohne Animation. Die Keyframes sind Versatz dazu: Verschiebst du das Element, wandert die ganze Animation mit. Werte eines Keyframes änderst du, wenn er ausgewählt ist (Raute anklicken, Alt+Pfeil oder K).</p>`;
   if(bp==='d')h+=S('Am Rand festhalten','an',['l','r','s'].includes(e.an)?e.an:'c',[['c','Mitte, mit dem Inhalt'],['l','Linker Rand'],['r','Rechter Rand'],['s','Mitwachsen']])+`<p class="tip">Wirkt auf Bildschirmen breiter als ${W.d} px: links und rechts bleibt der Abstand zum Rand, mitwachsen wird breiter.</p>`;
-  h+=`<div class="r2">${F('X','g.x',Math.round(g.x))}${F('Y','g.y',Math.round(g.y))}${F('Breite','g.w',masz(g,'w'),'text','inputmode="decimal" title="px, vw oder %, z. B. 100vw"')}${isText(e)?`<label class="f"><span>Höhe (automatisch)</span><input value="${hOf(e,bp)}" disabled title="Ergibt sich aus Text und Breite"></label>`:F('Höhe','g.h',masz(g,'h'),'text','inputmode="decimal" title="px, vh oder %, z. B. 100vh"')}</div><p class="tip">Größen auch in vw, vh oder %, zum Beispiel 100vw und 100vh. Breite und Höhe ändern sich um die Mitte.</p></div><div class="sec"><h3>Stil</h3>`;
+  h+=`<div class="r2">${F('X','g.x',Math.round(g.x))}${F('Y','g.y',Math.round(g.y))}${F('Breite','g.w',masz(g,'w'),'text','inputmode="decimal" title="px, vw oder %, z. B. 100vw"')}${isText(e)?`<label class="f"><span>Höhe (automatisch)</span><input value="${hOf(e,bp)}" disabled title="Ergibt sich aus Text und Breite"></label>`:F('Höhe','g.h',masz(g,'h'),'text','inputmode="decimal" title="px, vh oder %, z. B. 100vh"')}</div><p class="tip">Größen auch in vw, vh oder %, zum Beispiel 100vw und 100vh. Breite und Höhe ändern sich um die Mitte.${g.hu==='vh'||g.wu==='vh'?` Im Editor ist 100vh = ${VH[bp]} px${bp==='d'&&!PIN()?' (einstellbar unten in der Timeline bei „100vh =“)':''}. Höhe in vh schiebt alles darunter mit.`:''}</p></div><div class="sec"><h3>Stil</h3>`;
   if(fnt)h+=`<div class="r2">${F('Schriftgröße','g.fs',g.fs,'number','min="6"')}${S('Stärke','st.fw',st.fw,[[400,'Normal'],[500,'Medium'],[600,'Halbfett'],[700,'Fett'],[800,'Extrafett']])}</div>${S('Schrift','st.ff',st.ff,Object.entries(FONTS).map(([k,v])=>[k,v[0]]))}`;
   if(isText(e))h+=`<div class="seg" role="group" aria-label="Ausrichtung">${[['left','Links'],['center','Mitte'],['right','Rechts']].map(([v,t])=>`<button data-al="${v}" aria-pressed="${st.al===v}">${t}</button>`).join('')}</div>`;
   h+=`<div class="r2">${fnt?F('Textfarbe','st.color',st.color,'color'):''}${e.type!=='img'&&e.type!=='vid'?F(isText(e)?'Hintergrund':'Farbe','st.bg',st.bg||'#ffffff','color'):''}${!isText(e)?F('Eckenradius','st.rad',st.rad,'number','min="0"'):''}${F('Drehung °','st.rot',st.rot||0,'number','step="1" min="-180" max="180"')}${F('Deckkraft %','st.op',Math.round((st.op??1)*100),'number','min="0" max="100" step="5"')}</div>`;
@@ -1378,7 +1534,7 @@ function ausrichten(a){const els=selIds().map(byId).filter(Boolean);if(!els.leng
   if(a[0]==='d'||a[0]==='g'){if(bx.length<3)return flash('Zum Verteilen mindestens drei Elemente oder Gruppen auswählen.');const H=a[1]==='h',ix=bx.map((_,i)=>i).sort((i,j)=>H?bx[i].x-bx[j].x:bx[i].y-bx[j].y),n=ix.length,A=bx[ix[0]],Z=bx[ix[n-1]];
     if(a[0]==='d'){const c0=H?A.x+A.w/2:A.y+A.h/2,c1=H?Z.x+Z.w/2:Z.y+Z.h/2;ix.forEach((i,j)=>{const q=bx[i],ist=H?q.x+q.w/2:q.y+q.h/2;d[i][H?0:1]=c0+(c1-c0)*j/(n-1)-ist})}
     else{const sum=ix.reduce((s2,i)=>s2+(H?bx[i].w:bx[i].h),0),gap=((H?Z.x+Z.w-A.x:Z.y+Z.h-A.y)-sum)/(n-1);let pos=H?A.x:A.y;ix.forEach(i=>{const q=bx[i];d[i][H?0:1]=pos-(H?q.x:q.y);pos+=(H?q.w:q.h)+gap})}}
-  units.forEach((u,i)=>{const[dx,dy]=d[i];if(!dx&&!dy)return;u.forEach(e=>{if(els.length===1&&kfAmKopf(e)){const f=kfF(e);selK.x=Math.round(selK.x+dx/f);selK.y=Math.round(selK.y+dy/f)}else{if(bp==='m')e.mAuto=false;e[bp].x=Math.round(e[bp].x+dx);e[bp].y=Math.round(e[bp].y+dy)}})});
+  units.forEach((u,i)=>{const[dx,dy]=d[i];if(!dx&&!dy)return;u.forEach(e=>{if(els.length===1&&kfAmKopf(e)){const f=kfF(e);selK.x=Math.round(selK.x+dx/f);selK.y=Math.round(selK.y+dy/f)}else{autoAus(e);e[bp].x=Math.round(e[bp].x+dx);e[bp].y=Math.round(e[bp].y+dy)}})});
   commit();renderAll()}
 function bildSec(e){const s=e.st,fx=s.fx??50,fy=s.fy??50;
   return `<h3>Fokuspunkt</h3><div class="fokus" data-fokus="1" title="Klicken setzt den Fokuspunkt"><img src="${esc(e.src)}" alt=""><i style="left:${fx}%;top:${fy}%"></i></div><div class="r3">${F('Fokus X %','st.fx',fx,'number','min="0" max="100" step="1"')}${F('Fokus Y %','st.fy',fy,'number','min="0" max="100" step="1"')}${F('Zoom im Rahmen %','st.iz',s.iz||100,'number','min="100" max="1000" step="5"')}</div><p class="tip">Ragt das Bild über den Rahmen hinaus, bleibt der Fokuspunkt sichtbar. Beim Hineinzoomen (hier oder im Keyframe „Bildzoom %“) ist er das Ziel.</p>`}
@@ -1422,6 +1578,7 @@ function renderPanelKF(){
   else if(selK&&kfL(e).includes(selK)){const k=selK,dk=kfDirekt(e,k);
     h+=`<div class="r3">${F('Zeitpunkt (px Scroll)','k.t',px(zuM(sh,k.t)),'number',`step="10" min="0" max="${SP(bp)}"`)}${F('Deckkraft %','k.o',dk.o,'number','min="0" max="100" step="5"')}${F('X','k.x',dk.x)}${F('Y','k.y',dk.y)}${F('Breite','k.w',dk.w,'number','min="1"')}${F('Höhe','k.h',dk.h,'number','min="1"')}${F('Drehung °','k.r',dk.r)}${e.type==='vid'&&e.vmode==='scroll'?F('Videozeit s','k.v',k.v??'','number','step="0.1" min="0"'):''}</div>${kpHTML(e,k)}
     ${S('Übergang zum nächsten','k.e',easeVal(k),easeOpts(k))}<button data-act="kurve">Kurve bearbeiten …</button>${doc.sn?F('Dauer bis zum nächsten Keyframe (s, leer = wie Szene)','k.du',k.du||'','number','step="0.1" min="0.05" max="60" placeholder="wie Szene"'):''}${PIN()?'':`<label class="chk"><input type="checkbox" data-k="k.pin"${k.pin?' checked':''}${e.kf.indexOf(k)<e.kf.length-1?'':' disabled'}>Im Bildschirm anheften bis zum nächsten Keyframe</label>${e.kf.indexOf(k)<e.kf.length-1?'':'<p class="tip">Zum Anheften braucht es einen späteren Keyframe, an dem das Element wieder normal mitscrollt.</p>'}`}<div class="r2"><button data-act="kfdel" class="dz">Keyframe löschen</button><button data-act="kfclear">Alle entfernen</button></div>`;
+    if(bp==='t')h+=`<p class="tip">Werte zeigen die Lage in der Tablet-Ansicht. Die Keyframes gelten wie am Desktop, die Bewegung im Tablet-Maßstab (64 %). Änderungen gelten für alle Ansichten.</p>`;
     if(bp==='m')h+=`<p class="tip">Werte zeigen die Lage in der Mobil-Ansicht. Die Zeit wird automatisch an die neue Position angepasst und die Bewegung auf 60 % verkleinert. Änderungen gelten für beide Ansichten.</p>`}
   else if(kfL(e).length)h+=`<button data-act="kfclear">Animation entfernen</button>`;
   box.innerHTML=h;
@@ -1445,15 +1602,16 @@ function setKey(k,t){
   if(a==='doc'){if(b==='h')return hoeheSetzen(Math.max(400,v));if(b==='sn'||b==='on'){if(v)doc[b]=true;else delete doc[b];return}doc[b]=b==='pin'?!!v:v;if(b==='pin')guess();return}
   if(!e)return;
   /* ZUS-59: Keyframes sind Versatz zur Grundposition und wandern mit. Breite und Höhe ändern sich um die Mitte (ZUS-60) */
-  if(a==='g'){if(bp==='m')e.mAuto=false;const g=e[bp];
-    if(b==='w'||b==='h'){const m=/^\s*(\d+(?:[.,]\d+)?)\s*(px|vw|vh|%)?\s*$/i.exec(String(t.value));if(!m)return;const n=parseFloat(m[1].replace(',','.')),u=(m[2]||'px').toLowerCase(),alt=b==='h'?hOf(e,bp):g.w;
+  if(a==='g'){autoAus(e);const g=e[bp];
+    if(b==='w'||b==='h'){const m=/^\s*(\d+(?:[.,]\d+)?)\s*(px|vw|vh|%)?\s*$/i.exec(String(t.value));if(!m)return;const n=parseFloat(m[1].replace(',','.')),u=(m[2]||'px').toLowerCase(),alt=b==='h'?hOf(e,bp):g.w;const warVh=g.hu==='vh',y0=g.y;
       if(u==='px'){g[b]=Math.max(8,n);delete g[b+'u'];delete g[b+'v']}else{g[b+'u']=u;g[b+'v']=n;einh(e,bp)}
-      const neu=b==='h'?hOf(e,bp):g.w;if(b==='w')g.x=u!=='px'&&u!=='vh'&&n>=100?0:Math.round(g.x-(neu-alt)/2);else g.y=Math.round(g.y-(neu-alt)/2);if(bp==='d')mcache.clear()}
+      const neu=b==='h'?hOf(e,bp):g.w;if(b==='w')g.x=u!=='px'&&u!=='vh'&&n>=100?0:Math.round(g.x-(neu-alt)/2);else if(!PIN()&&!isText(e)&&(u==='vh'||warVh)){g.y=y0;vhSchub(bp,y0+alt,neu-alt,e)}else g.y=Math.round(g.y-(neu-alt)/2);if(bp==='d')mcache.clear()}
     else g[b]=b==='fs'?Math.max(6,v):v;if(b==='fs'&&bp==='d')mcache.clear();return}
   if(a==='st'){if(b==='fx'||b==='fy'){e.st.fx=e.st.fx??50;e.st.fy=e.st.fy??50;e.st[b]=clamp(Math.round(v),0,100);return}if(b==='iz'){if(v>100)e.st.iz=clamp(v,100,1000);else delete e.st.iz;return}if(b==='ovo'){e.st.ovo=clamp(v,0,100);return}
     if(b==='op'){e.st.op=clamp(v/100,0,1);if(e.st.op>=1)delete e.st.op;return}e.st[b]=b==='rot'?wrapDeg(+v):b==='fw'||b==='rad'?+v:v;return}
   if(a==='vmode'){e.vmode=v;if(v!=='scroll')e.kf.forEach(k=>delete k.v);return}
   if(a==='mAuto'){e.mAuto=v;return}
+  if(a==='tAuto'){if(v)delete e.tAuto;else e.tAuto=false;return}
   if(a==='gkfmAuto'){const G=grpObj(selGruppe());if(!G)return;if(v)delete G.kfm;else if(!G.kfm)G.kfm=grpKfs(G,'m').map(k=>({...k}));selGK=null;return}
   if(a==='kfmAuto'){if(v){delete e.kfm}else if(!e.kfm){e.kfm=kfsFor(e,'m').map(k=>({...k}))}selK=null;kfSel=[];return}
   if(a==='ovan'){if(v){e.st.ov=e.st.ov||'#000000';e.st.ovo=e.st.ovo??40}else{delete e.st.ov;delete e.st.ovo}return}
@@ -1500,7 +1658,7 @@ side.addEventListener('click',ev=>{
   if(a==='kpMenu'){kpOffen=!kpOffen;return renderPanel()}
   if(a==='kpAdd'&&e){kpDazu(e,b.dataset.kp);kpOffen=false;commit();renderAll();const n=side.querySelector(`[data-k="k.${b.dataset.kp}"]`);if(n)n.focus();return}
   if(a==='kpWeg'&&e){kpWeg(e,b.dataset.kp);commit();return renderAll()}
-  if(a==='reguess'){doc.els.forEach(x=>x.mAuto=true);commit();renderAll()}
+  if(a==='reguess'){doc.els.forEach(x=>{x.mAuto=true;delete x.tAuto});commit();renderAll()}
   if(a==='scUp')moveScene(-1);if(a==='scDown')moveScene(1);
   if(a==='scDel'){if(b.dataset.sure){delScene()}else{b.dataset.sure='1';b.textContent='Wirklich löschen?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Löschen'}},4000)}return}
   if(a==='sample'){sel=null;sample();commit();renderAll();flash('Beispielinhalt: Keramik-Werkstatt. Doppelklick bearbeitet Text, Alt-Taste schaltet das Raster aus.')}
@@ -1510,8 +1668,11 @@ function dup(){const ids=selIds();if(!ids.length)return;const sg=selGruppe(),ng=
   multi=neu.length>1?neu:[];sel=neu[neu.length-1];selK=null;commit();renderAll()}
 function del(){const ids=selIds();doc.els=doc.els.filter(x=>!ids.includes(x.id));sel=null;multi=[];selK=null;commit();renderAll()}
 function renderAll(){renderCanvas();renderTL();renderPanel();$('#docName').value=doc.name;renderScenes()}
-function renderScenes(){const s=$('#scSel');if(!s||!scenes)return;const g=seitenGruppen(),opt=i=>{const d=i===cur?doc:scenes[i];return `<option value="${i}"${i===cur?' selected':''}>${i+1}. ${d.kind==='bloecke'?'Blöcke: ':''}${esc(d.name)}</option>`};
-  s.innerHTML=g.length>1||g[0]&&g[0].wp?g.map(x=>`<optgroup label="${esc((x.wp?'Seite: ':'')+x.titel)}">${x.idx.map(opt).join('')}</optgroup>`).join(''):scenes.map((_,i)=>opt(i)).join('');
+/* Szenen-Auswahl (ZUS-84): Knopf mit Nummer und Name, Liste nach Seite gruppiert, mit Art und Umfang je Abschnitt */
+const SCI={szene:'<svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 4"/></svg>',bloecke:'<svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>'};
+function renderScenes(){const s=$('#scBtn');if(!s||!scenes)return;const g=seitenGruppen(),d=doc;
+  s.querySelector('.scnr').textContent=(cur+1)+'.';s.querySelector('.scnm').textContent=(d.kind==='bloecke'?'Blöcke: ':'')+d.name;s.title='Szene wählen: '+(cur+1)+'. '+d.name;
+  if($('#scPop'))scPopFuellen();
   const a=g.find(x=>x.idx.includes(cur)),l=$('#seiteLbl');if(l){l.textContent=a&&a.wp?'Seite: '+a.titel:'';l.title=a&&a.wp?'Diese Szene gehört zur WordPress-Seite „'+a.titel+'“. Alle Seiten im Startbildschirm.':'';l.hidden=!(a&&a.wp)}
   $('#scGrp').classList.toggle('one',scenes.length<2);modusZeigen()}
 function goScene(i){syncScene();if(i===cur||!scenes[i])return;cur=i;doc=scenes[i];sel=null;selB=null;multi=[];selK=null;mcache.clear();guess();hist=[];fut=[];last=JSON.stringify(doc);ubtn();save();renderAll();flash(`Szene ${i+1} von ${scenes.length}: ${doc.name}`)}
@@ -1563,12 +1724,20 @@ stage.addEventListener('pointerdown',ev=>{
 let lineal=(()=>{try{return localStorage.getItem('scrollplaner-lineal')==='1'}catch(_){return false}})();
 const hlOf=()=>{doc.hl=doc.hl||{};return doc.hl[bp]=doc.hl[bp]||{x:[],y:[]}};
 function linealUm(){lineal=!lineal;try{localStorage.setItem('scrollplaner-lineal',lineal?'1':'0')}catch(_){}flash(lineal?'Lineal an. Hilfslinien aus dem Lineal auf die Fläche ziehen.':'Lineal aus.');renderCanvas()}
-function linealMalen(){let lo=$('#linO'),ll=$('#linL');
-  if(!lineal||FLOW()){if(lo)lo.remove();if(ll)ll.remove();return}
-  if(!lo){lo=Object.assign(document.createElement('div'),{id:'linO',className:'lin lo',title:'Lineal: nach unten ziehen für eine Hilfslinie'});ll=Object.assign(document.createElement('div'),{id:'linL',className:'lin ll',title:'Lineal: nach rechts ziehen für eine Hilfslinie'});sizer.append(lo,ll)}
-  const w=W[bp],h=HH(bp),st=[10,20,50,100,200,500,1000].find(n=>n*z>=60)||1000,mi=st/5;
-  const sk=(len,horiz)=>{let o='';for(let v=0;v<=len;v+=mi){const p=r3(v*z),gross=v%st===0;o+=horiz?`<b style="left:${p}px;height:${gross?10:5}px"></b>${gross?`<span style="left:${p+3}px">${v}</span>`:''}`:`<b style="top:${p}px;width:${gross?10:5}px"></b>${gross?`<span style="top:${p+3}px">${v}</span>`:''}`}return o};
-  lo.style.width=w*z+'px';ll.style.height=h*z+'px';lo.innerHTML=sk(w,true);ll.innerHTML=sk(h,false)}
+function linealMalen(){const R=$('#linR');
+  if(!lineal||FLOW()||!R){if(R){R.hidden=true;R.replaceChildren()}return}
+  let lo=$('#linO'),ll=$('#linL');R.hidden=false;
+  if(!lo){lo=Object.assign(document.createElement('div'),{id:'linO',className:'lin lo',title:'Lineal: nach unten ziehen für eine Hilfslinie'});ll=Object.assign(document.createElement('div'),{id:'linL',className:'lin ll',title:'Lineal: nach rechts ziehen für eine Hilfslinie'});R.replaceChildren(Object.assign(document.createElement('div'),{className:'lin le'}),lo,ll)}
+  /* Nullpunkt = linke obere Ecke der Fläche, gemessen ab dem Rand der Ansicht; sichtbar ist nur, was in der Ansicht liegt */
+  const sr=stage.getBoundingClientRect(),cr=canvas.getBoundingClientRect(),bw=stage.clientWidth,bh=stage.clientHeight,ox=cr.left-sr.left,oy=cr.top-sr.top;
+  const st=[10,20,50,100,200,500,1000].find(n=>n*z>=60)||1000,mi=st/5;
+  const sk=(o,len,horiz)=>{let h='';const v0=Math.ceil((22-o)/z/mi)*mi,v1=(len-o)/z;for(let v=v0;v<=v1&&h.length<40000;v+=mi){const p=r3(o+v*z-22),gross=v%st===0;h+=horiz?`<b style="left:${p}px;height:${gross?10:5}px"></b>${gross?`<span style="left:${p+3}px">${v}</span>`:''}`:`<b style="top:${p}px;width:${gross?10:5}px"></b>${gross?`<span style="top:${p+3}px">${v}</span>`:''}`}return h};
+  lo.style.width=Math.max(0,bw-22)+'px';ll.style.height=Math.max(0,bh-22)+'px';lo.innerHTML=sk(ox,bw,true);
+  /* Bildschirm-Rahmen (100vh) als Band im linken Lineal */
+  const vf=vpfLinien(),band=vf.length?`<i class="lvh" style="top:${r3(oy+vf[0]*z-22)}px;height:${r3((vf[2]-vf[0])*z)}px" title="Bildschirm: 100vh = ${VH[bp]} px"></i>`:'';
+  ll.innerHTML=band+sk(oy,bh,false)}
+let linRaf=0;stage.addEventListener('scroll',()=>{if(lineal&&!linRaf)linRaf=requestAnimationFrame(()=>{linRaf=0;linealMalen()})},{passive:true});
+if(window.ResizeObserver)new ResizeObserver(()=>{if(lineal)linealMalen()}).observe(stage);
 /* Ziehen aus dem Lineal oder an einer Hilfslinie; zurück ins Lineal (oder aus der Fläche) löscht sie */
 /* ZUS-61: Hilfslinien rasten an Kanten und Mitten der Elemente, der Fläche und des Bildschirm-Rahmens ein (Alt: frei).
    Während des Ziehens gilt ein Mauszeiger für alles, damit er nicht zwischen Linie und Fläche flackert */
@@ -1581,7 +1750,8 @@ function hlZiehen(ev,ach,i){ev.preventDefault();ev.stopPropagation();const q=hlO
   const up=e2=>{document.body.classList.remove('hlzieht');removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);const r=canvas.getBoundingClientRect(),v=q[ach][i],max=ach==='x'?W[bp]:HH(bp),lin=e2.target&&e2.target.closest&&e2.target.closest('.lin');
     if(lin||v<0||v>max)q[ach].splice(i,1);renderCanvas()};
   mv(ev);addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
-sizer.addEventListener('pointerdown',ev=>{const l=ev.target.closest('.lin');if(l)return hlZiehen(ev,l.id==='linO'?'y':'x',null);const h=ev.target.closest('.hl');if(h)hlZiehen(ev,h.dataset.hl,+h.dataset.i)},true);
+$('#linR').addEventListener('pointerdown',ev=>{const l=ev.target.closest('.lo,.ll');if(l)hlZiehen(ev,l.id==='linO'?'y':'x',null)});
+sizer.addEventListener('pointerdown',ev=>{const h=ev.target.closest('.hl');if(h)hlZiehen(ev,h.dataset.hl,+h.dataset.i)},true);
 /* sichtbare Lage eines Elements am Abspielkopf (Grundposition plus Animation) */
 function sichtBox(o){const g=o[bp],hh=hOf(o,bp),v=animAt(o),sc=v?v.s:1;return{x:g.x+(v?v.x:0)+g.w*(1-sc)/2,y:g.y+(v?v.y:0)+hh*(1-sc)/2,w:g.w*sc,h:hh*sc}}
 /* Oberkante, Mitte, Unterkante des Bildschirm-Rahmens am Abspielkopf (ZUS-61) */
@@ -1590,13 +1760,13 @@ function multiGriff(ev,dx,dy){const d=drag,m=d.mode.slice(1),B=d.box,W0=Math.max
   if(m==='rot'){let a=Math.atan2(ev.clientY-d.c.y,ev.clientX-d.c.x)*180/Math.PI-d.a0;a=ev.shiftKey?Math.round(a/15)*15:Math.round(a);
     if(d.gk)d.gk.k.r=Math.round(d.gk.r0+a);
     else{const cx=(B.l+B.r)/2,cy=(B.t+B.u)/2,w=a*Math.PI/180,c=Math.cos(w),sn=Math.sin(w);
-      d.it.forEach(q=>{const mx=q.g.x+q.g.w/2-cx,my=q.g.y+q.h/2-cy,g=q.e[bp];if(bp==='m')q.e.mAuto=false;g.x=Math.round(cx+c*mx-sn*my-q.g.w/2);g.y=Math.round(cy+sn*mx+c*my-q.h/2);q.e.st.rot=wrapDeg(q.rot+a)})}
+      d.it.forEach(q=>{const mx=q.g.x+q.g.w/2-cx,my=q.g.y+q.h/2-cy,g=q.e[bp];autoAus(q.e);g.x=Math.round(cx+c*mx-sn*my-q.g.w/2);g.y=Math.round(cy+sn*mx+c*my-q.h/2);q.e.st.rot=wrapDeg(q.rot+a)})}
     return renderCanvas()}
   let sx=m.includes('e')?(W0+dx)/W0:m.includes('w')?(W0-dx)/W0:1,sy=m.includes('s')?(H0+dy)/H0:m.includes('n')?(H0-dy)/H0:1;
   if(m.length===2){const s=Math.abs(sx-1)>Math.abs(sy-1)?sx:sy;sx=sy=s}sx=Math.max(.05,sx);sy=Math.max(.05,sy);
   if(d.gk){d.gk.k.s=r3(Math.max(.05,d.gk.s0*(m==='n'||m==='s'?sy:sx)));return renderCanvas()}
   const ax=m.includes('w')?B.r:m.includes('e')?B.l:(B.l+B.r)/2,ay=m.includes('n')?B.u:m.includes('s')?B.t:(B.t+B.u)/2;
-  d.it.forEach(q=>{const g=q.e[bp];if(bp==='m')q.e.mAuto=false;g.x=Math.round(ax+(q.g.x-ax)*sx);g.w=Math.max(8,Math.round(q.g.w*sx));delete g.wu;delete g.wv;
+  d.it.forEach(q=>{const g=q.e[bp];autoAus(q.e);g.x=Math.round(ax+(q.g.x-ax)*sx);g.w=Math.max(8,Math.round(q.g.w*sx));delete g.wu;delete g.wv;
     if(isText(q.e)){if(m.length===2)g.fs=Math.max(6,Math.round(q.g.fs*sx));g.y=Math.round(ay+(q.g.y+q.h/2-ay)*sy-textH(q.e,g.w,g.fs)/2)}
     else{g.y=Math.round(ay+(q.g.y-ay)*sy);g.h=Math.max(8,Math.round(q.g.h*sy));delete g.hu;delete g.hv}});
   renderCanvas()}
@@ -1622,11 +1792,11 @@ stage.addEventListener('pointermove',ev=>{
   if(drag.animG){
     if(!drag.kfs&&selGruppe()){const k=gkOk().k;drag.kfs=[{k,x0:k.x,y0:k.y}]}
     if(!drag.kfs)drag.kfs=kfMulti().map(q=>({k:q.k,x0:q.k.x,y0:q.k.y}));
-    const f=bp==='m'?.6:1,sn2=v=>ev.altKey?Math.round(v):Math.round(v/8)*8;guides=[];
+    const f=bp==='t'?KT:bp==='m'?.6:1,sn2=v=>ev.altKey?Math.round(v):Math.round(v/8)*8;guides=[];
     drag.kfs.forEach(q=>{q.k.x=Math.round(q.x0+sn2(dx)/f);q.k.y=Math.round(q.y0+sn2(dy)/f)});renderCanvas();return}
   if(drag.anim){
     if(!drag.kf){const k=selK;drag.kf={k,x0:k.x,y0:k.y,s0:k.s,r0:k.r}}
-    const k=drag.kf.k,f=bp==='m'?.6:1,sn2=v=>ev.altKey?Math.round(v):Math.round(v/8)*8;guides=[];
+    const k=drag.kf.k,f=bp==='t'?KT:bp==='m'?.6:1,sn2=v=>ev.altKey?Math.round(v):Math.round(v/8)*8;guides=[];
     if(mode==='move'){k.x=Math.round(drag.kf.x0+sn2(dx)/f);k.y=Math.round(drag.kf.y0+sn2(dy)/f)}
     else if(mode==='rot'){let a=Math.atan2(ev.clientY-drag.c.y,ev.clientX-drag.c.x)*180/Math.PI-drag.a0+drag.kf.r0;k.r=ev.shiftKey?Math.round(a/15)*15:Math.round(a)}
     else{/* Griffe: Größe des Keyframes, Mitte bleibt stehen, die gezogene Kante folgt dem Zeiger */
@@ -1639,7 +1809,7 @@ stage.addEventListener('pointermove',ev=>{
     return}
   if(mode==='rot'){let a=Math.atan2(ev.clientY-drag.c.y,ev.clientX-drag.c.x)*180/Math.PI+90;a=ev.shiftKey?Math.round(a/15)*15:Math.round(a);e.st.rot=((a+180)%360+360)%360-180;
     renderCanvas();const ri=side.querySelector('[data-k="st.rot"]');if(ri)ri.value=e.st.rot;return}
-  if(bp==='m')drag.group?drag.group.forEach(x=>x.e.mAuto=false):e.mAuto=false;
+  drag.group?drag.group.forEach(x=>autoAus(x.e)):autoAus(e);
   const sn=v=>ev.altKey?Math.round(v):Math.round(v/8)*8,g=e[bp];
   if(mode==='move'){
     let nx=sn(g0.x+dx),ny=sn(g0.y+dy);guides=[];
@@ -1666,7 +1836,7 @@ stage.addEventListener('pointermove',ev=>{
     g.x=x;g.y=y;if(w!==g.w){delete g.wu;delete g.wv}g.w=w;if(!txt){if(h!==g.h){delete g.hu;delete g.hv}g.h=h}}
   renderCanvas();
   side.querySelectorAll('[data-k^="g."]').forEach(i=>{const k=i.dataset.k.slice(2);if(document.activeElement!==i&&g[k]!=null)i.value=Math.round(g[k])});
-  const a=side.querySelector('[data-k="mAuto"]');if(a)a.checked=false;
+  const a=side.querySelector('[data-k="mAuto"],[data-k="tAuto"]');if(a)a.checked=false;
 });
 stage.addEventListener('pointerup',()=>{if(!drag||drag.tl)return;
   if(drag.mode==='band'){const b=drag.box,moved=drag.moved;drag=null;if(!moved)return;
@@ -1681,6 +1851,8 @@ function einfuegen(t,x,y,ersetze){if(FLOW())return flowAdd(t);x=Math.max(0,Math.
   if(t==='vid'){neuPos={x,y};if(ersetze){commit();renderAll()}vidTarget='new';return $('#vidFile').click()}
   if(t==='wp'&&!gbAn()){flash('Der Block-Editor lädt noch. In ein paar Sekunden erneut versuchen.');return}
   const e=mk(t,x,y);if(bp==='m'){e.m={x,y,w:Math.min(e.d.w,350),h:e.d.h,fs:Math.min(e.d.fs,36)};e.mAuto=false;e.d.y=Math.round(y*doc.h/Math.max(doc.mh,1))}
+  /* ZUS-105: im Tablet angelegt = Desktop-Lage zurückgerechnet, Tablet bleibt automatisch */
+  if(bp==='t'){e.d.x=Math.round(x/KT);e.d.y=Math.round(y/KT)}
   doc.els.push(e);sel=e.id;multi=[];selK=null;if(t==='wp'){renderAll();wpBearbeiten(e,true);return e}commit();renderAll();return e}
 /* ---------- ZUS-43: Kurven-Editor für den Übergang zum nächsten Keyframe ---------- */
 const KPRESETS=[['Linear',0,null],['Halten',3,null],['Weich (Easy Ease)',0,[.33,0,.67,1]],['Langsam los',0,[.42,0,1,1]],['Langsam an',0,[0,0,.58,1]],['Stark weich',0,[.87,0,.13,1]],['Überschwingen',0,[.34,1.56,.64,1]],['Ausholen',0,[.36,0,.66,-.56]],['Ausholen und überschwingen',0,[.68,-.6,.32,1.6]]];
@@ -1883,17 +2055,32 @@ $('#adds').addEventListener('click',ev=>{
   if(t==='wp')return einfuegen('wp',x,y);
   const e=mk(t,x,y);
   if(bp==='m'){e.m={x:20,y,w:Math.min(e.d.w,350),h:e.d.h,fs:Math.min(e.d.fs,36)};e.mAuto=false;e.d.y=Math.round(y*doc.h/Math.max(doc.mh,1))}
+  if(bp==='t'){e.d.x=Math.round(e.d.x/KT);e.d.y=Math.round(y/KT)}
   doc.els.push(e);sel=e.id;selK=null;commit();renderAll();
 });
-function setBp(b){bp=b;$('#bpD').setAttribute('aria-pressed',b==='d');$('#bpM').setAttribute('aria-pressed',b==='m');stage.scrollTop=0;renderAll()}
-$('#scSel').onchange=ev=>goScene(+ev.target.value);$('#scAdd').onclick=addScene;
-$('#bpD').onclick=()=>setBp('d');$('#bpM').onclick=()=>setBp('m');
+function setBp(b){bp=b;$('#bpD').setAttribute('aria-pressed',b==='d');$('#bpT').setAttribute('aria-pressed',b==='t');$('#bpM').setAttribute('aria-pressed',b==='m');stage.scrollTop=0;renderAll()}
+$('#scBtn').onclick=()=>$('#scPop')?scPopZu():scPopAuf();$('#scAdd').onclick=addScene;
+function scPopAuf(){const p=document.createElement('div');p.id='scPop';p.className='scpop';p.setAttribute('role','listbox');p.setAttribute('aria-label','Szenen und Abschnitte');
+  document.body.appendChild(p);scPopFuellen();const r=$('#scBtn').getBoundingClientRect();p.style.left=Math.max(8,Math.min(r.left,innerWidth-p.offsetWidth-8))+'px';p.style.top=(r.bottom+6)+'px';
+  $('#scBtn').setAttribute('aria-expanded','true');(p.querySelector('[aria-selected="true"]')||p.querySelector('button')).focus();
+  p.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const i=b.dataset.i;scPopZu();if(i!=null){goScene(+i);renderAll()}else if(b.dataset.a==='neu')addScene();else if(b.dataset.a==='start')startAuf()});
+  p.addEventListener('keydown',ev=>{if(ev.key!=='Tab')ev.stopPropagation();if(ev.key==='Escape'){scPopZu();$('#scBtn').focus();return}
+    if(ev.key!=='ArrowDown'&&ev.key!=='ArrowUp')return;ev.preventDefault();const l=[...p.querySelectorAll('button')],i=l.indexOf(document.activeElement);l[(i+(ev.key==='ArrowDown'?1:-1)+l.length)%l.length].focus()})}
+function scPopFuellen(){const p=$('#scPop');if(!p)return;const g=seitenGruppen(),zeig=g.length>1||g[0]&&g[0].wp;
+  const opt=i=>{const d=i===cur?doc:scenes[i],bl=d.kind==='bloecke',n=bl?(d.bl||[]).length:(d.els||[]).length;
+    return `<button role="option" data-i="${i}" aria-selected="${i===cur}"><span class="n">${i+1}</span>${bl?SCI.bloecke:SCI.szene}<span class="t"><b>${esc(d.name)}</b><small>${bl?'Normale Blöcke':'Szene'} · ${n} ${bl?(n===1?'Block':'Blöcke'):(n===1?'Element':'Elemente')}</small></span>${i===cur?'<svg class="i ok" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>':'<span></span>'}</button>`};
+  p.innerHTML=(zeig?g.map(x=>`<div class="scgh">${esc((x.wp?'Seite: ':'')+x.titel)}</div>${x.idx.map(opt).join('')}`).join(''):scenes.map((_,i)=>opt(i)).join(''))
+    +`<div class="scfuss"><button data-a="neu">Szene hinzufügen</button><button data-a="start">Alle Seiten …</button></div>`}
+function scPopZu(){const p=$('#scPop');if(p)p.remove();const b=$('#scBtn');if(b)b.setAttribute('aria-expanded','false')}
+addEventListener('pointerdown',ev=>{if($('#scPop')&&!ev.target.closest('#scPop,#scBtn'))scPopZu()},true);
+addEventListener('resize',scPopZu);
+$('#bpD').onclick=()=>setBp('d');$('#bpT').onclick=()=>setBp('t');$('#bpM').onclick=()=>setBp('m');
 $('#undo').onclick=undo;$('#redo').onclick=redo;$('#theme').onclick=nextTheme;{let t='system';try{t=localStorage.getItem(TKEY)||'system'}catch(_){}setTheme(t,false)}
 $('#docName').addEventListener('change',ev=>{doc.name=ev.target.value.trim()||'Szene';commit()});
 $('#showAnim').addEventListener('change',renderCanvas);
 $('#kfAdd').onclick=addKF;
 $('#pIn').addEventListener('change',ev=>{const v=parseFloat(ev.target.value);if(Number.isFinite(v))setP(v/SP(bp));ev.target.value=px(P)});
-$('#vhIn').addEventListener('change',ev=>{const v=Math.round(parseFloat(ev.target.value));if(!Number.isFinite(v)||v<300||v>3000){ev.target.value=VH.d;return flash('Bildschirmhöhe zwischen 300 und 3000 px eingeben.')}vhSetzen(v);commit();renderAll();flash(`Bildschirmhöhe ${v} px: Rahmen, 100vh-Marken und vh-Größen richten sich danach. Keyframes bleiben an ihrer px-Stelle.`)});
+$('#vhIn').addEventListener('change',ev=>{const v=Math.round(parseFloat(ev.target.value));if(!Number.isFinite(v)||v<300||v>3000){ev.target.value=VH.d;return flash('100vh muss zwischen 300 und 3000 px liegen. Bitte einen Wert in diesem Bereich eingeben.')}vhSetzen(v);commit();renderAll();flash(`100vh = ${v} px: Rahmen, 100vh-Marken und vh-Größen richten sich danach, Elemente darunter rutschen mit. Keyframes bleiben an ihrer px-Stelle.`)});
 $('#preset').innerHTML+=Object.entries(PRESETS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
 $('#preset').addEventListener('change',ev=>{const k=ev.target.value;ev.target.value='';const e=sel&&byId(sel);if(!k)return;if(!e)return flash('Erst ein Element auswählen.');selIds().forEach(id=>{const o=byId(id);if(o&&o!==e)applyPreset(o,k)});applyPreset(e,k);selK=e.kf[0];commit();renderAll()});
 function flash(t){$('#note').textContent=t}
@@ -1929,7 +2116,7 @@ addEventListener('keydown',ev=>{
   if(mv){ev.preventDefault();
     if(kfMulti().length)kfMulti().forEach(q=>{const f=kfF(q.e);q.k.x=Math.round(q.k.x+mv[0]/f);q.k.y=Math.round(q.k.y+mv[1]/f)});
     else if(kfAmKopf(e)){const f=kfF(e);selK.x=Math.round(selK.x+mv[0]/f);selK.y=Math.round(selK.y+mv[1]/f)}
-    else selIds().forEach(id=>{const o=byId(id);if(bp==='m')o.mAuto=false;o[bp].x+=mv[0];o[bp].y+=mv[1]});commit();renderAll()}
+    else selIds().forEach(id=>{const o=byId(id);autoAus(o);o[bp].x+=mv[0];o[bp].y+=mv[1]});commit();renderAll()}
   if(k==='escape'&&(sel||multi.length)){sel=null;multi=[];selK=null;selGrpFest=null;renderAll()}
 });
 new ResizeObserver(()=>renderCanvas()).observe(stage);
@@ -2022,7 +2209,7 @@ const agMit=id=>doc.els.filter(e=>e.ag===id);
 const agFarbe=id=>AG_FARBEN[Math.max(0,agListe().indexOf(id))%AG_FARBEN.length];
 const agMarke=id=>`<b class="agb" title="Animationsgruppe A${agListe().indexOf(id)+1}: spielt zusammen fertig ab">A${agListe().indexOf(id)+1}</b>`;
 function agPack(){const o={};agListe().forEach(id=>{const m=agMit(id).filter(e=>e.kf.length);if(agMit(id).length<2||!m.length)return;
-  const zt=b=>[...new Set(m.flatMap(e=>kfsFor(e,b).map(k=>k.t)))].sort((x,y)=>x-y).map(t=>({t}));o[id]={d:zt('d'),m:zt('m')}});
+  const zt=b=>[...new Set(m.flatMap(e=>kfsFor(e,b).map(k=>k.t)))].sort((x,y)=>x-y).map(t=>({t}));o[id]={d:zt('d'),t:zt('t'),m:zt('m')}});
   return Object.keys(o).length?{ag:o}:{}}
 function agAnlegen(ids){ids=ids.filter(byId);if(ids.length<2){flash('Für eine Animationsgruppe mindestens zwei Elemente wählen (Cmd/Strg- oder Umschalt-Klick).');return}
   const id=uid();ids.forEach(i=>{byId(i).ag=id});commit();renderAll();
@@ -2118,10 +2305,10 @@ let wpEd=null;
 function wpBearbeiten(e,neu){
   if(!gbAn()){flash('Der Block-Editor lädt noch. In ein paar Sekunden erneut versuchen.');return}
   const id=e.id,vorher=e.raw;
-  openModal('Block bearbeiten',`<button id="wpFertig" class="pri">Fertig</button>`,'<p class="gbhin" id="wpHin" role="status" hidden></p><div class="wpbox"><div class="plg-root wped"></div><div class="plg-root plg-insp wpinsp"></div></div>',true);
-  const host=$('#mbd .wped'),insp=$('#mbd .wpinsp');let html=vorher;
+  openModal('Block bearbeiten',`<button id="wpFertig" class="pri">Fertig</button>`,'<p class="gbhin" id="wpHin" role="status" hidden></p><div class="wpbox"><div class="plg-root wped"></div><div class="wpseite"><div class="plg-root plg-leiste"></div><div class="plg-root plg-insp wpinsp"></div></div></div>',true);
+  const host=$('#mbd .wped'),insp=$('#mbd .wpinsp'),leiste=$('#mbd .wpseite .plg-leiste');let html=vorher;
   const hin=()=>{const n=$('#wpHin');if(!n)return;const t=gbHinweis(html);n.textContent=t;n.hidden=!t};hin();
-  wpEd=GB.oeffnen(host,{html:vorher,inspektor:insp,mediaUpload:gbMedien,settings:{bodyPlaceholder:'Tippe / für einen Block, zum Beispiel Liste, Zitat, Tabelle oder Spalten'},onChange:x=>{html=x;hin()}});
+  wpEd=GB.oeffnen(host,{html:vorher,inspektor:insp,leiste,mediaUpload:gbMedien,settings:{bodyPlaceholder:'Tippe / für einen Block, zum Beispiel Liste, Zitat, Tabelle oder Spalten'},onChange:x=>{html=x;hin()}});
   pvStop=()=>{try{wpEd.destroy()}catch(_){}wpEd=null;const o=byId(id);if(!o)return;
     html=String(html||'').trim();
     if(!html){if(neu||!vorher){doc.els=doc.els.filter(x=>x!==o);sel=null;renderAll();flash('Kein Block gewählt: nichts eingefügt.')}return}
@@ -2136,7 +2323,7 @@ function fbDoc(raw){const site=wpSite||'';return `<!DOCTYPE html><html><head><me
    Die App lädt die offiziellen Gutenberg-Pakete (renderer/vendor/gutenberg.js, gebaut mit tools/gutenberg) nur in Electron.
    Gespeichert wird weiter in doc.bl: Gutenbergs serialize() liefert das Markup, teile()/zuBlock() machen daraus die gewohnten Blöcke.
    Die Browser-Version hat das Bundle nicht und zeigt die bisherige Ansicht. */
-let GB=null,gbLaed=null,gbInst=null,gbHost=null,gbInsp=null,gbT=0;
+let GB=null,gbLaed=null,gbInst=null,gbHost=null,gbInsp=null,gbLeiste=null,gbT=0;
 function gbLaden(){
   if(GB||gbLaed||!(NB||window.plMitGutenberg)||window.plKeinGutenberg)return gbLaed;
   const skript=src=>new Promise((ok,nein)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>nein(new Error(src+' fehlt'));document.head.appendChild(sc)});
@@ -2189,17 +2376,38 @@ function gbUebernehmen(html){
   doc.bl=cleanBl(teile(html).map(zuBlock));
   if(gbInst)gbInst.stand=flowBlocks();commit();renderScenes();
 }
+/* Seite wie auf der Website: Stile der verbundenen Website (Theme, Schriften, Farben, Abschnitts-Stile) für den Block-Editor.
+   WordPress lädt manche Stile nur für Blöcke, die auf der Seite vorkommen; darum je Seite gelesen.
+   Zwischengespeichert (höchstens 15 Seiten), damit die Seite auch offline so aussieht; einmal je Start neu von der Website gelesen. */
+const STIL_LS='scrollplaner-stile:',stilMem={},stilLaeuft={};
+function stilAblegen(k,x){try{const alt=Object.keys(localStorage).filter(n=>n.startsWith(STIL_LS)&&n!==STIL_LS+k).map(n=>{let z=0;try{z=JSON.parse(localStorage.getItem(n)).zeit||0}catch(_){}return{n,z}}).sort((p,q)=>q.z-p.z);
+  alt.slice(14).forEach(o=>localStorage.removeItem(o.n));localStorage.setItem(STIL_LS+k,JSON.stringify(x))}catch(_){}}
+function websiteStil(d){const w=d&&d.wp,site=w&&w.site;if(!site)return null;const k=site+'|'+(w.link||'');
+  if(!stilMem[k]){try{const x=JSON.parse(localStorage.getItem(STIL_LS+k)||'null');if(x&&Array.isArray(x.css))stilMem[k]=x}catch(_){}}
+  /* einmal je Start; schlug es fehl (offline, Website nicht erreichbar), frühestens nach 5 Minuten erneut */
+  const zuletzt=stilLaeuft[k];
+  if(zuletzt!=='ok'&&!(zuletzt>Date.now()-3e5)&&NB&&NB.wp&&NB.wp.stile&&site===wpSite&&navigator.onLine!==false){stilLaeuft[k]=Date.now();
+    NB.wp.stile(w.link||'').then(x=>{if(!x||!Array.isArray(x.css)||!x.css.length)return;stilLaeuft[k]='ok';
+      const neu={css:x.css.map(c=>({css:String(c.css||'')})),features:x.features&&typeof x.features==='object'?x.features:null,zeit:Date.now()};
+      const alt=stilMem[k];if(alt&&JSON.stringify([alt.css,alt.features])===JSON.stringify([neu.css,neu.features]))return;
+      stilMem[k]=neu;stilAblegen(k,neu);
+      if(FLOW()&&doc.wp&&doc.wp.site===site&&(doc.wp.link||'')===(w.link||''))renderAll()}).catch(e=>console.warn('Stile der Website',e))}
+  return stilMem[k]||null}
+/* Wurzel der Blöcke: im iframe (Seite wie auf der Website) dessen body, sonst die Fläche */
+const gbWurzel=()=>gbInst&&gbInst.body&&gbInst.body.isConnected?gbInst.body:gbHost;
 function gbFlow(){
   const w=Math.max(320,Math.min(W[bp],stage.clientWidth-(innerWidth<860?32:64)));z=1;
   canvas.style.cssText=`width:${w}px;height:auto;min-height:240px;background:#fff;transform:none;--z:1`;
-  if(!gbHost){gbHost=document.createElement('div');gbHost.className='plg-root';gbInsp=document.createElement('div');gbInsp.className='plg-root plg-insp'}
-  const stand=flowBlocks();
-  if(!gbInst||gbInst.doc!==doc.id||gbInst.stand!==stand){
+  if(!gbHost){gbHost=document.createElement('div');gbHost.className='plg-root';gbInsp=document.createElement('div');gbInsp.className='plg-root plg-insp';gbLeiste=document.createElement('div');gbLeiste.className='plg-root plg-leiste'}
+  const stand=flowBlocks(),st=websiteStil(doc),sk=st?st.zeit:0;
+  if(!gbInst||gbInst.doc!==doc.id||gbInst.stand!==stand||gbInst.sk!==sk){
     if(gbInst)gbInst.ed.destroy();
-    const h=document.createElement('div');gbHost.replaceChildren(h);const i2=document.createElement('div');gbInsp.replaceChildren(i2);
-    gbInst={doc:doc.id,stand,ed:GB.oeffnen(h,{html:stand,inspektor:i2,mediaUpload:gbMedien,settings:{titlePlaceholder:'',bodyPlaceholder:'Tippe / für einen Block, zum Beispiel Tabelle, Spalten, Liste oder Galerie'},
+    const h=document.createElement('div');gbHost.replaceChildren(h);const i2=document.createElement('div');gbInsp.replaceChildren(i2);const l2=document.createElement('div');gbLeiste.replaceChildren(l2);
+    const inst={doc:doc.id,stand,sk,body:null};
+    gbInst=inst;inst.ed=GB.oeffnen(h,{html:stand,inspektor:i2,leiste:l2,mediaUpload:gbMedien,settings:{titlePlaceholder:'',bodyPlaceholder:'Tippe / für einen Block, zum Beispiel Tabelle, Spalten, Liste oder Galerie'},
+      rahmen:st?{stile:st.css,features:st.features,css:GB_OHNE_UI}:null,onRahmen:b=>{inst.body=b;faZeigen()},
       onRegistry:reg=>{let w=0;reg.subscribe(()=>{if(w)return;w=requestAnimationFrame(()=>{w=0;if(!FLOW()||!GB)return;if(faCid&&!gbS().getBlock(faCid))faWahl(null);renderTLFlow();if(!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#faSec')))faSecMalen();faZeigen()})})},
-      onChange:html=>{const d=doc.id;clearTimeout(gbT);gbT=setTimeout(()=>{if(doc.id===d&&FLOW())gbUebernehmen(html)},250)}})};
+      onChange:html=>{const d=doc.id;clearTimeout(gbT);gbT=setTimeout(()=>{if(doc.id===d&&FLOW())gbUebernehmen(html)},250)}});
   }
   if(canvas.firstChild!==gbHost||canvas.childNodes.length!==1)canvas.replaceChildren(gbHost);
   sizer.style.width=w+'px';sizer.style.height='auto';faZeigen();gbHinZeigen();
@@ -2244,9 +2452,9 @@ function faKlick(b){const a=b.dataset.fa,S=gbS(),A=gbA();if(!S||!A)return;
 function faSetzen(k,t){if(!selFK)return;const b=k.slice(3);if(b==='e'){if(t.value==='k')return;selFK.e=+t.value;delete selFK.c;return faSchreiben()}
   const v=parseFloat(t.value);if(!Number.isFinite(v))return;selFK[b]=b==='t'||b==='o'?clamp(v/100,0,1):b==='s'?Math.max(.01,v/100):v;faSchreiben()}
 /* Vorschau im Block-Editor der App: Deckkraft und Lage am Abspielkopf (aus = Stil entfernen) */
-function faZeigen(aus){if(!gbHost)return;const S=gbS(),an=!aus&&$('#showAnim').checked;
-  gbHost.querySelectorAll('[data-pl-fa]').forEach(n=>{n.style.opacity='';n.style.transform='';n.removeAttribute('data-pl-fa')});if(!S||!an)return;
-  const geh=list=>list.forEach((b,i)=>{if(b.name===ANIM&&list[i+1]){const n=gbHost.querySelector(`[data-block="${list[i+1].clientId}"]`),v=n&&plInterp(b.clientId===faCid?faKs:kNorm(b.attributes.k),P);
+function faZeigen(aus){if(!gbHost)return;const S=gbS(),an=!aus&&$('#showAnim').checked,wz=gbWurzel();
+  wz.querySelectorAll('[data-pl-fa]').forEach(n=>{n.style.opacity='';n.style.transform='';n.removeAttribute('data-pl-fa')});if(!S||!an)return;
+  const geh=list=>list.forEach((b,i)=>{if(b.name===ANIM&&list[i+1]){const n=wz.querySelector(`[data-block="${list[i+1].clientId}"]`),v=n&&plInterp(b.clientId===faCid?faKs:kNorm(b.attributes.k),P);
       if(v){n.setAttribute('data-pl-fa','1');n.style.opacity=r3(v.o);n.style.transform=`translate(${r3(v.x)}px,${r3(v.y)}px) scale(${r3(v.s)}) rotate(${r3(v.r)}deg)`}}if(b.innerBlocks.length)geh(b.innerBlocks)});geh(S.getBlocks())}
 /* ZUS-46: Ebenen-Manager = linke Spalte der Timeline: alle Blöcke als Ebenen (verschachtelt, einklappbar, umbenennbar), Spur mit Keyframes bei animierten */
 function renderTLFlow(){
@@ -2269,7 +2477,7 @@ function faTlDown(ev){const tz=ev.target.closest('[data-eb]'),kf=ev.target.close
   if(!row||!A)return;const cid=row.dataset.cid;
   if(ev.target.closest('.ebn input'))return;
   {const jetzt=performance.now(),zwei=row.classList.contains('tn')&&ebKlick.cid===cid&&jetzt-ebKlick.t<450;ebKlick={cid,t:jetzt};if(zwei){ev.preventDefault();ebKlick={};return setTimeout(()=>ebUmbenennen(cid),150)}}
-  if(S.getSelectedBlockClientId()!==cid){A.selectBlock(cid);const n=gbHost&&gbHost.querySelector(`[data-block="${cid}"]`);if(n)n.scrollIntoView({block:'nearest'})}
+  if(S.getSelectedBlockClientId()!==cid){A.selectBlock(cid);const n=gbHost&&gbWurzel().querySelector(`[data-block="${cid}"]`);if(n)n.scrollIntoView({block:'nearest'})}
   faWahl(faZu(cid));
   if(kf){selFK=faKs[+kf.dataset.i];setP(selFK.t);renderTLFlow();faSecMalen();drag={tl:'fkf',m:faCid,k:selFK,moved:false,pid:ev.pointerId};ev.preventDefault();return}
   if(row.classList.contains('tt')){setP(tFromX(ev.clientX,row));drag={tl:'scrub',ref:row,pid:ev.pointerId}}renderTLFlow();faSecMalen()}
@@ -2281,8 +2489,8 @@ function ebUmbenennen(cid){const n=tlg.querySelector(`.tn.eb[data-cid="${cid}"]`
   const ok=sichern=>{if(fertig)return;fertig=true;inp.remove();if(sichern){const v=inp.value.trim().slice(0,80),m={...md};if(v)m.name=v;else delete m.name;A.updateBlockAttributes(cid,{metadata:Object.keys(m).length?m:undefined})}renderTLFlow()};
   inp.addEventListener('keydown',k=>{k.stopPropagation();if(k.key==='Enter')ok(true);if(k.key==='Escape')ok(false)});inp.addEventListener('blur',()=>ok(true))}
 function gbPanel(){
-  side.innerHTML=`<div class="sec"><h2>Normale Blöcke</h2><p class="tip">Alle Blöcke von WordPress, bearbeitet wie im Block-Editor. Tippe / im Text für einen neuen Block. Hier rechts stehen die Einstellungen des gewählten Blocks.</p></div><div class="sec" id="faSec">${faSec()}</div><div class="sec" id="gbInspSec"></div>${scSec()}`;
-  $('#gbInspSec').appendChild(gbInsp);
+  side.innerHTML=`<div class="sec"><h2>Normale Blöcke</h2><p class="tip">Blöcke oben über die Werkzeugleiste einfügen oder im Text / tippen. Block anklicken: hier rechts stehen Format und Einstellungen.</p></div><div class="sec" id="gbLeisteSec"><h3>Block</h3></div><div class="sec" id="faSec">${faSec()}</div><div class="sec" id="gbInspSec"></div>${scSec()}`;
+  $('#gbLeisteSec').appendChild(gbLeiste);$('#gbInspSec').appendChild(gbInsp);
 }
 /* Markup des Block-Editors in den Abschnitt übernehmen (für Tests und Import) */
 function gbIstFokus(t){return !!(t&&t.closest&&t.closest('.plg-root,.components-popover,.components-modal__screen-overlay'))}
@@ -2320,7 +2528,38 @@ function flowSet(k,v){const b=selB&&doc.bl.find(x=>x.id===selB);if(!b)return;
   if(k==='text'||k==='href'||k==='alt')b[k]=String(v);else if(k==='lvl')b.lvl=+v;
   else if(k==='al')b.st.al=v;else if(k==='fw')b.st.fw=+v;else if(k==='color')b.st.color=hexOr(v);else if(k==='bg')b.st.bg=hexOr(v);
   else if(k==='colorOn')b.st.color=v?'#1d1f24':'';else if(k==='bgOn')b.st.bg=v?'#f1ede6':''}
+/* ---------- Ein Editor im App-Stil (Momo: „die Gutenberg-UI soll nicht mehr auftauchen“) ----------
+   Gutenberg bleibt die Technik für normale Blöcke. Eingefügt wird über die Werkzeugleiste der App, die Leiste des gewählten Blocks
+   und seine Einstellungen stehen rechts im Stil der App; die schwebende Leiste und die Plus-Knöpfe auf der Fläche sind aus. */
+const GB_OHNE_UI='.block-editor-block-list__insertion-point,.block-editor-block-list__insertion-point-inserter,.block-list-appender,.block-editor-block-list-appender,.block-editor-button-block-appender,.block-editor-default-block-appender .block-editor-inserter,.block-editor-block-list__empty-block-inserter{display:none!important}';
+{const st=document.createElement('style');st.textContent=GB_OHNE_UI;document.head.appendChild(st)}
+/* neuen Block hinter den gewählten (gleiche Ebene) setzen und wählen; ohne Wahl ans Ende */
+function gbEinfuegen(name,attrs,inner){const S=gbS(),A=gbA(),wb=window.wp&&window.wp.blocks;if(!S||!A||!wb)return false;
+  const b=wb.createBlock(name,attrs||{},(inner||[]).map(([n,a])=>wb.createBlock(n,a||{})));const gi=S.getSelectedBlockClientId();
+  /* hinter den gewählten Block; darf dort nichts hin (z. B. in einer gesperrten Vorlage), eine Ebene höher hinter dessen Eltern */
+  let p,i,c=gi;while(c){const r=S.getBlockRootClientId(c)||undefined;if(S.canInsertBlockType(name,r)){p=r;i=S.getBlockOrder(r).indexOf(c)+1;break}c=r}
+  A.insertBlock(b,i,p,true);setTimeout(()=>{const n=gbWurzel().querySelector(`[data-block="${b.clientId}"]`);if(n)n.scrollIntoView({block:'nearest'})},80);return true}
+/* „Block“ in der Werkzeugleiste: Auswahl aller Blöcke von WordPress in einem Fenster der App */
+function gbBlockWahl(){
+  const typen=GB.blockTypen().filter(t=>!/^core\/(missing|freeform|block|template-part|post-content|pattern|legacy-widget|widget-group|navigation-link|navigation-submenu|home-link|page-list-item|column|button|list-item|comment-[a-z-]+|accordion-[a-z-]+|tab)$/.test(t.name)&&t.name!==ANIM&&wpBlockOk(t.name));
+  const KAT={text:'Text',media:'Medien',design:'Gestaltung',widgets:'Widgets',theme:'Website',embed:'Einbetten'};
+  const liste=q=>{const f=q.trim().toLowerCase(),gr={};typen.filter(t=>!f||t.title.toLowerCase().includes(f)||t.name.includes(f)).forEach(t=>{(gr[t.category]=gr[t.category]||[]).push(t)});
+    return Object.keys(gr).map(k=>`<h3>${esc(KAT[k]||k)}</h3><div class="bw">${gr[k].map(t=>`<button data-bw="${esc(t.name)}">${esc(t.title)}</button>`).join('')}</div>`).join('')||'<p class="tip">Kein Block passt. Anderes Wort versuchen.</p>'};
+  openModal('Block einfügen','',`<div class="mbd"><label class="f"><span>Suchen</span><input id="bwSuche" type="search" placeholder="zum Beispiel Liste, Tabelle, Spalten"></label><div id="bwListe">${liste('')}</div></div>`);
+  const su=$('#bwSuche');su.focus();su.oninput=()=>{$('#bwListe').innerHTML=liste(su.value)};
+  $('#bwListe').onclick=ev=>{const b=ev.target.closest('[data-bw]');if(!b)return;closeModal();gbEinfuegen(b.dataset.bw)}}
+const wpBlockOk=n=>{const t=window.wp&&window.wp.blocks.getBlockType(n);return !!t&&t.supports?.inserter!==false&&!t.parent&&!t.ancestor};
+function gbFlowAdd(t){
+  if(t==='wp')return gbBlockWahl();
+  if(t==='h')return gbEinfuegen('core/heading',{level:2,content:'Neue Überschrift'});
+  if(t==='p')return gbEinfuegen('core/paragraph',{content:''});
+  if(t==='btn')return gbEinfuegen('core/buttons',{},[['core/button',{text:'Mehr erfahren'}]]);
+  if(t==='box')return gbEinfuegen('core/group',{style:{color:{background:'#f3f2ef'},spacing:{padding:{top:'32px',bottom:'32px',left:'32px',right:'32px'}}},layout:{type:'constrained'}},[['core/paragraph',{}]]);
+  if(t==='img'){imgTarget='flow';return $('#imgFile').click()}
+  if(t==='vid'){vidTarget='flow';return $('#vidFile').click()}
+}
 function flowAdd(t){
+  if(GB&&gbInst&&gbS())return gbFlowAdd(t);
   if(t==='wp')return flash('Im Fluss ist jeder Block ein WordPress-Block: im Block-Editor / tippen und den Block wählen.');
   if(t==='box')return flash('Flächen gibt es nur in Szenen. Hier sind es normale Blöcke.');
   if(t==='img'){imgTarget='flow';return $('#imgFile').click()}
@@ -2328,7 +2567,9 @@ function flowAdd(t){
   const b=cleanBl([{t,text:t==='btn'?'Mehr erfahren':t==='h'?'Neue Überschrift':'Neuer Absatz',lvl:2}])[0];flowInsert(b);
 }
 function flowInsert(b){const i=selB?doc.bl.findIndex(x=>x.id===selB):-1;doc.bl.splice(i<0?doc.bl.length:i+1,0,b);selB=b.id;commit();renderAll()}
-function flowMedia(t,src,name,ziel){const b=ziel==='flow'?null:selB&&doc.bl.find(x=>x.id===selB&&x.t===t);
+function flowMedia(t,src,name,ziel){
+  if(GB&&gbInst&&gbS()&&ziel==='flow')return t==='img'?gbEinfuegen('core/image',{url:src,alt:name||''}):gbEinfuegen('core/video',{src});
+  const b=ziel==='flow'?null:selB&&doc.bl.find(x=>x.id===selB&&x.t===t);
   if(b){b.src=src;if(t==='img'&&!b.alt)b.alt=name;commit();return renderAll()}
   flowInsert(cleanBl([{t,src,alt:t==='img'?name:''}])[0])}
 function flowSideClick(b){const a=b.dataset.act,i=doc.bl.findIndex(x=>x.id===selB);
@@ -2343,11 +2584,14 @@ function addFlow(){syncScene();const d=neuBloecke('Blöcke '+(scenes.length+1));
 /* ---------- Export ---------- */
 const U=n=>`calc(var(--u)*${r3(n)})`;
 function buildCSS(){
-  guess();const S='.pl-s'+doc.id,I='!important';
-  let c=`${S}{position:relative;--u:1px;--ox:0px;height:${U(doc.h)};background:${doc.bg};overflow:clip;padding:0${I};margin-block:0${I};max-width:none${I}}
+  guess();const S='.pl-s'+doc.id,I='!important',kd=vhKS('d'),km=vhKS('m'),kt=vhKS('t');
+  /* vh-Elemente schieben: --vhd = Unterschied zwischen 1vh und der angenommenen Bildschirmhöhe/100 (Desktop, Tablet und Handy getrennt) */
+  let c=`${S}{position:relative;--u:1px;--ox:0px;${kd||km||kt?`--vhd:calc(1vh - var(--u)*${r3(VH.d/100)});`:''}height:${kd?`calc(var(--u)*${r3(doc.h)} + var(--vhd)*${kd})`:U(doc.h)};background:${doc.bg};overflow:clip;padding:0${I};margin-block:0${I};max-width:none${I}}
 ${S} .pl-el{position:absolute${I};margin:0${I};max-width:none${I};box-sizing:border-box${I};padding:0${I};transform-origin:50% 50%}
 ${S} .wp-block-buttons{display:contents${I}}
-`+(PIN()?`${S}{--oy:0px}
+`+(kd||km||kt?`${S}.pl-t{--vhd:calc(1vh - var(--u)*${r3(VH.t/100)})}
+${S}.pl-m{--vhd:calc(1vh - var(--u)*${r3(VH.m/100)})}
+`:'')+(PIN()?`${S}{--oy:0px}
 ${S} .pl-buehne{position:sticky${I};top:0;height:100vh;height:100svh;overflow:clip${I};margin:0${I};padding:0${I};max-width:none${I}}
 `:'')+`${S} img:not(.pl-wp img),${S} video:not(.pl-wp video){width:100%${I};height:100%${I};object-fit:cover;display:block;margin:0${I};max-width:none${I}}
 `;
@@ -2357,7 +2601,7 @@ ${S} .pl-buehne{position:sticky${I};top:0;height:100vh;height:100svh;overflow:cl
     /* ZUS-63: vw, vh und % stehen als echte Einheit im CSS (vh zusätzlich als svh für Handys mit Adressleiste) */
     const wd=full?'100%':g.wu==='vw'?`${r3(g.wv)}vw`:g.wu==='%'?`${r3(g.wv)}%`:an==='s'?`calc(100%*${q(g.w)})`:U(g.w);
     const hd=g.hu==='vh'?`${r3(g.hv)}vh${I};height:${r3(g.hv)}svh`:g.hu==='vw'?`${r3(g.hv)}vw`:g.hu==='%'?`${r3(g.hv)}%`:U(g.h);
-    return `left:${L}${I};top:${PIN()?`calc(var(--oy) + var(--u)*${g.y})`:U(g.y)}${I};width:${wd}${I};`+(isText(e)?'height:auto'+I+';':`height:${hd}${I};`)};
+    return `left:${L}${I};top:${PIN()?`calc(var(--oy) + var(--u)*${g.y})`:vhK(e,b)?`calc(var(--u)*${g.y} + var(--vhd)*${vhK(e,b)})`:U(g.y)}${I};width:${wd}${I};`+(isText(e)?'height:auto'+I+';':`height:${hd}${I};`)};
   doc.els.forEach((e,i)=>{
     const s=`${S} .pl-e${e.id}`,st=e.st,ff=FONTS[st.ff][1];
     let base=geo(e,'d')+`z-index:${i+1};`+(st.rot?`rotate:${st.rot}deg;`:'')+(st.op!=null&&st.op<1?`opacity:${r3(st.op)};`:''),inner='';
@@ -2368,20 +2612,22 @@ ${S} .pl-buehne{position:sticky${I};top:0;height:100vh;height:100svh;overflow:cl
     if(e.type==='img'&&!zg(e)&&(st.fx!=null||st.iz>100||e.kf.some(k=>k.z!=null))){const fx=st.fx??50,fy=st.fy??50;inner+=`${s} img{object-position:${fx}% ${fy}%${I};transform-origin:${fx}% ${fy}%${I};transform:scale(var(--pz,${r3((st.iz||100)/100)}))${I}}\n`}
     if(e.type==='img'&&st.ov)inner+=`${s}::after{content:''${I};position:absolute${I};inset:0${I};background:${st.ov}${I};opacity:${r3((st.ovo??40)/100)}${I};pointer-events:none${I};border-radius:${U(st.rad)}}\n`;
     /* ZUS-50: SVG als Linie, Strichlänge folgt --pd */
-    if(zg(e))inner+=`${s} svg{display:block${I};width:100%${I};height:100%${I};border-radius:${U(st.rad)}}\n${s} [pathLength]{stroke-dasharray:1 1${I};stroke-dashoffset:calc(${e.zr?'var(--pd,1) - 1':'1 - var(--pd,1)'})${I}}\n${s} .zgm{stroke-dasharray:calc(var(--pd,1) * .5) 2${I};stroke-dashoffset:${e.zr?'calc(var(--pd,1) * .5 - .5)':'0'}${I}}\n`;
+    if(zg(e))inner+=`${s} svg{display:block${I};width:100%${I};height:100%${I};border-radius:${U(st.rad)}}\n${s} [pathLength]{stroke-dasharray:1 1${I};stroke-dashoffset:calc(${e.zr?'var(--pd,1) - 1':'1 - var(--pd,1)'})${I}}\n${s} .zgp{stroke-dasharray:var(--pl,1) var(--pl,1)${I};stroke-dashoffset:calc(${e.zr?'var(--pl,1) * var(--pd,1) - var(--pl,1)':'var(--pl,1) - var(--pl,1) * var(--pd,1)'})${I}}\n${s} .zgm{stroke-dasharray:calc(var(--pl,1) * var(--pd,1) * .5) calc(var(--pl,1) * 2)${I};stroke-dashoffset:${e.zr?'calc(var(--pl,1) * var(--pd,1) * .5 - var(--pl,1) * .5)':'0'}${I}}\n`;
     if(e.type==='vid')base+=`border-radius:${U(st.rad)};overflow:hidden;`;
     if(e.type==='btn')inner=`${s} .wp-block-button__link{display:flex${I};align-items:center;justify-content:center;width:100%${I};height:100%${I};box-sizing:border-box;padding:0 1em${I};margin:0${I};border:0${I};font-size:${U(e.d.fs)}${I};font-weight:${st.fw}${I};text-decoration:none${I};line-height:1.2${I};`+(ff!=='inherit'?`font-family:${ff}${I};`:'')+`}\n${S}.pl-m .pl-e${e.id} .wp-block-button__link{font-size:${U(e.m.fs)}${I}}\n`;
-    c+=`${s}{${base}}\n${inner}${S}.pl-m .pl-e${e.id}{${geo(e,'m')}${isText(e)?`font-size:${U(e.m.fs)}${I};`:''}}\n`});
+    c+=`${s}{${base}}\n${inner}`+(e.t?`${S}.pl-t .pl-e${e.id}{${geo(e,'t')}${isText(e)?`font-size:${U(e.t.fs)}${I};`:''}}\n`:'')+`${S}.pl-m .pl-e${e.id}{${geo(e,'m')}${isText(e)?`font-size:${U(e.m.fs)}${I};`:''}}\n`});
   return c;
 }
 function pack(){
   guess();const a={};
   const g={};
-  (doc.gruppen||[]).forEach(x=>{if(((x.kf&&x.kf.length)||(x.kfm&&x.kfm.length))&&grpEls(x.id).length){const m=grpKfs(x,'m');g[x.id]={d:x.kf.map(k=>({...k})),m,c:{d:grpMitte(x.id,'d'),m:grpMitte(x.id,'m')}}}});
+  (doc.gruppen||[]).forEach(x=>{if(((x.kf&&x.kf.length)||(x.kfm&&x.kfm.length))&&grpEls(x.id).length){const m=grpKfs(x,'m');g[x.id]={d:x.kf.map(k=>({...k})),t:grpKfs(x,'t'),m,c:{d:grpMitte(x.id,'d'),t:grpMitte(x.id,'t'),m:grpMitte(x.id,'m')}}}});
   /* ZUS-67: Kette der animierten Gruppen von innen nach außen (eine Gruppe als Text, mehrere als Liste) */
-  doc.els.forEach(e=>{const gl=e.grp?grpKette(e.grp).filter(id=>g[id]):[],ga=gl.length?(gl.length===1?gl[0]:gl):null,vk=vidAuto(e,'d');if(e.kf.length||(e.kfm&&e.kfm.length)||ga||vk)a[e.id]={d:e.kf.map(k=>({...k})),m:kfsFor(e,'m'),...(vk?{vk:{d:vk,m:vidAuto(e,'m')}}:{}),...(e.snap?{sn:1}:{}),...(e.ag&&agMit(e.ag).length>1?{ag:e.ag}:{}),...(e.once?{on:1}:{}),...(e.st.op!=null&&e.st.op<1?{op:r3(e.st.op)}:{}),...(ga?{g:ga,c:{d:elMitte(e,'d'),m:elMitte(e,'m')}}:{})}});
+  doc.els.forEach(e=>{const gl=e.grp?grpKette(e.grp).filter(id=>g[id]):[],ga=gl.length?(gl.length===1?gl[0]:gl):null,vk=vidAuto(e,'d');if(e.kf.length||(e.kfm&&e.kfm.length)||ga||vk)a[e.id]={d:e.kf.map(k=>({...k})),t:kfsFor(e,'t'),m:kfsFor(e,'m'),...(vk?{vk:{d:vk,t:vidAuto(e,'t'),m:vidAuto(e,'m')}}:{}),...(e.snap?{sn:1}:{}),...(e.ag&&agMit(e.ag).length>1?{ag:e.ag}:{}),...(e.once?{on:1}:{}),...(e.st.op!=null&&e.st.op<1?{op:r3(e.st.op)}:{}),...(ga?{g:ga,c:{d:elMitte(e,'d'),t:elMitte(e,'t'),m:elMitte(e,'m')}}:{})}});
   const slim=JSON.parse(JSON.stringify(doc));slim.els.forEach(e=>{delete e.src;delete e.text;delete e.raw});
-  return{v:1,ns:1,bp:BP,...(PIN()?{pin:1}:{}),...(doc.sn?{sn:1}:{}),...(doc.on?{on:1}:{}),...(doc.du>0?{du:doc.du}:{}),...(Object.keys(g).length?{g}:{}),...agPack(),d:{w:W.d,h:doc.h,vh:VH.d},m:{w:W.m,h:doc.mh,vh:VH.m},a,doc:slim};
+  /* ZUS-104: Texthöhen wie im Editor gemessen (Design-px), damit die Website erkennt, wenn Text mehr Platz braucht */
+  const ht={};doc.els.forEach(e=>{if(isText(e)&&e.m)ht[e.id]=[r3(hOf(e,'d')),r3(hOf(e,'m')),...(e.t?[r3(hOf(e,'t'))]:[])]});
+  return{v:1,ns:1,bp:BP,...(PIN()?{pin:1}:{}),...(doc.sn?{sn:1}:{}),...(doc.on?{on:1}:{}),...(doc.du>0?{du:doc.du}:{}),...(Object.keys(g).length?{g}:{}),...agPack(),d:{w:W.d,h:doc.h,vh:VH.d,...(vhKS('d')?{k:vhKS('d')}:{})},t:{w:W.t,h:doc.th||doc.h,vh:VH.t,...(vhKS('t')?{k:vhKS('t')}:{})},m:{w:W.m,h:doc.mh,vh:VH.m,...(vhKS('m')?{k:vhKS('m')}:{})},a,...(Object.keys(ht).length?{ht}:{}),doc:slim};
 }
 /* Block-Attribute wie serializeAttributes() in WordPress kodieren (sonst zerbricht „--“ den Kommentar) */
 const attrJSON=at=>JSON.stringify(at).replace(/--/g,'\\u002d\\u002d').replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026').replace(/\\"/g,'\\u0022');
@@ -2403,7 +2649,7 @@ function nativ(e){
 function buildBlocks(plugin){
   if(FLOW())return flowBlocks();
   const css=buildCSS(),data=JSON.stringify(pack()).replace(/</g,'\\u003c').replace(/&/g,'\\u0026');
-  const run=`(function(){var plInterp=${plInterp.toString()};var plSeek=${plSeek.toString()};var plFx=${plFx.toString()};var plRun=${plRun.toString()};document.querySelectorAll('.pl-scene').forEach(function(s){if(!s.getAttribute('data-pl-on')){s.setAttribute('data-pl-on','1');try{plRun(s)}catch(e){}}})})();`;
+  const run=`(function(){var plInterp=${plInterp.toString()};var plSeek=${plSeek.toString()};var plFx=${plFx.toString()};var plPfade=${plPfade.toString()};var plVh=${plVh.toString()};var plRun=${plRun.toString()};document.querySelectorAll('.pl-scene').forEach(function(s){if(!s.getAttribute('data-pl-on')){s.setAttribute('data-pl-on','1');try{plRun(s)}catch(e){}}})})();`;
   const parts=doc.els.map(e=>{
     const cn=`pl-el pl-e${e.id}`,n=nativ(e);
     if(e.type==='h')return blk('heading',{textAlign:e.st.al,...(e.lvl!==2?{level:e.lvl}:{}),className:cn,style:n.at},`<h${e.lvl} class="wp-block-heading has-text-align-${e.st.al} ${cn}${n.cls}"${n.css}>${br(e.text)}</h${e.lvl}>`);
@@ -2470,7 +2716,7 @@ function cleanDoc0(d){
   const seen=new Set();
   return{id:id(d.id),wp:d.wp&&+d.wp.page?{page:+d.wp.page,type:d.wp.type==='post'?'post':'page',link:String(d.wp.link||''),title:String(d.wp.title||''),site:/^https?:\/\//i.test(d.wp.site||'')?String(d.wp.site):'',status:/^[a-z-]{1,20}$/.test(d.wp.status||'')?d.wp.status:'',date:String(d.wp.date||'').slice(0,25),mod:String(d.wp.mod||'').slice(0,25)}:null,name:String(d.name||'Szene').slice(0,80),bg:col(d.bg,'#ffffff'),...(d.pin?{pin:true}:{}),...(d.sn?{sn:true}:{}),...(d.on?{on:true}:{}),...(num(d.du,0)>0?{du:clamp(num(d.du,0),.05,60)}:{}),h:clamp(num(d.h,2000),400,40000),mh:num(d.mh,1000),...(num(d.vh,0)>=300?{vh:clamp(Math.round(num(d.vh,800)),300,3000)}:{}),
     els:(d.els||[]).filter(e=>e&&TYPES[e.type]).map(e=>{let i=id(e.id);if(seen.has(i))i=uid();seen.add(i);const s=e.st||{};
-      return{id:i,type:e.type,vmode:VMODE.some(x=>x[0]===e.vmode)?e.vmode:'scroll',dur:Math.max(0,num(e.dur,0)),text:String(e.text??''),lvl:[1,2,3].includes(+e.lvl)?+e.lvl:2,href:String(e.href||''),src:typeof e.src==='string'?e.src:'',alt:String(e.alt||''),d:geo(e.d)||geo({}),m:geo(e.m),mAuto:e.mAuto!==false||!e.m,
+      return{id:i,type:e.type,vmode:VMODE.some(x=>x[0]===e.vmode)?e.vmode:'scroll',dur:Math.max(0,num(e.dur,0)),text:String(e.text??''),lvl:[1,2,3].includes(+e.lvl)?+e.lvl:2,href:String(e.href||''),src:typeof e.src==='string'?e.src:'',alt:String(e.alt||''),d:geo(e.d)||geo({}),m:geo(e.m),mAuto:e.mAuto!==false||!e.m,...(e.t&&geo(e.t)?{t:geo(e.t)}:{}),...(e.tAuto===false&&e.t&&geo(e.t)?{tAuto:false}:{}),
         st:{color:col(s.color,'#1d1f24'),bg:s.bg?col(s.bg,''):'',ff:FONTS[s.ff]?s.ff:'theme',fw:clamp(Math.round(num(s.fw,400)/100)*100,100,900),al:['left','center','right'].includes(s.al)?s.al:'left',rad:clamp(num(s.rad,0),0,999),rot:clamp(num(s.rot,0),-360,360),
           ...(num(s.op,1)<1?{op:clamp(num(s.op,1),0,1)}:{}),...(s.fx!=null||s.fy!=null?{fx:clamp(num(s.fx,50),0,100),fy:clamp(num(s.fy,50),0,100)}:{}),...(num(s.iz,100)>100?{iz:clamp(num(s.iz,100),100,1000)}:{}),
           ...(s.ov&&/^#[0-9a-f]{3,8}$/i.test(s.ov)?{ov:s.ov,ovo:clamp(num(s.ovo,40),0,100)}:{})},
@@ -2523,7 +2769,7 @@ function importText(txt,prefer){
   return `${doc.els.length} Elemente übernommen`+(added?`, ${added} neue aus WordPress unten angefügt`:'')+(gone?`, ${gone} in WordPress gelöschte entfernt`:'')+'.';
 }
 $('#openPv').onclick=()=>{
-  openModal('Vorschau',`<div class="seg" id="pvBp"><button data-b="d" aria-pressed="${bp==='d'}">Desktop</button><button data-b="m" aria-pressed="${bp==='m'}">Mobil</button></div><label class="zm" title="Bildschirmbreite der Vorschau">Breite <input type="range" id="pvW" min="320" max="2560" step="10" value="${W[bp]}" aria-label="Breite der Vorschau"><output id="pvWo">${W[bp]} px</output></label><div class="seg" id="pvUmf" role="group" aria-label="Umfang der Vorschau"><button data-u="s" aria-pressed="true">Diese Szene</button><button data-u="g" aria-pressed="false">Alle Szenen der Seite</button></div><span class="msg">Scrollen zum Testen</span>`,`<div class="pvs" id="pvs"></div>`,true);
+  openModal('Vorschau',`<div class="seg" id="pvBp"><button data-b="d" aria-pressed="${bp==='d'}">Desktop</button><button data-b="t" aria-pressed="${bp==='t'}">Tablet</button><button data-b="m" aria-pressed="${bp==='m'}">Mobil</button></div><label class="zm" title="Bildschirmbreite der Vorschau">Breite <input type="range" id="pvW" min="320" max="2560" step="10" value="${W[bp]}" aria-label="Breite der Vorschau"><output id="pvWo">${W[bp]} px</output></label><div class="seg" id="pvUmf" role="group" aria-label="Umfang der Vorschau"><button data-u="s" aria-pressed="true">Diese Szene</button><button data-u="g" aria-pressed="false">Alle Szenen der Seite</button></div><span class="msg">Scrollen zum Testen</span>`,`<div class="pvs" id="pvs"></div>`,true);
   /* ZUS-18: Vorschau in beliebiger Breite; breiter als der Dialog wird verkleinert dargestellt */
   let pvB=bp,pvW=W[bp],pvU=(()=>{try{return localStorage.getItem('scrollplaner-pv-umfang')==='g'?'g':'s'}catch(_){return's'}})();
   /* ZUS-33: ganze Seite = alle Abschnitte dieser Seite (bzw. alle noch unverknüpften) in Reihenfolge */
@@ -2539,7 +2785,7 @@ $('#openPv').onclick=()=>{
   $('#pvUmf').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.u===pvU)));
   $('#pvUmf').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;pvU=b.dataset.u;try{localStorage.setItem('scrollplaner-pv-umfang',pvU)}catch(_){}$('#pvUmf').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));show(pvB)};
   $('#pvBp').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;pvB=b.dataset.b;pvW=W[pvB];$('#pvW').value=pvW;show(pvB)};
-  $('#pvW').addEventListener('input',ev=>{pvW=+ev.target.value;const nb=pvW<Math.max(BP,W.d*.75)?'m':'d';groesse();if(nb!==pvB){pvB=nb;show(nb)}});
+  $('#pvW').addEventListener('input',ev=>{pvW=+ev.target.value;const nb=pvW>=W.d*.75?'d':pvW>=600?'t':'m';groesse();if(nb!==pvB){pvB=nb;show(nb)}});
   $('#pvW').addEventListener('change',()=>show(pvB));show(bp);
 };
 
@@ -2561,7 +2807,8 @@ function startAuf(){startZu();const g=seitenGruppen(),zl=NB?zuletzt():[];
   const el=document.createElement('div');el.id='start';el.className='start';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Startbildschirm');
   const ort=x=>x.wp?esc((x.wp.link||'').replace(/^https?:\/\/[^/]+/,'')||'WordPress-Seite')+(x.wp.status?' · '+esc(x.wp.status==='publish'?'veröffentlicht':x.wp.status==='draft'?'Entwurf':x.wp.status):''):'Wird beim Senden eine WordPress-Seite.';
   el.innerHTML=`<div class="stin"><div class="sthd"><h2>Startbildschirm</h2><button class="ib" data-st="zu" aria-label="Schließen" title="Schließen (Esc)">×</button></div>
-  <div class="stak"><button data-st="neu">Neues Projekt</button>${NB?'<button data-st="oeffnen">Projekt öffnen …</button><button data-st="wp">Seite aus WordPress laden …</button>':''}</div>
+  <div class="stak"><button data-st="neu">Neues Projekt</button>${NB?'<button data-st="oeffnen">Projekt öffnen …</button><button data-st="wp">Verbindung verwalten …</button>':''}</div>
+  ${NB&&NB.wp&&NB.wp.alleSeiten?'<div id="stWeb" class="stweb"><p class="msg">Lade die Seiten deiner Websites …</p></div>':''}
   <h3>In diesem Projekt${curPath?` <span class="tg">${esc(curPath.split(/[\\/]/).pop())}</span>`:''}</h3>
   <div class="stkarten">${g.map(x=>`<section class="stk${x.idx.includes(cur)?' on':''}" data-seite="${esc(x.k)}"><h4>${x.wp?'Seite: ':''}${esc(x.titel)}</h4><p class="tip">${ort(x)}</p>
     <div class="stsz">${x.idx.map(i=>{const d=i===cur?doc:scenes[i];return `<button data-st="szene" data-i="${i}"${i===cur?' aria-current="true"':''}><span>${i+1}</span>${d.kind==='bloecke'?'Blöcke':'Szene'}: ${esc(d.name)}</button>`}).join('')}</div></section>`).join('')}</div>
@@ -2575,11 +2822,113 @@ function startAuf(){startZu();const g=seitenGruppen(),zl=NB?zuletzt():[];
     if(a==='neu'){if(NB)return cmd('new').then(startZu);startZu();sel=null;selK=null;blank();scenes=[doc];cur=0;resetHistory();return renderAll()}
     if(a==='oeffnen'){await cmd('open');if(!dirty)startZu();return}
     if(a==='wp'){startZu();return openWpNeu()}
+    if(a==='ord'){stOrd=b.dataset.o;try{localStorage.setItem(STORDK,stOrd)}catch(_){}return stWebZeigen()}
+    if(a==='seite')return seiteOeffnen(b.dataset.site,+b.dataset.id,b.dataset.type||'page');
     if(a==='zl'){const z=zl[+b.dataset.i];if(!z)return;if(dirty&&!(await NB.ask('Ungesicherte Änderungen verwerfen?')))return;
       try{const r=await NB.openPath(z.p);sel=null;selK=null;importText(r.text);curPath=r.path;zuletztMerken(r.path);resetHistory();setDirty(false);startZu();renderAll();flash('Geöffnet: '+r.path)}
       catch(e){try{localStorage.setItem(ZL,JSON.stringify(zuletzt().filter(x=>x.p!==z.p)))}catch(_){}flash(errMsg(e)+' Projekt über „Projekt öffnen …“ suchen.',true);startAuf()}}});
-  const f=el.querySelector('[aria-current="true"]')||el.querySelector('button');if(f)f.focus()}
+  const f=el.querySelector('[aria-current="true"]')||el.querySelector('button');if(f)f.focus();
+  if($('#stWeb')){if(stWebDaten)stWebZeigen();stWebLaden()}}
 addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#start')){startZu();ev.stopPropagation()}},true);
+
+/* ---------- ZUS-82: Startbildschirm = alle Seiten der verbundenen Websites ----------
+   Je Website eine Kachel je Seite mit Vorschaubild (veröffentlichte Seiten), Status und letzter Änderung.
+   „Zuletzt bearbeitet“ sortiert nach Änderung, „Aufbau“ zeigt die Seitenstruktur (Eltern vor Unterseiten).
+   Klick öffnet die Seite als Projekt; ist sie schon im Projekt, springt der Klick zu ihrer Szene. */
+const STORDK='scrollplaner-start-ord',vsCache=new Map();
+let stWebDaten=null,stOrd=(()=>{try{return localStorage.getItem(STORDK)==='aufbau'?'aufbau':'zuletzt'}catch(_){return'zuletzt'}})();
+const wpZeit=p=>{const t=new Date(p.mod?String(p.mod).replace(/Z?$/,'Z'):String(p.modified||p.date||''));return isNaN(t)?0:+t};
+function seitenOrdnen(l,ord){
+  if(ord!=='aufbau')return l.map(p=>({p,tiefe:0})).sort((a,b)=>wpZeit(b.p)-wpZeit(a.p));
+  const ids=new Set(l.map(p=>p.id)),kinder=new Map(),out=[];
+  l.forEach(p=>{const v=ids.has(p.parent)?p.parent:0;if(!kinder.has(v))kinder.set(v,[]);kinder.get(v).push(p)});
+  const geh=(v,t,weg)=>(kinder.get(v)||[]).sort((a,b)=>(a.order||0)-(b.order||0)||String(a.title).localeCompare(String(b.title),'de')).forEach(p=>{if(weg.has(p.id))return;weg.add(p.id);out.push({p,tiefe:t});geh(p.id,t+1,weg)});
+  geh(0,0,new Set());return out}
+function seiteImProjekt(site,p){return scenes.findIndex((d0,i)=>{const d=i===cur?doc:d0;return d.wp&&(d.wp.site||'')===site&&d.wp.page===p.id&&(d.wp.type||'page')===(p.type||'page')})}
+async function stWebLaden(){
+  try{const d=await NB.wp.alleSeiten();stWebDaten=Array.isArray(d)?d:[]}
+  catch(err){const w=$('#stWeb');if(w)w.innerHTML=`<p class="msg bad">${esc(errMsg(err))} Über „Verbindung verwalten …“ prüfen.</p>`;return}
+  stWebZeigen()}
+function stWebZeigen(){const w=$('#stWeb');if(!w||!stWebDaten)return;syncScene();
+  const titel=new Map(),datum=p=>{const t=wpZeit(p);return t?new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):''};
+  const kopf=`<div class="stwkopf"><h3>Seiten deiner Websites</h3><div class="seg" role="group" aria-label="Reihenfolge"><button data-st="ord" data-o="zuletzt" aria-pressed="${stOrd==='zuletzt'}">Zuletzt bearbeitet</button><button data-st="ord" data-o="aufbau" aria-pressed="${stOrd==='aufbau'}">Aufbau</button></div></div>`;
+  if(!stWebDaten.length){w.innerHTML=kopf+'<p class="tip">Noch keine Website verbunden. Über „Verbindung verwalten …“ deine WordPress-Seite verbinden, dann stehen hier alle Seiten.</p>';return}
+  w.innerHTML=kopf+stWebDaten.map(x=>{x.seiten.forEach(p=>titel.set(x.url+'|'+p.id,p.title));
+    const liste=seitenOrdnen(x.seiten,stOrd);
+    return `<section class="stsite" data-site="${esc(x.url)}"><h4>${esc(hostOf(x.url))}${x.name?` <span class="tg">${esc(x.name)}</span>`:''}</h4>
+    ${!x.connected?'<p class="msg">Getrennt. Über „Verbindung verwalten …“ neu verbinden, dann erscheinen die Seiten.</p>':x.fehler?`<p class="msg bad">${esc(x.fehler)}</p>`:!liste.length?'<p class="tip">Auf dieser Website gibt es noch keine Seiten.</p>':''}
+    <div class="stseiten">${liste.map(({p,tiefe})=>{const im=seiteImProjekt(x.url,p)>=0,el=p.parent&&titel.get(x.url+'|'+p.parent);
+      return `<button class="stp${im?' on':''}" data-st="seite" data-site="${esc(x.url)}" data-id="${p.id}" data-type="${esc(p.type||'page')}" data-link="${esc(p.link||'')}" data-status="${esc(p.status||'')}" data-mod="${esc(p.mod||'')}"${tiefe?` style="--tiefe:${Math.min(tiefe,4)}"`:''} title="${esc(p.link||'')}">
+        <span class="stbild" aria-hidden="true"><i>${esc((String(p.title||'?').trim()[0]||'?').toUpperCase())}</i><img alt="" hidden></span>
+        <b>${esc(p.title||'(ohne Titel)')}</b>
+        <span class="tip">${datum(p)?'Bearbeitet am '+esc(datum(p)):'Noch nie bearbeitet'}</span>
+        <span class="stmk"><span class="tg">${esc(wpStatusText(p.status,p.date))}</span>${p.hasScene?'<span class="tg">Mit Szene</span>':''}${im?'<span class="tg">Geöffnet</span>':''}${el?`<span class="tg">Unter „${esc(el)}“</span>`:''}</span></button>`}).join('')}</div></section>`}).join('');
+  stVorschauen()}
+/* Vorschaubilder: veröffentlichte Seiten von der Website, Entwürfe aus der Vorschau der App
+   (Entwürfe sieht die Website ohne Anmeldung nicht). Die App nimmt höchstens zwei Bilder gleichzeitig auf. */
+function stVorschauen(){if(!NB.wp.vorschau)return;
+  document.querySelectorAll('#stWeb .stp').forEach(b=>{const pub=b.dataset.status==='publish',k=b.dataset.link+'|'+b.dataset.mod+(pub?'':'|app'),img=b.querySelector('img');
+    const zeig=u=>{if(u&&img.isConnected){img.src=u;img.hidden=false;b.classList.add('mitbild')}};
+    if(vsCache.has(k)){const v=vsCache.get(k);return v&&v.then?v.then(zeig):zeig(v)}
+    const q={site:b.dataset.site,link:b.dataset.link,mod:b.dataset.mod};
+    const pr=(pub?NB.wp.vorschau({...q,status:'publish'}):(async()=>{
+      const u=await NB.wp.vorschau({...q,status:'entwurf',nurCache:true});if(u)return u;
+      const html=await entwurfHtml(b.dataset.site,+b.dataset.id,b.dataset.type||'page');
+      return html?NB.wp.vorschau({...q,status:'entwurf',html}):''})()).catch(()=>'');
+    vsCache.set(k,pr);pr.then(u=>{vsCache.set(k,u);zeig(u)})})}
+/* Entwurf als eigenständiges HTML wie in der Vorschau der App; das offene Projekt bleibt unberührt */
+async function entwurfHtml(site,id,type){
+  const r=await NB.wp.pull(id,type,site),link={...wpLink(id,type,r),site,ganz:true};
+  syncScene();const kS=scenes,kD=doc,kC=cur;
+  try{mcache.clear();const teil=ladeSeite(r.raw,link);if(!teil.length)return'';scenes=teil;cur=0;doc=teil[0];guess();
+    /* normale Blöcke ohne Theme: lesbare Spalte wie eine schlichte WordPress-Seite */
+    return standalone(true).replace('</head>','<style>body{font:20px/1.55 system-ui,sans-serif;color:#1d1f24;padding:48px 0}body>:not(.pl-scene){max-width:760px;margin-left:auto!important;margin-right:auto!important;padding:0 32px;box-sizing:border-box}h1,h2,h3{line-height:1.2}img{max-width:100%;height:auto}</style>\n</head>')}
+  finally{scenes=kS;cur=kC;doc=kD;mcache.clear();guess()}}
+/* Seite aus dem Startbildschirm öffnen: das Projekt wird diese Seite (Szenen und alle anderen Blöcke, ZUS-13) */
+async function seiteOeffnen(site,id,type){
+  syncScene();const i=seiteImProjekt(site,{id,type});
+  if(i>=0){startZu();if(i!==cur)goScene(i);renderAll();return}
+  if(dirty&&!(await NB.ask('Ungesicherte Änderungen verwerfen und die Seite öffnen?')))return;
+  flash('Lade die Seite aus WordPress …');
+  try{const cfg=await NB.wp.config();if(cfg.url!==site){await NB.wp.use(site)}wpSite=site;wpPlug=null;
+    const r=await NB.wp.pull(id,type),link={...wpLink(id,type,r),ganz:true};let teil=ladeSeite(r.raw,link);
+    if(!teil.length){blank();doc.name=r.title||doc.name;doc.wp={...link};teil=[doc]}
+    sel=null;selK=null;selB=null;multi=[];scenes=teil;cur=Math.max(0,scenes.findIndex(d=>d.kind!=='bloecke'));doc=scenes[cur];
+    mcache.clear();guess();curPath=null;resetHistory();setDirty(false);startZu();renderAll();
+    flash('Geöffnet: '+(r.title||'Seite')+(teil.length>1?` (${teil.length} Abschnitte)`:''))}
+  catch(err){flash(errMsg(err)+' Über „Verbindung verwalten …“ die Verbindung prüfen.',true)}}
+
+/* ---------- ZUS-83: Cmd/Strg+S fragt, wohin gespeichert wird ----------
+   Auf Website speichern (Status bleibt), Veröffentlichen, Projekt lokal speichern, Speichern unter, Exporte.
+   Die Zahl vor jedem Eintrag wählt ihn per Tastatur, Enter nimmt den hervorgehobenen. */
+async function speichernDialog(){
+  syncScene();let cfg={};try{cfg=await NB.wp.config()}catch(_){}
+  const ver=!!(doc.wp&&doc.wp.page),site=ver?doc.wp.site||cfg.url:cfg.url,s=(cfg.sites||[]).find(x=>x.url===site),verb=!!(s?s.connected:cfg.connected&&site===cfg.url);
+  const art=ver&&doc.wp.type==='post'?'den Beitrag':'die Seite',name=ver?`„${esc(doc.wp.title||'#'+doc.wp.page)}“`:'',st=ver?doc.wp.status:'';
+  const opt=[
+    ['web','Auf Website speichern',ver?(verb?`Sendet die Änderungen an ${name} auf ${esc(hostOf(site))}. Der Status bleibt: ${esc(wpStatusText(st,doc.wp.date)||'Entwurf')}.`:`${name} liegt auf ${esc(hostOf(site))}. Die Website ist getrennt: wählen, um sie neu zu verbinden.`):(cfg.connected?`Legt auf ${esc(hostOf(cfg.url))} eine neue Seite als Entwurf an.`:'Noch keine Website verbunden: wählen, um eine zu verbinden.')],
+    ...(verb||(!ver&&cfg.connected)?[['pub','Veröffentlichen',ver?(st==='publish'?`Sendet die Änderungen. ${name} ist schon öffentlich und bleibt es.`:`Sendet die Änderungen und schaltet ${art} ${name} öffentlich.`):'Legt die Seite an und schaltet sie sofort öffentlich.']]:[]),
+    ['lokal','Projekt lokal speichern',curPath?`Speichert in „${esc(curPath.split(/[\\/]/).pop())}“ auf diesem Rechner.`:'Speichert das Projekt als Datei auf diesem Rechner. Du wählst den Ort.'],
+    ['unter','Speichern unter …','Speichert eine Kopie des Projekts an einem neuen Ort.'],
+    ['exportWP','Gutenberg-Code als Datei','Speichert die Blöcke zum Einfügen in WordPress als HTML-Datei.'],
+    ['exportHTML','Als Website-Ordner','Erstellt eine eigenständige Website mit allen Medien.'],
+    ['export','Code anzeigen und kopieren','Zeigt den Gutenberg-Code zum Einfügen von Hand, mit und ohne Plugin.']];
+  const std=ver&&verb?'web':'lokal';
+  openModal('Speichern','',`<div class="spd" id="spd" role="group" aria-label="Wohin speichern">${opt.map(([k,t,x],i)=>`<button data-sp="${k}"${k===std?' class="pri"':''}><kbd>${i+1}</kbd><span><b>${t}</b><small>${x}</small></span></button>`).join('')}</div>
+    <p class="tip">Zahl drücken oder Enter für den hervorgehobenen Eintrag. Esc schließt.</p>`);
+  const box=$('#spd');
+  box.addEventListener('click',ev=>{const b=ev.target.closest('[data-sp]');if(b)speichernWahl(b.dataset.sp,{ver,verb,site,cfg})});
+  box.addEventListener('keydown',ev=>{const n=+ev.key;if(n>=1&&n<=opt.length&&!ev.metaKey&&!ev.ctrlKey&&!ev.altKey){ev.preventDefault();box.children[n-1].click()}});
+  box.querySelector('.pri').focus()}
+async function speichernWahl(k,{ver,verb,site,cfg}){
+  if(k==='lokal'||k==='unter'){closeModal();return saveProject(k==='unter')}
+  if(k==='exportWP'||k==='exportHTML'||k==='export'){closeModal();return cmd(k)}
+  if(!verb){if(ver&&site&&site!==cfg.url&&NB.wp.use)await NB.wp.use(site);wpAdd=false;wpPlug=null;return openWp()}
+  if(ver&&site!==cfg.url)await NB.wp.use(site);
+  wpAuto=false;await openWp();
+  const ok=await wpPush(!ver);
+  if(!ok||k!=='pub'||doc.wp.status==='publish'||!$('#wpStatus'))return;
+  $('#wpStatus').value='publish';$('#wpStatus').dispatchEvent(new Event('change'));await wpStatusSetzen()}
 
 /* ---------- Desktop-App (Electron) ---------- */
 let curPath=null,dirty=false;
@@ -2596,6 +2945,7 @@ async function cmd(c,f){
     const busy=document.activeElement,typing=busy&&(/INPUT|TEXTAREA/.test(busy.tagName)||busy.isContentEditable);
     if(c==='tour')return tourStart();
     if(c==='start')return startAuf();
+    if(c==='speichern')return speichernDialog();
     if(c==='undo')return typing?document.execCommand('undo'):undo();
     if(c==='redo')return typing?document.execCommand('redo'):redo();
     if((c==='new'||c==='open'||c==='openFile')&&dirty&&!(await NB.ask('Ungesicherte Änderungen verwerfen?')))return;
@@ -2639,6 +2989,7 @@ async function openWp(){
   const auto=wpAuto;wpAuto=false;
   if(auto&&ds&&ds!==cfg.url&&NB.wp.use&&(cfg.sites||[]).some(s=>s.url===ds)){await NB.wp.use(ds);cfg=await NB.wp.config()}
   if(cfg.url!==wpSite){wpSite=cfg.url;wpPlug=null}
+  if(!$('#wpBody'))return; /* Dialog inzwischen geschlossen */
   const sites=cfg.sites||[];
   const bar=sites.length?`<div class="grp" style="margin-bottom:10px"><label class="f" style="flex:1"><span>Website</span><select id="wpSite">${sites.map(s=>`<option value="${esc(s.url)}"${!wpAdd&&s.url===cfg.url?' selected':''}>${esc(s.name||s.user)} · ${esc(hostOf(s.url))}${s.connected?'':' (getrennt)'}</option>`).join('')}<option value=""${wpAdd?' selected':''}>Weitere Website verbinden …</option></select></label></div>`:'';
   if(wpAdd||!cfg.connected){
@@ -2680,11 +3031,12 @@ async function openWp(){
     zeig();s.onchange=zeig;$('#wpSetStatus').onclick=wpStatusSetzen}
   if(linked&&!fremd)wpSperrePruefen();
   try{const pages=await NB.wp.pages(wpKind);
+    if(!$('#wpList'))return; /* Dialog inzwischen geschlossen */
     $('#wpList').innerHTML=pages.length?pages.map(p=>`<div class="${linked&&!fremd&&p.id===doc.wp.page&&p.type===lt?'on':''}"><span><b>${esc(p.title||'(ohne Titel)')}</b><br><small>${esc(wpStatusText(p.status,p.date))} · ${p.hasScene?'enthält Website-Planer-Szene':'ohne Szene'}</small></span><span class="grp"><button data-pull="${p.id}" data-type="${p.type||'page'}">${p.hasScene?'Laden':'Verknüpfen'}</button></span></div>`).join(''):`<p class="msg">Keine ${wpKind==='post'?'Beiträge':'Seiten'} gefunden.</p>`;
     $('#wpList').onclick=ev=>{const b=ev.target.closest('[data-pull]');if(b)wpPull(+b.dataset.pull,b.dataset.type)};
     const me=linked&&!fremd&&pages.find(p=>p.id===doc.wp.page&&(p.type||'page')===lt);
     if(me&&(me.status!==doc.wp.status||me.date!==doc.wp.date)){doc.wp.status=me.status;doc.wp.date=me.date;if($('#wpStNow'))$('#wpStNow').textContent=wpStatusText(me.status,me.date)}
-  }catch(err){$('#wpList').innerHTML=`<p class="msg bad">${esc(errMsg(err))}</p>`}
+  }catch(err){if($('#wpList'))$('#wpList').innerHTML=`<p class="msg bad">${esc(errMsg(err))}</p>`}
 }
 function wpSiteWahl(){const s=$('#wpSite');if(s)s.onchange=async()=>{if(!s.value){wpAdd=true;return openWp()}wpAdd=false;await NB.wp.use(s.value);openWp()}}
 const wpLink=(id,type,r)=>({page:id,type,link:r.link,title:r.title,site:wpSite,status:r.status||'',date:r.date||'',mod:r.mod||''});
@@ -2742,7 +3094,8 @@ async function wpPush(asNew,force){
     commit();save();renderCanvas();
     if(plug)NB.wp.sperre(r.id,'setzen').catch(()=>{});
     await openWp();wpMsg(`Gesendet${r.created?' als neuer Entwurf':''}: „${r.title}“.`+(plug?' Mit dem Website-Planer-Block.':''));
-  }catch(err){wpMsg(errMsg(err),true)}
+    return true;
+  }catch(err){wpMsg(errMsg(err),true);return false}
 }
 /* ZUS-08: Entwurf, veröffentlichen oder planen */
 async function wpStatusSetzen(){
@@ -2761,7 +3114,7 @@ async function wpSperrePruefen(){
 }
 /* Solange die App ungesicherte Änderungen an einer verknüpften Seite hat, dieselbe Sperre wie der Block-Editor halten */
 setInterval(()=>{if(NB&&dirty&&wpPlug&&doc.wp&&doc.wp.page&&(!doc.wp.site||doc.wp.site===wpSite))NB.wp.sperre(doc.wp.page,'setzen').catch(()=>{})},60000);
-if(NB){NB.onMenu(cmd);$('#openWp').onclick=openWpNeu;if(NB.wp.onAuth)NB.wp.onAuth(r=>{if(r.ok){flash('Mit WordPress verbunden als '+r.name+'.');openWp()}else{if(!$('#wpMsg'))openWp().then(()=>wpMsg(r.error,true));else wpMsg(r.error,true)}});try{curPath=localStorage.getItem(KEY+'-path')||null}catch(_){}}
+if(NB){NB.onMenu(cmd);$('#openSp').onclick=()=>cmd('speichern');if(NB.wp.onAuth)NB.wp.onAuth(r=>{if(r.ok){flash('Mit WordPress verbunden als '+r.name+'.');openWp()}else{if(!$('#wpMsg'))openWp().then(()=>wpMsg(r.error,true));else wpMsg(r.error,true)}});try{curPath=localStorage.getItem(KEY+'-path')||null}catch(_){}}
 
 /* ---------- Start ---------- */
 try{const s=localStorage.getItem(KEY);if(s){loadProject(JSON.parse(s));$('#note').textContent='Dein letzter Stand wurde geladen. Doppelklick bearbeitet Text, Alt-Taste schaltet das Raster aus.'}}catch(_){doc=null}
@@ -2808,7 +3161,7 @@ const TOUR=[
   {s:'.seg',t:'Desktop und Mobil',x:'Die Mobil-Ansicht wird automatisch geraten. Was du dort verschiebst, gilt als von Hand platziert und bleibt so.'},
   {s:'#scGrp',t:'Szenen und Abschnitte',x:'Eine Seite kann mehrere Szenen und Abschnitte mit normalen Blöcken haben. Hier wechselst du zwischen ihnen und legst neue an.'},
   {s:'#openPv',t:'Vorschau',x:'Zeigt die Szene so, wie sie auf der Website scrollt, auf Desktop und Mobil.'},
-  {s:'#openWp',t:'WordPress',x:'Seiten laden, ändern und zurücksenden, mit Status und Warnung bei gleichzeitigem Bearbeiten. Im Menü WordPress findest du außerdem „Blöcke bauen“.'},
+  {s:'#openSp',t:'Speichern',x:'Auf die Website speichern, veröffentlichen oder das Projekt lokal sichern (Cmd/Strg+S). Alle Seiten deiner Website und die Verbindung findest du über das Haus oben links und im Menü WordPress, dort auch „Blöcke bauen“.'},
   {s:'#openEx',t:'Export',x:'Ohne Verbindung: Code für den Code-Editor in WordPress, für das Plugin, als HTML-Seite oder als Projektdatei.'},
   {s:'#tour',t:'Fertig',x:'Die Tour startest du hier jederzeit wieder. Viel Spaß beim Gestalten.'}
 ];
@@ -2862,8 +3215,8 @@ startVersion();
 $('#home').onclick=startAuf;
 if(NB&&NB.app)NB.app.info().then(i=>{if(i&&i.start!==false&&startImmer())startAuf()}).catch(()=>{});
 
-window.__sp={kpDazu,kpWeg,kpSicht,KP,ausrichten,kfSprung,vhSetzen,grpKette,grpEls,svgFarben,svgFarbeSetzen,ebeneAblegen,grpWaehlen,get ausZiel(){return ausZiel},set ausZiel(v){ausZiel=v},VH,agAnlegen,agLoesen,agPack,SP,plInterp,plSeek,importText,zgMarkup,wpInnen,wpName,zuFrei,zuFluss,modusSetzen,get wpEd(){return wpEd},vidAuto,pack,KPRESETS,gbLaden,get GB(){return GB},get gbInst(){return gbInst},animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
-  mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP,svgEinfuegen,get multi(){return multi},set multi(v){multi=v},gruppieren,gbHinweis};
+window.__sp={scPopAuf,scPopZu,entwurfHtml,seitenOrdnen,speichernDialog,seiteOeffnen,kpDazu,kpWeg,kpSicht,KP,ausrichten,kfSprung,vhSetzen,grpKette,grpEls,svgFarben,svgFarbeSetzen,ebeneAblegen,grpWaehlen,get ausZiel(){return ausZiel},set ausZiel(v){ausZiel=v},VH,agAnlegen,agLoesen,agPack,SP,plInterp,plSeek,importText,zgMarkup,wpInnen,wpName,zuFrei,zuFluss,modusSetzen,get wpEd(){return wpEd},vidAuto,pack,KPRESETS,gbLaden,get GB(){return GB},get gbInst(){return gbInst},animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
+  mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,stilMem,websiteStil,gbWurzel,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP,svgEinfuegen,get multi(){return multi},set multi(v){multi=v},gruppieren,gbHinweis};
 }
 </script>
 </body>

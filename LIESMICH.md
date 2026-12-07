@@ -110,7 +110,8 @@ bearbeitest du in Gutenberg. Rechts unter **Abschnitte** legst du einen neuen Ab
 - **Timeline:** Klick setzt den Abspielkopf, **K** oder „Keyframe setzen“, Rauten ziehen, Doppelklick in eine Spur.
 - **Video:** Modus „Scroll steuert die Videozeit“ – in den Keyframes gibt es das Feld „Videozeit s“.
   Für flüssiges Spulen das Video mit vielen Schlüsselbildern speichern: `ffmpeg -i in.mp4 -g 5 -an out.mp4`.
-- **Speichern:** Strg/Cmd+S als `.scrollplaner`-Datei (Doppelklick öffnet sie in der App).
+- **Startbildschirm:** Haus-Knopf, Menü **WordPress → Startbildschirm: alle Seiten** oder Umschalt+Cmd/Strg+H. Zeigt alle Seiten der verbundenen Websites mit Vorschaubild, Status und letzter Änderung; Klick öffnet die Seite.
+- **Speichern:** Strg/Cmd+S öffnet die Auswahl: auf die Website, veröffentlichen, lokal als `.scrollplaner`-Datei (Doppelklick öffnet sie in der App), Speichern unter oder Export. Direkt lokal: Strg/Cmd+Alt+S.
 - **Export:** Gutenberg-Code als Datei (Strg/Cmd+E) oder als fertiger Website-Ordner mit Medien (Strg/Cmd+Umschalt+E).
 
 ## Aufbau

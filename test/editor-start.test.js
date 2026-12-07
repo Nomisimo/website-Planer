@@ -41,8 +41,12 @@ test('ZUS-52 Startbildschirm: Szenen nach Seite geordnet, aktuelle markiert, Kli
 
 test('ZUS-52 Auswahl oben gruppiert nach Seite; Vorschau merkt sich „Alle Szenen der Seite“', async () => {
   await dreiSeiten();
-  const gr = await page.$$eval('#scSel optgroup', (l) => l.map((g) => [g.label, [...g.children].map((o) => o.textContent)]));
-  assert.deepStrictEqual(gr, [['Seite: Startseite', ['1. Kopf', '2. Galerie']], ['Seite: Über uns', ['3. Team']], ['Nur in der App', ['4. Entwurf']]]);
+  await page.click('#scBtn');
+  const gr = await page.$$eval('#scPop .scgh, #scPop [role=option] b', (l) => l.map((x) => x.textContent));
+  assert.deepStrictEqual(gr, ['Seite: Startseite', 'Kopf', 'Galerie', 'Seite: Über uns', 'Team', 'Nur in der App', 'Entwurf']);
+  assert.strictEqual(await page.getAttribute('#scPop [data-i="0"]', 'aria-selected'), 'true');
+  await page.click('#home'); await page.keyboard.press('Escape');
+  assert.strictEqual(await page.locator('#scPop').count(), 0, 'Klick daneben schließt die Liste');
   await page.click('#openPv');
   await page.click('#pvUmf [data-u="g"]');
   assert.strictEqual(await page.locator('#pvs .pl-scene').count(), 2, 'beide Szenen der Startseite');
@@ -51,4 +55,20 @@ test('ZUS-52 Auswahl oben gruppiert nach Seite; Vorschau merkt sich „Alle Szen
   assert.strictEqual(await page.getAttribute('#pvUmf [data-u="g"]', 'aria-pressed'), 'true', 'gemerkt');
   assert.strictEqual(await page.locator('#pvs .pl-scene').count(), 2);
   await page.click('#pvUmf [data-u="s"]'); await page.keyboard.press('Escape');
+});
+
+test('ZUS-82 Seiten ordnen: zuletzt bearbeitet zuerst oder nach Aufbau (Eltern vor Unterseiten, Reihenfolge aus WordPress)', async () => {
+  const r = await page.evaluate(() => {
+    const l = [
+      { id: 1, title: 'Start', parent: 0, order: 0, mod: '2026-12-01T10:00:00' },
+      { id: 2, title: 'Team', parent: 3, order: 1, mod: '2026-12-05T10:00:00' },
+      { id: 3, title: 'Über uns', parent: 0, order: 2, mod: '2026-11-01T10:00:00' },
+      { id: 4, title: 'Kontakt', parent: 3, order: 0, mod: '2026-12-03T10:00:00' },
+      { id: 5, title: 'Waise', parent: 99, order: 3, mod: '2026-10-01T10:00:00' },
+    ];
+    const f = (o) => window.__sp.seitenOrdnen(l, o).map((x) => x.p.title + ':' + x.tiefe);
+    return { z: f('zuletzt'), a: f('aufbau') };
+  });
+  assert.deepStrictEqual(r.z, ['Team:0', 'Kontakt:0', 'Start:0', 'Über uns:0', 'Waise:0']);
+  assert.deepStrictEqual(r.a, ['Start:0', 'Über uns:0', 'Kontakt:1', 'Team:1', 'Waise:0'], 'Unterseite einer fehlenden Seite steht oben');
 });

@@ -34,23 +34,98 @@ function plFx(n,v,u){
   if(m)L.push([m,'border-radius',L[4][2]]);
   for(i=0;L.length>i;i++){x=L[i];if(x[2]!=null){x[0].style.setProperty(x[1],x[2],'important');x[0]['_fx'+x[1]]=1}else if(x[0]['_fx'+x[1]]){x[0].style.removeProperty(x[1]);x[0]['_fx'+x[1]]=0}}
 }
+/* ZUS-101: Fensterhöhe ohne Springen auf dem iPhone. window.innerHeight ändert sich bei jeder Bewegung der Adressleiste,
+   100lvh (groß) und 100svh (klein) bleiben gleich. Gemessen über zwei unsichtbare Hilfselemente, gemerkt in plVh.c;
+   neu gemessen nur bei resize. Ohne lvh/svh (alte Browser) gilt innerHeight. */
+function plVh(){var V=plVh.e,i=window.innerHeight,l,s;
+  if(!V){var b=document.body||document.documentElement,m=function(h){var d=document.createElement('div');d.setAttribute('aria-hidden','true');d.style.cssText='position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:'+h;b.appendChild(d);return d};
+    V=plVh.e={l:m('100lvh'),s:m('100svh')}}
+  l=V.l.offsetHeight;s=V.s.offsetHeight;if(l>0==false)l=i;if(s>0==false||s>l)s=l;
+  return plVh.c={l:l,s:s}
+}
+/* ZUS-100: Pfad zeichnen ohne pathLength. Safari wertet pathLength für stroke-dash nicht zuverlässig aus (Strich springt oder
+   fehlt auf dem iPhone). Deshalb echte Länge messen (--pl, Einheiten des SVG), pathLength entfernen, CSS rechnet mit --pl. */
+function plPfade(r){var l=r.querySelectorAll('[pathLength]'),i,f,L;
+  for(i=0;l.length>i;i++){f=l[i];L=0;try{L=f.getTotalLength()}catch(e){}
+    if(L>0){f.style.setProperty('--pl',L+'px');if(!f.classList.contains('zgm'))f.classList.add('zgp');f.removeAttribute('pathLength')}}
+}
 function plRun(sc,scroller){
   var D=JSON.parse(sc.querySelector('.pl-data').textContent),A=D.a,mode='d',u=1,raf=0,els={},Q={},M={},T0=0,PL=-1,VS=0;
   var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   for(var k in A){if(!/^[a-z0-9]+$/i.test(k))continue;var n=sc.querySelector('.pl-e'+k);if(n){els[k]=n;n._v=n.tagName=='VIDEO'?n:n.querySelector('video')}}
-  var bu=D.pin?sc.querySelector('.pl-buehne'):null;
+  var bu=D.pin?sc.querySelector('.pl-buehne'):null;plPfade(sc);
   /* Tablet (Momo nach Beta 9): Desktop nur, solange es höchstens auf 75 % schrumpft (sonst winzige Schrift), darunter die Handy-Ansicht.
      Die Handy-Ansicht wächst höchstens auf 140 % und steht dann mittig (Flächen über die volle Breite bleiben randlos) */
-  function size(){var w=sc.clientWidth;mode=D.bp>w||D.d.w*.75>w?'m':'d';var L=D[mode];u=mode=='d'?Math.min(w,L.w)/L.w:Math.min(w/L.w,1.4);
-    sc.classList.toggle('pl-m',mode=='m');sc.style.setProperty('--u',u+'px');
+  /* ZUS-101: HL = Fensterhöhe (lvh), HS = sicher sichtbare Höhe (svh); die Bühne zentriert in HS, damit nichts unter der Adressleiste liegt */
+  var HL=0,HS=0;
+  function hoehen(){if(scroller){HL=HS=scroller.clientHeight}else{var V=plVh();HL=V.l;HS=V.s}}
+  /* ZUS-104: Braucht Text auf der Website mehr Platz als im Editor (Theme-Schrift, größere Browserschrift, längere Übersetzung),
+     rücken die Elemente darunter nach: nur in derselben Spalte (waagerecht überlappend) und nur, wenn sie vorher ganz darunter
+     lagen (gewollte Überlappungen bleiben). Flächen, die den Text umschließen, wachsen mit. NZ = Zuwachs der Szene in Design-px. */
+  var NE=[],NZ=0,TS='';
+  function tSig(){var H=D.ht||{},q,n,o='';for(q in H){n=/^[a-z0-9]+$/i.test(q)?sc.querySelector('.pl-e'+q):null;if(n)o+=n.offsetHeight+','}return o}
+  function nach(){var E=D.doc&&D.doc.els,H=D.ht||{},i,j,e,o,g,t,n,dz,T=[],S={},G={},q,mi=mode=='d'?0:mode=='m'?1:2;NZ=0;
+    for(i=0;NE.length>i;i++){NE[i].style.removeProperty('margin-top');NE[i].style.removeProperty('height')}NE=[];
+    TS=tSig();if(!E||!E.length)return;
+    function nd(id){return /^[a-z0-9]+$/i.test(id)?sc.querySelector('.pl-e'+id):null}
+    for(i=0;E.length>i;i++){e=E[i];g=e[mode];if(!g||!H[e.id])continue;n=nd(e.id);if(!n)continue;
+      if(H[e.id][mi]==null)continue;dz=n.offsetHeight/u-H[e.id][mi];if(dz>2)T.push({id:e.id,x:g.x,y:g.y,w:g.w,h:H[e.id][mi],z:dz})}
+    for(i=0;T.length>i;i++){t=T[i];
+      for(j=0;E.length>j;j++){o=E[j];g=o[mode];if(!g||o.id==t.id)continue;
+        if(g.x+g.w>t.x+1==false||t.x+t.w>g.x+1==false)continue;
+        var oh=H[o.id]&&H[o.id][mi]!=null?H[o.id][mi]:g.h;
+        if(g.y>=t.y+t.h-1)S[o.id]=(S[o.id]||0)+t.z;
+        else if(o.type=='box'&&t.y>=g.y&&g.y+oh>=t.y+t.h-1)G[o.id]=(G[o.id]||0)+t.z}}
+    for(q in S){n=nd(q);if(n){n.style.setProperty('margin-top',S[q]*u+'px','important');NE.push(n);if(S[q]>NZ)NZ=S[q]}}
+    for(q in G){n=nd(q);if(n){g=null;for(j=0;E.length>j;j++){if(E[j].id==q)g=E[j][mode]}
+      if(g){n.style.setProperty('height',(g.h+G[q])*u+'px','important');NE.push(n)}}}
+    for(i=0;T.length>i;i++){if(T[i].y+T[i].h+T[i].z-D[mode].h>NZ)NZ=T[i].y+T[i].h+T[i].z-D[mode].h}
+  }
+  function size(){hoehen();var w=sc.clientWidth;mode=D.bp>w||D.d.w*.75>w?'m':'d';
+    /* ZUS-105: mit Tablet-Daten gilt ab 600 px die Tablet-Ansicht (wächst höchstens auf 120 %), darunter Handy */
+    if(mode=='m'&&D.t&&w>=600)mode='t';
+    var L=D[mode];u=mode=='d'?Math.min(w,L.w)/L.w:Math.min(w/L.w,mode=='t'?1.2:1.4);
+    sc.classList.toggle('pl-m',mode=='m');sc.classList.toggle('pl-t',mode=='t');sc.style.setProperty('--u',u+'px');
     sc.style.setProperty('--ox',Math.max(0,(w-L.w*u)/2)+'px');
-    if(bu){var vh=scroller?scroller.clientHeight:window.innerHeight;bu.style.height=vh+'px';sc.style.setProperty('--oy',Math.max(0,(vh-L.vh*u)/2)+'px');sc.style.height=Math.max(L.h*u,vh+1)+'px'}
-    else sc.style.height=(L.h*u)+'px';tick()}
-  function tick(){raf=0;if(rm)return;var r=sc.getBoundingClientRect(),top=r.top,vh=window.innerHeight;
+    nach();
+    if(bu){var vh=HL;bu.style.height=vh+'px';sc.style.setProperty('--oy',Math.max(0,(HS-L.vh*u)/2)+'px');sc.style.height=Math.max(L.h*u,vh+1)+'px'}
+    else sc.style.height=L.k?'calc('+((L.h+NZ)*u)+'px + var(--vhd)*'+L.k+')':((L.h+NZ)*u)+'px';cssAn();tick()}
+  /* nur echte Größenänderungen (Fenster, Drehen), nicht die Adressleiste: lvh/svh gleich und Breite gleich = nichts tun */
+  function vhZ(L){return L.k?L.k*((HL||window.innerHeight)/u-L.vh)/100:0}
+  var BW=0;function rs(){var a=HL,b=HS,w=sc.clientWidth;hoehen();if(HL!=a||HS!=b||w!=BW){BW=w;size()}}
+  /* ZUS-103: Browser-Animation. Kann der Browser Scroll-Zeitstrahlen (ViewTimeline: Chrome/Edge 115, Safari 26, Firefox 159),
+     laufen reine Scroll-Keyframes als Web-Animation am Zeitstrahl der Szene. Der Browser rechnet sie selbst (ohne Skript im
+     Scroll-Takt), das ruckelt auch auf dem iPhone nicht. Alles mit Zeit (fertig abspielen, einmal, Animationsgruppen), Gruppen,
+     Video und weitere Eigenschaften bleibt bei tick(). Eine Probe vergleicht den Fortschritt des Browsers mit dem eigenen;
+     weicht er ab, übernimmt wieder tick(). window.plNurJs schaltet die Browser-Animation ab. */
+  var CA=[],CE={},CP=0,VT=!rm&&!scroller&&!window.plNurJs&&typeof ViewTimeline=='function'&&!!sc.animate;
+  function pdOk(){var w=window;if(w.plPdOk==null){w.plPdOk=0;try{if(w.CSS&&CSS.registerProperty){CSS.registerProperty({name:'--pd',syntax:'\u003cnumber>',inherits:true,initialValue:'1'});w.plPdOk=1}}catch(e){w.plPdOk=e&&e.name=='InvalidModificationError'?1:0}}return w.plPdOk}
+  function kfOk(a,ks,k){var i,q,hd=0,ok={t:1,o:1,x:1,y:1,s:1,r:1,e:1,c:1,du:1,pin:1,d:1};
+    if(!ks||2>ks.length||a.sn||D.sn||a.on||D.on||a.ag||a.g||a.vk||els[k]._v)return false;
+    for(i=0;ks.length>i;i++){for(q in ks[i]){if(!ok[q])return false}if(ks[i].pin&&!bu)return false;if(ks[i].d!=null)hd++}
+    return !hd||(hd==ks.length&&pdOk())}
+  function ez(f){var c=f.c;if(c&&c.length==4)return 'cubic-bezier('+c.join(',')+')';return f.e==1?'cubic-bezier(0.333333,0,0.666667,1)':f.e==2?'cubic-bezier(0.333333,0.666667,0.666667,1)':f.e==3?'steps(1,end)':'linear'}
+  function fr(f,a,t,e){var o={offset:t,opacity:a.op!=null?f.o*a.op:f.o,transform:'translate('+(f.x*u)+'px,'+(f.y*u)+'px) scale('+f.s+') rotate('+f.r+'deg)',easing:e};if(f.d!=null)o['--pd']=f.d;return o}
+  function cssAus(){for(var i=0;CA.length>i;i++){try{CA[i].cancel()}catch(e){}}CA=[];CE={}}
+  function cssAn(){cssAus();CP=0;if(!VT)return;var L=D[mode],re='contain 100%',k,a,ks,i,F,n,an;
+    if(!bu){var sd=L.h+vhZ(L)-Math.max(L.vh,HL/u);if(sd>0==false)return;re='contain '+(sd*u)+'px'}
+    for(k in els){a=A[k];ks=a[mode];if(!kfOk(a,ks,k))continue;n=els[k];F=[];
+      if(ks[0].t>0)F.push(fr(ks[0],a,0,'linear'));
+      for(i=0;ks.length>i;i++)F.push(fr(ks[i],a,Math.max(0,Math.min(1,ks[i].t)),ez(ks[i])));
+      if(1>ks[ks.length-1].t)F.push(fr(ks[ks.length-1],a,1,'linear'));
+      try{an=n.animate(F,{timeline:new ViewTimeline({subject:sc,axis:'block'}),rangeStart:'contain 0%',rangeEnd:re,fill:'both',duration:'auto'})}catch(e){an=null}
+      if(!an)continue;CA.push(an);CE[k]=1;n.style.opacity='';n.style.transform='';n.style.removeProperty('--pd');plFx(n,null,u)}
+    CP=CA.length?12:0}
+  /* Probe: Fortschritt der ersten Browser-Animation gegen den eigenen (nur mitten in der Strecke aussagekräftig) */
+  function probe(p){if(!CP||p>.02==false||p>.98)return;var g=null;try{g=CA[0].effect.getComputedTiming().progress}catch(e){}
+    if(g==null){CP--;return}CP=0;if(Math.abs(g-p)>.02){VT=false;cssAus()}}
+  function tick(){raf=0;if(rm)return;var r=sc.getBoundingClientRect(),top=r.top,vh=HL||window.innerHeight;
     if(scroller){top-=scroller.getBoundingClientRect().top;vh=scroller.clientHeight}
     var span=r.height-vh,p=span>0?-top/span:(0>top?1:0);
     /* ZUS-22: ohne angeheftete Szene zählt die Timeline Design-px ab Szenenanfang (Strecke = Höhe minus angenommene Fensterhöhe); höhere Fenster stauchen, damit das Ende erreicht wird */
-    if(!bu){var L=D[mode],sd=L.h-Math.max(L.vh,vh/u);if(sd>0){span=sd*u;p=-top/span}}p=Math.max(0,Math.min(1,p));
+    /* vh-Elemente: echte Höhe = Design-Höhe plus k × (Fensterhöhe − angenommene Höhe)/100 */
+    if(!bu){var L=D[mode],sd=L.h+vhZ(L)-Math.max(L.vh,vh/u);if(sd>0){span=sd*u;p=-top/span}}p=Math.max(0,Math.min(1,p));
+    probe(p);
     var now=Date.now(),dt=T0?Math.min(64,now-T0):16,weiter=false,GV={};
     /* Scroll-Tempo (Anteil je ms), geglättet; ohne Scrollen klingt es ab */
     if(PL>=0)VS=VS*.6+Math.abs(p-PL)/dt*.4;PL=p;
@@ -68,6 +143,7 @@ function plRun(sc,scroller){
     /* ZUS-71: Gruppen-Animation spielt ebenfalls fertig ab (einmal je Bild und Gruppe) */
     function gWert(id){if(!(id in GV)){var G=D.g[id];GV[id]=G?plInterp(G[mode],ziel('g:'+id,G[mode],D.sn,D.on)):null}return GV[id]}
     for(var k in els){var a=A[k],ks=a[mode],o=0,i,sn=a.sn||D.sn,AG=a.ag&&D.ag&&D.ag[a.ag]?D.ag[a.ag][mode]:null;
+      if(CE[k])continue;
       /* ZUS-57: Animationsgruppe = alle Mitglieder halten an den gemeinsamen Keyframe-Zeitpunkten und spielen zusammen fertig ab */
       if(AG)sn=1;
       var q=ziel(k,AG||ks,sn,a.on||D.on),v=plInterp(ks,q),n=els[k],GL=a.g&&D.g?(typeof a.g=='string'?[a.g]:a.g):[],gi,gv,hatG=false;
@@ -93,8 +169,11 @@ function plRun(sc,scroller){
     if(t!=null&&vd.readyState>=1){vd._ziel=Math.max(0,Math.min(t,(vd.duration||1e9)-.05));plSeek(vd)}}
   function on(){if(!raf)raf=requestAnimationFrame(tick)}
   var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});
-  var ro=new ResizeObserver(size);ro.observe(sc);if(bu)window.addEventListener('resize',size);size();
-  return function(){tg.removeEventListener('scroll',on);ro.disconnect();cancelAnimationFrame(raf)};
+  var ro=new ResizeObserver(size);ro.observe(sc);window.addEventListener('resize',rs);size();BW=sc.clientWidth;
+  /* Schriften kommen oft später: dann nur neu rechnen, wenn sich eine Texthöhe wirklich geändert hat */
+  function fz(){if(tSig()!=TS)size()}
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fz);window.addEventListener('load',fz);
+  return function(){tg.removeEventListener('scroll',on);window.removeEventListener('resize',rs);ro.disconnect();cancelAnimationFrame(raf);cssAus()};
 }
 /* ZUS-45: Scroll-Animation eines normalen Blocks. m = Markierung (.pl-anim, JSON {k:[Keyframes]}), animiert wird das nächste Element.
    Fortschritt 0 = Block kommt unten ins Fenster, 1 = Block hat das Fenster oben verlassen (relativ zur eigenen Lage auf der Seite). */
@@ -104,28 +183,31 @@ function plTeile(m){
   var D,blk=m.parentNode,n=m.getAttribute('data-plb'),L=[],raf=0,id,i,q;
   try{D=JSON.parse(m.textContent||'{}')}catch(e){return function(){}}
   if(!blk||!n||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches))return function(){};
+  plPfade(blk);
   for(id in D){if(!Object.prototype.hasOwnProperty.call(D,id)||!/^[a-z0-9]+$/.test(id)||!D[id]||!D[id].length)continue;
     q=blk.querySelectorAll('.plb-'+n+'__'+id);for(i=0;q.length>i;i++)L.push([q[i],D[id]])}
-  function tick(){raf=0;var vh=window.innerHeight,j,el,op,top,p,v;
+  function tick(){raf=0;var vh=(plVh.c||plVh()).l,j,el,op,top,p,v;
     for(j=0;L.length>j;j++){el=L[j][0];op=el.offsetParent;top=(op?op.getBoundingClientRect().top+op.clientTop:0)+el.offsetTop;
       p=(vh-top)/Math.max(1,vh+el.offsetHeight);p=Math.max(0,Math.min(1,p));v=plInterp(L[j][1],p);
       el.style.opacity=v.o;el.style.transform='translate('+v.x+'px,'+v.y+'px) scale('+v.s+') rotate('+v.r+'deg)';if(v.d!=null)el.style.setProperty('--pd',v.d)}}
   function on(){if(!raf)raf=requestAnimationFrame(tick)}
-  window.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',on);tick();
-  return function(){window.removeEventListener('scroll',on);window.removeEventListener('resize',on);cancelAnimationFrame(raf)};
+  function rs(){plVh();on()}
+  window.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',rs);tick();
+  return function(){window.removeEventListener('scroll',on);window.removeEventListener('resize',rs);cancelAnimationFrame(raf)};
 }
 function plBlock(m,scroller){
   var D=JSON.parse(m.textContent||'{}'),k=D.k,n=m.nextElementSibling,raf=0;
   while(n&&n.tagName=='SCRIPT')n=n.nextElementSibling;
   if(!n||!k||!k.length)return function(){};
   if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return function(){};
-  function tick(){raf=0;var r=n.getBoundingClientRect(),top=r.top,vh=window.innerHeight;
-    if(scroller){top-=scroller.getBoundingClientRect().top;vh=scroller.clientHeight}
+  function tick(){raf=0;var r=n.getBoundingClientRect(),top=r.top,vh;
+    if(scroller){top-=scroller.getBoundingClientRect().top;vh=scroller.clientHeight}else vh=(plVh.c||plVh()).l;
     var p=(vh-top)/Math.max(1,vh+r.height);p=Math.max(0,Math.min(1,p));var v=plInterp(k,p);
     n.style.opacity=v.o;n.style.transform='translate('+v.x+'px,'+v.y+'px) scale('+v.s+') rotate('+v.r+'deg)'}
   function on(){if(!raf)raf=requestAnimationFrame(tick)}
-  var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',on);tick();
-  return function(){tg.removeEventListener('scroll',on);window.removeEventListener('resize',on);cancelAnimationFrame(raf)};
+  function rs(){if(!scroller)plVh();on()}
+  var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',rs);tick();
+  return function(){tg.removeEventListener('scroll',on);window.removeEventListener('resize',rs);cancelAnimationFrame(raf)};
 }
 function plStart() { var l = document.querySelectorAll('.pl-scene'); for (var i = 0; l.length > i; i++) { var s = l[i]; if (!s.getAttribute('data-pl-on') && s.querySelector('.pl-data')) { s.setAttribute('data-pl-on', '1'); try { plRun(s); } catch (e) {} } }  var b = document.querySelectorAll('.pl-anim'); for (var j = 0; b.length > j; j++) { if (!b[j].getAttribute('data-pl-on')) { b[j].setAttribute('data-pl-on', '1'); try { plBlock(b[j]); } catch (e) {} } }  var t = document.querySelectorAll('.plb-k'); for (var q = 0; t.length > q; q++) { if (!t[q].getAttribute('data-pl-on')) { t[q].setAttribute('data-pl-on', '1'); try { plTeile(t[q]); } catch (e) {} } } }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', plStart); else plStart();

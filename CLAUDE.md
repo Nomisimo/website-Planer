@@ -43,5 +43,6 @@ Ziel: **alle** Anforderungen aus `docs/spec/` gebaut, getestet, fehlerfrei.
 - `npm start`: App starten (in der Cloud nur mit `xvfb-run -a`)
 - `npm test`: Unit-Tests `test/**/*.test.js` (WordPress gegen `test/mockwp.js`, kein Netz nötig)
 - `xvfb-run -a npm run test:e2e`: echte App + Mock-WordPress (braucht ffmpeg für das Testvideo)
+- `npm run test:safari`: Export-Seiten in WebKit (iPhone-Profil) gegen Chromium; WebKit gibt es nur in der CI (Job `safari`), lokal übersprungen. `SAFARI_ENGINE=chromium` prüft die Testlogik.
 - `npm run spec:abdeckung`: vergleicht Test-IDs mit docs/spec/INDEX.md + ZUSATZ.md
 - `npm run dist:mac | dist:win | dist:linux`: Builds, jeweils nur auf dem eigenen System (in CI)

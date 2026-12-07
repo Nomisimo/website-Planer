@@ -7,7 +7,7 @@ Bis Momo die Planer-Familien-Optik vorgibt (UI-10), gilt diese Datei.
 Layout-Programm (InDesign) mit Video-Schnitt-Timeline darunter: ruhig, präzise, Werkzeugcharakter. Kein Marketing-Look.
 
 ## Grundlayout
-- Oben Werkzeugleiste (umbrechend): Logo + Projektname · Hinzufügen (Überschrift, Text, Fläche, Bild, Video, Button) · Desktop/Mobil · Rückgängig/Wiederholen · rechts WordPress (nur App), Vorschau, Import, „Export für WordPress“ (Hauptaktion, blau).
+- Oben Werkzeugleiste (umbrechend): Logo + Projektname · Hinzufügen (Überschrift, Text, Fläche, Bild, Video, Button) · Desktop/Mobil · Rückgängig/Wiederholen · rechts Vorschau und „Speichern“ mit Diskette (Hauptaktion, blau, öffnet den Speichern-Dialog mit Website, Veröffentlichen, lokal und Export). Verbindung und alle Seiten über das Haus und das Menü WordPress, Import über das Menü Datei.
 - Mitte links die Arbeitsfläche auf warmgrauem Montagetisch, rechts der Eigenschaften-Bereich (296 px), unten die Timeline (236 px, volle Breite).
 - Unter 860 px: alles untereinander (Leiste, Fläche 62vh, Timeline, Eigenschaften), Seite scrollt senkrecht.
 - Dialoge: dunkler Schleier, Karte max. 900 px, Kopf mit Titel und „Schließen“. Vorschau als großer Dialog.

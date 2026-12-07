@@ -51,8 +51,8 @@ function client({ url, user, pass }, fetchImpl = fetch) {
     async pages(type = 'page') {
       const r = route(type), out = [];
       for (let page = 1; page <= 5; page++) {
-        const list = await req(`/${r}?per_page=100&page=${page}&context=edit&status=publish,draft,private,pending,future&orderby=modified&order=desc&_fields=id,title,status,link,date,modified,modified_gmt,content`);
-        list.forEach((p) => out.push({ id: p.id, type, title: p.title?.raw ?? p.title?.rendered ?? '', status: p.status, date: p.date, link: p.link, modified: p.modified, mod: p.modified_gmt, hasScene: hatSzene(p.content?.raw || '') }));
+        const list = await req(`/${r}?per_page=100&page=${page}&context=edit&status=publish,draft,private,pending,future&orderby=modified&order=desc&_fields=id,title,status,link,date,modified,modified_gmt,parent,menu_order,content`);
+        list.forEach((p) => out.push({ id: p.id, type, title: p.title?.raw ?? p.title?.rendered ?? '', status: p.status, date: p.date, link: p.link, modified: p.modified, mod: p.modified_gmt, parent: p.parent || 0, order: p.menu_order || 0, hasScene: hatSzene(p.content?.raw || '') }));
         if (list.length < 100) break;
       }
       return out;
@@ -112,6 +112,18 @@ function client({ url, user, pass }, fetchImpl = fetch) {
     bausteinSenden: (b) => req('/bausteine', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }, true, 'scrollplaner/v1'),
     bausteinLoeschen: (name) => req(`/bausteine/${encodeURIComponent(name)}`, { method: 'DELETE' }, true, 'scrollplaner/v1'),
     theme: () => req('/theme', {}, true, 'scrollplaner/v1'),
+    /* Einstellungen des aktiven Themes (Farben, Schriftgrößen, Abstände, Inhaltsbreite) für den Block-Editor der App; ohne Rechte null */
+    async themeEinstellungen() {
+      try {
+        const t = await req('/themes?status=active&_fields=stylesheet');
+        const ss = Array.isArray(t) && t[0] && t[0].stylesheet;
+        if (!ss || !/^[a-z0-9_.-]+$/i.test(ss)) return null;
+        const g = await req(`/global-styles/themes/${encodeURIComponent(ss)}?context=edit&_fields=settings`);
+        return g && g.settings && typeof g.settings === 'object' ? g.settings : null;
+      } catch (_) { return null; }
+    },
+    /* So sieht die Website aus: Stile der Seite (oder der Startseite), siehe seitenStile() */
+    stile: (link) => seitenStile(link, site, fetchImpl),
     async upload({ src, name }) {
       const { buf, mime, file } = readMedia(src, name);
       const j = await req('/media', { method: 'POST', headers: { 'Content-Type': mime, 'Content-Disposition': `attachment; filename="${file}"` }, body: buf });
@@ -164,4 +176,69 @@ function replaceScene(content, sceneId, block) {
   throw new Error('Die Szene auf der Seite ist unvollständig (schließender Block fehlt).');
 }
 
-module.exports = { client, replaceScene, readMedia, slug, hatSzene };
+/* Stile der Website für die originalgetreue Anzeige im Block-Editor der App.
+   Liest die öffentliche Seite (ohne Anmeldung) wie ein Besucher: alle Stylesheets und <style>-Blöcke in ihrer Reihenfolge.
+   Nur Dateien derselben Website (keine fremden Dienste), höchstens 40 Dateien und 6 MB. Relative Adressen in url() werden absolut.
+   Klassen für Abschnitts-Stile je Block (is-style-section-2--3) gelten im Editor für alle Blöcke mit dem Stil (is-style-section-2). */
+const STIL_WEG = /^(admin-bar|dashicons|wp-emoji-styles|wp-block-template-skip-link|core-block-supports|core-block-supports-duotone|wp-img-auto-sizes-contain|query-monitor)(-inline)?-css$/;
+const entity = (s) => String(s).replace(/&amp;/g, '&').replace(/&#0?38;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'");
+const attr = (tag, n) => { const m = new RegExp('\\s' + n + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i').exec(tag); return m ? entity(m[1] ?? m[2] ?? m[3] ?? '') : ''; };
+function absolut(css, basis) {
+  const fix = (u) => { u = u.trim(); if (!u || /^(data:|#|[a-z][a-z0-9+.-]*:)/i.test(u)) return u; try { return new URL(u, basis).href; } catch (_) { return u; } };
+  return String(css)
+    .replace(/url\(\s*(['"]?)([^'")]*)\1\s*\)/gi, (_, q, u) => `url(${q}${fix(u)}${q})`)
+    .replace(/@import\s+(['"])([^'"]+)\1/gi, (_, q, u) => `@import ${q}${fix(u)}${q}`);
+}
+const ohneInstanz = (css) => css.replace(/(\.is-style-[a-z0-9_-]+?)--\d+(?![a-z0-9_-])/gi, '$1');
+async function seitenStile(link, site, fetchImpl = fetch) {
+  const basis = new URL(String(site || '').replace(/\/*$/, '/'));
+  let ziel = basis.href;
+  try { const u = new URL(String(link || '')); if (u.origin === basis.origin) ziel = u.href; } catch (_) {}
+  const holen = async (u, max) => {
+    const r = await fetchImpl(u, { headers: { Accept: 'text/html,text/css,*/*' }, redirect: 'follow' });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const t = await r.text();
+    if (t.length > max) throw new Error('zu groß');
+    return t;
+  };
+  let html;
+  try { html = await holen(ziel, 3e6); } catch (e) {
+    if (ziel === basis.href) throw new Error(`Die Website ließ sich nicht lesen (${e.message}). Verbindung prüfen und die Seite erneut öffnen.`);
+    ziel = basis.href; html = await holen(ziel, 3e6);
+  }
+  // Kopf ganz; im Seitenkörper nur von WordPress eingereihte Stile (id …-css), nicht Stile aus dem Inhalt
+  const k = html.search(/<\/head>/i), head = k < 0 ? html : html.slice(0, k) +
+    (html.slice(k).match(/<style\b[^>]*>[\s\S]*?<\/style>|<link\b[^>]*>/gi) || []).filter((t) => /-css$/.test(attr(t.slice(0, t.indexOf('>') + 1), 'id'))).join('');
+  const out = [];
+  let dateien = 0, summe = 0;
+  const re = /<link\b[^>]*>|<style\b([^>]*)>([\s\S]*?)<\/style>/gi;
+  let m;
+  while ((m = re.exec(head))) {
+    const tag = m[0], id = attr(tag, 'id');
+    if (id && STIL_WEG.test(id)) continue;
+    let css = '', media = '';
+    if (/^<link/i.test(tag)) {
+      if (!/(^|\s)stylesheet(\s|$)/i.test(attr(tag, 'rel'))) continue;
+      media = attr(tag, 'media');
+      if (/^\s*print\s*$/i.test(media)) continue;
+      let u;
+      try { u = new URL(attr(tag, 'href'), ziel); } catch (_) { continue; }
+      if (u.origin !== basis.origin || dateien >= 40) continue;
+      dateien++;
+      try { css = absolut(await holen(u.href, 2e6), u.href); } catch (_) { continue; }
+    } else {
+      if (/type\s*=/i.test(m[1]) && !/text\/css/i.test(m[1])) continue;
+      media = attr(tag, 'media');
+      css = absolut(m[2], ziel);
+    }
+    if (/^\s*print\s*$/i.test(media)) continue;
+    css = ohneInstanz(css.replace(/\/\*# sourceURL=[^*]*\*\//g, ''));
+    if (media && !/^\s*all\s*$/i.test(media)) css = `@media ${media.replace(/[{};]/g, '')}{${css}}`;
+    summe += css.length;
+    if (summe > 6e6) break;
+    if (css.trim()) out.push({ id: id || 'stil-' + out.length, css });
+  }
+  return { url: ziel, css: out };
+}
+
+module.exports = { client, replaceScene, readMedia, slug, hatSzene, seitenStile };

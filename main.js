@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, Menu, shell, safeStorage, nativeTheme } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell, safeStorage, nativeTheme, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { fileURLToPath } = require('url');
@@ -6,6 +6,7 @@ const wp = require('./wp');
 const projekt = require('./projekt');
 const verbinden = require('./verbinden');
 const update = require('./update');
+const { vorschau } = require('./vorschau');
 
 let win = null, dirty = false, forceClose = false, pendingOpen = null;
 const memPass = new Map(); // Passwörter ohne Schlüsselbund nur im Speicher, je Website
@@ -61,7 +62,7 @@ function buildMenu() {
     ...(isMac ? [{ label: app.name, submenu: [{ role: 'about', label: 'Über Website Planer' }, { type: 'separator' }, { role: 'hide', label: 'Ausblenden' }, { role: 'hideOthers', label: 'Andere ausblenden' }, { type: 'separator' }, { role: 'quit', label: 'Beenden' }] }] : []),
     { label: 'Datei', submenu: [
       item('Neue Szene', 'new', 'CmdOrCtrl+N'), item('Öffnen …', 'open', 'CmdOrCtrl+O'), { type: 'separator' },
-      item('Speichern', 'save', 'CmdOrCtrl+S'), item('Speichern unter …', 'saveAs', 'CmdOrCtrl+Shift+S'), { type: 'separator' },
+      item('Speichern …', 'speichern', 'CmdOrCtrl+S'), item('Projekt lokal speichern', 'save', 'CmdOrCtrl+Alt+S'), item('Speichern unter …', 'saveAs', 'CmdOrCtrl+Shift+S'), { type: 'separator' },
       item('Gutenberg-Code als Datei exportieren …', 'exportWP', 'CmdOrCtrl+E'), item('Als Website-Ordner exportieren …', 'exportHTML', 'CmdOrCtrl+Shift+E'),
       item('Code einfügen (Import) …', 'import', 'CmdOrCtrl+I'),
       ...(isMac ? [] : [{ type: 'separator' }, { role: 'quit', label: 'Beenden' }]),
@@ -70,9 +71,9 @@ function buildMenu() {
       item('Rückgängig', 'undo', 'CmdOrCtrl+Z'), item('Wiederholen', 'redo', isMac ? 'Cmd+Shift+Z' : 'Ctrl+Y'), { type: 'separator' },
       { role: 'cut', label: 'Ausschneiden' }, { role: 'copy', label: 'Kopieren' }, { role: 'paste', label: 'Einfügen' }, { role: 'selectAll', label: 'Alles auswählen' },
     ] },
-    { label: 'WordPress', submenu: [item('Verbindung und Seiten …', 'wp', 'CmdOrCtrl+Shift+W'), item('Code-Export anzeigen …', 'export'), { type: 'separator' }, { label: 'Blöcke bauen …', accelerator: 'CmdOrCtrl+Shift+B', click: () => openBloecke() }] },
+    { label: 'WordPress', submenu: [item('Startbildschirm: alle Seiten', 'start', 'CmdOrCtrl+Shift+H'), item('Verbindung und Senden …', 'wp', 'CmdOrCtrl+Shift+W'), item('Code-Export anzeigen …', 'export'), { type: 'separator' }, { label: 'Blöcke bauen …', accelerator: 'CmdOrCtrl+Shift+B', click: () => openBloecke() }] },
     { label: 'Ansicht', submenu: [
-      item('Startbildschirm', 'start', 'CmdOrCtrl+Shift+H'), item('Vorschau', 'preview', 'CmdOrCtrl+P'), item('Lineal ein/aus', 'lineal', 'CmdOrCtrl+Shift+R'), { type: 'separator' },
+      item('Startbildschirm', 'start'), item('Vorschau', 'preview', 'CmdOrCtrl+P'), item('Lineal ein/aus', 'lineal', 'CmdOrCtrl+Shift+R'), { type: 'separator' },
       { label: 'Erscheinungsbild', submenu: [['themeSystem', 'Wie System', 'system'], ['themeLight', 'Hell', 'light'], ['themeDark', 'Dunkel', 'dark']].map(([c, l, t]) => ({ label: l, type: 'radio', checked: nativeTheme.themeSource === t, click: () => send(c) })) },
       { type: 'separator' },
       { role: 'resetZoom', label: 'Originalgröße' }, { role: 'zoomIn', label: 'Vergrößern' }, { role: 'zoomOut', label: 'Verkleinern' }, { type: 'separator' },
@@ -255,10 +256,53 @@ async function rueckmeldung(link) {
 // Trennen: Passwort der aktiven Website löschen, Adresse und Benutzer bleiben in der Liste
 ipcMain.handle('wp:disconnect', () => { const c = readCfg(), x = aktivSite(c); if (x) { memPass.delete(x.url); delete x.pass; delete x.enc; } writeCfg(c); return true; });
 ipcMain.handle('wp:pages', (_e, type) => wpClient().pages(type === 'post' ? 'post' : 'page'));
-ipcMain.handle('wp:pull', (_e, id, type) => wpClient().pull(id, type === 'post' ? 'post' : 'page'));
+/* ZUS-82: Startbildschirm – Seiten aller verbundenen Websites, je Website eigene Anfrage, Fehler je Website */
+ipcMain.handle('wp:alleSeiten', async () => {
+  const c = readCfg();
+  return Promise.all(c.sites.map(async (x) => {
+    const kopf = { url: x.url, name: x.name || x.user || '', aktiv: x.url === c.aktiv, connected: verbunden_(x) };
+    if (!kopf.connected) return { ...kopf, seiten: [] };
+    try { return { ...kopf, seiten: await wp.client({ url: x.url, user: x.user, pass: getPass(x) }).pages('page') }; }
+    catch (e) { return { ...kopf, seiten: [], fehler: e.message }; }
+  }));
+});
+let vorschauHolen = null;
+ipcMain.handle('wp:vorschau', (_e, d) => {
+  if (!vorschauHolen) vorschauHolen = vorschau({ BrowserWindow, ordner: path.join(app.getPath('userData'), 'vorschau') });
+  const x = d || {};
+  if (!readCfg().sites.some((s) => s.url === x.site)) return ''; // nur Seiten verbundener Websites
+  return vorschauHolen({ site: x.site, link: x.link, status: x.status, mod: x.mod, html: x.html, nurCache: !!x.nurCache });
+});
+// site: Seite einer anderen verbundenen Website lesen, ohne die aktive Website zu wechseln (Vorschau im Startbildschirm, ZUS-82)
+function clientFuer(url) {
+  if (!url) return wpClient();
+  const x = readCfg().sites.find((s) => s.url === url);
+  if (!verbunden_(x)) throw new Error('Diese Website ist nicht verbunden. Im Startbildschirm über „Verbindung verwalten …“ neu verbinden.');
+  return wp.client({ url: x.url, user: x.user, pass: getPass(x) });
+}
+ipcMain.handle('wp:pull', (_e, id, type, site) => clientFuer(site).pull(id, type === 'post' ? 'post' : 'page'));
 ipcMain.handle('wp:push', (_e, data) => wpClient().push(data));
 ipcMain.handle('wp:hasPlugin', () => wpClient().hasPlugin());
 ipcMain.handle('wp:lesen', (_e, pfad) => wpClient().lesen(pfad));
+/* Seite wie auf der Website: Stile der Website und Theme-Einstellungen für den Block-Editor */
+/* Schriften der Website: Browser laden Webfonts nur mit CORS-Freigabe. Die App (file://) bekommt sie für die verbundenen Websites,
+   damit der Editor dieselbe Schrift zeigt wie die Website. Nur Schriften, nur diese Websites. */
+const schriftQuellen = new Set();
+let schriftFilter = false;
+function schriftenErlauben(site) {
+  try { schriftQuellen.add(new URL(site).origin); } catch (_) { return; }
+  if (schriftFilter) return;
+  schriftFilter = true;
+  session.defaultSession.webRequest.onHeadersReceived({ urls: ['https://*/*', 'http://*/*'] }, (d, cb) => {
+    let o = '';
+    try { o = new URL(d.url).origin; } catch (_) {}
+    if (d.resourceType !== 'font' || !schriftQuellen.has(o)) return cb({});
+    const h = { ...d.responseHeaders };
+    if (!Object.keys(h).some((k) => k.toLowerCase() === 'access-control-allow-origin')) h['Access-Control-Allow-Origin'] = ['*'];
+    cb({ responseHeaders: h });
+  });
+}
+ipcMain.handle('wp:stile', async (_e, link) => { const cl = wpClient(); schriftenErlauben(cl.site); const [st, features] = await Promise.all([cl.stile(link), cl.themeEinstellungen()]); return { ...st, features, site: cl.site }; });
 ipcMain.handle('wp:upload', (_e, data) => wpClient().upload(data));
 ipcMain.handle('wp:setStatus', (_e, data) => wpClient().setStatus(data));
 ipcMain.handle('wp:sperre', (_e, id, was) => { const cl = wpClient(); return was === 'setzen' ? cl.sperreSetzen(id) : was === 'frei' ? cl.sperreFrei(id) : cl.sperre(id); });
