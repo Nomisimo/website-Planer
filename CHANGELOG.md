@@ -5,6 +5,7 @@
 - Tablets: unter 960 px Breite gilt die Handy-Ansicht, sie wächst höchstens auf 140 % und steht mittig. Keine winzige Schrift mehr auf dem iPad hochkant, keine riesige auf großen Handys quer. Plugin 1.6.3.
 - Eigene Handy-Keyframes: In der Mobil-Ansicht beim Element das Häkchen „Keyframes vom Desktop übernehmen“ wegnehmen, dann setzt du dort eigene. Häkchen wieder setzen, und die App rechnet wie vorher.
 - Keyframes können jetzt mehr: Flächen- und Textfarbe, Ecken, Zeichenabstand, Unschärfe, Helligkeit und Sättigung. Im Keyframe auf „+ Eigenschaft“ klicken und auswählen, das Kreuz daneben nimmt sie wieder weg. Bildzoom und Pfad zeichnen findest du jetzt auch dort. Plugin 1.6.4.
+- Steht der Abspielkopf genau auf einem Keyframe des gewählten Elements, ist der Keyframe gleich mit ausgewählt.
 
 ## [0.0.1-beta-9]
 - Keyframes entstehen nur noch mit K. Ohne gewählten Keyframe verschiebst du das Element, die Animation wandert mit.

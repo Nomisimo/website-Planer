@@ -1167,12 +1167,14 @@ function phPos(){const ph=$('#ph');if(ph)ph.style.left=`calc(180px + 8px + ${P} 
   const pi=$('#pIn'),vi=$('#vhIn');pi.closest('.pin').hidden=FLOW();vi.closest('.pin').hidden=FLOW()||bp==='m'||PIN();if(document.activeElement!==pi){pi.value=px(P);pi.max=SP(bp)}$('#pMob').textContent=bp==='m'?' (Mobil)':'';if(document.activeElement!==vi)vi.value=VH.d}
 const label=e=>e.type==='wp'?wpTitel(e):e.type==='img'||e.type==='vid'?(e.alt||TYPES[e.type]):e.type==='box'?'Fläche '+(e.st.bg||''):(e.text||TYPES[e.type]).split('\n')[0].slice(0,40);
 /* ZUS-59: gewählter Keyframe gilt nur, solange der Abspielkopf auf ihm steht */
+/* ZUS-81: steht der Abspielkopf genau auf einem Keyframe des gewählten Elements, ist dieser Keyframe gewählt */
+function kfAuto(){if(playing||selK||FLOW()||isMulti()||kfMulti().length||!sel)return;const e=byId(sel);if(!e)return;const k=kfAnP(e,false);if(k){selK=k;tlg.querySelectorAll(`.kf[data-id="${e.id}"]`).forEach(n=>n.classList.toggle('on',kfL(e)[+n.dataset.i]===k));return true}}
 const kfAmKopf=e=>!!(e&&selK&&sel===e.id&&kfL(e).includes(selK)&&Math.abs(zuM(shift(e),selK.t)-P)<.006);
 function setP(p){P=clamp(p,0,1);
   if(!playing){const e=sel&&byId(sel);let weg=false;if(selK&&!kfMulti().length&&!kfAmKopf(e)){selK=null;weg=true}
     const q=gkOk();if(q){const G=grpObj(q.g);if(Math.abs(zuM(grpShift(G),q.k.t)-P)>.006){selGK=null;weg=true}}
     if(weg){tlg.querySelectorAll('.kf.on').forEach(n=>n.classList.remove('on'));if(isMulti())renderPanel()}}
-  phPos();bewege();folgeVpf();if(sel&&!selK&&!playing)renderPanelKF()}
+  const neu=kfAuto();phPos();bewege();folgeVpf();if(sel&&(!selK||neu)&&!playing)renderPanelKF()}
 /* Bildschirm-Rahmen bleibt beim Schieben der Timeline im Blick: Fläche scrollt mit (Rahmen oben mit 60 px Abstand) */
 function folgeVpf(){const vf=canvas.querySelector('.vpf');if(vf)stage.scrollTop=Math.max(0,vf.offsetTop*z-60)}
 const vhMarken=()=>{const l=[],sp=SP(bp),st=VH[bp];if(st<20)return l;for(let v=st;v<sp-1;v+=st)l.push(v);return l.slice(0,200)};
@@ -1310,6 +1312,7 @@ const S=(lab,k,v,opts)=>`<label class="f"><span>${lab}</span><select data-k="${k
 let panelSel;
 function renderPanel(){
   if(FLOW())return renderFlowPanel();
+  kfAuto();
   const e=sel&&byId(sel);if(panelSel!==sel){panelSel=sel;side.scrollTop=0}
   if(isMulti()){const sg=selGruppe();side.innerHTML=`<div class="sec"><h2>${sg?esc(grpName(sg))+` <span>${selIds().length} Elemente</span>`:selIds().length+' Elemente ausgewählt'}</h2>${sg?F('Name der Gruppe','grp.name',grpName(sg),'text','maxlength="60"'):''}<div class="r2">${sg?'<button data-act="ungrp" title="Strg+Umschalt+G">Gruppe auflösen</button>':'<button data-act="grp" class="pri" title="Strg+G">Gruppe erstellen</button>'}<button data-act="dup" title="Strg+D">Duplizieren</button></div><div class="r2"><button data-act="del" class="dz">Löschen</button></div><p class="tip">Ziehen verschiebt alle gemeinsam und rastet an Kanten und Mitten anderer Elemente ein (Alt: frei), Pfeiltasten verschieben auch. Umschalt+Klick nimmt ein Element dazu oder heraus, Esc hebt die Auswahl auf.</p></div>${ausrSec()}${gemeinsamSec()}${sg?grpAnimSec(grpObj(sg)):''}`;return}
   if(!e){side.innerHTML=`<div class="sec"><h2>Seite</h2><p class="tip">Nichts ausgewählt. Klicke ein Element auf der Fläche oder in der Timeline an.</p></div>

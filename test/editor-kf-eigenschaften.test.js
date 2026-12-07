@@ -115,3 +115,18 @@ test('ZUS-80 Plugin: Laufzeit und Block-Editor-Vorschau enthalten plFx, Vorschau
   const r = await S(() => { const n = document.createElement('div'); n.innerHTML = '<a class="wp-block-button__link">x</a>'; window.plFx(n, { fc: 'rgb(1,2,3)', tc: '#000000', rd: 5, bl: 2 }, 2); const a = n.firstChild, o = [a.style.backgroundColor, a.style.color, n.style.borderRadius, a.style.borderRadius, n.style.filter]; window.plFx(n, null, 2); return [o, a.style.backgroundColor, n.style.filter]; });
   assert.deepStrictEqual(r, [['rgb(1, 2, 3)', 'rgb(0, 0, 0)', '10px', '10px', 'blur(4px)'], '', '']);
 });
+
+test('ZUS-81 Abspielkopf genau auf einem Keyframe des gewählten Elements wählt diesen Keyframe', async () => {
+  const id = await element('box', [K(0.2), K(0.6)]);
+  await S(() => { const s = window.__sp; s.setP(0.4); });
+  assert.strictEqual(await S(() => window.__sp.selK), null, 'zwischen den Keyframes nichts gewählt');
+  await S(() => window.__sp.setP(0.6));
+  assert.strictEqual(await S(() => window.__sp.selK && window.__sp.selK.t), 0.6);
+  assert.strictEqual(await page.locator(`#tlg .kf.on[data-id="${id}"][data-i="1"]`).count(), 1, 'Raute markiert');
+  assert.strictEqual(await page.inputValue('#side [data-k="k.t"]') !== '', true, 'Keyframe-Felder sichtbar');
+  await S(() => window.__sp.setP(0.45));
+  assert.strictEqual(await S(() => window.__sp.selK), null, 'wegziehen hebt die Wahl auf');
+  // Element erst wählen, wenn der Kopf schon auf dem Keyframe steht
+  await S(() => { const s = window.__sp; s.sel = null; s.setP(0.2); s.sel = s.doc.els[0].id; s.renderAll(); });
+  assert.strictEqual(await S(() => window.__sp.selK && window.__sp.selK.t), 0.2);
+});
