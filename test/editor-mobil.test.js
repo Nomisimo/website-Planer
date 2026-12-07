@@ -176,3 +176,52 @@ test('FA-21 Mobil-Keyframes: seitlicher Weg bleibt im Bild, wenn er auf Desktop 
   assert.ok(r.xs[1] > 0, 'Bewegung bleibt sichtbar');
   assert.ok(r.m.x + r.xs[2] + r.m.w < 0, 'Einflug von links startet außerhalb');
 });
+
+test('ZUS-79 Eigene Handy-Keyframes: Häkchen weg, Mobil bearbeiten, Desktop bleibt, Export und Import behalten sie', async () => {
+  await szene([['a', 'box', 200, 1400, 300, 200], ['b', 'box', 200, 200, 300, 200]], 2400);
+  await page.evaluate(() => { const S = window.__sp, e = S.doc.els.find((x) => x.id === 'a'); e.kf = [{ t: 0.4, o: 0.2, x: 0, y: 100, s: 1, r: 0, e: 1 }, { t: 0.5, o: 1, x: 0, y: 0, s: 1, r: 0, e: 1 }]; S.guess(); S.commit(); S.renderAll(); });
+  await page.click('#bpM');
+  await page.click('.el[data-id="a"]');
+  const box = page.locator('#side [data-k="kfmAuto"]');
+  assert.ok(await box.isChecked(), 'Standard: vom Desktop übernehmen');
+  const vorher = await page.evaluate(() => window.__sp.kfsFor(window.__sp.doc.els.find((x) => x.id === 'a'), 'm').map((k) => Math.round(k.t * window.__sp.SP('m'))));
+  await box.uncheck();
+  let e = await el(page, 'a');
+  const jetzt = await page.evaluate(() => window.__sp.doc.els.find((x) => x.id === 'a').kfm.map((k) => Math.round(k.t * window.__sp.SP('m'))));
+  jetzt.forEach((p, i) => assert.ok(Math.abs(p - vorher[i]) <= 1, `Start: die umgerechneten Stellen ${jetzt} statt ${vorher}`));
+  // eigenen Keyframe am Abspielkopf setzen: landet nur auf dem Handy
+  await page.click(`#side [data-kf="0"]`);
+  await page.fill('#side [data-k="k.o"]', '50'); await page.press('#side [data-k="k.o"]', 'Tab');
+  e = await el(page, 'a');
+  assert.strictEqual(e.kfm[0].o, 0.5, 'Handy-Keyframe geändert');
+  assert.strictEqual(e.kf[0].o, 0.2, 'Desktop unverändert');
+  // Desktop ändern wirkt nicht aufs Handy
+  await page.evaluate(() => { const S = window.__sp, a = S.doc.els.find((x) => x.id === 'a'); a.kf[0].t = 0.1; S.guess(); });
+  const r = await page.evaluate(() => { const S = window.__sp, a = S.doc.els.find((x) => x.id === 'a'), p = S.pack().a.a; return { m: p.m.map((k) => k.o), d: p.d.map((k) => k.t), mt: p.m[0].t, kfm0: a.kfm[0].t }; });
+  assert.deepStrictEqual(r.m, [0.5, 1]);
+  assert.strictEqual(r.d[0], 0.1);
+  assert.strictEqual(r.mt, r.kfm0, 'Export nimmt die eigenen Handy-Zeiten');
+  // Häkchen setzen: wieder automatisch
+  await page.locator('#side [data-k="kfmAuto"]').check();
+  e = await el(page, 'a');
+  assert.strictEqual(e.kfm, undefined);
+  // Projekt speichern und laden behält sie (cleanDoc)
+  const n = await page.evaluate(() => { const S = window.__sp; S.doc.els.find((x) => x.id === 'a').kfm = [{ t: 0.1, o: 0, x: 0, y: 0, s: 1, r: 0, e: 1 }, { t: 0.3, o: 1, x: 5, y: 0, s: 1, r: 0, e: 1 }]; const j = JSON.stringify(S.projData()); S.loadProject(JSON.parse(j)); S.renderAll(); return S.doc.els.map((x) => (x.kfm || []).length); });
+  assert.deepStrictEqual(n.sort(), [0, 2]);
+  assert.deepStrictEqual(E.fehler, []);
+});
+
+test('ZUS-79 Eigene Handy-Keyframes bleiben an ihrer px-Stelle, wenn sich die Mobil-Höhe ändert, und zählen für die Höhe', async () => {
+  const r = await page.evaluate(() => {
+    const S = window.__sp; S.sel = null; S.blank(); S.doc.h = 2400;
+    const a = S.mk('box', 200, 200); a.d.w = 300; a.d.h = 200; a.id = 'a'; S.doc.els.push(a); S.guess();
+    a.kfm = [{ t: 0, o: 0, x: 0, y: 0, s: 1, r: 0, e: 1 }, { t: 0.5, o: 1, x: 0, y: 0, s: 1, r: 0, e: 1 }];
+    S.doc.mh = 760 + 1200; S.guess();
+    const px1 = a.kfm[1].t * S.SP('m'), mh1 = S.doc.mh;
+    const b = S.mk('box', 200, 1800); b.d.w = 300; b.d.h = 3000; S.doc.els.push(b); S.guess();
+    return { px1, mh1, px2: a.kfm[1].t * S.SP('m'), mh2: S.doc.mh };
+  });
+  assert.ok(Math.abs(r.px1 - 600) <= 2, 'zählt für die Höhe: ' + r.px1 + ' bei ' + r.mh1);
+  assert.ok(r.mh2 > r.mh1, 'mehr Inhalt, höhere Szene');
+  assert.ok(Math.abs(r.px2 - r.px1) <= 2, `bleibt an der px-Stelle: ${r.px2} statt ${r.px1}`);
+});
