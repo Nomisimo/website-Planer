@@ -34,7 +34,7 @@ after(async () => {
 
 const serverInhalt = async () => (await rest(`/pages/${id}?context=edit`)).content.raw;
 async function senden(w) {
-  await w.click('#openWp'); await w.waitForSelector('#wpPush', { timeout: 30000 }); await w.click('#wpPush');
+  await A.menu('wp'); await w.waitForSelector('#wpPush', { timeout: 30000 }); // Knopf WordPress gibt es nicht mehr (D-105), Dialog über das Menü await w.click('#wpPush');
   await w.waitForFunction(() => /^Gesendet|geändert|Fehler|nicht/.test(document.querySelector('#wpMsg')?.textContent || ''), null, { timeout: 60000 });
   assert.match(await w.textContent('#wpMsg'), /^Gesendet/);
   await w.click('#mClose');
@@ -42,7 +42,7 @@ async function senden(w) {
 
 test('ZUS-86 Seite aus WordPress sieht im Block-Editor aus wie auf der Website (Stile, Schriften, Abschnitts-Stile, keine ungültigen Blöcke)', { skip, timeout: 240000 }, async () => {
   const { w } = A;
-  await w.click('#openWp');
+  await A.menu('wp'); await w.waitForSelector('#wpUrl, #wpList', { timeout: 30000 });
   if (await w.locator('#wpUrl').count()) {
     await w.fill('#wpUrl', site); await w.fill('#wpUser', WP_USER); await w.fill('#wpPass', WP_APP_PASSWORD);
     await w.click('#wpGo');
