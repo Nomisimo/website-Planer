@@ -10,7 +10,7 @@ after(() => A && A.close());
 
 test('FA-64 Mit aktivem Plugin sendet die App den Block scrollplaner/szene statt HTML-Block und lädt ihn zurück', async () => {
   const { w, wp, app } = A;
-  await w.click('#openWp');
+  await A.menu('wp');
   await w.fill('#wpUrl', wp.url); await w.fill('#wpUser', 'anna'); await w.fill('#wpPass', 'abcd abcd abcd abcd');
   await w.click('#wpGo'); await w.waitForSelector('#wpList [data-pull="7"]');
   await w.click('#wpList [data-pull="7"]'); await w.waitForSelector('#wpPush');
@@ -26,7 +26,7 @@ test('FA-64 Mit aktivem Plugin sendet die App den Block scrollplaner/szene statt
   await w.click('#wpList [data-pull="7"]');
   await w.waitForFunction(() => window.__sp.doc.els.some((e) => e.text === 'Über das Plugin geändert'), null, { timeout: 10000 });
   // erneut senden ersetzt den Plugin-Block, statt einen zweiten anzufügen
-  await w.click('#openWp'); await w.waitForSelector('#wpPush'); await w.click('#wpPush');
+  await A.menu('wp'); await w.waitForSelector('#wpPush'); await w.click('#wpPush');
   await w.waitForFunction(() => /Gesendet|Fehler/.test(document.querySelector('#wpMsg')?.textContent || ''), null, { timeout: 20000 });
   assert.strictEqual((wp.pages[7].content.raw.match(/<!-- wp:scrollplaner\/szene /g) || []).length, 1);
   assert.deepStrictEqual(A.fehler, []);

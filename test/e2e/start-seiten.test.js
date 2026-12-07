@@ -14,7 +14,7 @@ before(async () => {
   wp.pages[7].parent = 0;
   wp.pages[8] = { id: 8, title: { raw: 'Team' }, status: 'draft', link: wp.url + '/?page_id=8', parent: 7, menu_order: 0, date: '2026-12-02T09:00:00', modified_gmt: '2026-12-06T08:30:00',
     content: { raw: '<!-- wp:heading -->\n<h2 class="wp-block-heading">Unser Team</h2>\n<!-- /wp:heading -->\n\n<!-- wp:paragraph -->\n<p>Wir sind drei.</p>\n<!-- /wp:paragraph -->' } };
-  await w.click('#openWp');
+  await A.menu('wp');
   await w.fill('#wpUrl', wp.url); await w.fill('#wpUser', 'anna'); await w.fill('#wpPass', 'abcd abcd abcd abcd');
   await w.click('#wpGo'); await w.waitForSelector('#wpList [data-pull="7"]');
   await w.click('#mClose');
@@ -58,10 +58,12 @@ test('ZUS-82 Startbildschirm zeigt alle Seiten der Website mit Vorschau, Status,
 
 test('ZUS-83 Cmd/Strg+S öffnet den Speichern-Dialog: auf Website speichern, veröffentlichen, lokal speichern', async () => {
   const { w, wp, app } = A;
-  await A.menu('speichern');
+  await w.click('#openSp');
   await w.waitForSelector('#spd');
   const eintraege = await w.$$eval('#spd button b', (l) => l.map((b) => b.textContent));
-  assert.deepStrictEqual(eintraege, ['Auf Website speichern', 'Veröffentlichen', 'Projekt lokal speichern', 'Speichern unter …', 'Gutenberg-Code als Datei', 'Als Website-Ordner']);
+  assert.deepStrictEqual(eintraege, ['Auf Website speichern', 'Veröffentlichen', 'Projekt lokal speichern', 'Speichern unter …', 'Gutenberg-Code als Datei', 'Als Website-Ordner', 'Code anzeigen und kopieren']);
+  assert.strictEqual(await w.isVisible('#openEx'), false, 'Export steckt im Speichern-Dialog');
+  assert.strictEqual(await w.isVisible('#openWp'), false);
   assert.strictEqual(await w.evaluate(() => document.activeElement.dataset.sp), 'web', 'verknüpfte Seite: Website ist Standard');
   assert.match(await w.textContent('#spd [data-sp="web"]'), /„Team“.*Der Status bleibt: Entwurf\./);
   await A.shot('zus83-speichern-dialog');
@@ -90,6 +92,10 @@ test('ZUS-83 Cmd/Strg+S öffnet den Speichern-Dialog: auf Website speichern, ver
   assert.ok(fs.existsSync(ziel));
   await A.menu('speichern'); await w.waitForSelector('#spd');
   assert.match(await w.textContent('#spd [data-sp="lokal"]'), /Speichert in „Team\.scrollplaner“/);
+  await w.keyboard.press('7');
+  await w.waitForSelector('#exTabs');
+  await w.click('#mClose');
+  await A.menu('speichern'); await w.waitForSelector('#spd');
   await w.keyboard.press('Escape');
   assert.strictEqual(await w.isHidden('#modal'), true);
   assert.deepStrictEqual(A.fehler, []);

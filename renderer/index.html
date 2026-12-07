@@ -215,10 +215,10 @@ body{overflow:auto}
     <button id="bpM" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><span class="lbl">Mobil</span></button>
   </div>
   <div class="grp" id="aktionen">
-    <button id="openWp" class="app-only"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5 9l4 10 3-8 3 8 4-10"/></svg><span class="lbl">WordPress</span></button>
     <button id="openPv"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl">Vorschau</span></button>
-    <button id="openIm"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg><span class="lbl">Import</span></button>
-    <button id="openEx" class="pri"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 19h16"/></svg><span class="lbl">Export für WordPress</span></button>
+    <button id="openSp" class="app-only pri" title="Speichern: Website, veröffentlichen oder lokal (Cmd/Strg+S)"><svg class="i" viewBox="0 0 24 24"><path d="M5 3h11l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 1-2z"/><path d="M8 3v5h7V3"/><rect x="7" y="13" width="10" height="8" rx="1"/></svg><span class="lbl">Speichern</span></button>
+    <button id="openIm" class="web-only"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg><span class="lbl">Import</span></button>
+    <button id="openEx" class="pri web-only"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 19h16"/></svg><span class="lbl">Export für WordPress</span></button>
   </div>
   </div>
   <!-- Zeile 2: Werkzeuge links, Zoom und Verlauf rechts -->
@@ -2657,7 +2657,8 @@ async function speichernDialog(){
     ['lokal','Projekt lokal speichern',curPath?`Speichert in „${esc(curPath.split(/[\\/]/).pop())}“ auf diesem Rechner.`:'Speichert das Projekt als Datei auf diesem Rechner. Du wählst den Ort.'],
     ['unter','Speichern unter …','Speichert eine Kopie des Projekts an einem neuen Ort.'],
     ['exportWP','Gutenberg-Code als Datei','Speichert die Blöcke zum Einfügen in WordPress als HTML-Datei.'],
-    ['exportHTML','Als Website-Ordner','Erstellt eine eigenständige Website mit allen Medien.']];
+    ['exportHTML','Als Website-Ordner','Erstellt eine eigenständige Website mit allen Medien.'],
+    ['export','Code anzeigen und kopieren','Zeigt den Gutenberg-Code zum Einfügen von Hand, mit und ohne Plugin.']];
   const std=ver&&verb?'web':'lokal';
   openModal('Speichern','',`<div class="spd" id="spd" role="group" aria-label="Wohin speichern">${opt.map(([k,t,x],i)=>`<button data-sp="${k}"${k===std?' class="pri"':''}><kbd>${i+1}</kbd><span><b>${t}</b><small>${x}</small></span></button>`).join('')}</div>
     <p class="tip">Zahl drücken oder Enter für den hervorgehobenen Eintrag. Esc schließt.</p>`);
@@ -2667,7 +2668,7 @@ async function speichernDialog(){
   box.querySelector('.pri').focus()}
 async function speichernWahl(k,{ver,verb,site,cfg}){
   if(k==='lokal'||k==='unter'){closeModal();return saveProject(k==='unter')}
-  if(k==='exportWP'||k==='exportHTML'){closeModal();return cmd(k)}
+  if(k==='exportWP'||k==='exportHTML'||k==='export'){closeModal();return cmd(k)}
   if(!verb){if(ver&&site&&site!==cfg.url&&NB.wp.use)await NB.wp.use(site);wpAdd=false;wpPlug=null;return openWp()}
   if(ver&&site!==cfg.url)await NB.wp.use(site);
   wpAuto=false;await openWp();
@@ -2857,7 +2858,7 @@ async function wpSperrePruefen(){
 }
 /* Solange die App ungesicherte Änderungen an einer verknüpften Seite hat, dieselbe Sperre wie der Block-Editor halten */
 setInterval(()=>{if(NB&&dirty&&wpPlug&&doc.wp&&doc.wp.page&&(!doc.wp.site||doc.wp.site===wpSite))NB.wp.sperre(doc.wp.page,'setzen').catch(()=>{})},60000);
-if(NB){NB.onMenu(cmd);$('#openWp').onclick=openWpNeu;if(NB.wp.onAuth)NB.wp.onAuth(r=>{if(r.ok){flash('Mit WordPress verbunden als '+r.name+'.');openWp()}else{if(!$('#wpMsg'))openWp().then(()=>wpMsg(r.error,true));else wpMsg(r.error,true)}});try{curPath=localStorage.getItem(KEY+'-path')||null}catch(_){}}
+if(NB){NB.onMenu(cmd);$('#openSp').onclick=()=>cmd('speichern');if(NB.wp.onAuth)NB.wp.onAuth(r=>{if(r.ok){flash('Mit WordPress verbunden als '+r.name+'.');openWp()}else{if(!$('#wpMsg'))openWp().then(()=>wpMsg(r.error,true));else wpMsg(r.error,true)}});try{curPath=localStorage.getItem(KEY+'-path')||null}catch(_){}}
 
 /* ---------- Start ---------- */
 try{const s=localStorage.getItem(KEY);if(s){loadProject(JSON.parse(s));$('#note').textContent='Dein letzter Stand wurde geladen. Doppelklick bearbeitet Text, Alt-Taste schaltet das Raster aus.'}}catch(_){doc=null}
@@ -2904,7 +2905,7 @@ const TOUR=[
   {s:'.seg',t:'Desktop und Mobil',x:'Die Mobil-Ansicht wird automatisch geraten. Was du dort verschiebst, gilt als von Hand platziert und bleibt so.'},
   {s:'#scGrp',t:'Szenen und Abschnitte',x:'Eine Seite kann mehrere Szenen und Abschnitte mit normalen Blöcken haben. Hier wechselst du zwischen ihnen und legst neue an.'},
   {s:'#openPv',t:'Vorschau',x:'Zeigt die Szene so, wie sie auf der Website scrollt, auf Desktop und Mobil.'},
-  {s:'#openWp',t:'WordPress',x:'Seiten laden, ändern und zurücksenden, mit Status und Warnung bei gleichzeitigem Bearbeiten. Im Menü WordPress findest du außerdem „Blöcke bauen“.'},
+  {s:'#openSp',t:'Speichern',x:'Auf die Website speichern, veröffentlichen oder das Projekt lokal sichern (Cmd/Strg+S). Alle Seiten deiner Website und die Verbindung findest du über das Haus oben links und im Menü WordPress, dort auch „Blöcke bauen“.'},
   {s:'#openEx',t:'Export',x:'Ohne Verbindung: Code für den Code-Editor in WordPress, für das Plugin, als HTML-Seite oder als Projektdatei.'},
   {s:'#tour',t:'Fertig',x:'Die Tour startest du hier jederzeit wieder. Viel Spaß beim Gestalten.'}
 ];

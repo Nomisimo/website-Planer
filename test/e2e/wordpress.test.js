@@ -12,7 +12,7 @@ after(() => A && A.close());
 
 test('WP-04 Verbinden, Seite ohne Szene verknüpfen, Senden, in WordPress geänderten Text zurückladen', async () => {
   const { w, wp, app } = A;
-  await w.click('#openWp');
+  await A.menu('wp');
   await w.fill('#wpUrl', wp.url); await w.fill('#wpUser', 'anna'); await w.fill('#wpPass', 'abcd abcd abcd abcd');
   await w.click('#wpGo'); await w.waitForSelector('#wpList [data-pull="7"]');
   await w.click('#wpList [data-pull="7"]'); await w.waitForSelector('#wpPush');
@@ -43,7 +43,7 @@ test('WP-04 Verbinden, Seite ohne Szene verknüpfen, Senden, in WordPress geänd
 
 test('WP-09 Beiträge in der App: umschalten, verknüpfen, senden', async () => {
   const { w, wp } = A;
-  await w.click('#openWp'); await w.waitForSelector('#wpKind');
+  await A.menu('wp'); await w.waitForSelector('#wpKind');
   await w.click('#wpKind [data-k="post"]');
   await w.waitForSelector('#wpList [data-pull="9"][data-type="post"]');
   assert.match(await w.textContent('#wpList'), /Neuigkeiten.*Entwurf/s);
@@ -70,12 +70,12 @@ test('WP-08 Passwort verschlüsselt gespeichert, „Trennen“ löscht es, Adres
   else {
     // ohne Schlüsselbund (z. B. Linux ohne Keyring, CI): Passwort gar nicht auf der Platte, Hinweis im Dialog
     assert.strictEqual(c.pass, undefined, 'kein Passwort ohne Verschlüsselung');
-    await w.click('#openWp'); await w.waitForSelector('#wpOut');
+    await A.menu('wp'); await w.waitForSelector('#wpOut');
     assert.match(await w.textContent('#wpBody'), /keinen Schlüsselbund\. Das Passwort wird deshalb nicht gespeichert und gilt nur, bis du die App schließt\./);
     await w.click('#mClose');
   }
   assert.strictEqual((fs.statSync(datei).mode & 0o777).toString(8), '600');
-  await w.click('#openWp'); await w.waitForSelector('#wpOut');
+  await A.menu('wp'); await w.waitForSelector('#wpOut');
   await w.click('#wpOut'); await w.waitForSelector('#wpGo');
   assert.deepStrictEqual([await w.inputValue('#wpUrl'), await w.inputValue('#wpUser'), await w.inputValue('#wpPass')], [wp.url, 'anna', '']);
   const n = JSON.parse(fs.readFileSync(datei, 'utf8')).sites[0];
@@ -92,7 +92,7 @@ test('ZUS-09 Mehrere Websites verbinden, wählen, verknüpfte Website wird vorau
   const { w, wp, app, cfg } = A;
   W2 = await start({ plugin: true });
   await app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 0 }); });
-  await w.click('#openWp'); await w.waitForSelector('#wpGo');
+  await A.menu('wp'); await w.waitForSelector('#wpGo');
   assert.match(await w.textContent('#wpSite'), /\(getrennt\)/, 'getrennte Website bleibt in der Liste');
   await w.fill('#wpPass', 'abcd abcd abcd abcd'); await w.click('#wpGo');
   await w.waitForSelector('#wpKind'); await w.click('#wpKind [data-k="page"]'); await w.waitForSelector('#wpList [data-pull="7"]');
@@ -111,9 +111,9 @@ test('ZUS-09 Mehrere Websites verbinden, wählen, verknüpfte Website wird vorau
   await w.waitForFunction(() => window.__sp.doc.wp && window.__sp.doc.wp.mod, null, { timeout: 10000 });
   assert.strictEqual(await w.evaluate(() => window.__sp.doc.wp.site), wp.url, 'Verknüpfung merkt sich die Website');
   // andere Website wählen, Dialog schließen: beim nächsten Öffnen ist die Website der Szene gewählt
-  await w.click('#openWp'); await w.waitForSelector('#wpSite');
+  await A.menu('wp'); await w.waitForSelector('#wpSite');
   await w.selectOption('#wpSite', W2.url); await w.waitForFunction((u) => document.querySelector('#wpBody').textContent.includes('Verbunden mit ' + u), W2.url);
-  await w.click('#mClose'); await w.click('#openWp');
+  await w.click('#mClose'); await A.menu('wp');
   await w.waitForFunction((u) => document.querySelector('#wpBody')?.textContent.includes('Verbunden mit ' + u), wp.url);
   assert.strictEqual(await w.inputValue('#wpSite'), wp.url);
   await w.click('#mClose');
@@ -122,7 +122,7 @@ test('ZUS-09 Mehrere Websites verbinden, wählen, verknüpfte Website wird vorau
 
 test('ZUS-08 Status aus der App: planen, veröffentlichen, Entwurf; Zeitpunkt in der Vergangenheit abgelehnt', async () => {
   const { w, wp } = A;
-  await w.click('#openWp'); await w.waitForSelector('#wpStatus');
+  await A.menu('wp'); await w.waitForSelector('#wpStatus');
   assert.deepStrictEqual(await w.locator('#wpStatus option').allTextContents(), ['Entwurf', 'Veröffentlichen', 'Planen']);
   assert.ok(await w.locator('#wpWannF').isHidden(), 'Zeitpunkt nur beim Planen');
   await w.selectOption('#wpStatus', 'future'); assert.ok(await w.locator('#wpWannF').isVisible());
@@ -146,7 +146,7 @@ test('ZUS-08 Status aus der App: planen, veröffentlichen, Entwurf; Zeitpunkt in
 
 test('ZUS-10 Gleichzeitig bearbeitet: Warnung vor dem Senden, Abbrechen, Trotzdem senden; Sperre mit Plugin', async () => {
   const { w, wp } = A;
-  await w.click('#openWp'); await w.waitForSelector('#wpPush');
+  await A.menu('wp'); await w.waitForSelector('#wpPush');
   const vorher = wp.pages[7].content.raw;
   wp.pages[7].modified_gmt = wp.stempel(); // jemand speichert in WordPress
   await w.click('#wpPush'); await msg(w, /seit dem Laden in WordPress geändert/);
@@ -184,7 +184,7 @@ test('ZUS-13 Ganze Seite in der App: normale Blöcke neben der Szene laden, in d
   await app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 0 }); });
   wp.pages[7].content.raw = '<!-- wp:heading -->\n<h2 class="wp-block-heading">Willkommen</h2>\n<!-- /wp:heading -->\n\n' + wp.pages[7].content.raw + '\n\n<!-- wp:gallery {"linkTo":"none"} -->\n<figure class="wp-block-gallery has-nested-images columns-default"></figure>\n<!-- /wp:gallery -->';
   wp.pages[7].modified_gmt = wp.stempel();
-  await w.click('#openWp'); await w.waitForSelector('#wpKind'); await w.click('#wpKind [data-k="page"]');
+  await A.menu('wp'); await w.waitForSelector('#wpKind'); await w.click('#wpKind [data-k="page"]');
   await w.waitForSelector('#wpList [data-pull="7"]'); await w.click('#wpList [data-pull="7"]');
   await w.waitForFunction(() => window.__sp.scenes.some((d) => d.kind === 'bloecke'), null, { timeout: 10000 });
   const arten = await w.evaluate(() => window.__sp.scenes.map((d) => (d.kind || 'szene') + ':' + (d.bl ? d.bl.map((b) => b.t).join(',') : '')));
@@ -197,7 +197,7 @@ test('ZUS-13 Ganze Seite in der App: normale Blöcke neben der Szene laden, in d
   await w.click('#canvas [data-type="core/paragraph"]');
   await w.keyboard.press('Control+A'); await w.keyboard.type('In der App geändert');
   await w.waitForFunction(() => window.__sp.doc.bl.some((b) => b.text === 'In der App geändert'));
-  await w.click('#openWp'); await w.waitForSelector('#wpPush'); await w.click('#wpPush');
+  await A.menu('wp'); await w.waitForSelector('#wpPush'); await w.click('#wpPush');
   await w.waitForFunction(() => /^Gesendet|geändert|Fehler/.test(document.querySelector('#wpMsg')?.textContent || ''), null, { timeout: 20000 });
   assert.match(await w.textContent('#wpMsg'), /^Gesendet/);
   const raw = wp.pages[7].content.raw;
@@ -215,7 +215,7 @@ test('ZUS-37 Block-Editor in der App: Tabelle per /-Befehl, Bild per Drag and Dr
   await app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 0 }); });
   wp.pages[7].content.raw = '<!-- wp:paragraph -->\n<p>Start</p>\n<!-- /wp:paragraph -->';
   wp.pages[7].modified_gmt = wp.stempel();
-  await w.click('#openWp'); await w.waitForSelector('#wpKind'); await w.click('#wpKind [data-k="page"]');
+  await A.menu('wp'); await w.waitForSelector('#wpKind'); await w.click('#wpKind [data-k="page"]');
   await w.waitForSelector('#wpList [data-pull="7"]'); await w.click('#wpList [data-pull="7"]');
   await w.waitForFunction(() => window.__sp.doc.kind === 'bloecke' || window.__sp.scenes.some((d) => d.kind === 'bloecke'), null, { timeout: 10000 });
   await w.click('#mClose').catch(() => {});
@@ -240,7 +240,7 @@ test('ZUS-37 Block-Editor in der App: Tabelle per /-Befehl, Bild per Drag and Dr
   await w.waitForFunction(() => window.__sp.doc.bl.some((b) => b.name === 'core/image' && /data:image/.test(b.raw)) && window.__sp.doc.bl.some((b) => /Zelle eins/.test(b.raw || '')), null, { timeout: 10000 });
   await A.shot('app-alle-bloecke');
   const vorher = wp.media.length;
-  await w.click('#openWp'); await w.waitForSelector('#wpPush'); await w.click('#wpPush');
+  await A.menu('wp'); await w.waitForSelector('#wpPush'); await w.click('#wpPush');
   await w.waitForFunction(() => /^Gesendet|geändert|Fehler/.test(document.querySelector('#wpMsg')?.textContent || ''), null, { timeout: 20000 });
   assert.match(await w.textContent('#wpMsg'), /^Gesendet/);
   const raw = wp.pages[7].content.raw;
