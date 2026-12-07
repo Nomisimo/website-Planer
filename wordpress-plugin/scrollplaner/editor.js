@@ -51,9 +51,13 @@
 	function layout( node, data ) {
 		if ( ! node || ! data || ! data.d ) return;
 		// Tablet: Desktop nur bis 75 % Maßstab, Handy-Ansicht höchstens 140 % und mittig (wie laufzeit.js).
-		var w = node.clientWidth, mode = ( w < ( data.bp || 768 ) || w < data.d.w * 0.75 ) && data.m ? 'm' : 'd', L = data[ mode ] || data.d;
-		var u = mode === 'd' ? Math.min( w, L.w ) / L.w : Math.min( w / L.w, 1.4 );
+		var w = node.clientWidth, mode = ( w < ( data.bp || 768 ) || w < data.d.w * 0.75 ) && data.m ? 'm' : 'd';
+		// Tablet-Ansicht ab 600 px, wenn die Szene sie hat (höchstens 120 %).
+		if ( mode === 'm' && data.t && w >= 600 ) mode = 't';
+		var L = data[ mode ] || data.d;
+		var u = mode === 'd' ? Math.min( w, L.w ) / L.w : Math.min( w / L.w, mode === 't' ? 1.2 : 1.4 );
 		node.classList.toggle( 'pl-m', mode === 'm' );
+		node.classList.toggle( 'pl-t', mode === 't' );
 		node.style.setProperty( '--u', u + 'px' );
 		node.style.setProperty( '--ox', Math.max( 0, ( w - L.w * u ) / 2 ) + 'px' );
 		// Elemente mit Höhe in vh schieben alles darunter mit: Szene wächst um k × --vhd (wie laufzeit.js).
@@ -117,7 +121,7 @@
 	if ( typeof window !== 'undefined' ) { window.scrollplanerSchritte = schritte; window.scrollplanerZustand = zustand; window.scrollplanerZeigen = function ( n, d, p ) { zeigen( n, d, p ); }; }
 	function zeigen( node, data, p ) {
 		if ( ! node || ! data ) return;
-		var mode = node.classList.contains( 'pl-m' ) ? 'm' : 'd', u = parseFloat( node.style.getPropertyValue( '--u' ) ) || 1;
+		var mode = node.classList.contains( 'pl-m' ) ? 'm' : node.classList.contains( 'pl-t' ) ? 't' : 'd', u = parseFloat( node.style.getPropertyValue( '--u' ) ) || 1;
 		var z = p === null ? {} : zustand( data, mode, p ), l = node.querySelectorAll( '.pl-el' ), i;
 		for ( i = 0; i < l.length; i++ ) {
 			var n = l[ i ], m = /(?:^|\s)pl-e(?!l(?:\s|$))([a-z0-9]+)(?:\s|$)/i.exec( n.className ), v = m && z[ m[ 1 ] ];
@@ -137,7 +141,7 @@
 			var n = ref.current; if ( ! n ) return;
 			var go = function () {
 				layout( n, a.data );
-				var mode = n.classList.contains( 'pl-m' ) ? 'm' : 'd', t = schritte( a.data, mode );
+				var mode = n.classList.contains( 'pl-m' ) ? 'm' : n.classList.contains( 'pl-t' ) ? 't' : 'd', t = schritte( a.data, mode );
 				zeigen( n, a.data, schritt >= 0 && t.length ? t[ Math.min( schritt, t.length - 1 ) ] : null );
 			};
 			go();

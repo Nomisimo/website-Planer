@@ -22,7 +22,7 @@ test('ZUS-12 Angeheftete Szene: Export mit Bühne als normale Gruppe, Scrolldaue
   assert.match(r.plugin, /wp:scrollplaner\/szene[\s\S]*class="wp-block-group pl-buehne"/);
   assert.match(r.css, /\.pl-buehne\{position:sticky!important;top:0;height:100vh;height:100svh;/);
   assert.match(r.css, new RegExp(`\\.pl-e${r.id}\\{[^}]*top:calc\\(var\\(--oy\\) \\+ var\\(--u\\)\\*300\\)`));
-  assert.match(r.blocks, /"pin":1,"d":\{"w":1280,"h":3000,"vh":800\},"m":\{"w":390,"h":3000,"vh":760\}/);
+  assert.match(r.blocks, /"pin":1,"d":\{"w":1280,"h":3000,"vh":800\},"t":\{"w":820,"h":3000,"vh":1000\},"m":\{"w":390,"h":3000,"vh":760\}/);
   assert.strictEqual(r.mh, 3000, 'Mobil scrollt genauso lange');
   // Fläche zeigt einen Bildschirm, Seitenleiste nennt die Scrolldauer
   assert.strictEqual(await page.evaluate(() => document.querySelector('#canvas').style.height), '800px');

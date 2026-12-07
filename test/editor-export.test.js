@@ -61,7 +61,7 @@ test('FA-42 Laufzeit ES5 ohne Bibliothek, Drehung per CSS rotate, Animation per 
   const fehler = []; p2.on('pageerror', (e) => fehler.push(e.message));
   await p2.setContent(`<!doctype html><body style="margin:0">${out}${zweite}</body>`);
   await p2.waitForTimeout(200);
-  const r = await p2.evaluate(() => [...document.querySelectorAll('.pl-scene')].map((s) => ({ on: s.getAttribute('data-pl-on'), u: s.style.getPropertyValue('--u'), anim: [...s.querySelectorAll('.pl-el')].some((n) => n.style.transform) })));
+  const r = await p2.evaluate(() => [...document.querySelectorAll('.pl-scene')].map((s) => ({ on: s.getAttribute('data-pl-on'), u: s.style.getPropertyValue('--u'), anim: [...s.querySelectorAll('.pl-el')].some((n) => n.style.transform || n.getAnimations().length) })));
   assert.deepStrictEqual(r.map((x) => x.on), ['1', '1']);
   assert.ok(r.every((x) => x.u && x.anim), JSON.stringify(r));
   assert.deepStrictEqual(fehler, []);

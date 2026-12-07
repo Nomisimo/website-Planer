@@ -51,9 +51,14 @@ test('ZUS-18 Vorschau in frei wählbarer Breite, breite Bildschirme verkleinert,
   assert.match(info.t, /scale\(0\.\d+\)/, 'breiter als der Dialog: verkleinert');
   assert.match(await page.textContent('#pvWo'), /^1920 px \(\d+ %\)$/);
   assert.ok(!info.m);
-  await page.locator('#pvW').fill('600');
+  // ZUS-105: 600 bis 959 px Tablet, darunter Mobil
+  await page.locator('#pvW').fill('700');
   await page.locator('#pvW').dispatchEvent('change');
-  assert.ok(await pv.evaluate((n) => n.classList.contains('m') && n.offsetWidth === 600), 'unter 768 px: Mobil-Layout');
+  assert.ok(await pv.evaluate((n) => !n.classList.contains('m') && n.offsetWidth === 700 && n.querySelector('.pl-scene').classList.contains('pl-t')), '700 px: Tablet-Layout');
+  assert.strictEqual(await page.getAttribute('#pvBp [data-b="t"]', 'aria-pressed'), 'true');
+  await page.locator('#pvW').fill('500');
+  await page.locator('#pvW').dispatchEvent('change');
+  assert.ok(await pv.evaluate((n) => n.classList.contains('m') && n.offsetWidth === 500), 'unter 600 px: Mobil-Layout');
   assert.strictEqual(await page.getAttribute('#pvBp [data-b="m"]', 'aria-pressed'), 'true');
   await page.click('#pvBp [data-b="d"]');
   assert.strictEqual(await pv.evaluate((n) => n.offsetWidth), 1280);

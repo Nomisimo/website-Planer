@@ -39,6 +39,32 @@ jobs:
           name: e2e-artefakte
           path: e2e/artefakte/
           if-no-files-found: ignore
+  safari:
+    # ZUS-102: Export-Seiten in der Safari-Engine (WebKit) mit iPhone-Profil, Vergleich mit Chromium, Bilder je Scroll-Stand.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Abhängigkeiten
+        run: npm ci --no-audit --no-fund
+      - name: Playwright mit Chromium und WebKit
+        timeout-minutes: 12
+        run: |
+          npm install -g playwright@1.63.0
+          npx -y playwright@1.63.0 install --with-deps chromium webkit
+      - name: Safari-Tests
+        run: NODE_PATH=$(npm root -g) npm run test:safari
+      - name: Bilder
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari-bilder
+          path: e2e/artefakte/safari/
+          if-no-files-found: ignore
   wordpress:
     # Echtes WordPress mit Block-Editor: Senden, Gültigkeit, Animation, Plugin, Sicherheit.
     # Zweimal: Ubuntu-Paket (ältere Version) und neueste Version von wordpress.org (ZUS-37).

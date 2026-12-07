@@ -103,18 +103,19 @@ test('FA-24 Hintergrund-Flächen umschließen mobil ihre Kinder mit 40 px Luft, 
   assert.ok(m.t2.y - (m.i.y + m.i.h) >= 96, 'Wechsel des Hintergrunds mindestens 96 px');
 });
 
-test('FA-25 Website: unter 960 px Mobil-Ansicht (höchstens 140 %, mittig), darüber Desktop bis 1280, breiter zentriert, volle Breite randlos', async () => {
+test('FA-25 ZUS-105 Website: unter 600 px Mobil (höchstens 140 %), 600 bis 959 px Tablet (höchstens 120 %), darüber Desktop bis 1280, breiter zentriert, volle Breite randlos', async () => {
   await szene([['bg', 'box', 0, 100, 1280, 400], ['t', 'p', 200, 200, 400, null, { text: 'Hallo' }]], 1200);
   const html = await page.evaluate(() => window.__sp.buildBlocks());
   const ctx = await E.browser.newContext();
   const p2 = await ctx.newPage();
   try {
-    for (const [w, mode, u, ox] of [[390, 'm', 1, 0], [500, 'm', 500 / 390, 0], [767, 'm', 1.4, (767 - 546) / 2], [959, 'm', 1.4, (959 - 546) / 2], [960, 'd', 0.75, 0], [1280, 'd', 1, 0], [1600, 'd', 1, 160]]) {
+    for (const [w, mode, u, ox] of [[390, 'm', 1, 0], [500, 'm', 500 / 390, 0], [599, 'm', 1.4, (599 - 546) / 2], [600, 't', 600 / 820, 0], [767, 't', 767 / 820, 0], [959, 't', 959 / 820, 0], [960, 'd', 0.75, 0], [1280, 'd', 1, 0], [1600, 'd', 1, 160]]) {
       await p2.setViewportSize({ width: w, height: 800 });
       await p2.setContent(`<!doctype html><body style="margin:0">${html}</body>`);
       await p2.waitForTimeout(100);
-      const r = await p2.evaluate(() => { const s = document.querySelector('.pl-scene'), bg = s.querySelector('.pl-el'); const cs = getComputedStyle(s); return { m: s.classList.contains('pl-m'), u: parseFloat(cs.getPropertyValue('--u')), ox: parseFloat(cs.getPropertyValue('--ox')), bgL: bg.getBoundingClientRect().left, bgW: bg.getBoundingClientRect().width, sw: s.clientWidth }; });
+      const r = await p2.evaluate(() => { const s = document.querySelector('.pl-scene'), bg = s.querySelector('.pl-el'); const cs = getComputedStyle(s); return { t: s.classList.contains('pl-t'), m: s.classList.contains('pl-m'), u: parseFloat(cs.getPropertyValue('--u')), ox: parseFloat(cs.getPropertyValue('--ox')), bgL: bg.getBoundingClientRect().left, bgW: bg.getBoundingClientRect().width, sw: s.clientWidth }; });
       assert.strictEqual(r.m, mode === 'm', `Breite ${w}: Ansicht`);
+      assert.strictEqual(r.t, mode === 't', `Breite ${w}: Tablet`);
       assert.ok(Math.abs(r.u - u) < 0.001, `Breite ${w}: Maßstab ${r.u}`);
       assert.ok(Math.abs(r.ox - ox) < 0.5, `Breite ${w}: zentriert ${r.ox}`);
       assert.deepStrictEqual([Math.round(r.bgL), Math.round(r.bgW)], [0, r.sw], `Breite ${w}: volle Breite randlos`);

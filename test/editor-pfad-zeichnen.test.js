@@ -75,9 +75,9 @@ test('ZUS-50 Export: SVG inline im HTML-Block, bereinigt, CSS und Laufzeit zeich
     const p = await br.newPage({ viewport: { width: 1280, height: 800 } });
     await p.setContent(`<!doctype html><body style="margin:0">${html.replace(/<!--[^]*?-->/g, '')}<div style="height:3000px"></div></body>`);
     await p.waitForTimeout(100);
-    const vor = await p.$eval(`.pl-e${id}`, (n) => n.style.getPropertyValue('--pd'));
+    const vor = await p.$eval(`.pl-e${id}`, (n) => getComputedStyle(n).getPropertyValue('--pd').trim());
     await p.evaluate(() => scrollTo(0, 400)); await p.waitForTimeout(150);
-    const nach = await p.$eval(`.pl-e${id}`, (n) => n.style.getPropertyValue('--pd'));
+    const nach = await p.$eval(`.pl-e${id}`, (n) => getComputedStyle(n).getPropertyValue('--pd').trim());
     assert.ok(vor !== '' && +nach > +vor, `--pd wächst beim Scrollen: ${vor} → ${nach}`);
   } finally { await br.close(); }
   // wieder laden (wie aus WordPress): Element bleibt ein SVG-Bild mit Keyframes

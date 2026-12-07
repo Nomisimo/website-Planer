@@ -81,7 +81,7 @@ test('FA-64 Server-Ausgabe: Stil, Daten und Laufzeit vom Plugin, sicher gegen ei
   const p = await E.ctx.newPage(); const fehler = []; p.on('pageerror', (e) => fehler.push(e.message));
   await p.setContent(`<!doctype html><body style="margin:0">${r.html}<script>${fs.readFileSync(path.join(PLUGIN, 'laufzeit.js'), 'utf8')}</script></body>`);
   await p.waitForTimeout(150);
-  const st = await p.evaluate(() => { const s = document.querySelector('.pl-scene'); return { on: s.getAttribute('data-pl-on'), u: s.style.getPropertyValue('--u'), anim: [...s.querySelectorAll('.pl-el')].some((n) => n.style.transform) }; });
+  const st = await p.evaluate(() => { const s = document.querySelector('.pl-scene'); return { on: s.getAttribute('data-pl-on'), u: s.style.getPropertyValue('--u'), anim: [...s.querySelectorAll('.pl-el')].some((n) => n.style.transform || n.getAnimations().length) }; });
   assert.deepStrictEqual([st.on, !!st.u, st.anim], ['1', true, true]);
   assert.deepStrictEqual(fehler, []);
   await p.close();

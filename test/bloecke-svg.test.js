@@ -84,7 +84,9 @@ test('ZUS-53 Website: Laufzeit zeichnet den Pfad beim Scrollen (--pd), Linie end
   const c = await BR.newContext({ viewport: { width: 1200, height: 800 } });
   try {
     const p = await c.newPage(); await p.setContent(html); await p.waitForTimeout(100);
-    const off = () => p.$eval('.plb-svg circle', (e) => parseFloat(getComputedStyle(e).strokeDashoffset.replace(/^calc\(/, '')));
+    // ZUS-100: die Laufzeit misst die echte Länge (--pl) statt pathLength; Anteil = Versatz / Länge
+    const off = () => p.$eval('.plb-svg circle', (e) => Math.round(parseFloat(getComputedStyle(e).strokeDashoffset.replace(/^calc\(/, '')) / (parseFloat(e.style.getPropertyValue('--pl')) || 1) * 1000) / 1000);
+    assert.deepStrictEqual(await p.$eval('.plb-svg circle', (e) => [e.getAttribute('pathLength'), e.classList.contains('zgp'), Math.round(parseFloat(e.style.getPropertyValue('--pl')))]), [null, true, 251]);
     assert.strictEqual(await off(), 1, 'unter dem Bild: nichts gezeichnet');
     const top = await p.$eval('.plb-svg', (e) => e.getBoundingClientRect().top + scrollY);
     await p.evaluate((y) => scrollTo(0, y), top - 800 + 250); await p.waitForTimeout(150);

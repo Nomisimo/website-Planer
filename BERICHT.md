@@ -6,6 +6,19 @@ Ehrlicher Stand nach jeder Phase (neuester Eintrag oben). Je Eintrag:
 - **Nicht geprüft:** was Claude in der Cloud nicht testen konnte (z. B. echte Hardware, Mac-/Windows-Builds, Zahlungsanbieter).
 - **Spec-Abdeckung:** Ausgabe von `npm run spec:abdeckung`.
 
+## 07.12.2026 – Zuverlässiger Output (Recherche, Schritte 1 bis 3)
+- **Fertig:**
+  - ZUS-100 Pfad zeichnen mit echter Länge statt pathLength; die Strich-Regel kommt jetzt durch den Plugin-Filter (vorher fiel sie im Plugin-Format ganz weg).
+  - ZUS-101 Fensterhöhe per 100lvh/100svh, die iOS-Adressleiste löst keine Neuberechnung mehr aus.
+  - ZUS-102 CI-Job `safari`: WebKit mit iPhone-Profil, Vergleich mit Chromium an fünf Scroll-Ständen.
+  - ZUS-103 Reine Scroll-Keyframes laufen als Browser-Animation (ViewTimeline), Rückfall auf die eigene Laufzeit per Probe.
+  - ZUS-104 Elemente rücken nach, wenn Text auf der Website mehr Platz braucht.
+  - ZUS-105 Eigene Tablet-Ansicht: automatisch aus Desktop berechnet, von Hand änderbar (dann bleibt sie so).
+  - `npm test` grün (278 Tests).
+- **Offen:** Eine eigene dritte Tablet-Gestaltung (heute: Desktop ab 960 px, darunter Handy-Ansicht bis 140 %, D-100) wäre ein großes Editor-Thema und ist Momos Entscheidung.
+- **Nicht geprüft:** echtes iPhone. WebKit unter Linux hat nicht den eigenen Scroll-Thread und die Adressleiste von iOS; die lvh/svh-Logik ist dort nur nachgestellt getestet.
+- **Spec-Abdeckung:** `Spec-Abdeckung: 177/179 IDs haben mindestens einen Test` (fehlend wie zuvor NFA-10, UI-10).
+
 ## 05.12.2026 – Update-Hinweis, Gruppen, Zoom, Keyframes einrasten und mehrfach wählen
 - **Fertig:** Update-Hinweis und „Was ist neu?“ wie in der Planer-Familie (ZUS-16), Gruppen (ZUS-17), Zoom für Fläche, Timeline und Vorschau-Breite (ZUS-18), Einrasten auf Keyframes und Umschalt-Mehrfachauswahl von Keyframes (ZUS-19). Version 0.0.1-beta-3.
 - **Offen:** Update-Hinweis sieht keine Releases, solange das Repo privat ist (D-62). Keyframe-Werte absolut, Elemente im Bildschirm anheften, Timeline in px, Rand-Verankerung warten auf Momos Antworten.

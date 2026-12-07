@@ -124,3 +124,9 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-87 Unveränderte Blöcke beim Speichern Zeichen für Zeichen gleich, Bild aus WordPress 7.1 gültig · 07.12.2026, test/editor-seite-wie-website.test.js, test/e2e/echtes-wp-seite.test.js
 - [x] ZUS-88 Block-Editor im Dark Mode dunkel und lesbar · 07.12.2026, test/editor-seite-wie-website.test.js
 - [x] ZUS-89 Ein Editor im App-Stil (keine Gutenberg-Oberfläche auf der Fläche, Einfügen über die App) · 07.12.2026, test/editor-seite-wie-website.test.js
+- [x] ZUS-100 Pfad zeichnen mit echter Länge (Safari) und durch den Plugin-CSS-Filter · 07.12.2026, test/pfad-laenge.test.js, test/bloecke-svg.test.js
+- [x] ZUS-101 Fensterhöhe per lvh/svh, Adressleiste ohne Springen · 07.12.2026, test/fensterhoehe.test.js
+- [x] ZUS-102 Safari-Job in der CI (WebKit, iPhone-Profil, Vergleich mit Chromium, Bilder) · 07.12.2026, test/safari/safari.test.js
+- [x] ZUS-103 Browser-Animation per ViewTimeline mit Rückfall auf die eigene Laufzeit · 07.12.2026, test/browser-animation.test.js, test/safari/safari.test.js
+- [x] ZUS-104 Nachrücken, wenn Text auf der Website mehr Platz braucht · 07.12.2026, test/nachruecken.test.js
+- [x] ZUS-105 Tablet-Ansicht automatisch aus Desktop, eigene Lage nur nach Änderung von Hand · 07.12.2026, test/tablet.test.js, test/editor-mobil.test.js
