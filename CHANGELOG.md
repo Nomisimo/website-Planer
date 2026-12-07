@@ -2,6 +2,7 @@
 
 ## [Unveröffentlicht]
 - Handy: Szenen sind nur noch so lang wie ihr Inhalt und ihre letzte Bewegung, kein leerer Platz mehr unten. Bewegungen dauern auf dem Handy genauso viele Pixel Scrollen wie am Computer. Seiten neu senden, damit es auf der Website ankommt.
+- Tablets: unter 960 px Breite gilt die Handy-Ansicht, sie wächst höchstens auf 140 % und steht mittig. Keine winzige Schrift mehr auf dem iPad hochkant, keine riesige auf großen Handys quer. Plugin 1.6.3.
 
 ## [0.0.1-beta-9]
 - Keyframes entstehen nur noch mit K. Ohne gewählten Keyframe verschiebst du das Element, die Animation wandert mit.

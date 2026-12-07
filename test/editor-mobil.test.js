@@ -103,13 +103,13 @@ test('FA-24 Hintergrund-Flächen umschließen mobil ihre Kinder mit 40 px Luft, 
   assert.ok(m.t2.y - (m.i.y + m.i.h) >= 96, 'Wechsel des Hintergrunds mindestens 96 px');
 });
 
-test('FA-25 Website: unter 768 px Mobil-Ansicht (auf 390 skaliert), darüber Desktop bis 1280, breiter zentriert, volle Breite randlos', async () => {
+test('FA-25 Website: unter 960 px Mobil-Ansicht (höchstens 140 %, mittig), darüber Desktop bis 1280, breiter zentriert, volle Breite randlos', async () => {
   await szene([['bg', 'box', 0, 100, 1280, 400], ['t', 'p', 200, 200, 400, null, { text: 'Hallo' }]], 1200);
   const html = await page.evaluate(() => window.__sp.buildBlocks());
   const ctx = await E.browser.newContext();
   const p2 = await ctx.newPage();
   try {
-    for (const [w, mode, u, ox] of [[500, 'm', 500 / 390, 0], [767, 'm', 767 / 390, 0], [768, 'd', 768 / 1280, 0], [1280, 'd', 1, 0], [1600, 'd', 1, 160]]) {
+    for (const [w, mode, u, ox] of [[390, 'm', 1, 0], [500, 'm', 500 / 390, 0], [767, 'm', 1.4, (767 - 546) / 2], [959, 'm', 1.4, (959 - 546) / 2], [960, 'd', 0.75, 0], [1280, 'd', 1, 0], [1600, 'd', 1, 160]]) {
       await p2.setViewportSize({ width: w, height: 800 });
       await p2.setContent(`<!doctype html><body style="margin:0">${html}</body>`);
       await p2.waitForTimeout(100);

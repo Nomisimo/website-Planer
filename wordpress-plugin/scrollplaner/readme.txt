@@ -3,7 +3,7 @@ Tags: blocks, slider, carousel, scroll animation, gutenberg
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.6.2
+Stable tag: 1.6.3
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -45,6 +45,8 @@ Pages keep their texts, images and buttons as regular blocks. Only layout and an
 Deleting the plugin removes the blueprints of custom blocks (option scrollplaner_bausteine). The plugin creates no transients or tables.
 
 == Changelog ==
+= 1.6.3 =
+* Runtime: below 960 px the mobile layout is used (desktop no longer shrinks below 75 %); the mobile layout grows to at most 140 % and is centered.
 = 1.6.2 =
 * Runtime: nested groups, fixed opacity, image focus and zoom, overlay color, play to the end for groups.
 * Custom blocks: SVG parts may contain masks (path drawing for filled shapes).

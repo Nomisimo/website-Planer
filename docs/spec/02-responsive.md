@@ -11,4 +11,4 @@ Zwei Breiten. Das Programm rät die Mobil-Anordnung, der Nutzer korrigiert bei B
 - **FA-22** [P1] ✅ Wird ein Element in der Mobil-Ansicht verschoben oder in der Größe geändert, gilt es als „von Hand platziert“ (Häkchen „Automatisch platzieren“ geht aus). „Alles neu raten lassen“ setzt alle zurück.
 - **FA-23** [P1] ✅ Schriftgröße mobil: bis 18 px unverändert, darüber `18 + (fs − 18) × 0,55`, gerundet. Beispiel: 74 → 49, 52 → 37.
 - **FA-24** [P1] ✅ Hintergrund-Flächen umschließen mobil ihre Kinder mit 40 px Luft oben und unten. Volle Breite, wenn sie auf Desktop die volle Breite hatten.
-- **FA-25** [P1] ✅ Auf der Website gilt unter 768 px Breite die Mobil-Ansicht (auf 390 skaliert), darüber die Desktop-Ansicht (bis 1280 skaliert, breiter zentriert). Flächen über die volle Breite laufen von Rand zu Rand.
+- **FA-25** [P1] ✅ Auf der Website gilt unter 960 px Breite (Desktop höchstens auf 75 % verkleinert, D-100) die Mobil-Ansicht (auf 390 skaliert, höchstens 140 %, dann mittig), darüber die Desktop-Ansicht (bis 1280 skaliert, breiter zentriert). Flächen über die volle Breite laufen von Rand zu Rand.

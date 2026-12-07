@@ -619,7 +619,9 @@ function plRun(sc,scroller){
   var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   for(var k in A){if(!/^[a-z0-9]+$/i.test(k))continue;var n=sc.querySelector('.pl-e'+k);if(n){els[k]=n;n._v=n.tagName=='VIDEO'?n:n.querySelector('video')}}
   var bu=D.pin?sc.querySelector('.pl-buehne'):null;
-  function size(){var w=sc.clientWidth;mode=D.bp>w?'m':'d';var L=D[mode];u=(mode=='d'?Math.min(w,L.w):w)/L.w;
+  /* Tablet (Momo nach Beta 9): Desktop nur, solange es höchstens auf 75 % schrumpft (sonst winzige Schrift), darunter die Handy-Ansicht.
+     Die Handy-Ansicht wächst höchstens auf 140 % und steht dann mittig (Flächen über die volle Breite bleiben randlos) */
+  function size(){var w=sc.clientWidth;mode=D.bp>w||D.d.w*.75>w?'m':'d';var L=D[mode];u=mode=='d'?Math.min(w,L.w)/L.w:Math.min(w/L.w,1.4);
     sc.classList.toggle('pl-m',mode=='m');sc.style.setProperty('--u',u+'px');
     sc.style.setProperty('--ox',Math.max(0,(w-L.w*u)/2)+'px');
     if(bu){var vh=scroller?scroller.clientHeight:window.innerHeight;bu.style.height=vh+'px';sc.style.setProperty('--oy',Math.max(0,(vh-L.vh*u)/2)+'px');sc.style.height=Math.max(L.h*u,vh+1)+'px'}
@@ -1272,7 +1274,7 @@ function renderPanel(){
   <label class="chk"><input type="checkbox" data-k="doc.on"${doc.on?' checked':''}>Nur einmal abspielen: Beim Hochscrollen läuft nichts zurück</label>
   ${doc.sn||doc.on?'<p class="tip">Wirkt in der Vorschau und auf der Website für die ganze Szene. Wird schnell gescrollt, läuft die Animation mindestens so schnell mit. Die Fläche zeigt weiter genau die Stelle am Abspielkopf.</p>':''}
   <p class="tip">${PIN()?`Die Szene bleibt stehen, solange du ${doc.h} px scrollst. In dieser Zeit läuft die Timeline von 0 bis 100 %, auch Videos per Scroll. Danach geht der normale Scroll weiter. Die Fläche ist ein Bildschirm (${W[bp]} × ${VH[bp]} px).`:'Angeheftet bleibt die Szene stehen, während gescrollt wird, und der Scroll spielt die Animation ab.'}</p>
-  <p class="tip">${PIN()?'':doc.els.length?`Mobil-Höhe ergibt sich automatisch: ${doc.mh} px.`:'Die Mobil-Höhe ergibt sich automatisch, sobald Elemente da sind.'}${PIN()?'':' '}Umschaltpunkt: unter ${BP} px Breite gilt die Mobil-Ansicht.</p></div>
+  <p class="tip">${PIN()?'':doc.els.length?`Mobil-Höhe ergibt sich automatisch: ${doc.mh} px.`:'Die Mobil-Höhe ergibt sich automatisch, sobald Elemente da sind.'}${PIN()?'':' '}Umschaltpunkt: unter ${W.d*.75} px Breite gilt die Mobil-Ansicht, damit die Schrift auf Tablets nicht winzig wird.</p></div>
   <div class="sec"><h3>Mobil-Ansicht</h3><p class="tip">${doc.els.length?`${doc.els.filter(x=>!x.mAuto).length} von ${doc.els.length} Elementen sind von Hand platziert, der Rest wird geraten.`:'Die Mobil-Anordnung wird automatisch geraten. Verschiebst du ein Element in der Mobil-Ansicht, bleibt es dort, wo du es hinlegst.'}</p><button data-act="reguess">Alles neu raten lassen</button></div>
   ${scSec()}
   <div class="sec"><h3>Projekt</h3><div class="r2"><button data-act="sample">Beispiel laden</button><button data-act="blank">Leere Szene</button></div><p class="tip">Wird automatisch in diesem Browser gespeichert.</p></div>`;return}
@@ -2469,7 +2471,7 @@ $('#openPv').onclick=()=>{
   $('#pvUmf').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.u===pvU)));
   $('#pvUmf').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;pvU=b.dataset.u;try{localStorage.setItem('scrollplaner-pv-umfang',pvU)}catch(_){}$('#pvUmf').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));show(pvB)};
   $('#pvBp').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;pvB=b.dataset.b;pvW=W[pvB];$('#pvW').value=pvW;show(pvB)};
-  $('#pvW').addEventListener('input',ev=>{pvW=+ev.target.value;const nb=pvW<BP?'m':'d';groesse();if(nb!==pvB){pvB=nb;show(nb)}});
+  $('#pvW').addEventListener('input',ev=>{pvW=+ev.target.value;const nb=pvW<Math.max(BP,W.d*.75)?'m':'d';groesse();if(nb!==pvB){pvB=nb;show(nb)}});
   $('#pvW').addEventListener('change',()=>show(pvB));show(bp);
 };
 
