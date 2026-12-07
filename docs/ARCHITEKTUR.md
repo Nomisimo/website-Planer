@@ -61,8 +61,8 @@ Element = {
 - Verlauf: `commit()` → JSON-Snapshot in `hist`/`fut`, `localStorage['scrollplaner-v1']`, `setDirty(true)`.
 
 ### 4.2 Wichtige Editor-Funktionen
-`renderAll()` (= `renderCanvas` + `renderTL` + `renderPanel`), `guess()` (Mobil raten, FA-21), `kfsFor(e,bp)` / `entr()` / `shift()`
-(Mobil-Zeitverschiebung, FA-35), `applyPreset()`, `videoScrub()`, `buildCSS()`, `pack()`, `buildBlocks()`, `standalone()`,
+`renderAll()` (= `renderCanvas` + `renderTL` + `renderPanel`), `guess()` (Mobil raten, FA-21; Mobil-Höhe aus Inhalt + `mobilBedarf()`, D-99), `kfsFor(e,bp)` / `zug()` / `zOff()` / `shift()`
+(Mobil-Zeit t·f + s: Bewegungen behalten ihre px-Länge, FA-35; `zuM`/`vonM` rechnen Desktop- ↔ Mobil-Zeit um), `applyPreset()`, `videoScrub()`, `buildCSS()`, `pack()`, `buildBlocks()`, `standalone()`,
 `importText()`, `cleanDoc()`, `cmd()` (Menübefehle), `openWp()` / `wpPull()` / `wpPush()`, `rasterize()` (SVG→PNG).
 Videos auf der Fläche kommen aus `vcache` (`vidNode()`), damit sie beim Ziehen nicht neu laden.
 

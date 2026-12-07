@@ -1,5 +1,8 @@
 # Änderungen
 
+## [Unveröffentlicht]
+- Handy: Szenen sind nur noch so lang wie ihr Inhalt und ihre letzte Bewegung, kein leerer Platz mehr unten. Bewegungen dauern auf dem Handy genauso viele Pixel Scrollen wie am Computer. Seiten neu senden, damit es auf der Website ankommt.
+
 ## [0.0.1-beta-9]
 - Keyframes entstehen nur noch mit K. Ohne gewählten Keyframe verschiebst du das Element, die Animation wandert mit.
 - Breite und Höhe auch in vw, vh und %, Größe im rechten Feld ändert sich um die Mitte.

@@ -123,17 +123,42 @@ test('FA-25 Website: unter 768 px Mobil-Ansicht (auf 390 skaliert), darüber Des
   assert.deepStrictEqual(E.fehler, []);
 });
 
-test('FA-21 Mobil-Höhe: animierte Szene behält auf dem Handy die Scroll-Strecke von Desktop (Video springt sonst durch)', async () => {
+test('FA-21 Mobil-Höhe: Video per Scroll behält auf dem Handy seine px-Länge, aber kein leerer Rest unten', async () => {
   const r = await page.evaluate(() => {
     const S = window.__sp; S.sel = null; S.blank(); S.doc.h = 1800;
     const v = S.mk('vid', 300, 200); v.src = 'https://example.org/v.mp4'; v.vmode = 'scroll'; S.doc.els.push(v);
-    S.commit(); S.guess(); const mitVideo = S.doc.mh;
+    S.commit(); S.guess(); const mitVideo = S.doc.mh, vd = S.vidAuto(v, 'd'), vm = S.pack().a[v.id].vk.m;
     v.vmode = 'loop'; S.guess(); const ohne = S.doc.mh;
-    v.vmode = 'scroll'; S.guess(); return { mitVideo, ohne, sp: S.SP('m') };
+    v.vmode = 'scroll'; S.guess();
+    return { mitVideo, ohne, spd: S.SP('d'), spm: S.SP('m'), dLen: (vd[1].t - vd[0].t) * S.SP('d'), mLen: (vm[1].t - vm[0].t) * S.SP('m') };
   });
-  assert.strictEqual(r.mitVideo, 760 + 1800 - 800, 'gleiche Scroll-Strecke wie Desktop');
-  assert.ok(r.sp >= 1000, 'Scroll-Strecke Mobil ' + r.sp);
+  assert.ok(Math.abs(r.mLen - r.dLen) <= 2, `Video läuft auf Mobil gleich lang: ${r.mLen} statt ${r.dLen} px`);
+  assert.ok(r.mitVideo < 760 + 1800 - 800, 'nicht mehr pauschal die ganze Desktop-Strecke: ' + r.mitVideo);
   assert.ok(r.ohne < 700, 'ohne Animation bleibt Mobil kompakt: ' + r.ohne);
+});
+
+test('FA-21 Mobil-Höhe ohne leeren Rest: Länge kommt aus Inhalt und letzter Bewegung (Testszene Beta 9)', async () => {
+  // Nachbau der Testszene: drei Text-Paare blenden beim Eintreten ein, ein Bild driftet bis Szenenende
+  const r = await page.evaluate(() => {
+    const S = window.__sp; S.sel = null; S.blank(); S.doc.h = 3000;
+    const add = (t, x, y, w, h, kf) => { const e = S.mk(t, x, y); Object.assign(e.d, { w }, h ? { h } : {}); if (t !== 'box') e.text = 'Zwischenüberschrift mit etwas Text'; e.kf = kf; S.doc.els.push(e); return e; };
+    const ein = (t) => [{ t, o: 0, x: 0, y: 40, s: 1, r: 0, e: 1 }, { t: t + 0.06, o: 1, x: 0, y: 0, s: 1, r: 0, e: 1 }];
+    add('box', 557, 1720, 400, 779, [{ t: 0.2, o: 1, x: 0, y: -40, s: 1, r: 0, e: 0 }, { t: 1, o: 1, x: 0, y: -40, s: 1, r: 0, e: 0 }]);
+    add('h', 300, 1260, 460, 0, ein(0.277)); add('p', 300, 1332, 440, 0, ein(0.297));
+    add('h', 420, 1830, 460, 0, ein(0.536)); add('p', 420, 1902, 440, 0, ein(0.556));
+    add('h', 560, 2420, 460, 0, ein(0.805)); add('p', 560, 2492, 440, 0, ein(0.825));
+    S.guess(); S.commit();
+    const unten = Math.max(...S.doc.els.map((e) => e.m.y + e.m.h));
+    const spd = S.SP('d'), spm = S.SP('m');
+    const laengen = S.doc.els.filter((e) => e.kf.length === 2 && e.kf[0].o === 0).map((e) => { const m = S.kfsFor(e, 'm'); return Math.round((m[1].t - m[0].t) * spm); });
+    const letzte = S.doc.els[S.doc.els.length - 1], lm = S.kfsFor(letzte, 'm');
+    return { mh: S.doc.mh, unten, laengen, soll: Math.round(0.06 * spd), ende: lm[1].t, drift: S.kfsFor(S.doc.els[0], 'm').map((k) => k.t) };
+  });
+  assert.ok(r.mh - r.unten < 400, `kaum leerer Rest unten: Höhe ${r.mh}, Inhalt bis ${r.unten}`);
+  assert.ok(r.mh < 2000, 'viel kürzer als die alte Länge 2960: ' + r.mh);
+  for (const l of r.laengen) assert.ok(Math.abs(l - r.soll) <= 2, `Einblenden gleich lang wie Desktop: ${l} statt ${r.soll} px`);
+  assert.ok(r.ende <= 1, 'letzte Einblendung wird fertig');
+  assert.strictEqual(r.drift[1], 1, 'Drift „bis Szenenende“ endet auch auf Mobil am Ende');
 });
 
 test('FA-21 Mobil-Keyframes: seitlicher Weg bleibt im Bild, wenn er auf Desktop im Bild bleibt; Einflug von außen bleibt Einflug', async () => {
