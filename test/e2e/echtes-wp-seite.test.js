@@ -34,7 +34,8 @@ after(async () => {
 
 const serverInhalt = async () => (await rest(`/pages/${id}?context=edit`)).content.raw;
 async function senden(w) {
-  await A.menu('wp'); await w.waitForSelector('#wpPush', { timeout: 30000 }); // Knopf WordPress gibt es nicht mehr (D-105), Dialog über das Menü await w.click('#wpPush');
+  // Knopf WordPress gibt es nicht mehr (D-105), Dialog über das Menü
+  await A.menu('wp'); await w.waitForSelector('#wpPush', { timeout: 30000 }); await w.click('#wpPush');
   await w.waitForFunction(() => /^Gesendet|geändert|Fehler|nicht/.test(document.querySelector('#wpMsg')?.textContent || ''), null, { timeout: 60000 });
   assert.match(await w.textContent('#wpMsg'), /^Gesendet/);
   await w.click('#mClose');
