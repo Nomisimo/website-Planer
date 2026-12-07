@@ -91,17 +91,46 @@ test('ZUS-87 Bild aus neuerem WordPress (height:auto) ist gültig, neue Blöcke 
   assert.match(r.neu, /width:150px"/, 'neue Bilder wie bisher (älteste unterstützte WordPress-Version)');
 });
 
-test('ZUS-88 Dark Mode: Block-Einstellungen und Werkzeugleiste des Block-Editors bleiben hell und lesbar', async () => {
+test('ZUS-88 Dark Mode: Einstellungen und Leiste des Block-Editors dunkel wie die App, Farbfelder in echter Farbe', async () => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await oeffnen(false);
   await page.click('#canvas [data-type="core/paragraph"] >> nth=0');
   await page.waitForSelector('#side .plg-insp .block-editor-block-card');
   const r = await page.evaluate(() => {
-    const k = document.querySelector('#side .plg-insp'), t = document.querySelector('.block-editor-block-toolbar .components-toolbar-group, .block-editor-block-toolbar');
-    return { bg: getComputedStyle(k).backgroundColor, farbe: getComputedStyle(k.querySelector('.block-editor-block-card')).color, leiste: (() => { for (let n = t; n && n !== document.body; n = n.parentElement) { const b = getComputedStyle(n).backgroundColor; if (b !== 'rgba(0, 0, 0, 0)') return b; } return 'durchsichtig'; })() };
+    const k = document.querySelector('#side .plg-insp'), l = document.querySelector('#side .plg-leiste'), f = document.querySelector('#side .plg-insp .components-circular-option-picker__option');
+    return { insp: getComputedStyle(k).filter, leiste: getComputedStyle(l).filter, bg: getComputedStyle(k).backgroundColor, feld: f ? getComputedStyle(f).filter : 'invert(1) hue-rotate(180deg)' };
   });
   await page.emulateMedia({ colorScheme: 'light' });
-  assert.strictEqual(r.bg, 'rgb(255, 255, 255)');
-  assert.strictEqual(r.farbe, 'rgb(30, 30, 30)');
-  assert.ok(!r.leiste || r.leiste === 'rgb(255, 255, 255)', 'Werkzeugleiste hell: ' + r.leiste);
+  assert.match(r.insp, /invert\(1\)/);
+  assert.match(r.leiste, /invert\(1\)/);
+  assert.strictEqual(r.bg, 'rgb(231, 230, 227)', 'umgekehrt = Hintergrund der App (#18191c)');
+  assert.match(r.feld, /invert\(1\)/, 'Farbfelder zurückgedreht');
+  const hell = await page.evaluate(() => getComputedStyle(document.querySelector('#side .plg-insp')).filter);
+  assert.strictEqual(hell, 'none');
+});
+
+test('ZUS-89 Ein Editor im App-Stil: keine schwebende Gutenberg-Leiste, Block-Leiste rechts, Einfügen über die Werkzeugleiste der App', async () => {
+  await oeffnen(true);
+  await rahmen().locator('[data-type="core/heading"]').first().click();
+  await page.waitForSelector('#gbLeisteSec .block-editor-block-toolbar');
+  const r = await page.evaluate(() => ({
+    schwebend: document.querySelectorAll('.block-editor-block-list__block-popover .block-editor-block-toolbar, .block-editor-block-contextual-toolbar:not(.plg-leiste *)').length,
+    leisteSichtbar: getComputedStyle(document.querySelector('#gbLeisteSec')).display !== 'none',
+    plus: [...document.querySelector('#canvas .plg-mit-rahmen iframe').contentDocument.querySelectorAll('.block-list-appender, .block-editor-button-block-appender')].filter((n) => n.offsetParent).length,
+  }));
+  assert.strictEqual(r.schwebend, 0, 'keine schwebende Leiste über dem Block');
+  assert.ok(r.leisteSichtbar, 'Leiste des Blocks rechts');
+  assert.strictEqual(r.plus, 0, 'keine Plus-Knöpfe auf der Fläche');
+  const html = () => page.evaluate(() => window.__sp.gbInst.ed.html());
+  await page.click('[data-add="h"]');
+  await page.waitForFunction(() => /Neue Überschrift/.test(window.__sp.gbInst.ed.html()));
+  await page.click('[data-add="btn"]');
+  await page.waitForFunction(() => /wp:buttons[\s\S]*Mehr erfahren/.test(window.__sp.gbInst.ed.html()));
+  await page.click('[data-add="wp"]');
+  await page.fill('#bwSuche', 'Tabelle');
+  await page.click('[data-bw="core/table"]');
+  await page.waitForFunction(() => /<!-- wp:table/.test(window.__sp.gbInst.ed.html()));
+  assert.strictEqual(await page.evaluate(() => document.querySelector('#modal').hidden), true);
+  const ung = await page.evaluate((h) => window.PlGutenberg.pruefen(h), await html());
+  assert.deepStrictEqual(ung, [], 'eingefügte Blöcke gültig');
 });

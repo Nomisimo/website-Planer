@@ -7,7 +7,7 @@ import { registerCoreBlocks } from '@wordpress/block-library';
 import '@wordpress/format-library';
 import {
 	BlockEditorProvider, BlockList, BlockTools, WritingFlow, ObserveTyping,
-	BlockInspector, __unstableIframe as Iframe, __unstableEditorStyles as EditorStyles,
+	BlockInspector, BlockToolbar, __unstableIframe as Iframe, __unstableEditorStyles as EditorStyles,
 } from '@wordpress/block-editor';
 import { addFilter } from '@wordpress/hooks';
 import { cloneElement, Children, isValidElement } from '@wordpress/element';
@@ -85,7 +85,7 @@ function Rahmen( { stile, layout, onRahmen } ) {
 			h( BlockList, { className: 'wp-block-post-content has-global-padding is-layout-constrained', layout: { ...( layout || {} ), type: 'constrained' } } ) ) );
 }
 
-function Editor( { start, settings, onChange, inspektorEl, onRegistry, rahmen, onRahmen } ) {
+function Editor( { start, settings, onChange, inspektorEl, leisteEl, onRegistry, rahmen, onRahmen } ) {
 	const [ blocks, setBlocks ] = useState( start );
 	const aendern = ( b ) => { setBlocks( b ); onChange( b ); };
 	return h( ShortcutProvider, null,
@@ -98,6 +98,8 @@ function Editor( { start, settings, onChange, inspektorEl, onRegistry, rahmen, o
 						h( WritingFlow, null,
 							h( ObserveTyping, null, h( BlockList ) ) ) ) ),
 				inspektorEl ? h( Portal, { ziel: inspektorEl }, h( BlockInspector ) ) : null,
+				// feste Werkzeugleiste des gewählten Blocks an einer Stelle der App (statt schwebend über dem Block)
+				leisteEl ? h( Portal, { ziel: leisteEl }, h( BlockToolbar, { hideDragHandle: true } ) ) : null,
 				h( Popover.Slot ) ) ) );
 }
 
@@ -128,7 +130,8 @@ function gleich( a, b ) {
 // Öffnet den Block-Editor in el. html = gespeichertes Block-Markup.
 // Unveränderte oberste Blöcke gibt html() Zeichen für Zeichen so zurück, wie sie kamen (Seiten aus WordPress bleiben unberührt);
 // nur geänderte schreibt serialize() neu.
-// opt.rahmen = { stile: [ { css } ], features }: Seite im iframe mit den Stilen der Website (siehe Rahmen).
+// opt.rahmen = { stile: [ { css } ], features, css }: Seite im iframe mit den Stilen der Website (siehe Rahmen); css = Stile der App im iframe.
+// opt.leiste = Element für die feste Werkzeugleiste des gewählten Blocks (dann keine schwebende Leiste).
 // Rückgabe: { html(), destroy() }.
 function oeffnen( el, opt ) {
 	vorbereiten();
@@ -166,13 +169,13 @@ function oeffnen( el, opt ) {
 		allowedBlockTypes: true,
 	}, r ? {
 		__experimentalFeatures: r.features || undefined,
-		__unstableResolvedAssets: { styles: '<link rel="stylesheet" href="vendor/gutenberg-inhalt.css">' },
+		__unstableResolvedAssets: { styles: '<link rel="stylesheet" href="vendor/gutenberg-inhalt.css">' + ( r.css ? '<style>' + String( r.css ).replace( /<\/style/gi, '' ) + '</style>' : '' ) },
 		supportsLayout: true, alignWide: true,
-	} : {}, opt.settings || {} );
+	} : {}, opt.leiste ? { hasFixedToolbar: true } : {}, opt.settings || {} );
 	const root = createRoot( el );
 	let registry = null;
 	root.render( h( Editor, {
-		start: aktuell, settings, inspektorEl: opt.inspektor || null, onRegistry: ( rg ) => { registry = rg; if ( opt.onRegistry ) opt.onRegistry( rg ); },
+		start: aktuell, settings, inspektorEl: opt.inspektor || null, leisteEl: opt.leiste || null, onRegistry: ( rg ) => { registry = rg; if ( opt.onRegistry ) opt.onRegistry( rg ); },
 		rahmen: r, onRahmen: opt.onRahmen,
 		onChange: ( b ) => { aktuell = b; if ( opt.onChange ) opt.onChange( text( b ) ); },
 	} ) );
