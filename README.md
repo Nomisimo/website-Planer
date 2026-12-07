@@ -23,6 +23,7 @@ Bedienung, Builds, Plugin und WordPress-Einrichtung: [LIESMICH.md](LIESMICH.md)
 ```
 npm test                                   # Unit- und Editor-Tests (Playwright-Chromium)
 xvfb-run -a npm run test:e2e               # echte App gegen Mock-WordPress
+npm run test:safari                       # Export-Seiten in WebKit mit iPhone-Profil (WebKit nötig, sonst übersprungen)
 bash scripts/wp-lokal.sh /tmp/wp.env       # echtes WordPress lokal (Ubuntu-Pakete)
 set -a; . /tmp/wp.env; set +a; xvfb-run -a node --test test/e2e/echtes-wp.test.js
 npm run spec:abdeckung                     # welche Spec-IDs haben noch keinen Test?
