@@ -64,24 +64,28 @@ function plRun(sc,scroller){
      lagen (gewollte Überlappungen bleiben). Flächen, die den Text umschließen, wachsen mit. NZ = Zuwachs der Szene in Design-px. */
   var NE=[],NZ=0,TS='';
   function tSig(){var H=D.ht||{},q,n,o='';for(q in H){n=/^[a-z0-9]+$/i.test(q)?sc.querySelector('.pl-e'+q):null;if(n)o+=n.offsetHeight+','}return o}
-  function nach(){var E=D.doc&&D.doc.els,H=D.ht||{},i,j,e,o,g,t,n,dz,T=[],S={},G={},q,mi=mode=='d'?0:1;NZ=0;
+  function nach(){var E=D.doc&&D.doc.els,H=D.ht||{},i,j,e,o,g,t,n,dz,T=[],S={},G={},q,mi=mode=='d'?0:mode=='m'?1:2;NZ=0;
     for(i=0;NE.length>i;i++){NE[i].style.removeProperty('margin-top');NE[i].style.removeProperty('height')}NE=[];
     TS=tSig();if(!E||!E.length)return;
     function nd(id){return /^[a-z0-9]+$/i.test(id)?sc.querySelector('.pl-e'+id):null}
     for(i=0;E.length>i;i++){e=E[i];g=e[mode];if(!g||!H[e.id])continue;n=nd(e.id);if(!n)continue;
-      dz=n.offsetHeight/u-H[e.id][mi];if(dz>2)T.push({id:e.id,x:g.x,y:g.y,w:g.w,h:H[e.id][mi],z:dz})}
+      if(H[e.id][mi]==null)continue;dz=n.offsetHeight/u-H[e.id][mi];if(dz>2)T.push({id:e.id,x:g.x,y:g.y,w:g.w,h:H[e.id][mi],z:dz})}
     for(i=0;T.length>i;i++){t=T[i];
       for(j=0;E.length>j;j++){o=E[j];g=o[mode];if(!g||o.id==t.id)continue;
         if(g.x+g.w>t.x+1==false||t.x+t.w>g.x+1==false)continue;
+        var oh=H[o.id]&&H[o.id][mi]!=null?H[o.id][mi]:g.h;
         if(g.y>=t.y+t.h-1)S[o.id]=(S[o.id]||0)+t.z;
-        else if(o.type=='box'&&t.y>=g.y&&g.y+g.h>=t.y+t.h-1)G[o.id]=(G[o.id]||0)+t.z}}
+        else if(o.type=='box'&&t.y>=g.y&&g.y+oh>=t.y+t.h-1)G[o.id]=(G[o.id]||0)+t.z}}
     for(q in S){n=nd(q);if(n){n.style.setProperty('margin-top',S[q]*u+'px','important');NE.push(n);if(S[q]>NZ)NZ=S[q]}}
     for(q in G){n=nd(q);if(n){g=null;for(j=0;E.length>j;j++){if(E[j].id==q)g=E[j][mode]}
       if(g){n.style.setProperty('height',(g.h+G[q])*u+'px','important');NE.push(n)}}}
     for(i=0;T.length>i;i++){if(T[i].y+T[i].h+T[i].z-D[mode].h>NZ)NZ=T[i].y+T[i].h+T[i].z-D[mode].h}
   }
-  function size(){hoehen();var w=sc.clientWidth;mode=D.bp>w||D.d.w*.75>w?'m':'d';var L=D[mode];u=mode=='d'?Math.min(w,L.w)/L.w:Math.min(w/L.w,1.4);
-    sc.classList.toggle('pl-m',mode=='m');sc.style.setProperty('--u',u+'px');
+  function size(){hoehen();var w=sc.clientWidth;mode=D.bp>w||D.d.w*.75>w?'m':'d';
+    /* ZUS-105: mit Tablet-Daten gilt ab 600 px die Tablet-Ansicht (wächst höchstens auf 120 %), darunter Handy */
+    if(mode=='m'&&D.t&&w>=600)mode='t';
+    var L=D[mode];u=mode=='d'?Math.min(w,L.w)/L.w:Math.min(w/L.w,mode=='t'?1.2:1.4);
+    sc.classList.toggle('pl-m',mode=='m');sc.classList.toggle('pl-t',mode=='t');sc.style.setProperty('--u',u+'px');
     sc.style.setProperty('--ox',Math.max(0,(w-L.w*u)/2)+'px');
     nach();
     if(bu){var vh=HL;bu.style.height=vh+'px';sc.style.setProperty('--oy',Math.max(0,(HS-L.vh*u)/2)+'px');sc.style.height=Math.max(L.h*u,vh+1)+'px'}

@@ -13,6 +13,7 @@ Ehrlicher Stand nach jeder Phase (neuester Eintrag oben). Je Eintrag:
   - ZUS-102 CI-Job `safari`: WebKit mit iPhone-Profil, Vergleich mit Chromium an fünf Scroll-Ständen.
   - ZUS-103 Reine Scroll-Keyframes laufen als Browser-Animation (ViewTimeline), Rückfall auf die eigene Laufzeit per Probe.
   - ZUS-104 Elemente rücken nach, wenn Text auf der Website mehr Platz braucht.
+  - ZUS-105 Eigene Tablet-Ansicht: automatisch aus Desktop berechnet, von Hand änderbar (dann bleibt sie so).
   - `npm test` grün (278 Tests).
 - **Offen:** Eine eigene dritte Tablet-Gestaltung (heute: Desktop ab 960 px, darunter Handy-Ansicht bis 140 %, D-100) wäre ein großes Editor-Thema und ist Momos Entscheidung.
 - **Nicht geprüft:** echtes iPhone. WebKit unter Linux hat nicht den eigenen Scroll-Thread und die Adressleiste von iOS; die lvh/svh-Logik ist dort nur nachgestellt getestet.
