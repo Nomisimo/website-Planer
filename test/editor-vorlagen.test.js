@@ -55,13 +55,20 @@ test('FA-34 Abspielen fährt den Abspielkopf in 7 s bis 100 % und scrollt die Fl
 });
 
 test('FA-35 Mobil: Keyframe-Zeiten verschoben, X/Y auf 60 %, gespeichert wird nur Desktop', async () => {
-  await box(100, 1500, 300, 500); await box(500, 1900, 300, 500); // Mobil lang genug zum Scrollen (px-Strecke, ZUS-22)
+  await box(100, 300, 300, 500); await box(500, 700, 300, 500); // stehen auf Mobil darüber, das Element kommt dort später ins Bild
   const id = await box(800, 1200);
   await page.evaluate((id) => { const S = window.__sp, e = S.doc.els.find((x) => x.id === id); e.kf = [{ t: 0.3, o: 0, x: -100, y: -50, s: 1, r: 0, e: 0 }, { t: 0.5, o: 1, x: 0, y: 0, s: 1, r: 0, e: 0 }]; S.guess(); S.commit(); }, id);
-  const r = await page.evaluate((id) => { const S = window.__sp, e = S.doc.els.find((x) => x.id === id); return { sh: S.entr(e, 'm') - S.entr(e, 'd'), m: S.kfsFor(e, 'm'), packed: S.pack().a[id] }; }, id);
+  // Mobil behält die Bewegung in px und verschiebt sie um den Unterschied beim Eintreten (statt Anteil der Strecke)
+  const r = await page.evaluate((id) => { const S = window.__sp, e = S.doc.els.find((x) => x.id === id);
+    const off0 = Math.max(0, e.m.y - S.VH.m) - Math.max(0, e.d.y - S.VH.d), raus = e.m.y + e.m.h, spd = S.SP('d'), spm = S.SP('m'), off = Math.min(off0, raus - 0.5 * spd);
+    return { off, spd, spm, m: S.kfsFor(e, 'm'), packed: S.pack().a[id] }; }, id);
   const r3 = (v) => Math.round(v * 1000) / 1000;
-  assert.ok(Math.abs(r.sh) > 0.01, 'Mobil kommt das Element zu anderer Zeit ins Bild');
-  assert.deepStrictEqual(r.m.map((k) => [k.t, k.x, k.y]), [[r3(0.3 + r.sh), -60, -30], [r3(0.5 + r.sh), 0, 0]]);
+  const mt = (t) => r3(Math.min(1, Math.max(0, (t * r.spd + r.off) / r.spm)));
+  r.sh = { f: r.spd / r.spm, s: r.off / r.spm };
+  assert.ok(Math.abs(r.off) > 10, 'Mobil kommt das Element zu anderer Zeit ins Bild');
+  assert.ok(r.m[1].t * r.spm <= r.spm, 'Bewegung ist fertig, solange das Element noch im Bild ist');
+  assert.deepStrictEqual(r.m.map((k) => [k.t, k.x, k.y]), [[mt(0.3), -60, -30], [mt(0.5), 0, 0]]);
+  assert.ok(Math.abs((r.m[1].t - r.m[0].t) * r.spm - 0.2 * r.spd) <= 2, 'Bewegung ist auf Mobil gleich lang in px: ' + JSON.stringify(r));
   assert.deepStrictEqual(r.packed.d.map((k) => k.t), [0.3, 0.5]);
   // Zeitpunkt in der Mobil-Ansicht ändern: gespeichert wird die Desktop-Zeit
   await page.click('#bpM');
@@ -69,9 +76,9 @@ test('FA-35 Mobil: Keyframe-Zeiten verschoben, X/Y auf 60 %, gespeichert wird nu
   // Zeitpunkt in px Scroll der Mobil-Ansicht (ZUS-22)
   const spm = await page.evaluate(() => window.__sp.SP('m'));
   const anzeige = +(await page.inputValue('#side [data-k="k.t"]'));
-  assert.ok(Math.abs(anzeige - r3(0.3 + r.sh) * spm) <= 1, `Anzeige mobil ${anzeige}`);
+  assert.ok(Math.abs(anzeige - mt(0.3) * spm) <= 1, `Anzeige mobil ${anzeige}`);
   await page.fill('#side [data-k="k.t"]', String(anzeige + 5)); await page.press('#side [data-k="k.t"]', 'Tab');
   const t = (await el(page, id)).kf[0].t;
-  assert.ok(Math.abs(t - ((anzeige + 5) / spm - r.sh)) < 0.002, `Desktop-Zeit ${t}`);
+  assert.ok(Math.abs(t - ((anzeige + 5) / spm - r.sh.s) / r.sh.f) < 0.002, `Desktop-Zeit ${t}`);
   assert.deepStrictEqual(E.fehler, []);
 });

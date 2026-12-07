@@ -103,13 +103,13 @@ test('FA-24 Hintergrund-Flächen umschließen mobil ihre Kinder mit 40 px Luft, 
   assert.ok(m.t2.y - (m.i.y + m.i.h) >= 96, 'Wechsel des Hintergrunds mindestens 96 px');
 });
 
-test('FA-25 Website: unter 768 px Mobil-Ansicht (auf 390 skaliert), darüber Desktop bis 1280, breiter zentriert, volle Breite randlos', async () => {
+test('FA-25 Website: unter 960 px Mobil-Ansicht (höchstens 140 %, mittig), darüber Desktop bis 1280, breiter zentriert, volle Breite randlos', async () => {
   await szene([['bg', 'box', 0, 100, 1280, 400], ['t', 'p', 200, 200, 400, null, { text: 'Hallo' }]], 1200);
   const html = await page.evaluate(() => window.__sp.buildBlocks());
   const ctx = await E.browser.newContext();
   const p2 = await ctx.newPage();
   try {
-    for (const [w, mode, u, ox] of [[500, 'm', 500 / 390, 0], [767, 'm', 767 / 390, 0], [768, 'd', 768 / 1280, 0], [1280, 'd', 1, 0], [1600, 'd', 1, 160]]) {
+    for (const [w, mode, u, ox] of [[390, 'm', 1, 0], [500, 'm', 500 / 390, 0], [767, 'm', 1.4, (767 - 546) / 2], [959, 'm', 1.4, (959 - 546) / 2], [960, 'd', 0.75, 0], [1280, 'd', 1, 0], [1600, 'd', 1, 160]]) {
       await p2.setViewportSize({ width: w, height: 800 });
       await p2.setContent(`<!doctype html><body style="margin:0">${html}</body>`);
       await p2.waitForTimeout(100);
@@ -123,17 +123,42 @@ test('FA-25 Website: unter 768 px Mobil-Ansicht (auf 390 skaliert), darüber Des
   assert.deepStrictEqual(E.fehler, []);
 });
 
-test('FA-21 Mobil-Höhe: animierte Szene behält auf dem Handy die Scroll-Strecke von Desktop (Video springt sonst durch)', async () => {
+test('FA-21 Mobil-Höhe: Video per Scroll behält auf dem Handy seine px-Länge, aber kein leerer Rest unten', async () => {
   const r = await page.evaluate(() => {
     const S = window.__sp; S.sel = null; S.blank(); S.doc.h = 1800;
     const v = S.mk('vid', 300, 200); v.src = 'https://example.org/v.mp4'; v.vmode = 'scroll'; S.doc.els.push(v);
-    S.commit(); S.guess(); const mitVideo = S.doc.mh;
+    S.commit(); S.guess(); const mitVideo = S.doc.mh, vd = S.vidAuto(v, 'd'), vm = S.pack().a[v.id].vk.m;
     v.vmode = 'loop'; S.guess(); const ohne = S.doc.mh;
-    v.vmode = 'scroll'; S.guess(); return { mitVideo, ohne, sp: S.SP('m') };
+    v.vmode = 'scroll'; S.guess();
+    return { mitVideo, ohne, spd: S.SP('d'), spm: S.SP('m'), dLen: (vd[1].t - vd[0].t) * S.SP('d'), mLen: (vm[1].t - vm[0].t) * S.SP('m') };
   });
-  assert.strictEqual(r.mitVideo, 760 + 1800 - 800, 'gleiche Scroll-Strecke wie Desktop');
-  assert.ok(r.sp >= 1000, 'Scroll-Strecke Mobil ' + r.sp);
+  assert.ok(Math.abs(r.mLen - r.dLen) <= 2, `Video läuft auf Mobil gleich lang: ${r.mLen} statt ${r.dLen} px`);
+  assert.ok(r.mitVideo < 760 + 1800 - 800, 'nicht mehr pauschal die ganze Desktop-Strecke: ' + r.mitVideo);
   assert.ok(r.ohne < 700, 'ohne Animation bleibt Mobil kompakt: ' + r.ohne);
+});
+
+test('FA-21 Mobil-Höhe ohne leeren Rest: Länge kommt aus Inhalt und letzter Bewegung (Testszene Beta 9)', async () => {
+  // Nachbau der Testszene: drei Text-Paare blenden beim Eintreten ein, ein Bild driftet bis Szenenende
+  const r = await page.evaluate(() => {
+    const S = window.__sp; S.sel = null; S.blank(); S.doc.h = 3000;
+    const add = (t, x, y, w, h, kf) => { const e = S.mk(t, x, y); Object.assign(e.d, { w }, h ? { h } : {}); if (t !== 'box') e.text = 'Zwischenüberschrift mit etwas Text'; e.kf = kf; S.doc.els.push(e); return e; };
+    const ein = (t) => [{ t, o: 0, x: 0, y: 40, s: 1, r: 0, e: 1 }, { t: t + 0.06, o: 1, x: 0, y: 0, s: 1, r: 0, e: 1 }];
+    add('box', 557, 1720, 400, 779, [{ t: 0.2, o: 1, x: 0, y: -40, s: 1, r: 0, e: 0 }, { t: 1, o: 1, x: 0, y: -40, s: 1, r: 0, e: 0 }]);
+    add('h', 300, 1260, 460, 0, ein(0.277)); add('p', 300, 1332, 440, 0, ein(0.297));
+    add('h', 420, 1830, 460, 0, ein(0.536)); add('p', 420, 1902, 440, 0, ein(0.556));
+    add('h', 560, 2420, 460, 0, ein(0.805)); add('p', 560, 2492, 440, 0, ein(0.825));
+    S.guess(); S.commit();
+    const unten = Math.max(...S.doc.els.map((e) => e.m.y + e.m.h));
+    const spd = S.SP('d'), spm = S.SP('m');
+    const laengen = S.doc.els.filter((e) => e.kf.length === 2 && e.kf[0].o === 0).map((e) => { const m = S.kfsFor(e, 'm'); return Math.round((m[1].t - m[0].t) * spm); });
+    const letzte = S.doc.els[S.doc.els.length - 1], lm = S.kfsFor(letzte, 'm');
+    return { mh: S.doc.mh, unten, laengen, soll: Math.round(0.06 * spd), ende: lm[1].t, drift: S.kfsFor(S.doc.els[0], 'm').map((k) => k.t) };
+  });
+  assert.ok(r.mh - r.unten < 400, `kaum leerer Rest unten: Höhe ${r.mh}, Inhalt bis ${r.unten}`);
+  assert.ok(r.mh < 2000, 'viel kürzer als die alte Länge 2960: ' + r.mh);
+  for (const l of r.laengen) assert.ok(Math.abs(l - r.soll) <= 2, `Einblenden gleich lang wie Desktop: ${l} statt ${r.soll} px`);
+  assert.ok(r.ende <= 1, 'letzte Einblendung wird fertig');
+  assert.strictEqual(r.drift[1], 1, 'Drift „bis Szenenende“ endet auch auf Mobil am Ende');
 });
 
 test('FA-21 Mobil-Keyframes: seitlicher Weg bleibt im Bild, wenn er auf Desktop im Bild bleibt; Einflug von außen bleibt Einflug', async () => {
@@ -150,4 +175,53 @@ test('FA-21 Mobil-Keyframes: seitlicher Weg bleibt im Bild, wenn er auf Desktop 
   assert.ok(rechts <= 390, 'rechter Rand ' + rechts + ' px im 390-px-Bild');
   assert.ok(r.xs[1] > 0, 'Bewegung bleibt sichtbar');
   assert.ok(r.m.x + r.xs[2] + r.m.w < 0, 'Einflug von links startet außerhalb');
+});
+
+test('ZUS-79 Eigene Handy-Keyframes: Häkchen weg, Mobil bearbeiten, Desktop bleibt, Export und Import behalten sie', async () => {
+  await szene([['a', 'box', 200, 1400, 300, 200], ['b', 'box', 200, 200, 300, 200]], 2400);
+  await page.evaluate(() => { const S = window.__sp, e = S.doc.els.find((x) => x.id === 'a'); e.kf = [{ t: 0.4, o: 0.2, x: 0, y: 100, s: 1, r: 0, e: 1 }, { t: 0.5, o: 1, x: 0, y: 0, s: 1, r: 0, e: 1 }]; S.guess(); S.commit(); S.renderAll(); });
+  await page.click('#bpM');
+  await page.click('.el[data-id="a"]');
+  const box = page.locator('#side [data-k="kfmAuto"]');
+  assert.ok(await box.isChecked(), 'Standard: vom Desktop übernehmen');
+  const vorher = await page.evaluate(() => window.__sp.kfsFor(window.__sp.doc.els.find((x) => x.id === 'a'), 'm').map((k) => Math.round(k.t * window.__sp.SP('m'))));
+  await box.uncheck();
+  let e = await el(page, 'a');
+  const jetzt = await page.evaluate(() => window.__sp.doc.els.find((x) => x.id === 'a').kfm.map((k) => Math.round(k.t * window.__sp.SP('m'))));
+  jetzt.forEach((p, i) => assert.ok(Math.abs(p - vorher[i]) <= 1, `Start: die umgerechneten Stellen ${jetzt} statt ${vorher}`));
+  // eigenen Keyframe am Abspielkopf setzen: landet nur auf dem Handy
+  await page.click(`#side [data-kf="0"]`);
+  await page.fill('#side [data-k="k.o"]', '50'); await page.press('#side [data-k="k.o"]', 'Tab');
+  e = await el(page, 'a');
+  assert.strictEqual(e.kfm[0].o, 0.5, 'Handy-Keyframe geändert');
+  assert.strictEqual(e.kf[0].o, 0.2, 'Desktop unverändert');
+  // Desktop ändern wirkt nicht aufs Handy
+  await page.evaluate(() => { const S = window.__sp, a = S.doc.els.find((x) => x.id === 'a'); a.kf[0].t = 0.1; S.guess(); });
+  const r = await page.evaluate(() => { const S = window.__sp, a = S.doc.els.find((x) => x.id === 'a'), p = S.pack().a.a; return { m: p.m.map((k) => k.o), d: p.d.map((k) => k.t), mt: p.m[0].t, kfm0: a.kfm[0].t }; });
+  assert.deepStrictEqual(r.m, [0.5, 1]);
+  assert.strictEqual(r.d[0], 0.1);
+  assert.strictEqual(r.mt, r.kfm0, 'Export nimmt die eigenen Handy-Zeiten');
+  // Häkchen setzen: wieder automatisch
+  await page.locator('#side [data-k="kfmAuto"]').check();
+  e = await el(page, 'a');
+  assert.strictEqual(e.kfm, undefined);
+  // Projekt speichern und laden behält sie (cleanDoc)
+  const n = await page.evaluate(() => { const S = window.__sp; S.doc.els.find((x) => x.id === 'a').kfm = [{ t: 0.1, o: 0, x: 0, y: 0, s: 1, r: 0, e: 1 }, { t: 0.3, o: 1, x: 5, y: 0, s: 1, r: 0, e: 1 }]; const j = JSON.stringify(S.projData()); S.loadProject(JSON.parse(j)); S.renderAll(); return S.doc.els.map((x) => (x.kfm || []).length); });
+  assert.deepStrictEqual(n.sort(), [0, 2]);
+  assert.deepStrictEqual(E.fehler, []);
+});
+
+test('ZUS-79 Eigene Handy-Keyframes bleiben an ihrer px-Stelle, wenn sich die Mobil-Höhe ändert, und zählen für die Höhe', async () => {
+  const r = await page.evaluate(() => {
+    const S = window.__sp; S.sel = null; S.blank(); S.doc.h = 2400;
+    const a = S.mk('box', 200, 200); a.d.w = 300; a.d.h = 200; a.id = 'a'; S.doc.els.push(a); S.guess();
+    a.kfm = [{ t: 0, o: 0, x: 0, y: 0, s: 1, r: 0, e: 1 }, { t: 0.5, o: 1, x: 0, y: 0, s: 1, r: 0, e: 1 }];
+    S.doc.mh = 760 + 1200; S.guess();
+    const px1 = a.kfm[1].t * S.SP('m'), mh1 = S.doc.mh;
+    const b = S.mk('box', 200, 1800); b.d.w = 300; b.d.h = 3000; S.doc.els.push(b); S.guess();
+    return { px1, mh1, px2: a.kfm[1].t * S.SP('m'), mh2: S.doc.mh };
+  });
+  assert.ok(Math.abs(r.px1 - 600) <= 2, 'zählt für die Höhe: ' + r.px1 + ' bei ' + r.mh1);
+  assert.ok(r.mh2 > r.mh1, 'mehr Inhalt, höhere Szene');
+  assert.ok(Math.abs(r.px2 - r.px1) <= 2, `bleibt an der px-Stelle: ${r.px2} statt ${r.px1}`);
 });
