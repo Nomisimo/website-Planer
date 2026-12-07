@@ -65,7 +65,7 @@ after(async () => {
 async function senden(titel, plugin) {
   const { w } = A;
   await w.evaluate((t) => { const S = window.__sp; S.scenes = null; S.sel = null; S.sample(); S.doc.name = t; S.commit(); S.renderAll(); }, titel);
-  await A.menu('wp');
+  await A.menu('wp'); await w.waitForSelector('#wpUrl, #wpNew', { timeout: 30000 }); // Menü kommt über den Hauptprozess, Dialog erst danach
   if (await w.locator('#wpUrl').count()) {
     await w.fill('#wpUrl', site); await w.fill('#wpUser', WP_USER); await w.fill('#wpPass', WP_APP_PASSWORD);
     await w.click('#wpGo');
