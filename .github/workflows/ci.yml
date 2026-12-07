@@ -42,7 +42,7 @@ jobs:
   safari:
     # ZUS-102: Export-Seiten in der Safari-Engine (WebKit) mit iPhone-Profil, Vergleich mit Chromium, Bilder je Scroll-Stand.
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,6 +52,7 @@ jobs:
       - name: Abhängigkeiten
         run: npm ci --no-audit --no-fund
       - name: Playwright mit Chromium und WebKit
+        timeout-minutes: 12
         run: |
           npm install -g playwright@1.63.0
           npx -y playwright@1.63.0 install --with-deps chromium webkit

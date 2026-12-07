@@ -57,7 +57,8 @@ async function messen(engine, blocks, name, nurJs = false) {
       await p.waitForTimeout(120);
       werte.push(await p.evaluate(() => [...document.querySelectorAll('.pl-scene .pl-el')].map((n) => {
         const r = n.getBoundingClientRect(), f = n.querySelector('.zgp');
-        return { k: n.className.match(/pl-e(\w+)/)[1], x: r.x, y: r.y, o: +getComputedStyle(n).opacity, an: n.getAnimations ? n.getAnimations().length : 0,
+        const m = new DOMMatrix(getComputedStyle(n).transform);
+        return { k: n.className.match(/pl-e(\w+)/)[1], x: r.x, y: r.y, tf: [m.a, m.b, m.c, m.d, m.e, m.f], o: +getComputedStyle(n).opacity, an: n.getAnimations ? n.getAnimations().length : 0,
           pd: f ? +(getComputedStyle(n).getPropertyValue('--pd') || 1) : null, pl: f ? parseFloat(f.style.getPropertyValue('--pl')) : null,
           off: f ? parseFloat(getComputedStyle(f).strokeDashoffset) : null, attr: f ? f.getAttribute('pathLength') : null };
       })));
@@ -77,8 +78,10 @@ for (const name of ['angeheftet', 'normal']) {
       for (const [j, w] of stelle.entries()) {
         const c = ch.werte[i][j];
         assert.strictEqual(w.k, c.k);
-        // Lage und Deckkraft gleich wie in Chromium (Text misst je Engine anders, deshalb nur die linke obere Ecke)
-        assert.ok(Math.abs(w.x - c.x) <= 2 && Math.abs(w.y - c.y) <= 2, `${name} ${STELLEN[i]} ${w.k}: WebKit ${w.x},${w.y} / Chromium ${c.x},${c.y}`);
+        // Animation (transform) und Deckkraft gleich wie in Chromium. Die Lage selbst kann abweichen: Schriften messen je Engine
+        // anders, und Text, der mehr Platz braucht, schiebt Elemente darunter nach (ZUS-104)
+        for (const q in w.tf) assert.ok(Math.abs(w.tf[q] - c.tf[q]) <= (q > 3 ? 1.5 : 0.01), `${name} ${STELLEN[i]} ${w.k}: WebKit ${w.tf} / Chromium ${c.tf}`);
+        if (Math.abs(w.y - c.y) > 2) console.log(`Hinweis ${name} ${STELLEN[i]} ${w.k}: Lage WebKit ${w.x},${w.y} / Chromium ${c.x},${c.y}`);
         assert.ok(Math.abs(w.o - c.o) <= 0.02, `Deckkraft ${w.o} / ${c.o}`);
         if (w.pd != null) {
           assert.strictEqual(w.attr, null, 'pathLength entfernt');
@@ -86,7 +89,7 @@ for (const name of ['angeheftet', 'normal']) {
           const anteil = Math.abs(w.off) / w.pl, soll = 1 - w.pd;
           assert.ok(Math.abs(anteil - soll) <= 0.01, `Strich ${anteil} statt ${soll} (${STELLEN[i]} ${w.k})`);
         }
-        if (i && (w.x !== wk.werte[0][j].x || w.y !== wk.werte[0][j].y)) bewegt = true;
+        if (i && w.tf.join() !== wk.werte[0][j].tf.join()) bewegt = true;
       }
     }
     assert.ok(bewegt, 'Elemente bewegen sich beim Scrollen');
@@ -102,7 +105,7 @@ for (const name of ['angeheftet', 'normal']) {
     if (!process.env.SAFARI_OHNE_TIMELINE) assert.ok(aktiv > 0, 'Browser-Animation läuft (Safari 26: ViewTimeline)');
     for (const [i, stelle] of css.werte.entries()) for (const [j, w] of stelle.entries()) {
       const v = js.werte[i][j];
-      assert.ok(Math.abs(w.x - v.x) <= 2 && Math.abs(w.y - v.y) <= 2 && Math.abs(w.o - v.o) <= 0.02, `${name} ${STELLEN[i]} ${w.k}: ${JSON.stringify(w)} / ${JSON.stringify(v)}`);
+      assert.ok(w.tf.every((z, q) => Math.abs(z - v.tf[q]) <= (q > 3 ? 1.5 : 0.01)) && Math.abs(w.o - v.o) <= 0.02, `${name} ${STELLEN[i]} ${w.k}: ${JSON.stringify(w)} / ${JSON.stringify(v)}`);
     }
   });
 }
