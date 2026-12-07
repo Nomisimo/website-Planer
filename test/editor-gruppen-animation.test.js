@@ -73,3 +73,25 @@ test('ZUS-27 Gruppe dreht um ihre Mitte; Gruppen-Keyframes überstehen Speichern
   const back = await page.evaluate(() => { const S = window.__sp, html = S.buildBlocks(); S.importText(html); return S.doc.gruppen; });
   assert.deepStrictEqual(back[0].kf.map((k) => [k.t, k.r, k.o]), [[0, 0, 1], [1, 180, 0.5]]);
 });
+
+test('ZUS-79 Eigene Handy-Keyframes für Gruppen: Häkchen weg, Mobil ändern, Desktop bleibt, Export und Laden behalten sie', async () => {
+  await aufbau();
+  await page.click('#bpM');
+  await page.click('#tlg .tt.gr .gkf[data-i="0"]');
+  const box = page.locator('#side [data-k="gkfmAuto"]');
+  assert.ok(await box.isChecked(), 'Standard: vom Desktop übernehmen');
+  await box.uncheck();
+  assert.strictEqual(await page.evaluate(() => window.__sp.doc.gruppen[0].kfm.length), 2);
+  await page.click('#tlg .tt.gr .gkf[data-i="1"]');
+  const f = page.locator('#side [data-k="gk.x"]'); await f.fill('50'); await f.press('Tab');
+  const r = await page.evaluate(() => { const S = window.__sp, G = S.doc.gruppen[0], p = S.pack().g.gg; return { kf: G.kf[1].x, kfm: G.kfm[1].x, m: p.m[1].x, d: p.d[1].x }; });
+  assert.deepStrictEqual(r, { kf: 300, kfm: 50, m: 50, d: 300 });
+  const n = await page.evaluate(() => { const S = window.__sp; S.loadProject(JSON.parse(JSON.stringify(S.projData()))); return (S.doc.gruppen[0].kfm || []).length; });
+  assert.strictEqual(n, 2, 'Speichern und Laden behalten sie');
+  await page.evaluate(() => window.__sp.renderAll());
+  await page.click('#tlg .tt.gr .gkf[data-i="0"]');
+  await page.locator('#side [data-k="gkfmAuto"]').check();
+  assert.strictEqual(await page.evaluate(() => window.__sp.doc.gruppen[0].kfm), undefined, 'wieder automatisch');
+  await page.click('#bpD');
+  assert.deepStrictEqual(E.fehler, []);
+});

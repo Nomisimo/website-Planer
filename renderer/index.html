@@ -808,20 +808,22 @@ const grpAussen=e=>{const k=e&&e.grp?grpKette(e.grp):[];return k[k.length-1]||nu
 const grpIds=e=>{const a=grpAussen(e);return a?grpEls(a).map(x=>x.id):[]};
 /* ZUS-27: Gruppen-Keyframes {t,o,x,y,s,r,e} in grp.kf, Mobil wie Elemente (Zeit nach dem obersten Mitglied, Weg 60 %) */
 const grpAnker=g=>g?grpEls(g.id).sort((x,y)=>x.d.y-y.d.y)[0]:null;
-function grpKfs(g,b){const ks=g&&g.kf||[];if(b==='d'||!ks.length)return ks;const z=zug(grpAnker(g),ks);
+/* ZUS-79: eigene Handy-Keyframes auch für Gruppen (g.kfm) */
+const gL=g=>bp==='m'&&g&&g.kfm?g.kfm:(g&&g.kf||[]);
+function grpKfs(g,b){const ks=g&&g.kf||[];if(b==='m'&&g&&g.kfm)return g.kfm;if(b==='d'||!ks.length)return ks;const z=zug(grpAnker(g),ks);
   return ks.map(k=>({...k,t:r3(zuM(z,k.t)),x:Math.round(k.x*.6),y:Math.round(k.y*.6)}))}
-const grpShift=g=>bp==='m'&&g?zug(grpAnker(g),g.kf||[]):Z0;
+const grpShift=g=>bp==='m'&&g&&!g.kfm?zug(grpAnker(g),g.kf||[]):Z0;
 const elMitte=(e,b)=>{const g=e[b];return[r3(g.x+g.w/2),r3(g.y+hOf(e,b)/2)]};
 function grpMitte(gid,b){const m=grpEls(gid);if(!m.length)return[0,0];let l=1e9,t=1e9,r=-1e9,u=-1e9;
   m.forEach(e=>{const g=e[b],h=hOf(e,b);l=Math.min(l,g.x);t=Math.min(t,g.y);r=Math.max(r,g.x+g.w);u=Math.max(u,g.y+h)});return[r3((l+r)/2),r3((t+u)/2)]}
 /* Gruppen-Animation auf die Animation des Elements setzen (wie die Laufzeit), von der innersten Gruppe nach außen */
-function mitGruppe(e,v,b,p){if(!e.grp)return v;grpKette(e.grp).forEach(id=>{const G=grpObj(id),gv=G&&G.kf&&G.kf.length?plInterp(grpKfs(G,b),p):null;if(!gv)return;v=v||{o:1,x:0,y:0,s:1,r:0};
+function mitGruppe(e,v,b,p){if(!e.grp)return v;grpKette(e.grp).forEach(id=>{const G=grpObj(id),gv=G&&grpKfs(G,b).length?plInterp(grpKfs(G,b),p):null;if(!gv)return;v=v||{o:1,x:0,y:0,s:1,r:0};
   const ce=elMitte(e,b),cg=grpMitte(G.id,b),gx=ce[0]+v.x-cg[0],gy=ce[1]+v.y-cg[1],w=gv.r*Math.PI/180,c=Math.cos(w)*gv.s,sn=Math.sin(w)*gv.s;
   v={...v,o:v.o*gv.o,x:cg[0]+gv.x+c*gx-sn*gy-ce[0],y:cg[1]+gv.y+sn*gx+c*gy-ce[1],s:v.s*gv.s,r:v.r+gv.r}});return v}
 let selGK=null;
-const gkOk=()=>{const g=selGK&&grpObj(selGK.g);return g&&(g.kf||[]).includes(selGK.k)&&selGruppe()===g.id?selGK:null};
-function grpKfAnP(g,neu){g.kf=g.kf||[];const t=r3(vonM(grpShift(g),P));let k=g.kf.find(x=>Math.abs(x.t-t)<.006);
-  if(!k&&neu){const v=plInterp(g.kf,t);k={o:1,x:0,y:0,s:1,r:0,e:0,...(v?{o:v.o,x:Math.round(v.x),y:Math.round(v.y),s:r3(v.s),r:Math.round(v.r)}:{}),t};g.kf.push(k);g.kf.sort((a,b)=>a.t-b.t)}return k}
+const gkOk=()=>{const g=selGK&&grpObj(selGK.g);return g&&gL(g).includes(selGK.k)&&selGruppe()===g.id?selGK:null};
+function grpKfAnP(g,neu){g.kf=g.kf||[];const gl=gL(g);const t=r3(vonM(grpShift(g),P));let k=gl.find(x=>Math.abs(x.t-t)<.006);
+  if(!k&&neu){const v=plInterp(gl,t);k={o:1,x:0,y:0,s:1,r:0,e:0,...(v?{o:v.o,x:Math.round(v.x),y:Math.round(v.y),s:r3(v.s),r:Math.round(v.r)}:{}),t};gl.push(k);gl.sort((a,b)=>a.t-b.t)}return k}
 const grpName=id=>((doc.gruppen||[]).find(g=>g.id===id)||{}).name||'Gruppe';
 /* Auswahl ist genau eine ganze Gruppe (mit Untergruppen)? liefert die äußerste passende */
 function selGruppe(){const ids=selIds();if(ids.length<2&&!(ids.length===1&&selGrpFest))return null;const e=byId(ids[0]);if(!e||!e.grp)return null;
@@ -916,7 +918,7 @@ function guess(){
       ['w','h'].forEach(b=>{if(e.d[b+'u']){e.m[b+'u']=e.d[b+'u'];e.m[b+'v']=e.d[b+'v']}});if(e.d.wu&&e.d.wv>=100&&e.d.x<=0)e.m.x=0;einh(e,'m')}
     if(isText(e))e.m.h=textH(e,e.m.w,e.m.fs);mh=Math.max(mh,e.m.y+e.m.h)});
   /* Mobil-Höhe = Inhalt, aber lang genug, dass die letzte Bewegung fertig wird (mobilBedarf). Kein leerer Rest mehr unten */
-  const s0=spM(),eig=els.filter(e=>e.kfm&&e.kfm.length);
+  const s0=spM(),eig=[...els,...(doc.gruppen||[])].filter(e=>e.kfm&&e.kfm.length);
   doc.mh=PIN()?doc.h:Math.ceil(Math.max(mh+48,mobilBedarf()>=0?VH.m+mobilBedarf():0));
   const s1=spM();if(s0>1&&s1!==s0&&!PIN())eig.forEach(e=>e.kfm.forEach(k=>{if(k.t<.999)k.t=Math.min(1,Math.round(k.t*s0/s1*1e5)/1e5)}));
 }
@@ -925,7 +927,7 @@ function guess(){
 function mobilBedarf(){const SPd=spD();let n=-1;
   const mit=(e,ks,off)=>{if(!e||!e.m||!ks||!ks.length)return;n=Math.max(n,0);ks.forEach(k=>{if(k.t<.99)n=Math.max(n,k.t*SPd+off+24)})};
   doc.els.forEach(e=>{if(e.kfm){if(e.kfm.length)n=Math.max(n,0,...e.kfm.filter(k=>k.t<.999).map(k=>k.t*spM()+24));return}const o=zOff(e);mit(e,e.kf,o);mit(e,vidAuto(e,'d'),o)});
-  (doc.gruppen||[]).forEach(g=>{const a=grpAnker(g);if(a)mit(a,g.kf,zOff(a,g.kf))});
+  (doc.gruppen||[]).forEach(g=>{if(g.kfm){if(g.kfm.length&&grpAnker(g))n=Math.max(n,0,...g.kfm.filter(k=>k.t<.999).map(k=>k.t*spM()+24));return}const a=grpAnker(g);if(a)mit(a,g.kf,zOff(a,g.kf))});
   return n<0?-1:Math.ceil(n)}
 /* Versatz (px) der Mobil-Zeiten: Unterschied beim Eintreten ins Bild. Ist das Element auf Mobil schon oben weg, bevor seine
    Bewegung fertig ist (nicht angeheftet, kein Video per Scroll), rückt die ganze Bewegung früher, gleich lang, statt leere Strecke anzuhängen */
@@ -1148,7 +1150,7 @@ function renderTL(){
     return `<div class="tn${on}${ing}${agm?' agm':''}" data-id="${e.id}" style="${tf?`padding-left:${12+16*tf}px;`:''}${agm?`--ag:${agFarbe(e.ag)}`:''}" title="Ziehen: Ebene verschieben (unten liegt vorn)"><svg class="i" viewBox="0 0 24 24">${ICON[e.type]}</svg><span>${esc(label(e))}</span>${agm}${kvb}</div><div class="tt${on}${ing}" data-id="${e.id}">${span}${pins}${dots}</div>${kv}`};
   const grRow=(G,tf=0)=>{const ks=grpKfs(G,bp),on=sgr===G.id?' on':'',zu=tlZu.has(G.id),mit=grpEls(G.id);
     const span=ks.length>1?`<b class="span" style="left:${tpos(ks[0].t)};width:calc(${r3(ks[ks.length-1].t-ks[0].t)} * (100% - 16px))"></b>`:'';
-    const dots=ks.map((k,i)=>`<i class="kf gkf${gk&&gk.g===G.id&&gk.k===G.kf[i]?' on':''}" data-g="${G.id}" data-i="${i}" style="left:${tpos(k.t)}" title="${px(k.t)} px"></i>`).join('');
+    const dots=ks.map((k,i)=>`<i class="kf gkf${gk&&gk.g===G.id&&gk.k===gL(G)[i]?' on':''}" data-g="${G.id}" data-i="${i}" style="left:${tpos(k.t)}" title="${px(k.t)} px"></i>`).join('');
     /* eingeklappt: Keyframes der Mitglieder als kleine Striche, damit sichtbar bleibt, wo etwas passiert */
     const sub=zu?mit.flatMap(e=>kfsFor(e,bp).map(k=>`<b class="ksub" style="left:${tpos(k.t)}"></b>`)).join(''):'';
     return `<div class="tn gr${on}" data-g="${G.id}" style="padding-left:${12+16*tf}px" title="Ziehen: Ebene verschieben, Doppelklick: umbenennen"><button class="tz" data-g="${G.id}" aria-expanded="${!zu}" title="${zu?'Aufklappen':'Einklappen'}">${zu?'&#9656;':'&#9662;'}</button><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg><span>${esc(G.name)} <em class="tg">${mit.length}</em></span></div><div class="tt gr${on}" data-g="${G.id}">${span}${sub}${dots}</div>`};
@@ -1192,7 +1194,7 @@ function markTL(){const ids=selIds();tlg.querySelectorAll('.tn,.tt').forEach(n=>
 /* ZUS-43: Rechtsklick auf einen Keyframe öffnet den Kurven-Editor */
 tlg.addEventListener('contextmenu',ev=>{const kf=ev.target.closest('.kf');if(!kf)return;ev.preventDefault();
   if(kf.classList.contains('fkf')){faWahl(kf.dataset.m);selFK=faKs[+kf.dataset.i];renderTLFlow();faSecMalen();return kurveAuf(ev.clientX+8,ev.clientY-360)}
-  if(kf.classList.contains('gkf')){const G=grpObj(kf.dataset.g);if(!G)return;selGK={g:G.id,k:G.kf[+kf.dataset.i]};selK=null;kfSel=[]}
+  if(kf.classList.contains('gkf')){const G=grpObj(kf.dataset.g);if(!G)return;selGK={g:G.id,k:gL(G)[+kf.dataset.i]};selK=null;kfSel=[]}
   else{const e=byId(kf.dataset.id);if(!e)return;const k=kfL(e)[+kf.dataset.i];if(!kfIstSel(e,k)){sel=e.id;multi=[];kfSel=[];selGK=null}selK=k}
   renderAll();kurveAuf(ev.clientX+8,ev.clientY-360)});
 /* Tastatur: Enter/Leertaste auf dem Pfeil klappt ebenfalls */
@@ -1206,7 +1208,7 @@ tlg.addEventListener('pointerdown',ev=>{
   if(gkf||grow){const G=grpObj((gkf||grow).dataset.g);if(!G)return;const schon=selGruppe()===G.id&&!gkf&&!grow.classList.contains('tt');grpWaehlen(G.id);
     if(schon){if(!ev.target.closest('button'))drag={tl:'ebene',g:G.id,y0:ev.clientY,pid:ev.pointerId};return}
     const track=tlg.querySelector(`.tt.gr[data-g="${G.id}"]`),sh=grpShift(G);
-    if(gkf){const k=G.kf[+gkf.dataset.i];selGK={g:G.id,k};setP(zuM(sh,k.t));renderAll();drag={tl:'gkf',G,k,sh,moved:false,pid:ev.pointerId};ev.preventDefault();return}
+    if(gkf){const k=gL(G)[+gkf.dataset.i];selGK={g:G.id,k};setP(zuM(sh,k.t));renderAll();drag={tl:'gkf',G,k,sh,moved:false,pid:ev.pointerId};ev.preventDefault();return}
     selGK=null;if(grow.classList.contains('tt')){setP(tFromX(ev.clientX,grow));drag={tl:'scrub',ref:grow,pid:ev.pointerId}}
     else if(!ev.target.closest('button'))drag={tl:'ebene',g:G.id,y0:ev.clientY,pid:ev.pointerId};renderAll();return}
   const kf=ev.target.closest('.kf'),row=ev.target.closest('.tt,.tn'),ru=ev.target.closest('.ruler');
@@ -1241,7 +1243,7 @@ tlg.addEventListener('pointermove',ev=>{
     Object.assign(b.style,{left:x1+'px',top:y1+'px',width:(x2-x1)+'px',height:(y2-y1)+'px'});
     drag.treffer=[...tlg.querySelectorAll('.kf:not(.gkf)')].filter(n=>{const r=n.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,t=cx>=x1&&cx<=x2&&cy>=y1&&cy<=y2;n.classList.toggle('on',t);return t});return}
   if(drag.tl==='gkf'){const tr=tlg.querySelector(`.tt.gr[data-g="${drag.G.id}"]`);if(!tr)return;const t=rasteT(tFromX(ev.clientX,tr),tr,[],ev.altKey);drag.moved=true;
-    drag.k.t=r3(vonM(drag.sh,t));drag.G.kf.sort((a,b)=>a.t-b.t);P=t;renderTL();phPos();renderCanvas();renderPanel();return}
+    drag.k.t=r3(vonM(drag.sh,t));gL(drag.G).sort((a,b)=>a.t-b.t);P=t;renderTL();phPos();renderCanvas();renderPanel();return}
   /* renderTL baut die Spur neu: jedes Mal frisch holen (FA-31) */
   drag.track=tlg.querySelector(`.tt[data-id="${drag.e.id}"]`)||drag.track;
   const ohne=drag.grp.length?drag.grp.map(q=>q.k):[drag.k];
@@ -1287,7 +1289,7 @@ function ebeneAblegen(d){const Z=d.ziel,bew=d.id?[byId(d.id)].filter(Boolean):gr
 /* ZUS-62: zum vorigen/nächsten Keyframe springen (ausgewählte Elemente, sonst alle); der Keyframe wird ausgewählt */
 function kfSprung(r){const ids=selIds(),els=ids.length?ids.map(byId):doc.els,l=[];
   els.forEach(o=>kfsFor(o,bp).forEach((k,i)=>l.push({t:k.t,e:o,k:kfL(o)[i]})));
-  const sg=selGruppe(),G=sg&&grpObj(sg);if(G)grpKfs(G,bp).forEach((k,i)=>l.push({t:k.t,g:G,k:G.kf[i]}));
+  const sg=selGruppe(),G=sg&&grpObj(sg);if(G)grpKfs(G,bp).forEach((k,i)=>l.push({t:k.t,g:G,k:gL(G)[i]}));
   if(!l.length)return flash('Keine Keyframes. Mit K setzt du einen am Abspielkopf.');
   l.sort((a,b)=>a.t-b.t);const z=r>0?l.find(q=>q.t>P+.0005):l.slice().reverse().find(q=>q.t<P-.0005);if(!z)return;
   kfSel=[];if(z.g){selGK={g:z.g.id,k:z.k};selK=null}else if(!isMulti()){sel=z.e.id;selK=z.k}else selK=null;setP(z.t);renderAll()}
@@ -1390,8 +1392,9 @@ function gemeinsamSec(){const els=selIds().map(byId).filter(Boolean);if(els.leng
   if(fl.some(e=>e.type!=='img'&&e.type!=='vid'))h+=`<div class="r2">${F('Farbe','m.st.bg',gl(e=>e.type!=='img'&&e.type!=='vid'?e.st.bg:undefined)||'#ffffff','color')}${N('Eckenradius','st.rad',gl(e=>isText(e)?undefined:e.st.rad),'min="0"')}</div>`;
   return h+`<p class="tip">Animation für alle: oben in der Timeline eine Vorlage wählen oder „Keyframe setzen“ (K) setzt bei allen einen Keyframe am Abspielkopf. Strg-/Cmd- oder Umschalt-Klick auf Zeilen in der Timeline nimmt Elemente dazu.</p></div>`}
 /* ZUS-27: Animation der ganzen Gruppe; die Elemente darin behalten ihre eigenen Keyframes */
-function grpAnimSec(G){const ks=G.kf||[],sh=grpShift(G),gk=gkOk();
+function grpAnimSec(G){const ks=gL(G),sh=grpShift(G),gk=gkOk();
   let h=`<div class="sec" id="gkSec"><h3>Animation der Gruppe <span>${ks.length} Keyframes</span></h3>`;
+  if(bp==='m'&&!PIN())h+=`<label class="chk"><input type="checkbox" data-k="gkfmAuto" ${G.kfm?'':'checked'}>Keyframes vom Desktop übernehmen</label><p class="tip">${G.kfm?'Eigene Keyframes der Gruppe fürs Handy. Änderungen am Desktop wirken hier nicht mehr.':'Die App rechnet die Handy-Keyframes der Gruppe aus dem Desktop. Häkchen weg, um sie hier selbst zu setzen.'}</p>`;
   if(!ks.length)h+=`<p class="tip">Abspielkopf setzen und die Gruppe auf der Fläche verschieben, oder „Keyframe setzen“. Die Gruppe bewegt sich dann als Ganzes; jedes Element darin kann zusätzlich eigene Keyframes haben (Strg-/Cmd-Klick wählt ein einzelnes Element).</p>`;
   else h+=`<div class="chips">${ks.map((k,i)=>`<button data-gkf="${i}" class="${gk&&gk.k===k?'on':''}">${px(zuM(sh,k.t))} px</button>`).join('')}</div>`;
   if(gk){const k=gk.k;h+=`<div class="r3">${F('Zeitpunkt (px Scroll)','gk.t',px(zuM(sh,k.t)),'number',`step="10" min="0" max="${SP(bp)}"`)}${F('Deckkraft %','gk.o',Math.round(k.o*100),'number','min="0" max="100" step="5"')}${F('Größe %','gk.s',Math.round(k.s*100),'number','step="5" min="1"')}${F('Verschieben X','gk.x',k.x)}${F('Verschieben Y','gk.y',k.y)}${F('Drehung °','gk.r',k.r)}</div>${S('Übergang zum nächsten','gk.e',k.e,EASE.map((t,i)=>[i,t]))}<div class="r2"><button data-act="gkdel" class="dz">Keyframe löschen</button><button data-act="gkclear">Alle entfernen</button></div><p class="tip">Verschieben, Größe und Drehung gelten für die Gruppe um ihre Mitte.</p>`}
@@ -1437,7 +1440,7 @@ function setKey(k,t){
     if(t.value===''||!Number.isFinite(v))delete selK[p.k];else selK[p.k]=r3(clamp(v,p.min,p.max)/f);return}
   if(t.type==='number'&&!Number.isFinite(v))return;
   const[a,b]=k.split('.');
-  if(a==='gk'){const q=gkOk();if(!q)return;const k=q.k,G=grpObj(q.g);if(b==='t'){k.t=r5(vonM(grpShift(G),v/SP(bp)));G.kf.sort((x,y)=>x.t-y.t)}else{k[b]=b==='o'?clamp(v/100,0,1):b==='s'?Math.max(.01,v/100):b==='e'?+v:v;if(b==='e')delete k.c}return}
+  if(a==='gk'){const q=gkOk();if(!q)return;const k=q.k,G=grpObj(q.g);if(b==='t'){k.t=r5(vonM(grpShift(G),v/SP(bp)));gL(G).sort((x,y)=>x.t-y.t)}else{k[b]=b==='o'?clamp(v/100,0,1):b==='s'?Math.max(.01,v/100):b==='e'?+v:v;if(b==='e')delete k.c}return}
   if(a==='grp'){const g=selGruppe();if(g){const x=(doc.gruppen||[]).find(y=>y.id===g);if(x)x.name=String(v).slice(0,60)||'Gruppe'}return}
   if(a==='doc'){if(b==='h')return hoeheSetzen(Math.max(400,v));if(b==='sn'||b==='on'){if(v)doc[b]=true;else delete doc[b];return}doc[b]=b==='pin'?!!v:v;if(b==='pin')guess();return}
   if(!e)return;
@@ -1451,6 +1454,7 @@ function setKey(k,t){
     if(b==='op'){e.st.op=clamp(v/100,0,1);if(e.st.op>=1)delete e.st.op;return}e.st[b]=b==='rot'?wrapDeg(+v):b==='fw'||b==='rad'?+v:v;return}
   if(a==='vmode'){e.vmode=v;if(v!=='scroll')e.kf.forEach(k=>delete k.v);return}
   if(a==='mAuto'){e.mAuto=v;return}
+  if(a==='gkfmAuto'){const G=grpObj(selGruppe());if(!G)return;if(v)delete G.kfm;else if(!G.kfm)G.kfm=grpKfs(G,'m').map(k=>({...k}));selGK=null;return}
   if(a==='kfmAuto'){if(v){delete e.kfm}else if(!e.kfm){e.kfm=kfsFor(e,'m').map(k=>({...k}))}selK=null;kfSel=[];return}
   if(a==='ovan'){if(v){e.st.ov=e.st.ov||'#000000';e.st.ovo=e.st.ovo??40}else{delete e.st.ov;delete e.st.ovo}return}
   if(a==='nobg'){e.st.bg=v?'':'#ffffff';return}
@@ -1477,8 +1481,8 @@ side.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
   if(b.dataset.act==='flAdd')return addFlow();
   if(FLOW()&&flowSideClick(b))return;const e=sel&&byId(sel);
-  if(b.dataset.gkf){const G=grpObj(selGruppe());if(!G)return;selGK={g:G.id,k:G.kf[+b.dataset.gkf]};setP(zuM(grpShift(G),selGK.k.t));return renderAll()}
-  if(b.dataset.act==='gkdel'||b.dataset.act==='gkclear'){const G=grpObj(selGruppe());if(!G)return;G.kf=b.dataset.act==='gkclear'?[]:G.kf.filter(k=>!gkOk()||k!==selGK.k);selGK=null;commit();return renderAll()}
+  if(b.dataset.gkf){const G=grpObj(selGruppe());if(!G)return;selGK={g:G.id,k:gL(G)[+b.dataset.gkf]};setP(zuM(grpShift(G),selGK.k.t));return renderAll()}
+  if(b.dataset.act==='gkdel'||b.dataset.act==='gkclear'){const G=grpObj(selGruppe());if(!G)return;{const gl=gL(G);if(b.dataset.act==='gkclear')gl.length=0;else if(gkOk())gl.splice(gl.indexOf(selGK.k),1)}selGK=null;commit();return renderAll()}
   if(b.dataset.ausr)return ausrichten(b.dataset.ausr);if(b.dataset.ausan){ausZiel=b.dataset.ausan;return renderPanel()}
   if(b.dataset.al){e.st.al=b.dataset.al;commit();return renderAll()}
   if(b.dataset.kf){selK=kfL(e)[+b.dataset.kf];setP(zuM(shift(e),selK.t));return renderAll()}
@@ -1684,7 +1688,7 @@ const KPRESETS=[['Linear',0,null],['Halten',3,null],['Weich (Easy Ease)',0,[.33,
 function kurveZiele(){if(FLOW()){if(!selFK||!faKs)return[];return faKs.indexOf(selFK)<faKs.length-1?[selFK]:[]}
   const km=kfMulti();if(km.length)return km.filter(q=>kfL(q.e).indexOf(q.k)<kfL(q.e).length-1).map(q=>q.k);
   const e=sel&&byId(sel);if(selK&&e&&kfL(e).indexOf(selK)>=0)return kfL(e).indexOf(selK)<kfL(e).length-1?[selK]:[];
-  const gk=gkOk();if(gk){const G=grpObj(gk.g);return G.kf.indexOf(gk.k)<G.kf.length-1?[gk.k]:[]}return[]}
+  const gk=gkOk();if(gk){const G=grpObj(gk.g);const gl=gL(G);return gl.indexOf(gk.k)<gl.length-1?[gk.k]:[]}return[]}
 /* Verlauf 0 bis 1 als Punkte, mit derselben Laufzeit-Funktion wie auf der Website */
 const kurvePunkte=(k,n=48)=>{const a={...KF0,...k,t:0,x:0},b={...KF0,t:1,x:1};const o=[];for(let i=0;i<=n;i++){const v=plInterp([a,b],i/n);o.push([i/n,v.x])}return o};
 const KS=200,ky=y=>r3((1-y)*KS),kx=x=>r3(x*KS);
@@ -1918,7 +1922,7 @@ addEventListener('keydown',ev=>{
   const e=sel&&byId(sel);if(!e)return;
   if(mod&&k==='d'){ev.preventDefault();return dup()}
   if(mod&&k==='g'){ev.preventDefault();return ev.shiftKey?aufloesen():gruppieren()}
-  if((k==='delete'||k==='backspace')&&gkOk()){ev.preventDefault();const G=grpObj(selGK.g);G.kf=G.kf.filter(x=>x!==selGK.k);selGK=null;commit();return renderAll()}
+  if((k==='delete'||k==='backspace')&&gkOk()){ev.preventDefault();const G=grpObj(selGK.g);{const gl=gL(G);gl.splice(gl.indexOf(selGK.k),1)}selGK=null;commit();return renderAll()}
   if(k==='delete'||k==='backspace'){ev.preventDefault();if(kfMulti().length){kfMulti().forEach(q=>kfWeg(q.e,q.k));selK=null;kfSel=[];commit();return renderAll()}return selK&&!isMulti()?(kfWeg(e,selK),selK=null,commit(),renderAll()):del()}
   if(k==='k')return addKF();
   const st=ev.shiftKey?10:1,mv={arrowleft:[-st,0],arrowright:[st,0],arrowup:[0,-st],arrowdown:[0,st]}[k];
@@ -2373,7 +2377,7 @@ ${S} .pl-buehne{position:sticky${I};top:0;height:100vh;height:100svh;overflow:cl
 function pack(){
   guess();const a={};
   const g={};
-  (doc.gruppen||[]).forEach(x=>{if(x.kf&&x.kf.length&&grpEls(x.id).length){const m=grpKfs(x,'m');g[x.id]={d:x.kf.map(k=>({...k})),m,c:{d:grpMitte(x.id,'d'),m:grpMitte(x.id,'m')}}}});
+  (doc.gruppen||[]).forEach(x=>{if(((x.kf&&x.kf.length)||(x.kfm&&x.kfm.length))&&grpEls(x.id).length){const m=grpKfs(x,'m');g[x.id]={d:x.kf.map(k=>({...k})),m,c:{d:grpMitte(x.id,'d'),m:grpMitte(x.id,'m')}}}});
   /* ZUS-67: Kette der animierten Gruppen von innen nach außen (eine Gruppe als Text, mehrere als Liste) */
   doc.els.forEach(e=>{const gl=e.grp?grpKette(e.grp).filter(id=>g[id]):[],ga=gl.length?(gl.length===1?gl[0]:gl):null,vk=vidAuto(e,'d');if(e.kf.length||(e.kfm&&e.kfm.length)||ga||vk)a[e.id]={d:e.kf.map(k=>({...k})),m:kfsFor(e,'m'),...(vk?{vk:{d:vk,m:vidAuto(e,'m')}}:{}),...(e.snap?{sn:1}:{}),...(e.ag&&agMit(e.ag).length>1?{ag:e.ag}:{}),...(e.once?{on:1}:{}),...(e.st.op!=null&&e.st.op<1?{op:r3(e.st.op)}:{}),...(ga?{g:ga,c:{d:elMitte(e,'d'),m:elMitte(e,'m')}}:{})}});
   const slim=JSON.parse(JSON.stringify(doc));slim.els.forEach(e=>{delete e.src;delete e.text;delete e.raw});
@@ -2453,8 +2457,8 @@ function loadProject(j){
 }
 /* ZUS-43: eigene Kurve nur als vier Zahlen; x zwischen 0 und 1, y mit Spielraum für Überschwingen */
 const kurveOk=c=>Array.isArray(c)&&c.length===4&&c.every(n=>Number.isFinite(+n))?{c:[clamp(+c[0],0,1),clamp(+c[1],-2,3),clamp(+c[2],0,1),clamp(+c[3],-2,3)].map(r3)}:{};
-function cleanDoc(d){const o=cleanDoc0(d);{const da=new Set(o.els.map(e=>e.grp).filter(Boolean));const g=(Array.isArray(d&&d.gruppen)?d.gruppen:[]).filter(x=>x&&da.has(String(x.id))).map(x=>{const n=(v,d)=>Number.isFinite(+v)?+v:d,kf=(Array.isArray(x.kf)?x.kf:[]).filter(k=>k&&typeof k==='object').map(k=>({t:clamp(n(k.t,0),0,1),o:clamp(n(k.o,1),0,1),x:n(k.x,0),y:n(k.y,0),s:clamp(n(k.s,1),0,20),r:n(k.r,0),e:[0,1,2,3].includes(+k.e)?+k.e:1,...kurveOk(k.c)})).sort((a,b)=>a.t-b.t);
-    return{id:String(x.id).replace(/[^a-z0-9]/gi,'').slice(0,12),name:String(x.name||'Gruppe').slice(0,60),...(kf.length?{kf}:{}),...(x.pg?{pg:String(x.pg).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{})}});o.els.forEach(e=>{if(e.grp&&!g.some(x=>x.id===e.grp))g.push({id:e.grp,name:'Gruppe'})});if(g.length)o.gruppen=g}if(d&&d.kind==='bloecke'){o.kind='bloecke';o.els=[];delete o.pin;o.bl=cleanBl(d.bl);o.h=400;o.mh=400}if(o.wp&&d.wp&&d.wp.ganz)o.wp.ganz=true;
+function cleanDoc(d){const o=cleanDoc0(d);{const da=new Set(o.els.map(e=>e.grp).filter(Boolean));const g=(Array.isArray(d&&d.gruppen)?d.gruppen:[]).filter(x=>x&&da.has(String(x.id))).map(x=>{const n=(v,d)=>Number.isFinite(+v)?+v:d,gkOk2=l=>(Array.isArray(l)?l:[]).filter(k=>k&&typeof k==='object').map(k=>({t:clamp(n(k.t,0),0,1),o:clamp(n(k.o,1),0,1),x:n(k.x,0),y:n(k.y,0),s:clamp(n(k.s,1),0,20),r:n(k.r,0),e:[0,1,2,3].includes(+k.e)?+k.e:1,...kurveOk(k.c)})).sort((a,b)=>a.t-b.t),kf=gkOk2(x.kf),kfm=Array.isArray(x.kfm)?gkOk2(x.kfm):null;
+    return{id:String(x.id).replace(/[^a-z0-9]/gi,'').slice(0,12),name:String(x.name||'Gruppe').slice(0,60),...(kf.length?{kf}:{}),...(kfm?{kfm}:{}),...(x.pg?{pg:String(x.pg).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{})}});o.els.forEach(e=>{if(e.grp&&!g.some(x=>x.id===e.grp))g.push({id:e.grp,name:'Gruppe'})});if(g.length)o.gruppen=g}if(d&&d.kind==='bloecke'){o.kind='bloecke';o.els=[];delete o.pin;o.bl=cleanBl(d.bl);o.h=400;o.mh=400}if(o.wp&&d.wp&&d.wp.ganz)o.wp.ganz=true;
   /* ZUS-41: Hilfslinien je Ansicht, nur Zahlen */
   if(d&&d.hl&&typeof d.hl==='object'){const hl={};['d','m'].forEach(b=>{const q=d.hl[b];if(!q)return;const z=a=>(Array.isArray(a)?a:[]).map(Number).filter(Number.isFinite).slice(0,200).map(Math.round);const x=z(q.x),y=z(q.y);if(x.length||y.length)hl[b]={x,y}});if(Object.keys(hl).length)o.hl=hl}
   return o}
