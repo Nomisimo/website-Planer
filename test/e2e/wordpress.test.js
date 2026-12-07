@@ -189,9 +189,9 @@ test('ZUS-13 Ganze Seite in der App: normale Blöcke neben der Szene laden, in d
   await w.waitForFunction(() => window.__sp.scenes.some((d) => d.kind === 'bloecke'), null, { timeout: 10000 });
   const arten = await w.evaluate(() => window.__sp.scenes.map((d) => (d.kind || 'szene') + ':' + (d.bl ? d.bl.map((b) => b.t).join(',') : '')));
   assert.deepStrictEqual(arten, ['bloecke:h,p', 'szene:', 'bloecke:raw']);
-  assert.match(await w.textContent('#scSel'), /Blöcke: Willkommen/);
+  await w.click('#scBtn'); assert.match(await w.textContent('#scPop'), /Willkommen.*Normale Blöcke/s);
   // ersten Abschnitt öffnen, Absatz ändern
-  await w.selectOption('#scSel', '0');
+  await w.click('#scPop [data-i="0"]');
   // Desktop-App: normale Blöcke im Block-Editor von WordPress (ZUS-37)
   await w.waitForSelector('#canvas .block-editor-block-list__layout [data-type="core/paragraph"]');
   await w.click('#canvas [data-type="core/paragraph"]');
@@ -219,7 +219,8 @@ test('ZUS-37 Block-Editor in der App: Tabelle per /-Befehl, Bild per Drag and Dr
   await w.waitForSelector('#wpList [data-pull="7"]'); await w.click('#wpList [data-pull="7"]');
   await w.waitForFunction(() => window.__sp.doc.kind === 'bloecke' || window.__sp.scenes.some((d) => d.kind === 'bloecke'), null, { timeout: 10000 });
   await w.click('#mClose').catch(() => {});
-  await w.evaluate(() => { const S = window.__sp, i = S.scenes.findIndex((d) => d.kind === 'bloecke'); document.querySelector('#scSel').value = String(i); document.querySelector('#scSel').dispatchEvent(new Event('change', { bubbles: true })); });
+  const bi = await w.evaluate(() => window.__sp.scenes.findIndex((d) => d.kind === 'bloecke'));
+  await w.click('#scBtn'); await w.click(`#scPop [data-i="${bi}"]`);
   await w.waitForSelector('#canvas [data-type="core/paragraph"]');
   // neuer Absatz, / für Tabelle
   await w.click('#canvas [data-type="core/paragraph"]'); await w.keyboard.press('End'); await w.keyboard.press('Enter');

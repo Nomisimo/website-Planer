@@ -41,8 +41,12 @@ test('ZUS-52 Startbildschirm: Szenen nach Seite geordnet, aktuelle markiert, Kli
 
 test('ZUS-52 Auswahl oben gruppiert nach Seite; Vorschau merkt sich „Alle Szenen der Seite“', async () => {
   await dreiSeiten();
-  const gr = await page.$$eval('#scSel optgroup', (l) => l.map((g) => [g.label, [...g.children].map((o) => o.textContent)]));
-  assert.deepStrictEqual(gr, [['Seite: Startseite', ['1. Kopf', '2. Galerie']], ['Seite: Über uns', ['3. Team']], ['Nur in der App', ['4. Entwurf']]]);
+  await page.click('#scBtn');
+  const gr = await page.$$eval('#scPop .scgh, #scPop [role=option] b', (l) => l.map((x) => x.textContent));
+  assert.deepStrictEqual(gr, ['Seite: Startseite', 'Kopf', 'Galerie', 'Seite: Über uns', 'Team', 'Nur in der App', 'Entwurf']);
+  assert.strictEqual(await page.getAttribute('#scPop [data-i="0"]', 'aria-selected'), 'true');
+  await page.click('#home'); await page.keyboard.press('Escape');
+  assert.strictEqual(await page.locator('#scPop').count(), 0, 'Klick daneben schließt die Liste');
   await page.click('#openPv');
   await page.click('#pvUmf [data-u="g"]');
   assert.strictEqual(await page.locator('#pvs .pl-scene').count(), 2, 'beide Szenen der Startseite');

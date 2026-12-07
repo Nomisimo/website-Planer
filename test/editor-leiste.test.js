@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const { editor } = require('./hilfe');
 
-const lage = (page) => page.evaluate(() => Object.fromEntries(['#home', '#modus', '#scSel', '[data-add="h"]', '[data-add="wp"]', '#bpD', '#openEx', '#undo', '#zmF'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [s, [Math.round(r.left), Math.round(r.top)]]; })));
+const lage = (page) => page.evaluate(() => Object.fromEntries(['#home', '#modus', '#scBtn', '[data-add="h"]', '[data-add="wp"]', '#bpD', '#openEx', '#undo', '#zmF'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [s, [Math.round(r.left), Math.round(r.top)]]; })));
 
 test('ZUS-56 Obere Leiste: zwei Zeilen ohne Überlauf, Knöpfe springen beim Wechsel Frei/Fluss, Seite und Szene nicht', async () => {
   for (const w of [1440, 1200, 1000]) {

@@ -21,7 +21,7 @@ before(async () => {
 });
 after(() => A && A.close());
 
-test('ZUS-82 Startbildschirm zeigt alle Seiten der Website mit Vorschau, Status, letzter Änderung und Aufbau; Klick öffnet die Seite', async () => {
+test('ZUS-82 ZUS-84 Startbildschirm zeigt alle Seiten der Website mit Vorschau (veröffentlicht von der Website, Entwurf aus der App), Status, letzter Änderung und Aufbau; Klick öffnet die Seite', async () => {
   const { w, wp } = A;
   await A.menu('start');
   await w.waitForSelector('#stWeb .stp[data-id="8"]');
@@ -33,7 +33,11 @@ test('ZUS-82 Startbildschirm zeigt alle Seiten der Website mit Vorschau, Status,
   // Vorschaubild der veröffentlichten Seite (Entwurf bleibt beim Anfangsbuchstaben)
   await w.waitForSelector('#stWeb .stp[data-id="7"] img:not([hidden])', { timeout: 30000 });
   assert.match(await w.getAttribute('#stWeb .stp[data-id="7"] img', 'src'), /^data:image\/jpeg;base64,/);
-  assert.strictEqual(await w.isHidden('#stWeb .stp[data-id="8"] img'), true);
+  // Entwurf: Bild aus der Vorschau der App (die Website zeigt Entwürfe ohne Anmeldung nicht)
+  await w.waitForSelector('#stWeb .stp[data-id="8"] img:not([hidden])', { timeout: 30000 });
+  assert.match(await w.getAttribute('#stWeb .stp[data-id="8"] img', 'src'), /^data:image\/jpeg;base64,/);
+  assert.notStrictEqual(await w.getAttribute('#stWeb .stp[data-id="8"] img', 'src'), await w.getAttribute('#stWeb .stp[data-id="7"] img', 'src'));
+  assert.strictEqual(await w.evaluate(() => window.__sp.scenes.length), 1, 'offenes Projekt bleibt unberührt');
   await A.shot('zus82-startbildschirm-seiten');
   // Aufbau: Eltern vor Unterseite, eingerückt
   await w.click('#stWeb [data-o="aufbau"]');
@@ -48,6 +52,12 @@ test('ZUS-82 Startbildschirm zeigt alle Seiten der Website mit Vorschau, Status,
   const s = await w.evaluate(() => ({ n: window.__sp.scenes.length, wp: window.__sp.doc.wp, txt: JSON.stringify(window.__sp.scenes) }));
   assert.strictEqual(s.wp.page, 8); assert.strictEqual(s.wp.site, wp.url);
   assert.ok(s.txt.includes('Wir sind drei.'));
+  // Szenen-Auswahl als Liste mit Art und Umfang (ZUS-84)
+  await w.evaluate(() => { const S = window.__sp; S.addScene(); S.doc.name = 'Intro-Animation'; S.renderAll(); });
+  await w.click('#scBtn'); await w.waitForSelector('#scPop');
+  assert.match(await w.textContent('#scPop'), /Seite: Team.*Unser Team.*Normale Blöcke · 2 Blöcke.*Intro-Animation.*Szene · 0 Elemente/s);
+  await A.shot('zus84-szenen-auswahl');
+  await w.click('#scPop [data-i="0"]');
   // nochmal: Seite ist geöffnet und markiert
   await A.menu('start');
   await w.waitForSelector('#stWeb .stp.on[data-id="8"]');

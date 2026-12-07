@@ -3,6 +3,8 @@
 ## [0.0.1-beta-10]
 - Startbildschirm zeigt jetzt alle Seiten deiner verbundenen Websites mit Vorschaubild, Status und wann sie zuletzt bearbeitet wurden. Sortieren nach „Zuletzt bearbeitet“ oder „Aufbau“, Klick öffnet die Seite. Im Menü WordPress ganz oben.
 - Cmd+S fragt jetzt, wohin: auf die Website, veröffentlichen, lokal als Projekt, Speichern unter oder als Export. Zahl drücken oder Enter. Direkt lokal speichern geht mit Cmd+Alt+S.
+- Entwürfe bekommen im Startbildschirm ein Vorschaubild aus der Vorschau der App, veröffentlichte Seiten eins von der Website.
+- Die Szenen-Auswahl oben ist jetzt eine aufgeräumte Liste: nach Seite gruppiert, mit Art und Anzahl der Elemente, Haken an der aktuellen Szene.
 - Oben rechts gibt es statt WordPress, Import und Export jetzt nur noch den blauen Knopf „Speichern“ mit Diskette. Import findest du im Menü Datei, Verbindung und Seiten über das Haus.
 - Handy: Szenen sind nur noch so lang wie ihr Inhalt und ihre letzte Bewegung, kein leerer Platz mehr unten. Bewegungen dauern auf dem Handy genauso viele Pixel Scrollen wie am Computer. Seiten neu senden, damit es auf der Website ankommt.
 - Tablets: unter 960 px Breite gilt die Handy-Ansicht, sie wächst höchstens auf 140 % und steht mittig. Keine winzige Schrift mehr auf dem iPad hochkant, keine riesige auf großen Handys quer. Plugin 1.6.3.

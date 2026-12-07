@@ -271,9 +271,16 @@ ipcMain.handle('wp:vorschau', (_e, d) => {
   if (!vorschauHolen) vorschauHolen = vorschau({ BrowserWindow, ordner: path.join(app.getPath('userData'), 'vorschau') });
   const x = d || {};
   if (!readCfg().sites.some((s) => s.url === x.site)) return ''; // nur Seiten verbundener Websites
-  return vorschauHolen({ site: x.site, link: x.link, status: x.status, mod: x.mod });
+  return vorschauHolen({ site: x.site, link: x.link, status: x.status, mod: x.mod, html: x.html, nurCache: !!x.nurCache });
 });
-ipcMain.handle('wp:pull', (_e, id, type) => wpClient().pull(id, type === 'post' ? 'post' : 'page'));
+// site: Seite einer anderen verbundenen Website lesen, ohne die aktive Website zu wechseln (Vorschau im Startbildschirm, ZUS-82)
+function clientFuer(url) {
+  if (!url) return wpClient();
+  const x = readCfg().sites.find((s) => s.url === url);
+  if (!verbunden_(x)) throw new Error('Diese Website ist nicht verbunden. Im Startbildschirm über „Verbindung verwalten …“ neu verbinden.');
+  return wp.client({ url: x.url, user: x.user, pass: getPass(x) });
+}
+ipcMain.handle('wp:pull', (_e, id, type, site) => clientFuer(site).pull(id, type === 'post' ? 'post' : 'page'));
 ipcMain.handle('wp:push', (_e, data) => wpClient().push(data));
 ipcMain.handle('wp:hasPlugin', () => wpClient().hasPlugin());
 ipcMain.handle('wp:lesen', (_e, pfad) => wpClient().lesen(pfad));

@@ -22,7 +22,14 @@ body{background:var(--bg);color:var(--ink);font:14px/1.4 "Instrument Sans",syste
 .top{grid-area:top;display:grid;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);container-type:inline-size}
 .top .zeile{display:flex;flex-wrap:nowrap;align-items:center;gap:14px;min-width:0;overflow-x:auto;scrollbar-width:none}.top .zeile::-webkit-scrollbar{display:none}
 .top .grp,.top .seg,.top .brand{flex:none;flex-wrap:nowrap}
-#abschnitt{gap:8px}#scSel{width:230px;text-overflow:ellipsis}@container (max-width:1180px){#scSel{width:170px}}
+#abschnitt{gap:8px}#scBtn{width:230px;justify-content:flex-start;gap:8px;padding:0 10px}@container (max-width:1180px){#scBtn{width:170px}}
+#scBtn .scnr{font-size:12px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}#scBtn .scnm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}#scBtn .i{flex:none;width:14px;height:14px;color:var(--mute)}#scBtn[aria-expanded="true"]{border-color:var(--sel)}
+.scpop{position:fixed;z-index:105;width:320px;max-height:min(70vh,520px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:6px;display:grid;gap:2px}
+.scpop .scgh{font-size:12px;font-weight:600;color:var(--mute);padding:8px 10px 4px;display:flex;gap:6px;align-items:center}.scpop .scgh:not(:first-child){border-top:1px solid var(--line);margin-top:4px;padding-top:10px}
+.scpop [role=option]{display:grid;grid-template-columns:22px 18px 1fr auto;align-items:center;gap:8px;height:auto;min-height:40px;padding:6px 10px;border:0;background:none;text-align:left;border-radius:8px;justify-content:stretch}
+.scpop [role=option]:hover,.scpop [role=option]:focus-visible{background:var(--soft)}.scpop [role=option][aria-selected="true"]{background:color-mix(in srgb,var(--sel) 12%,var(--bg))}
+.scpop .n{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;text-align:right}.scpop .t{display:grid;min-width:0}.scpop .t b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.scpop .t small{font-size:12px;color:var(--mute)}.scpop .ok{color:var(--sel);width:16px;height:16px}
+.scpop .scfuss{display:flex;gap:6px;border-top:1px solid var(--line);margin-top:4px;padding:8px 4px 2px}.scpop .scfuss button{flex:1;height:32px;font-size:13px}
 #ver{min-width:9.5em;text-align:left}#ver[hidden]{display:inline-block;visibility:hidden}
 #abschnitt,#scGrp{flex:0 1 auto;min-width:0}.seitelbl{flex:0 1 170px;min-width:0}
 @container (max-width:1360px){#adds .lbl{display:none}#adds button{padding-inline:9px}}
@@ -208,7 +215,7 @@ body{overflow:auto}
   <div class="zeile">
   <div class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="6" fill="#15171c" stroke="var(--line)" stroke-width="1"/><path d="M6 18h14" stroke="#fff" stroke-width="1.6"/><path d="M9 14.5l3.5 3.5L9 21.5 5.5 18z" fill="#ff5b2e"/><path d="M18 4.5l3 3-3 3-3-3z" fill="#2f5bff"/></svg><button class="ic" id="home" title="Startbildschirm: alle Seiten deiner Websites (Umschalt+Cmd/Strg+H)" aria-label="Startbildschirm"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button><input id="docName" aria-label="Projektname" value="Website Planer"><button id="ver" class="app-only lnk" title="Was ist neu?" aria-label="Version und Neuigkeiten" hidden></button></div>
   <div class="grp" id="abschnitt"><div class="seg" role="group" aria-label="Abschnitt" id="modus" title="Frei: Elemente frei platzieren und per Scroll animieren. Fluss: normale WordPress-Blöcke untereinander, ohne Zusatz-Code."><button data-modus="frei" aria-pressed="true">Frei</button><button data-modus="fluss" aria-pressed="false">Fluss</button></div>
-  <div class="grp" id="scGrp"><select id="scSel" aria-label="Szene"></select><button class="ic" id="scAdd" title="Szene hinzufügen" aria-label="Szene hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><span id="seiteLbl" class="seitelbl"></span></div></div>
+  <div class="grp" id="scGrp"><button id="scBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Szene wählen" title="Szene wählen"><span class="scnr"></span><span class="scnm"></span><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><button class="ic" id="scAdd" title="Szene hinzufügen" aria-label="Szene hinzufügen"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><span id="seiteLbl" class="seitelbl"></span></div></div>
   <div class="sp"></div>
   <div class="seg" role="group" aria-label="Ansicht">
     <button id="bpD" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg><span class="lbl">Desktop</span></button>
@@ -1515,8 +1522,11 @@ function dup(){const ids=selIds();if(!ids.length)return;const sg=selGruppe(),ng=
   multi=neu.length>1?neu:[];sel=neu[neu.length-1];selK=null;commit();renderAll()}
 function del(){const ids=selIds();doc.els=doc.els.filter(x=>!ids.includes(x.id));sel=null;multi=[];selK=null;commit();renderAll()}
 function renderAll(){renderCanvas();renderTL();renderPanel();$('#docName').value=doc.name;renderScenes()}
-function renderScenes(){const s=$('#scSel');if(!s||!scenes)return;const g=seitenGruppen(),opt=i=>{const d=i===cur?doc:scenes[i];return `<option value="${i}"${i===cur?' selected':''}>${i+1}. ${d.kind==='bloecke'?'Blöcke: ':''}${esc(d.name)}</option>`};
-  s.innerHTML=g.length>1||g[0]&&g[0].wp?g.map(x=>`<optgroup label="${esc((x.wp?'Seite: ':'')+x.titel)}">${x.idx.map(opt).join('')}</optgroup>`).join(''):scenes.map((_,i)=>opt(i)).join('');
+/* Szenen-Auswahl (ZUS-84): Knopf mit Nummer und Name, Liste nach Seite gruppiert, mit Art und Umfang je Abschnitt */
+const SCI={szene:'<svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 4"/></svg>',bloecke:'<svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>'};
+function renderScenes(){const s=$('#scBtn');if(!s||!scenes)return;const g=seitenGruppen(),d=doc;
+  s.querySelector('.scnr').textContent=(cur+1)+'.';s.querySelector('.scnm').textContent=(d.kind==='bloecke'?'Blöcke: ':'')+d.name;s.title='Szene wählen: '+(cur+1)+'. '+d.name;
+  if($('#scPop'))scPopFuellen();
   const a=g.find(x=>x.idx.includes(cur)),l=$('#seiteLbl');if(l){l.textContent=a&&a.wp?'Seite: '+a.titel:'';l.title=a&&a.wp?'Diese Szene gehört zur WordPress-Seite „'+a.titel+'“. Alle Seiten im Startbildschirm.':'';l.hidden=!(a&&a.wp)}
   $('#scGrp').classList.toggle('one',scenes.length<2);modusZeigen()}
 function goScene(i){syncScene();if(i===cur||!scenes[i])return;cur=i;doc=scenes[i];sel=null;selB=null;multi=[];selK=null;mcache.clear();guess();hist=[];fut=[];last=JSON.stringify(doc);ubtn();save();renderAll();flash(`Szene ${i+1} von ${scenes.length}: ${doc.name}`)}
@@ -1891,7 +1901,21 @@ $('#adds').addEventListener('click',ev=>{
   doc.els.push(e);sel=e.id;selK=null;commit();renderAll();
 });
 function setBp(b){bp=b;$('#bpD').setAttribute('aria-pressed',b==='d');$('#bpM').setAttribute('aria-pressed',b==='m');stage.scrollTop=0;renderAll()}
-$('#scSel').onchange=ev=>goScene(+ev.target.value);$('#scAdd').onclick=addScene;
+$('#scBtn').onclick=()=>$('#scPop')?scPopZu():scPopAuf();$('#scAdd').onclick=addScene;
+function scPopAuf(){const p=document.createElement('div');p.id='scPop';p.className='scpop';p.setAttribute('role','listbox');p.setAttribute('aria-label','Szenen und Abschnitte');
+  document.body.appendChild(p);scPopFuellen();const r=$('#scBtn').getBoundingClientRect();p.style.left=Math.max(8,Math.min(r.left,innerWidth-p.offsetWidth-8))+'px';p.style.top=(r.bottom+6)+'px';
+  $('#scBtn').setAttribute('aria-expanded','true');(p.querySelector('[aria-selected="true"]')||p.querySelector('button')).focus();
+  p.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const i=b.dataset.i;scPopZu();if(i!=null){goScene(+i);renderAll()}else if(b.dataset.a==='neu')addScene();else if(b.dataset.a==='start')startAuf()});
+  p.addEventListener('keydown',ev=>{if(ev.key!=='Tab')ev.stopPropagation();if(ev.key==='Escape'){scPopZu();$('#scBtn').focus();return}
+    if(ev.key!=='ArrowDown'&&ev.key!=='ArrowUp')return;ev.preventDefault();const l=[...p.querySelectorAll('button')],i=l.indexOf(document.activeElement);l[(i+(ev.key==='ArrowDown'?1:-1)+l.length)%l.length].focus()})}
+function scPopFuellen(){const p=$('#scPop');if(!p)return;const g=seitenGruppen(),zeig=g.length>1||g[0]&&g[0].wp;
+  const opt=i=>{const d=i===cur?doc:scenes[i],bl=d.kind==='bloecke',n=bl?(d.bl||[]).length:(d.els||[]).length;
+    return `<button role="option" data-i="${i}" aria-selected="${i===cur}"><span class="n">${i+1}</span>${bl?SCI.bloecke:SCI.szene}<span class="t"><b>${esc(d.name)}</b><small>${bl?'Normale Blöcke':'Szene'} · ${n} ${bl?(n===1?'Block':'Blöcke'):(n===1?'Element':'Elemente')}</small></span>${i===cur?'<svg class="i ok" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>':'<span></span>'}</button>`};
+  p.innerHTML=(zeig?g.map(x=>`<div class="scgh">${esc((x.wp?'Seite: ':'')+x.titel)}</div>${x.idx.map(opt).join('')}`).join(''):scenes.map((_,i)=>opt(i)).join(''))
+    +`<div class="scfuss"><button data-a="neu">Szene hinzufügen</button><button data-a="start">Alle Seiten …</button></div>`}
+function scPopZu(){const p=$('#scPop');if(p)p.remove();const b=$('#scBtn');if(b)b.setAttribute('aria-expanded','false')}
+addEventListener('pointerdown',ev=>{if($('#scPop')&&!ev.target.closest('#scPop,#scBtn'))scPopZu()},true);
+addEventListener('resize',scPopZu);
 $('#bpD').onclick=()=>setBp('d');$('#bpM').onclick=()=>setBp('m');
 $('#undo').onclick=undo;$('#redo').onclick=redo;$('#theme').onclick=nextTheme;{let t='system';try{t=localStorage.getItem(TKEY)||'system'}catch(_){}setTheme(t,false)}
 $('#docName').addEventListener('change',ev=>{doc.name=ev.target.value.trim()||'Szene';commit()});
@@ -2623,13 +2647,26 @@ function stWebZeigen(){const w=$('#stWeb');if(!w||!stWebDaten)return;syncScene()
         <span class="tip">${datum(p)?'Bearbeitet am '+esc(datum(p)):'Noch nie bearbeitet'}</span>
         <span class="stmk"><span class="tg">${esc(wpStatusText(p.status,p.date))}</span>${p.hasScene?'<span class="tg">Mit Szene</span>':''}${im?'<span class="tg">Geöffnet</span>':''}${el?`<span class="tg">Unter „${esc(el)}“</span>`:''}</span></button>`}).join('')}</div></section>`}).join('');
   stVorschauen()}
-/* Vorschaubilder nacheinander holen (die App lädt höchstens zwei Seiten gleichzeitig) */
+/* Vorschaubilder: veröffentlichte Seiten von der Website, Entwürfe aus der Vorschau der App
+   (Entwürfe sieht die Website ohne Anmeldung nicht). Die App nimmt höchstens zwei Bilder gleichzeitig auf. */
 function stVorschauen(){if(!NB.wp.vorschau)return;
-  document.querySelectorAll('#stWeb .stp[data-status="publish"]').forEach(b=>{const k=b.dataset.link+'|'+b.dataset.mod,img=b.querySelector('img');
+  document.querySelectorAll('#stWeb .stp').forEach(b=>{const pub=b.dataset.status==='publish',k=b.dataset.link+'|'+b.dataset.mod+(pub?'':'|app'),img=b.querySelector('img');
     const zeig=u=>{if(u&&img.isConnected){img.src=u;img.hidden=false;b.classList.add('mitbild')}};
     if(vsCache.has(k)){const v=vsCache.get(k);return v&&v.then?v.then(zeig):zeig(v)}
-    const pr=NB.wp.vorschau({site:b.dataset.site,link:b.dataset.link,status:'publish',mod:b.dataset.mod}).catch(()=>'');
+    const q={site:b.dataset.site,link:b.dataset.link,mod:b.dataset.mod};
+    const pr=(pub?NB.wp.vorschau({...q,status:'publish'}):(async()=>{
+      const u=await NB.wp.vorschau({...q,status:'entwurf',nurCache:true});if(u)return u;
+      const html=await entwurfHtml(b.dataset.site,+b.dataset.id,b.dataset.type||'page');
+      return html?NB.wp.vorschau({...q,status:'entwurf',html}):''})()).catch(()=>'');
     vsCache.set(k,pr);pr.then(u=>{vsCache.set(k,u);zeig(u)})})}
+/* Entwurf als eigenständiges HTML wie in der Vorschau der App; das offene Projekt bleibt unberührt */
+async function entwurfHtml(site,id,type){
+  const r=await NB.wp.pull(id,type,site),link={...wpLink(id,type,r),site,ganz:true};
+  syncScene();const kS=scenes,kD=doc,kC=cur;
+  try{mcache.clear();const teil=ladeSeite(r.raw,link);if(!teil.length)return'';scenes=teil;cur=0;doc=teil[0];guess();
+    /* normale Blöcke ohne Theme: lesbare Spalte wie eine schlichte WordPress-Seite */
+    return standalone(true).replace('</head>','<style>body{font:20px/1.55 system-ui,sans-serif;color:#1d1f24;padding:48px 0}body>:not(.pl-scene){max-width:760px;margin-left:auto!important;margin-right:auto!important;padding:0 32px;box-sizing:border-box}h1,h2,h3{line-height:1.2}img{max-width:100%;height:auto}</style>\n</head>')}
+  finally{scenes=kS;cur=kC;doc=kD;mcache.clear();guess()}}
 /* Seite aus dem Startbildschirm öffnen: das Projekt wird diese Seite (Szenen und alle anderen Blöcke, ZUS-13) */
 async function seiteOeffnen(site,id,type){
   syncScene();const i=seiteImProjekt(site,{id,type});
@@ -2959,7 +2996,7 @@ startVersion();
 $('#home').onclick=startAuf;
 if(NB&&NB.app)NB.app.info().then(i=>{if(i&&i.start!==false&&startImmer())startAuf()}).catch(()=>{});
 
-window.__sp={seitenOrdnen,speichernDialog,seiteOeffnen,kpDazu,kpWeg,kpSicht,KP,ausrichten,kfSprung,vhSetzen,grpKette,grpEls,svgFarben,svgFarbeSetzen,ebeneAblegen,grpWaehlen,get ausZiel(){return ausZiel},set ausZiel(v){ausZiel=v},VH,agAnlegen,agLoesen,agPack,SP,plInterp,plSeek,importText,zgMarkup,wpInnen,wpName,zuFrei,zuFluss,modusSetzen,get wpEd(){return wpEd},vidAuto,pack,KPRESETS,gbLaden,get GB(){return GB},get gbInst(){return gbInst},animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
+window.__sp={scPopAuf,scPopZu,entwurfHtml,seitenOrdnen,speichernDialog,seiteOeffnen,kpDazu,kpWeg,kpSicht,KP,ausrichten,kfSprung,vhSetzen,grpKette,grpEls,svgFarben,svgFarbeSetzen,ebeneAblegen,grpWaehlen,get ausZiel(){return ausZiel},set ausZiel(v){ausZiel=v},VH,agAnlegen,agLoesen,agPack,SP,plInterp,plSeek,importText,zgMarkup,wpInnen,wpName,zuFrei,zuFluss,modusSetzen,get wpEd(){return wpEd},vidAuto,pack,KPRESETS,gbLaden,get GB(){return GB},get gbInst(){return gbInst},animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
   mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP,svgEinfuegen,get multi(){return multi},set multi(v){multi=v},gruppieren,gbHinweis};
 }
 </script>

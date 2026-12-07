@@ -148,7 +148,7 @@ test('FA-65 Projekt mit mehreren Szenen speichern und wieder öffnen (Electron)'
   await A.menu('new'); await A.w.waitForFunction(() => window.__sp.scenes.length === 1 && window.__sp.doc.els.length === 0);
   await A.menu('open'); await A.w.waitForFunction(() => window.__sp.scenes.length === 2);
   assert.deepStrictEqual(await A.w.evaluate(() => [window.__sp.cur, window.__sp.doc.name]), [1, 'Zweite']);
-  assert.ok(await A.w.locator('#scSel').isVisible());
-  await A.w.selectOption('#scSel', '0');
+  assert.ok(await A.w.locator('#scBtn').isVisible());
+  await A.w.click('#scBtn'); await A.w.click('#scPop [data-i="0"]');
   assert.strictEqual(await A.w.evaluate(() => window.__sp.doc.name), 'Start');
 });
