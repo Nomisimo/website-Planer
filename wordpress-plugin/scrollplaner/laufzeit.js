@@ -59,11 +59,33 @@ function plRun(sc,scroller){
   /* ZUS-101: HL = Fensterhöhe (lvh), HS = sicher sichtbare Höhe (svh); die Bühne zentriert in HS, damit nichts unter der Adressleiste liegt */
   var HL=0,HS=0;
   function hoehen(){if(scroller){HL=HS=scroller.clientHeight}else{var V=plVh();HL=V.l;HS=V.s}}
+  /* ZUS-104: Braucht Text auf der Website mehr Platz als im Editor (Theme-Schrift, größere Browserschrift, längere Übersetzung),
+     rücken die Elemente darunter nach: nur in derselben Spalte (waagerecht überlappend) und nur, wenn sie vorher ganz darunter
+     lagen (gewollte Überlappungen bleiben). Flächen, die den Text umschließen, wachsen mit. NZ = Zuwachs der Szene in Design-px. */
+  var NE=[],NZ=0,TS='';
+  function tSig(){var H=D.ht||{},q,n,o='';for(q in H){n=/^[a-z0-9]+$/i.test(q)?sc.querySelector('.pl-e'+q):null;if(n)o+=n.offsetHeight+','}return o}
+  function nach(){var E=D.doc&&D.doc.els,H=D.ht||{},i,j,e,o,g,t,n,dz,T=[],S={},G={},q,mi=mode=='d'?0:1;NZ=0;
+    for(i=0;NE.length>i;i++){NE[i].style.removeProperty('margin-top');NE[i].style.removeProperty('height')}NE=[];
+    TS=tSig();if(!E||!E.length)return;
+    function nd(id){return /^[a-z0-9]+$/i.test(id)?sc.querySelector('.pl-e'+id):null}
+    for(i=0;E.length>i;i++){e=E[i];g=e[mode];if(!g||!H[e.id])continue;n=nd(e.id);if(!n)continue;
+      dz=n.offsetHeight/u-H[e.id][mi];if(dz>2)T.push({id:e.id,x:g.x,y:g.y,w:g.w,h:H[e.id][mi],z:dz})}
+    for(i=0;T.length>i;i++){t=T[i];
+      for(j=0;E.length>j;j++){o=E[j];g=o[mode];if(!g||o.id==t.id)continue;
+        if(g.x+g.w>t.x+1==false||t.x+t.w>g.x+1==false)continue;
+        if(g.y>=t.y+t.h-1)S[o.id]=(S[o.id]||0)+t.z;
+        else if(o.type=='box'&&t.y>=g.y&&g.y+g.h>=t.y+t.h-1)G[o.id]=(G[o.id]||0)+t.z}}
+    for(q in S){n=nd(q);if(n){n.style.setProperty('margin-top',S[q]*u+'px','important');NE.push(n);if(S[q]>NZ)NZ=S[q]}}
+    for(q in G){n=nd(q);if(n){g=null;for(j=0;E.length>j;j++){if(E[j].id==q)g=E[j][mode]}
+      if(g){n.style.setProperty('height',(g.h+G[q])*u+'px','important');NE.push(n)}}}
+    for(i=0;T.length>i;i++){if(T[i].y+T[i].h+T[i].z-D[mode].h>NZ)NZ=T[i].y+T[i].h+T[i].z-D[mode].h}
+  }
   function size(){hoehen();var w=sc.clientWidth;mode=D.bp>w||D.d.w*.75>w?'m':'d';var L=D[mode];u=mode=='d'?Math.min(w,L.w)/L.w:Math.min(w/L.w,1.4);
     sc.classList.toggle('pl-m',mode=='m');sc.style.setProperty('--u',u+'px');
     sc.style.setProperty('--ox',Math.max(0,(w-L.w*u)/2)+'px');
+    nach();
     if(bu){var vh=HL;bu.style.height=vh+'px';sc.style.setProperty('--oy',Math.max(0,(HS-L.vh*u)/2)+'px');sc.style.height=Math.max(L.h*u,vh+1)+'px'}
-    else sc.style.height=(L.h*u)+'px';cssAn();tick()}
+    else sc.style.height=((L.h+NZ)*u)+'px';cssAn();tick()}
   /* nur echte Größenänderungen (Fenster, Drehen), nicht die Adressleiste: lvh/svh gleich und Breite gleich = nichts tun */
   var BW=0;function rs(){var a=HL,b=HS,w=sc.clientWidth;hoehen();if(HL!=a||HS!=b||w!=BW){BW=w;size()}}
   /* ZUS-103: Browser-Animation. Kann der Browser Scroll-Zeitstrahlen (ViewTimeline: Chrome/Edge 115, Safari 26, Firefox 159),
@@ -142,6 +164,9 @@ function plRun(sc,scroller){
   function on(){if(!raf)raf=requestAnimationFrame(tick)}
   var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});
   var ro=new ResizeObserver(size);ro.observe(sc);window.addEventListener('resize',rs);size();BW=sc.clientWidth;
+  /* Schriften kommen oft später: dann nur neu rechnen, wenn sich eine Texthöhe wirklich geändert hat */
+  function fz(){if(tSig()!=TS)size()}
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fz);window.addEventListener('load',fz);
   return function(){tg.removeEventListener('scroll',on);window.removeEventListener('resize',rs);ro.disconnect();cancelAnimationFrame(raf);cssAus()};
 }
 /* ZUS-45: Scroll-Animation eines normalen Blocks. m = Markierung (.pl-anim, JSON {k:[Keyframes]}), animiert wird das nächste Element.

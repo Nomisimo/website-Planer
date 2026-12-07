@@ -124,3 +124,4 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-101 Fensterhöhe per lvh/svh, Adressleiste ohne Springen · 07.12.2026, test/fensterhoehe.test.js
 - [x] ZUS-102 Safari-Job in der CI (WebKit, iPhone-Profil, Vergleich mit Chromium, Bilder) · 07.12.2026, test/safari/safari.test.js
 - [x] ZUS-103 Browser-Animation per ViewTimeline mit Rückfall auf die eigene Laufzeit · 07.12.2026, test/browser-animation.test.js, test/safari/safari.test.js
+- [x] ZUS-104 Nachrücken, wenn Text auf der Website mehr Platz braucht · 07.12.2026, test/nachruecken.test.js
