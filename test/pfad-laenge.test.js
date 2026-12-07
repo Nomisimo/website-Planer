@@ -33,7 +33,7 @@ async function seite(html, y, sel) {
     await p.setContent(`<!doctype html><body style="margin:0">${html.replace(/<!--[^]*?-->/g, '')}<div style="height:3000px"></div></body>`);
     await p.evaluate((y) => scrollTo(0, y), y); await p.waitForTimeout(200);
     return await p.$eval(sel, (f) => { const cs = getComputedStyle(f), n = f.closest('.pl-el');
-      return { pl: f.style.getPropertyValue('--pl'), pd: +n.style.getPropertyValue('--pd'), len: f.getTotalLength(), attr: f.getAttribute('pathLength'), cls: f.getAttribute('class'), dash: cs.strokeDasharray, off: cs.strokeDashoffset }; });
+      return { pl: f.style.getPropertyValue('--pl'), pd: +getComputedStyle(n).getPropertyValue('--pd'), len: f.getTotalLength(), attr: f.getAttribute('pathLength'), cls: f.getAttribute('class'), dash: cs.strokeDasharray, off: cs.strokeDashoffset }; });
   } finally { await br.close(); }
 }
 

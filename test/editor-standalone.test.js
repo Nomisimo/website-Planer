@@ -53,6 +53,6 @@ test('NFA-04 Bei „Bewegung reduzieren“ zeigt die Website die Szene ohne Anim
   await ctx.close();
   // Gegenprobe ohne Einstellung: Animation läuft
   const p2 = await E.ctx.newPage(); await p2.setContent(html); await p2.waitForTimeout(150);
-  assert.ok(await p2.evaluate(() => [...document.querySelectorAll('.pl-el')].some((n) => n.style.transform)));
+  assert.ok(await p2.evaluate(() => [...document.querySelectorAll('.pl-el')].some((n) => n.style.transform || n.getAnimations().length)));
   await p2.close();
 });

@@ -26,10 +26,10 @@ test('ZUS-101 Angeheftete Szene: Bühne = 100lvh, Mitte nach 100svh, Adressleist
     await p.setContent(`<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body><div style="height:500px"></div>${r.blocks}<div style="height:2000px"></div></body></html>`);
     await p.waitForTimeout(100);
     await p.evaluate(() => scrollTo(0, 1500)); await p.waitForTimeout(150);
-    const lies = () => p.evaluate((id) => { const s = document.querySelector('.pl-scene'); return { bu: document.querySelector('.pl-buehne').style.height, h: s.style.height, oy: s.style.getPropertyValue('--oy'), tf: document.querySelector('.pl-e' + id).style.transform }; }, r.id);
+    const lies = () => p.evaluate((id) => { const s = document.querySelector('.pl-scene'); return { bu: document.querySelector('.pl-buehne').style.height, h: s.style.height, oy: s.style.getPropertyValue('--oy'), tf: getComputedStyle(document.querySelector('.pl-e' + id)).transform }; }, r.id);
     const vor = await lies();
     assert.strictEqual(vor.bu, '800px');
-    assert.match(vor.tf, /translate\(-\d/, 'Animation läuft: ' + vor.tf);
+    assert.match(vor.tf, /matrix\(1, 0, 0, 1, -\d/, 'Animation läuft: ' + vor.tf);
     await leiste(p, 720); await p.evaluate(() => scrollTo(0, 1500)); await p.waitForTimeout(150);
     assert.deepStrictEqual(await lies(), vor, 'gleiche Bühne, gleiche Höhe, gleicher Fortschritt');
     // echte Größenänderung (Fenster kleiner): wird neu berechnet
@@ -45,9 +45,9 @@ test('ZUS-101 Normale Szene: Fortschritt bleibt gleich, wenn sich nur innerHeigh
     await p.setViewportSize({ width: 1280, height: 800 });
     await p.setContent(`<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>${r.blocks}<div style="height:2000px"></div></body></html>`);
     await p.evaluate(() => scrollTo(0, 900)); await p.waitForTimeout(150);
-    const tf = () => p.$eval('.pl-e' + r.id, (n) => n.style.transform);
+    const tf = () => p.$eval('.pl-e' + r.id, (n) => getComputedStyle(n).transform);
     const vor = await tf();
-    assert.match(vor, /translate\(-\d/);
+    assert.match(vor, /matrix\(1, 0, 0, 1, -\d/);
     await leiste(p, 700); await p.evaluate(() => { scrollTo(0, 901); }); await p.waitForTimeout(80); await p.evaluate(() => { scrollTo(0, 900); }); await p.waitForTimeout(150);
     assert.strictEqual(await tf(), vor);
   } finally { await p.close(); }

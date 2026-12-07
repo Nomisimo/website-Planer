@@ -42,12 +42,12 @@ before(async () => {
 after(() => E && E.close());
 
 // Seite in einer Engine öffnen und an jeder Stelle messen
-async function messen(engine, blocks, name) {
+async function messen(engine, blocks, name, nurJs = false) {
   const br = await PW[engine].launch(engine === 'chromium' && process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
   try {
     const ctx = await br.newContext(IPHONE), p = await ctx.newPage();
     const fehler = []; p.on('pageerror', (e) => fehler.push(e.message));
-    await p.setContent(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:sans-serif}</style></head><body><div style="height:300px">Davor</div>${blocks.replace(/<!--[^]*?-->/g, '')}<div style="height:1200px">Danach</div></body></html>`);
+    await p.setContent(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">${nurJs ? '<script>window.plNurJs=1</script>' : ''}<style>body{margin:0;font-family:sans-serif}</style></head><body><div style="height:300px">Davor</div>${blocks.replace(/<!--[^]*?-->/g, '')}<div style="height:1200px">Danach</div></body></html>`);
     await p.waitForTimeout(200);
     const max = await p.evaluate(() => { const s = document.querySelector('.pl-scene'); return s.offsetTop + s.offsetHeight - innerHeight; });
     const werte = [];
@@ -57,11 +57,11 @@ async function messen(engine, blocks, name) {
       await p.waitForTimeout(120);
       werte.push(await p.evaluate(() => [...document.querySelectorAll('.pl-scene .pl-el')].map((n) => {
         const r = n.getBoundingClientRect(), f = n.querySelector('.zgp');
-        return { k: n.className.match(/pl-e(\w+)/)[1], x: r.x, y: r.y, o: +getComputedStyle(n).opacity,
-          pd: f ? +n.style.getPropertyValue('--pd') : null, pl: f ? parseFloat(f.style.getPropertyValue('--pl')) : null,
+        return { k: n.className.match(/pl-e(\w+)/)[1], x: r.x, y: r.y, o: +getComputedStyle(n).opacity, an: n.getAnimations ? n.getAnimations().length : 0,
+          pd: f ? +(getComputedStyle(n).getPropertyValue('--pd') || 1) : null, pl: f ? parseFloat(f.style.getPropertyValue('--pl')) : null,
           off: f ? parseFloat(getComputedStyle(f).strokeDashoffset) : null, attr: f ? f.getAttribute('pathLength') : null };
       })));
-      await p.screenshot({ path: path.join(ART, `${name}-${engine}-${Math.round(f * 100)}.png`) });
+      if (!nurJs) await p.screenshot({ path: path.join(ART, `${name}-${engine}-${Math.round(f * 100)}.png`) });
     }
     return { werte, fehler, buehne: await p.evaluate(() => { const b = document.querySelector('.pl-buehne'); return b ? b.style.height : null; }) };
   } finally { await br.close(); }
@@ -90,5 +90,19 @@ for (const name of ['angeheftet', 'normal']) {
       }
     }
     assert.ok(bewegt, 'Elemente bewegen sich beim Scrollen');
+  });
+}
+
+// ZUS-103: In Safari laufen reine Scroll-Keyframes als Browser-Animation; Ergebnis gleich wie mit der eigenen Laufzeit
+for (const name of ['angeheftet', 'normal']) {
+  test(`ZUS-103 Safari (${name}): Browser-Animation aktiv und gleich wie die eigene Laufzeit`, { skip }, async () => {
+    const css = await messen(ENGINE, seiten[name], name), js = await messen(ENGINE, seiten[name], name, true);
+    const aktiv = css.werte.flat().filter((w) => w.an).length;
+    console.log(`${ENGINE} ${name}: ${aktiv} Messungen mit Browser-Animation`);
+    if (!process.env.SAFARI_OHNE_TIMELINE) assert.ok(aktiv > 0, 'Browser-Animation läuft (Safari 26: ViewTimeline)');
+    for (const [i, stelle] of css.werte.entries()) for (const [j, w] of stelle.entries()) {
+      const v = js.werte[i][j];
+      assert.ok(Math.abs(w.x - v.x) <= 2 && Math.abs(w.y - v.y) <= 2 && Math.abs(w.o - v.o) <= 0.02, `${name} ${STELLEN[i]} ${w.k}: ${JSON.stringify(w)} / ${JSON.stringify(v)}`);
+    }
   });
 }
