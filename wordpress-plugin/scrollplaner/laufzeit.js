@@ -45,12 +45,13 @@ function plRun(sc,scroller){
     sc.classList.toggle('pl-m',mode=='m');sc.style.setProperty('--u',u+'px');
     sc.style.setProperty('--ox',Math.max(0,(w-L.w*u)/2)+'px');
     if(bu){var vh=scroller?scroller.clientHeight:window.innerHeight;bu.style.height=vh+'px';sc.style.setProperty('--oy',Math.max(0,(vh-L.vh*u)/2)+'px');sc.style.height=Math.max(L.h*u,vh+1)+'px'}
-    else sc.style.height=(L.h*u)+'px';tick()}
+    else sc.style.height=L.k?'calc('+(L.h*u)+'px + var(--vhd)*'+L.k+')':(L.h*u)+'px';tick()}
   function tick(){raf=0;if(rm)return;var r=sc.getBoundingClientRect(),top=r.top,vh=window.innerHeight;
     if(scroller){top-=scroller.getBoundingClientRect().top;vh=scroller.clientHeight}
     var span=r.height-vh,p=span>0?-top/span:(0>top?1:0);
     /* ZUS-22: ohne angeheftete Szene zählt die Timeline Design-px ab Szenenanfang (Strecke = Höhe minus angenommene Fensterhöhe); höhere Fenster stauchen, damit das Ende erreicht wird */
-    if(!bu){var L=D[mode],sd=L.h-Math.max(L.vh,vh/u);if(sd>0){span=sd*u;p=-top/span}}p=Math.max(0,Math.min(1,p));
+    /* vh-Elemente: echte Höhe = Design-Höhe plus k × (Fensterhöhe − angenommene Höhe)/100 */
+    if(!bu){var L=D[mode],sd=L.h+(L.k?L.k*(window.innerHeight/u-L.vh)/100:0)-Math.max(L.vh,vh/u);if(sd>0){span=sd*u;p=-top/span}}p=Math.max(0,Math.min(1,p));
     var now=Date.now(),dt=T0?Math.min(64,now-T0):16,weiter=false,GV={};
     /* Scroll-Tempo (Anteil je ms), geglättet; ohne Scrollen klingt es ab */
     if(PL>=0)VS=VS*.6+Math.abs(p-PL)/dt*.4;PL=p;

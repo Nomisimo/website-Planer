@@ -1,5 +1,10 @@
 # Änderungen
 
+## [Unveröffentlicht]
+- Höhe in vh schiebt alles darunter mit: Stellst du eine Fläche auf 100vh, rutschen die Elemente darunter nach unten statt zu überlappen. Auf der Website passt sich der Abstand der echten Fensterhöhe an. Plugin 1.6.5, Seiten nach dem Update neu senden.
+- 100vh sichtbar: Das Feld unten in der Timeline heißt jetzt „100vh = 800 px“ und steht auch in der Mobil-Ansicht. Der Bildschirm-Rahmen und das Feld Höhe nennen den Wert, das linke Lineal zeigt den Bildschirm als Band.
+- Lineal steht fest am oberen und linken Rand der Ansicht, die Skala läuft beim Scrollen mit.
+
 ## [0.0.1-beta-10]
 - Handy: Szenen sind nur noch so lang wie ihr Inhalt und ihre letzte Bewegung, kein leerer Platz mehr unten. Bewegungen dauern auf dem Handy genauso viele Pixel Scrollen wie am Computer. Seiten neu senden, damit es auf der Website ankommt.
 - Tablets: unter 960 px Breite gilt die Handy-Ansicht, sie wächst höchstens auf 140 % und steht mittig. Keine winzige Schrift mehr auf dem iPad hochkant, keine riesige auf großen Handys quer. Plugin 1.6.3.

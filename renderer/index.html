@@ -54,8 +54,10 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .el:hover{outline:calc(1px/var(--z)) solid var(--sel)}
 .el[contenteditable],.el [contenteditable]{cursor:text;user-select:text;-webkit-user-select:text;outline:calc(2px/var(--z)) solid var(--key)}
 .el.unsicht{pointer-events:none}.tn.eb{gap:4px}.tn.eb .tz{border:0;background:none;color:var(--mute);width:16px;padding:0;cursor:pointer;font-size:12px}.tn.eb .tzl{display:inline-block;width:16px;flex:none}.tn.eb .ebn{overflow:hidden;text-overflow:ellipsis;flex:1}.tn.eb .fa-i{flex:none;color:var(--sel)}.ebin{font:inherit;width:100%;padding:1px 4px;border:1px solid var(--sel);border-radius:4px;background:var(--bg);color:var(--ink)}.leerbild{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;height:100%;border:calc(2px/var(--z)) dashed #9aa0a8;background:#eef0f3;color:#5c6270;cursor:pointer;font-size:calc(14px/var(--z,1))}.leerbild .i{width:calc(32px/var(--z));height:calc(32px/var(--z))}.el.dropziel{outline:calc(3px/var(--z)) solid var(--sel)}
-/* ZUS-61: Lineale kleben per CSS (sticky) am Rand der Fläche, damit sie beim Scrollen nicht nachziehen */
-.lin{position:sticky;z-index:5;background:var(--bg);color:var(--mute);font-size:10px;overflow:hidden;user-select:none;box-sizing:border-box}.lin.lo{top:0;margin-top:-22px;height:22px;z-index:6;border-bottom:1px solid var(--line);cursor:row-resize}.lin.ll{left:0;margin-left:-22px;width:22px;border-right:1px solid var(--line);cursor:col-resize}
+/* ZUS-61, Momo nach Beta 10: Lineale stehen fest am Rand der Ansicht (wie in Grafikprogrammen), die Skala läuft beim Scrollen mit */
+.linr{grid-area:stage;position:relative;pointer-events:none;z-index:5;overflow:hidden;min-width:0;min-height:0}
+.lin{position:absolute;pointer-events:auto;background:var(--bg);color:var(--mute);font-size:10px;overflow:hidden;user-select:none;box-sizing:border-box}.lin.lo{top:0;left:22px;height:22px;border-bottom:1px solid var(--line);cursor:row-resize}.lin.ll{left:0;top:22px;width:22px;border-right:1px solid var(--line);cursor:col-resize}.lin.le{left:0;top:0;width:22px;height:22px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);pointer-events:none}
+.ll i.lvh{position:absolute;left:0;right:0;background:color-mix(in srgb,var(--key) 16%,transparent);border-top:1px solid var(--key);border-bottom:1px solid var(--key);pointer-events:none}
 body.hlzieht,body.hlzieht *{cursor:var(--hlc)!important;user-select:none}
 .lin b{position:absolute;background:var(--mute)}.lo b{bottom:0;width:1px}.ll b{right:0;height:1px}.lin span{position:absolute;line-height:1}.lo span{top:2px}.ll span{left:2px;writing-mode:vertical-rl;transform:rotate(180deg)}
 .hl{position:absolute;z-index:99996;background:#00b3d6}.hl.v{top:-100000px;bottom:-100000px;width:calc(1px/var(--z));cursor:col-resize}.hl.h{left:-100000px;right:-100000px;height:calc(1px/var(--z));cursor:row-resize}.hl::before{content:'';position:absolute;inset:calc(-4px/var(--z))}
@@ -244,6 +246,7 @@ body{overflow:auto}
   <div class="sizer" id="sizer"><div class="canvas" id="canvas"></div></div>
   <p class="note" id="note">Beispielinhalt: Keramik-Werkstatt. Doppelklick bearbeitet Text, Alt-Taste schaltet das Raster aus.</p>
 </main>
+<div class="linr" id="linR" hidden></div>
 
 <aside class="side" id="side" aria-label="Eigenschaften"></aside>
 <div class="split v" id="splitV" role="separator" aria-orientation="vertical" aria-label="Breite der Eigenschaften ändern" title="Ziehen: Breite ändern, Doppelklick: zurücksetzen"></div>
@@ -254,7 +257,7 @@ body{overflow:auto}
     <button class="ic" id="play" title="Scroll abspielen" aria-label="Abspielen"><svg class="i" viewBox="0 0 24 24" id="playIc"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg></button>
     <output id="pOut" class="sr">Scroll 0 %</output>
     <label class="pin" title="Abspielkopf in px Scroll ab Szenenanfang (Alt+Pfeil hoch/runter bewegt ihn, Umschalt: eine Bildschirmhöhe)">Scroll <input id="pIn" type="number" min="0" step="10" value="0" aria-label="Abspielkopf in px"> px<span id="pMob"></span></label>
-    <label class="pin" title="Angenommene Bildschirmhöhe der Szene: Rahmen auf der Fläche, 100vh-Marken in der Timeline, Einheit vh">Bildschirm <input id="vhIn" type="number" min="300" max="3000" step="10" value="800" aria-label="Bildschirmhöhe in px"> px</label>
+    <label class="pin" id="vhLab" title="So hoch ist 100vh im Editor (angenommene Bildschirmhöhe): Rahmen auf der Fläche, 100vh-Marken in der Timeline, Größen in vh. Auf der Website gilt die echte Fensterhöhe, Elemente darunter rutschen mit.">100vh = <input id="vhIn" type="number" min="300" max="3000" step="10" value="800" aria-label="Bildschirmhöhe in px"> px</label>
     <button id="kfAdd" title="Keyframe am Abspielkopf setzen (K)"><svg class="i" viewBox="0 0 24 24"><path d="M12 4l8 8-8 8-8-8z"/></svg>Keyframe setzen</button>
     <select id="preset" aria-label="Animations-Vorlage"><option value="">Vorlage anwenden …</option></select>
     <label class="chk"><input type="checkbox" id="showAnim" checked>Animation auf der Fläche zeigen</label>
@@ -641,12 +644,13 @@ function plRun(sc,scroller){
     sc.classList.toggle('pl-m',mode=='m');sc.style.setProperty('--u',u+'px');
     sc.style.setProperty('--ox',Math.max(0,(w-L.w*u)/2)+'px');
     if(bu){var vh=scroller?scroller.clientHeight:window.innerHeight;bu.style.height=vh+'px';sc.style.setProperty('--oy',Math.max(0,(vh-L.vh*u)/2)+'px');sc.style.height=Math.max(L.h*u,vh+1)+'px'}
-    else sc.style.height=(L.h*u)+'px';tick()}
+    else sc.style.height=L.k?'calc('+(L.h*u)+'px + var(--vhd)*'+L.k+')':(L.h*u)+'px';tick()}
   function tick(){raf=0;if(rm)return;var r=sc.getBoundingClientRect(),top=r.top,vh=window.innerHeight;
     if(scroller){top-=scroller.getBoundingClientRect().top;vh=scroller.clientHeight}
     var span=r.height-vh,p=span>0?-top/span:(0>top?1:0);
     /* ZUS-22: ohne angeheftete Szene zählt die Timeline Design-px ab Szenenanfang (Strecke = Höhe minus angenommene Fensterhöhe); höhere Fenster stauchen, damit das Ende erreicht wird */
-    if(!bu){var L=D[mode],sd=L.h-Math.max(L.vh,vh/u);if(sd>0){span=sd*u;p=-top/span}}p=Math.max(0,Math.min(1,p));
+    /* vh-Elemente: echte Höhe = Design-Höhe plus k × (Fensterhöhe − angenommene Höhe)/100 */
+    if(!bu){var L=D[mode],sd=L.h+(L.k?L.k*(window.innerHeight/u-L.vh)/100:0)-Math.max(L.vh,vh/u);if(sd>0){span=sd*u;p=-top/span}}p=Math.max(0,Math.min(1,p));
     var now=Date.now(),dt=T0?Math.min(64,now-T0):16,weiter=false,GV={};
     /* Scroll-Tempo (Anteil je ms), geglättet; ohne Scrollen klingt es ab */
     if(PL>=0)VS=VS*.6+Math.abs(p-PL)/dt*.4;PL=p;
@@ -876,6 +880,16 @@ const hOf=(e,b)=>isText(e)?textH(e,e[b].w,e[b].fs):e[b].h;
 const EINH={vw:b=>W[b],vh:b=>VH[b],'%w':b=>W[b],'%h':b=>HH(b)};
 function einh(e,b){const g=e&&e[b];if(!g)return;if(g.wu&&EINH[g.wu==='%'?'%w':g.wu])g.w=Math.max(8,Math.round(EINH[g.wu==='%'?'%w':g.wu](b)*g.wv/100));
   if(g.hu&&!isText(e)&&EINH[g.hu==='%'?'%h':g.hu])g.h=Math.max(8,Math.round(EINH[g.hu==='%'?'%h':g.hu](b)*g.hv/100))}
+/* Momo nach Beta 10: Höhe in vh schiebt alles darunter mit (wie im normalen Seitenfluss).
+   vhK = Summe der vh-Werte aller vh-Elemente, die oberhalb enden. Auf der Website wächst der Abstand um vhK × (1vh − angenommene Bildschirmhöhe/100) */
+const istVh=(o,b)=>!isText(o)&&!!(o[b]&&o[b].hu==='vh'&&o[b].hv>0);
+function vhK(e,b){const g=e&&e[b];if(!g||PIN())return 0;let k=0;doc.els.forEach(o=>{if(o!==e&&istVh(o,b)&&o[b].y+o[b].h<=g.y+1)k+=o[b].hv});return r3(k)}
+const vhKS=b=>PIN()?0:r3(doc.els.reduce((s,o)=>s+(istVh(o,b)?o[b].hv:0),0));
+/* Elemente ab Oberkante 'ab' um d px verschieben (samt ihrer Keyframes auf Desktop), Szene wächst mit */
+function vhSchub(b,ab,d,ohne){d=Math.round(d);if(!d||PIN())return;const wer=[];
+  doc.els.forEach(o=>{const q=o[b];if(o===ohne||!q||q.y<ab-1||(b==='m'&&o.mAuto))return;q.y=Math.round(q.y+d);wer.push(o)});
+  if(b!=='d')return;hoeheSetzen(Math.max(400,doc.h+d));const sp1=SP('d');
+  wer.forEach(o=>(o.kf||[]).forEach(k=>{k.t=r5(clamp(k.t+d/sp1,0,1))}))}
 const masz=(g,b)=>g[b+'u']?`${r3(g[b+'v'])}${g[b+'u']}`:String(Math.round(g[b]));
 /* Angeheftete Szene (ZUS-12): die Fläche ist ein Bildschirm, doc.h ist die Scrolldauer */
 const PIN=()=>!!(doc&&doc.pin);
@@ -1088,7 +1102,7 @@ function overlayHTML(){
   if(PIN())html+=`<div class="pinlbl">Angeheftet: Der Bildschirm steht, Scrollen spielt die Timeline ab (${px(P)} von ${doc.h} px)</div>`;
   else if($('#showAnim').checked){const vh=Math.min(VH[bp],h),top=P*(h-vh);
     /* ZUS-61: ganz oben steht die Beschriftung im Rahmen, sonst läge sie unter dem Lineal */
-    html+=`<div class="vpf" style="top:${top}px;height:${vh}px"><span${top*z<30?' class="in"':''}>Bildschirm bei ${px(P)} px Scroll</span></div>`}
+    html+=`<div class="vpf" style="top:${top}px;height:${vh}px"><span${top*z<30?' class="in"':''}>Bildschirm (100vh = ${VH[bp]} px) bei ${px(P)} px Scroll</span></div>`}
   if(lineal){const q=hlOf();html+=q.x.map((x,i)=>`<div class="hl v" data-hl="x" data-i="${i}" style="left:${x}px" title="Hilfslinie ${x} px (ins Lineal ziehen löscht)"></div>`).join('')+q.y.map((y,i)=>`<div class="hl h" data-hl="y" data-i="${i}" style="top:${y}px" title="Hilfslinie ${y} px (ins Lineal ziehen löscht)"></div>`).join('')}
   html+=guides.map(g=>g.x!=null?`<div class="guide v" style="left:${g.x}px"></div>`:`<div class="guide h" style="top:${g.y}px"></div>`).join('');
   if(drag&&drag.mode==='band'&&drag.moved){const b=drag.box;html+=`<div class="band" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px"></div>`}
@@ -1128,7 +1142,9 @@ const SP=b=>PIN()?doc.h:Math.max(1,HH(b)-Math.min(VH[b],HH(b))),px=t=>Math.round
 /* Höhe ändern: Keyframes behalten ihre px-Stelle */
 function hoeheSetzen(h){const s0=SP('d');doc.h=h;if(!PIN())guess();const s1=SP('d');if(s0!==s1)[...doc.els,...(doc.gruppen||[])].forEach(e=>(e.kf||[]).forEach(k=>{k.t=Math.min(1,Math.round(k.t*s0/s1*1e5)/1e5)}))}
 /* ZUS-66: Bildschirmhöhe ändern, Keyframes behalten ihre px-Stelle */
-function vhSetzen(v){const s0=SP('d');if(v===800)delete doc.vh;else doc.vh=v;guess();const s1=SP('d');if(s0!==s1&&!PIN())[...doc.els,...(doc.gruppen||[])].forEach(e=>(e.kf||[]).forEach(k=>{k.t=Math.min(1,Math.round(k.t*s0/s1*1e5)/1e5)}))}
+function vhSetzen(v){const a=VH.d,ks=PIN()?[]:doc.els.map(o=>[o,vhK(o,'d')]),kt=vhKS('d'),s0=SP('d');if(v===800)delete doc.vh;else doc.vh=v;
+  /* vh-Elemente wachsen, alles darunter rutscht mit (Keyframe-Zeiten bleiben an ihrer px-Stelle) */
+  if(kt&&v!==a){ks.forEach(([o,k])=>{if(k)o.d.y=Math.round(o.d.y+k*(v-a)/100)});doc.h=Math.max(400,Math.round(doc.h+kt*(v-a)/100))}doc.els.forEach(o=>einh(o,'d'));guess();const s1=SP('d');if(s0!==s1&&!PIN())[...doc.els,...(doc.gruppen||[])].forEach(e=>(e.kf||[]).forEach(k=>{k.t=Math.min(1,Math.round(k.t*s0/s1*1e5)/1e5)}))}
 const tlZu=new Set();
 /* ZUS-48: offene Kurven-Spuren (Element-IDs) */
 const kvAuf=new Set();
@@ -1166,7 +1182,7 @@ function renderTL(){
 }
 function phPos(){const ph=$('#ph');if(ph)ph.style.left=`calc(180px + 8px + ${P} * (100% - 196px))`;$('#pOut').textContent=FLOW()?(GB?`Fortschritt ${Math.round(P*100)} %`:''):`Scroll ${px(P)} px`+(bp==='m'?' (Mobil)':'');
   /* ZUS-62: Abspielkopf auch per Eingabe */
-  const pi=$('#pIn'),vi=$('#vhIn');pi.closest('.pin').hidden=FLOW();vi.closest('.pin').hidden=FLOW()||bp==='m'||PIN();if(document.activeElement!==pi){pi.value=px(P);pi.max=SP(bp)}$('#pMob').textContent=bp==='m'?' (Mobil)':'';if(document.activeElement!==vi)vi.value=VH.d}
+  const pi=$('#pIn'),vi=$('#vhIn');pi.closest('.pin').hidden=FLOW();vi.closest('.pin').hidden=FLOW()||PIN();vi.disabled=bp==='m';vi.title=bp==='m'?'Auf dem Handy rechnet der Editor fest mit 760 px. Einstellen geht in der Desktop-Ansicht.':'';if(document.activeElement!==pi){pi.value=px(P);pi.max=SP(bp)}$('#pMob').textContent=bp==='m'?' (Mobil)':'';if(document.activeElement!==vi)vi.value=VH[bp]}
 const label=e=>e.type==='wp'?wpTitel(e):e.type==='img'||e.type==='vid'?(e.alt||TYPES[e.type]):e.type==='box'?'Fläche '+(e.st.bg||''):(e.text||TYPES[e.type]).split('\n')[0].slice(0,40);
 /* ZUS-59: gewählter Keyframe gilt nur, solange der Abspielkopf auf ihm steht */
 /* ZUS-81: steht der Abspielkopf genau auf einem Keyframe des gewählten Elements, ist dieser Keyframe gewählt */
@@ -1342,7 +1358,7 @@ function renderPanel(){
   if(bp==='m')h+=`<label class="chk"><input type="checkbox" data-k="mAuto" ${e.mAuto?'checked':''}>Automatisch platzieren</label>${e.mAuto?'':'<p class="tip">Von Hand platziert. Häkchen setzen, damit das Programm die Position wieder rät.</p>'}`;
   if(kfL(e).length)h+=`<p class="tip">Grundposition ohne Animation. Die Keyframes sind Versatz dazu: Verschiebst du das Element, wandert die ganze Animation mit. Werte eines Keyframes änderst du, wenn er ausgewählt ist (Raute anklicken, Alt+Pfeil oder K).</p>`;
   if(bp==='d')h+=S('Am Rand festhalten','an',['l','r','s'].includes(e.an)?e.an:'c',[['c','Mitte, mit dem Inhalt'],['l','Linker Rand'],['r','Rechter Rand'],['s','Mitwachsen']])+`<p class="tip">Wirkt auf Bildschirmen breiter als ${W.d} px: links und rechts bleibt der Abstand zum Rand, mitwachsen wird breiter.</p>`;
-  h+=`<div class="r2">${F('X','g.x',Math.round(g.x))}${F('Y','g.y',Math.round(g.y))}${F('Breite','g.w',masz(g,'w'),'text','inputmode="decimal" title="px, vw oder %, z. B. 100vw"')}${isText(e)?`<label class="f"><span>Höhe (automatisch)</span><input value="${hOf(e,bp)}" disabled title="Ergibt sich aus Text und Breite"></label>`:F('Höhe','g.h',masz(g,'h'),'text','inputmode="decimal" title="px, vh oder %, z. B. 100vh"')}</div><p class="tip">Größen auch in vw, vh oder %, zum Beispiel 100vw und 100vh. Breite und Höhe ändern sich um die Mitte.</p></div><div class="sec"><h3>Stil</h3>`;
+  h+=`<div class="r2">${F('X','g.x',Math.round(g.x))}${F('Y','g.y',Math.round(g.y))}${F('Breite','g.w',masz(g,'w'),'text','inputmode="decimal" title="px, vw oder %, z. B. 100vw"')}${isText(e)?`<label class="f"><span>Höhe (automatisch)</span><input value="${hOf(e,bp)}" disabled title="Ergibt sich aus Text und Breite"></label>`:F('Höhe','g.h',masz(g,'h'),'text','inputmode="decimal" title="px, vh oder %, z. B. 100vh"')}</div><p class="tip">Größen auch in vw, vh oder %, zum Beispiel 100vw und 100vh. Breite und Höhe ändern sich um die Mitte.${g.hu==='vh'||g.wu==='vh'?` Im Editor ist 100vh = ${VH[bp]} px${bp==='d'&&!PIN()?' (einstellbar unten in der Timeline bei „100vh =“)':''}. Höhe in vh schiebt alles darunter mit.`:''}</p></div><div class="sec"><h3>Stil</h3>`;
   if(fnt)h+=`<div class="r2">${F('Schriftgröße','g.fs',g.fs,'number','min="6"')}${S('Stärke','st.fw',st.fw,[[400,'Normal'],[500,'Medium'],[600,'Halbfett'],[700,'Fett'],[800,'Extrafett']])}</div>${S('Schrift','st.ff',st.ff,Object.entries(FONTS).map(([k,v])=>[k,v[0]]))}`;
   if(isText(e))h+=`<div class="seg" role="group" aria-label="Ausrichtung">${[['left','Links'],['center','Mitte'],['right','Rechts']].map(([v,t])=>`<button data-al="${v}" aria-pressed="${st.al===v}">${t}</button>`).join('')}</div>`;
   h+=`<div class="r2">${fnt?F('Textfarbe','st.color',st.color,'color'):''}${e.type!=='img'&&e.type!=='vid'?F(isText(e)?'Hintergrund':'Farbe','st.bg',st.bg||'#ffffff','color'):''}${!isText(e)?F('Eckenradius','st.rad',st.rad,'number','min="0"'):''}${F('Drehung °','st.rot',st.rot||0,'number','step="1" min="-180" max="180"')}${F('Deckkraft %','st.op',Math.round((st.op??1)*100),'number','min="0" max="100" step="5"')}</div>`;
@@ -1446,9 +1462,9 @@ function setKey(k,t){
   if(!e)return;
   /* ZUS-59: Keyframes sind Versatz zur Grundposition und wandern mit. Breite und Höhe ändern sich um die Mitte (ZUS-60) */
   if(a==='g'){if(bp==='m')e.mAuto=false;const g=e[bp];
-    if(b==='w'||b==='h'){const m=/^\s*(\d+(?:[.,]\d+)?)\s*(px|vw|vh|%)?\s*$/i.exec(String(t.value));if(!m)return;const n=parseFloat(m[1].replace(',','.')),u=(m[2]||'px').toLowerCase(),alt=b==='h'?hOf(e,bp):g.w;
+    if(b==='w'||b==='h'){const m=/^\s*(\d+(?:[.,]\d+)?)\s*(px|vw|vh|%)?\s*$/i.exec(String(t.value));if(!m)return;const n=parseFloat(m[1].replace(',','.')),u=(m[2]||'px').toLowerCase(),alt=b==='h'?hOf(e,bp):g.w;const warVh=g.hu==='vh',y0=g.y;
       if(u==='px'){g[b]=Math.max(8,n);delete g[b+'u'];delete g[b+'v']}else{g[b+'u']=u;g[b+'v']=n;einh(e,bp)}
-      const neu=b==='h'?hOf(e,bp):g.w;if(b==='w')g.x=u!=='px'&&u!=='vh'&&n>=100?0:Math.round(g.x-(neu-alt)/2);else g.y=Math.round(g.y-(neu-alt)/2);if(bp==='d')mcache.clear()}
+      const neu=b==='h'?hOf(e,bp):g.w;if(b==='w')g.x=u!=='px'&&u!=='vh'&&n>=100?0:Math.round(g.x-(neu-alt)/2);else if(!PIN()&&!isText(e)&&(u==='vh'||warVh)){g.y=y0;vhSchub(bp,y0+alt,neu-alt,e)}else g.y=Math.round(g.y-(neu-alt)/2);if(bp==='d')mcache.clear()}
     else g[b]=b==='fs'?Math.max(6,v):v;if(b==='fs'&&bp==='d')mcache.clear();return}
   if(a==='st'){if(b==='fx'||b==='fy'){e.st.fx=e.st.fx??50;e.st.fy=e.st.fy??50;e.st[b]=clamp(Math.round(v),0,100);return}if(b==='iz'){if(v>100)e.st.iz=clamp(v,100,1000);else delete e.st.iz;return}if(b==='ovo'){e.st.ovo=clamp(v,0,100);return}
     if(b==='op'){e.st.op=clamp(v/100,0,1);if(e.st.op>=1)delete e.st.op;return}e.st[b]=b==='rot'?wrapDeg(+v):b==='fw'||b==='rad'?+v:v;return}
@@ -1563,12 +1579,20 @@ stage.addEventListener('pointerdown',ev=>{
 let lineal=(()=>{try{return localStorage.getItem('scrollplaner-lineal')==='1'}catch(_){return false}})();
 const hlOf=()=>{doc.hl=doc.hl||{};return doc.hl[bp]=doc.hl[bp]||{x:[],y:[]}};
 function linealUm(){lineal=!lineal;try{localStorage.setItem('scrollplaner-lineal',lineal?'1':'0')}catch(_){}flash(lineal?'Lineal an. Hilfslinien aus dem Lineal auf die Fläche ziehen.':'Lineal aus.');renderCanvas()}
-function linealMalen(){let lo=$('#linO'),ll=$('#linL');
-  if(!lineal||FLOW()){if(lo)lo.remove();if(ll)ll.remove();return}
-  if(!lo){lo=Object.assign(document.createElement('div'),{id:'linO',className:'lin lo',title:'Lineal: nach unten ziehen für eine Hilfslinie'});ll=Object.assign(document.createElement('div'),{id:'linL',className:'lin ll',title:'Lineal: nach rechts ziehen für eine Hilfslinie'});sizer.append(lo,ll)}
-  const w=W[bp],h=HH(bp),st=[10,20,50,100,200,500,1000].find(n=>n*z>=60)||1000,mi=st/5;
-  const sk=(len,horiz)=>{let o='';for(let v=0;v<=len;v+=mi){const p=r3(v*z),gross=v%st===0;o+=horiz?`<b style="left:${p}px;height:${gross?10:5}px"></b>${gross?`<span style="left:${p+3}px">${v}</span>`:''}`:`<b style="top:${p}px;width:${gross?10:5}px"></b>${gross?`<span style="top:${p+3}px">${v}</span>`:''}`}return o};
-  lo.style.width=w*z+'px';ll.style.height=h*z+'px';lo.innerHTML=sk(w,true);ll.innerHTML=sk(h,false)}
+function linealMalen(){const R=$('#linR');
+  if(!lineal||FLOW()||!R){if(R){R.hidden=true;R.replaceChildren()}return}
+  let lo=$('#linO'),ll=$('#linL');R.hidden=false;
+  if(!lo){lo=Object.assign(document.createElement('div'),{id:'linO',className:'lin lo',title:'Lineal: nach unten ziehen für eine Hilfslinie'});ll=Object.assign(document.createElement('div'),{id:'linL',className:'lin ll',title:'Lineal: nach rechts ziehen für eine Hilfslinie'});R.replaceChildren(Object.assign(document.createElement('div'),{className:'lin le'}),lo,ll)}
+  /* Nullpunkt = linke obere Ecke der Fläche, gemessen ab dem Rand der Ansicht; sichtbar ist nur, was in der Ansicht liegt */
+  const sr=stage.getBoundingClientRect(),cr=canvas.getBoundingClientRect(),bw=stage.clientWidth,bh=stage.clientHeight,ox=cr.left-sr.left,oy=cr.top-sr.top;
+  const st=[10,20,50,100,200,500,1000].find(n=>n*z>=60)||1000,mi=st/5;
+  const sk=(o,len,horiz)=>{let h='';const v0=Math.ceil((22-o)/z/mi)*mi,v1=(len-o)/z;for(let v=v0;v<=v1&&h.length<40000;v+=mi){const p=r3(o+v*z-22),gross=v%st===0;h+=horiz?`<b style="left:${p}px;height:${gross?10:5}px"></b>${gross?`<span style="left:${p+3}px">${v}</span>`:''}`:`<b style="top:${p}px;width:${gross?10:5}px"></b>${gross?`<span style="top:${p+3}px">${v}</span>`:''}`}return h};
+  lo.style.width=Math.max(0,bw-22)+'px';ll.style.height=Math.max(0,bh-22)+'px';lo.innerHTML=sk(ox,bw,true);
+  /* Bildschirm-Rahmen (100vh) als Band im linken Lineal */
+  const vf=vpfLinien(),band=vf.length?`<i class="lvh" style="top:${r3(oy+vf[0]*z-22)}px;height:${r3((vf[2]-vf[0])*z)}px" title="Bildschirm: 100vh = ${VH[bp]} px"></i>`:'';
+  ll.innerHTML=band+sk(oy,bh,false)}
+let linRaf=0;stage.addEventListener('scroll',()=>{if(lineal&&!linRaf)linRaf=requestAnimationFrame(()=>{linRaf=0;linealMalen()})},{passive:true});
+if(window.ResizeObserver)new ResizeObserver(()=>{if(lineal)linealMalen()}).observe(stage);
 /* Ziehen aus dem Lineal oder an einer Hilfslinie; zurück ins Lineal (oder aus der Fläche) löscht sie */
 /* ZUS-61: Hilfslinien rasten an Kanten und Mitten der Elemente, der Fläche und des Bildschirm-Rahmens ein (Alt: frei).
    Während des Ziehens gilt ein Mauszeiger für alles, damit er nicht zwischen Linie und Fläche flackert */
@@ -1581,7 +1605,8 @@ function hlZiehen(ev,ach,i){ev.preventDefault();ev.stopPropagation();const q=hlO
   const up=e2=>{document.body.classList.remove('hlzieht');removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);const r=canvas.getBoundingClientRect(),v=q[ach][i],max=ach==='x'?W[bp]:HH(bp),lin=e2.target&&e2.target.closest&&e2.target.closest('.lin');
     if(lin||v<0||v>max)q[ach].splice(i,1);renderCanvas()};
   mv(ev);addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
-sizer.addEventListener('pointerdown',ev=>{const l=ev.target.closest('.lin');if(l)return hlZiehen(ev,l.id==='linO'?'y':'x',null);const h=ev.target.closest('.hl');if(h)hlZiehen(ev,h.dataset.hl,+h.dataset.i)},true);
+$('#linR').addEventListener('pointerdown',ev=>{const l=ev.target.closest('.lo,.ll');if(l)hlZiehen(ev,l.id==='linO'?'y':'x',null)});
+sizer.addEventListener('pointerdown',ev=>{const h=ev.target.closest('.hl');if(h)hlZiehen(ev,h.dataset.hl,+h.dataset.i)},true);
 /* sichtbare Lage eines Elements am Abspielkopf (Grundposition plus Animation) */
 function sichtBox(o){const g=o[bp],hh=hOf(o,bp),v=animAt(o),sc=v?v.s:1;return{x:g.x+(v?v.x:0)+g.w*(1-sc)/2,y:g.y+(v?v.y:0)+hh*(1-sc)/2,w:g.w*sc,h:hh*sc}}
 /* Oberkante, Mitte, Unterkante des Bildschirm-Rahmens am Abspielkopf (ZUS-61) */
@@ -1893,7 +1918,7 @@ $('#docName').addEventListener('change',ev=>{doc.name=ev.target.value.trim()||'S
 $('#showAnim').addEventListener('change',renderCanvas);
 $('#kfAdd').onclick=addKF;
 $('#pIn').addEventListener('change',ev=>{const v=parseFloat(ev.target.value);if(Number.isFinite(v))setP(v/SP(bp));ev.target.value=px(P)});
-$('#vhIn').addEventListener('change',ev=>{const v=Math.round(parseFloat(ev.target.value));if(!Number.isFinite(v)||v<300||v>3000){ev.target.value=VH.d;return flash('Bildschirmhöhe zwischen 300 und 3000 px eingeben.')}vhSetzen(v);commit();renderAll();flash(`Bildschirmhöhe ${v} px: Rahmen, 100vh-Marken und vh-Größen richten sich danach. Keyframes bleiben an ihrer px-Stelle.`)});
+$('#vhIn').addEventListener('change',ev=>{const v=Math.round(parseFloat(ev.target.value));if(!Number.isFinite(v)||v<300||v>3000){ev.target.value=VH.d;return flash('100vh muss zwischen 300 und 3000 px liegen. Bitte einen Wert in diesem Bereich eingeben.')}vhSetzen(v);commit();renderAll();flash(`100vh = ${v} px: Rahmen, 100vh-Marken und vh-Größen richten sich danach, Elemente darunter rutschen mit. Keyframes bleiben an ihrer px-Stelle.`)});
 $('#preset').innerHTML+=Object.entries(PRESETS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
 $('#preset').addEventListener('change',ev=>{const k=ev.target.value;ev.target.value='';const e=sel&&byId(sel);if(!k)return;if(!e)return flash('Erst ein Element auswählen.');selIds().forEach(id=>{const o=byId(id);if(o&&o!==e)applyPreset(o,k)});applyPreset(e,k);selK=e.kf[0];commit();renderAll()});
 function flash(t){$('#note').textContent=t}
@@ -2343,11 +2368,13 @@ function addFlow(){syncScene();const d=neuBloecke('Blöcke '+(scenes.length+1));
 /* ---------- Export ---------- */
 const U=n=>`calc(var(--u)*${r3(n)})`;
 function buildCSS(){
-  guess();const S='.pl-s'+doc.id,I='!important';
-  let c=`${S}{position:relative;--u:1px;--ox:0px;height:${U(doc.h)};background:${doc.bg};overflow:clip;padding:0${I};margin-block:0${I};max-width:none${I}}
+  guess();const S='.pl-s'+doc.id,I='!important',kd=vhKS('d'),km=vhKS('m');
+  /* vh-Elemente schieben: --vhd = Unterschied zwischen 1vh und der angenommenen Bildschirmhöhe/100 (Desktop und Handy getrennt) */
+  let c=`${S}{position:relative;--u:1px;--ox:0px;${kd||km?`--vhd:calc(1vh - var(--u)*${r3(VH.d/100)});`:''}height:${kd?`calc(var(--u)*${r3(doc.h)} + var(--vhd)*${kd})`:U(doc.h)};background:${doc.bg};overflow:clip;padding:0${I};margin-block:0${I};max-width:none${I}}
 ${S} .pl-el{position:absolute${I};margin:0${I};max-width:none${I};box-sizing:border-box${I};padding:0${I};transform-origin:50% 50%}
 ${S} .wp-block-buttons{display:contents${I}}
-`+(PIN()?`${S}{--oy:0px}
+`+(kd||km?`${S}.pl-m{--vhd:calc(1vh - var(--u)*${r3(VH.m/100)})}
+`:'')+(PIN()?`${S}{--oy:0px}
 ${S} .pl-buehne{position:sticky${I};top:0;height:100vh;height:100svh;overflow:clip${I};margin:0${I};padding:0${I};max-width:none${I}}
 `:'')+`${S} img:not(.pl-wp img),${S} video:not(.pl-wp video){width:100%${I};height:100%${I};object-fit:cover;display:block;margin:0${I};max-width:none${I}}
 `;
@@ -2357,7 +2384,7 @@ ${S} .pl-buehne{position:sticky${I};top:0;height:100vh;height:100svh;overflow:cl
     /* ZUS-63: vw, vh und % stehen als echte Einheit im CSS (vh zusätzlich als svh für Handys mit Adressleiste) */
     const wd=full?'100%':g.wu==='vw'?`${r3(g.wv)}vw`:g.wu==='%'?`${r3(g.wv)}%`:an==='s'?`calc(100%*${q(g.w)})`:U(g.w);
     const hd=g.hu==='vh'?`${r3(g.hv)}vh${I};height:${r3(g.hv)}svh`:g.hu==='vw'?`${r3(g.hv)}vw`:g.hu==='%'?`${r3(g.hv)}%`:U(g.h);
-    return `left:${L}${I};top:${PIN()?`calc(var(--oy) + var(--u)*${g.y})`:U(g.y)}${I};width:${wd}${I};`+(isText(e)?'height:auto'+I+';':`height:${hd}${I};`)};
+    return `left:${L}${I};top:${PIN()?`calc(var(--oy) + var(--u)*${g.y})`:vhK(e,b)?`calc(var(--u)*${g.y} + var(--vhd)*${vhK(e,b)})`:U(g.y)}${I};width:${wd}${I};`+(isText(e)?'height:auto'+I+';':`height:${hd}${I};`)};
   doc.els.forEach((e,i)=>{
     const s=`${S} .pl-e${e.id}`,st=e.st,ff=FONTS[st.ff][1];
     let base=geo(e,'d')+`z-index:${i+1};`+(st.rot?`rotate:${st.rot}deg;`:'')+(st.op!=null&&st.op<1?`opacity:${r3(st.op)};`:''),inner='';
@@ -2381,7 +2408,7 @@ function pack(){
   /* ZUS-67: Kette der animierten Gruppen von innen nach außen (eine Gruppe als Text, mehrere als Liste) */
   doc.els.forEach(e=>{const gl=e.grp?grpKette(e.grp).filter(id=>g[id]):[],ga=gl.length?(gl.length===1?gl[0]:gl):null,vk=vidAuto(e,'d');if(e.kf.length||(e.kfm&&e.kfm.length)||ga||vk)a[e.id]={d:e.kf.map(k=>({...k})),m:kfsFor(e,'m'),...(vk?{vk:{d:vk,m:vidAuto(e,'m')}}:{}),...(e.snap?{sn:1}:{}),...(e.ag&&agMit(e.ag).length>1?{ag:e.ag}:{}),...(e.once?{on:1}:{}),...(e.st.op!=null&&e.st.op<1?{op:r3(e.st.op)}:{}),...(ga?{g:ga,c:{d:elMitte(e,'d'),m:elMitte(e,'m')}}:{})}});
   const slim=JSON.parse(JSON.stringify(doc));slim.els.forEach(e=>{delete e.src;delete e.text;delete e.raw});
-  return{v:1,ns:1,bp:BP,...(PIN()?{pin:1}:{}),...(doc.sn?{sn:1}:{}),...(doc.on?{on:1}:{}),...(doc.du>0?{du:doc.du}:{}),...(Object.keys(g).length?{g}:{}),...agPack(),d:{w:W.d,h:doc.h,vh:VH.d},m:{w:W.m,h:doc.mh,vh:VH.m},a,doc:slim};
+  return{v:1,ns:1,bp:BP,...(PIN()?{pin:1}:{}),...(doc.sn?{sn:1}:{}),...(doc.on?{on:1}:{}),...(doc.du>0?{du:doc.du}:{}),...(Object.keys(g).length?{g}:{}),...agPack(),d:{w:W.d,h:doc.h,vh:VH.d,...(vhKS('d')?{k:vhKS('d')}:{})},m:{w:W.m,h:doc.mh,vh:VH.m,...(vhKS('m')?{k:vhKS('m')}:{})},a,doc:slim};
 }
 /* Block-Attribute wie serializeAttributes() in WordPress kodieren (sonst zerbricht „--“ den Kommentar) */
 const attrJSON=at=>JSON.stringify(at).replace(/--/g,'\\u002d\\u002d').replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026').replace(/\\"/g,'\\u0022');

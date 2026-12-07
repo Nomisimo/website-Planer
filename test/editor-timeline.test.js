@@ -27,7 +27,7 @@ test('FA-30 Timeline mit Lineal 0–100 %, Spur je Element, Abspielkopf per Klic
   assert.strictEqual(await page.locator('#tlg .tt').count(), 2);
   await anStelle('#tlg .ruler', 0.5);
   assert.ok(Math.abs((await P()) - 0.5) < 0.01);
-  assert.strictEqual(await page.textContent('.vpf'), `Bildschirm bei ${Math.round((await P()) * sp)} px Scroll`);
+  assert.strictEqual(await page.textContent('.vpf'), `Bildschirm (100vh = 800 px) bei ${Math.round((await P()) * sp)} px Scroll`);
   assert.strictEqual(await page.textContent('#pOut'), `Scroll ${Math.round((await P()) * sp)} px`);
   // Ziehen auf dem Lineal (oder mit Alt auf einer Spur, ZUS-31); Klick auf eine Spur setzt den Abspielkopf
   const t = await page.locator(`#tlg .tt[data-id="${a.id}"]`).boundingBox();

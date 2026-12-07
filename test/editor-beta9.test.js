@@ -47,11 +47,12 @@ test('ZUS-60 Breite und Höhe rechts ändern sich um die Mitte', async () => {
   assert.deepStrictEqual([e.d.x, e.d.y, e.d.w, e.d.h], [150, 125, 100, 50]);
 });
 
-test('ZUS-61 Lineal klebt per CSS, Beschriftung des Rahmens liegt oben im Rahmen, Hilfslinie rastet an Elementen und an der Bildschirm-Mitte ein, Mauszeiger nur beim Ziehen', async () => {
+test('ZUS-61 Lineal steht fest am Rand der Ansicht, Beschriftung des Rahmens liegt oben im Rahmen, Hilfslinie rastet an Elementen und an der Bildschirm-Mitte ein, Mauszeiger nur beim Ziehen', async () => {
   await page.evaluate(() => localStorage.setItem('scrollplaner-lineal', '1'));
   await page.reload(); await page.waitForFunction(() => window.__sp && document.querySelector('#linO')); await leer(page);
-  assert.strictEqual(await page.locator('#linO').evaluate((n) => getComputedStyle(n).position), 'sticky');
-  assert.strictEqual(await page.locator('#linL').evaluate((n) => getComputedStyle(n).position), 'sticky');
+  // nicht in der scrollenden Fläche, sondern über ihr am Rand der Ansicht (Momo nach Beta 10)
+  assert.ok(!(await page.locator('#stage #linO').count()) && await page.locator('#linR #linO').count());
+  assert.strictEqual(await page.locator('#linL').evaluate((n) => getComputedStyle(n).position), 'absolute');
   await S(() => window.__sp.setP(0));
   assert.strictEqual(await page.locator('.vpf span.in').count(), 1, 'Beschriftung im Rahmen bei 0 px');
   const a = await box(303, 500, 200, 100);

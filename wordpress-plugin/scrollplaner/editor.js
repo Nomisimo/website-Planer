@@ -56,7 +56,8 @@
 		node.classList.toggle( 'pl-m', mode === 'm' );
 		node.style.setProperty( '--u', u + 'px' );
 		node.style.setProperty( '--ox', Math.max( 0, ( w - L.w * u ) / 2 ) + 'px' );
-		node.style.height = L.h * u + 'px';
+		// Elemente mit Höhe in vh schieben alles darunter mit: Szene wächst um k × --vhd (wie laufzeit.js).
+		node.style.height = L.k ? 'calc(' + L.h * u + 'px + var(--vhd)*' + L.k + ')' : L.h * u + 'px';
 	}
 
 	// Animation in Schritten ansehen (ZUS-28): Zustand an jedem Keyframe-Zeitpunkt, damit übereinanderliegende Elemente erreichbar sind.
