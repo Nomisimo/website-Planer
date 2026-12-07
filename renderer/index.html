@@ -109,6 +109,7 @@ body.hlzieht,body.hlzieht *{cursor:var(--hlc)!important;user-select:none}
 .tip{font-size:13px;color:var(--mute);margin:0}
 h3.sub{font-size:14px;font-weight:600;margin:20px 0 4px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
+/* ZUS-80 */.kpx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpz{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:end}.kpz input[type=color]{width:100%;min-height:36px;padding:2px}.kpdazu{display:grid;gap:8px}.kpdazu>button{justify-self:start}
 .chips button{min-height:30px;font-variant-numeric:tabular-nums}
 .chips button.on{background:var(--key);border-color:var(--key);color:#fff}
 .tl{grid-area:tl;border-top:1px solid var(--line);display:grid;grid-template-rows:auto minmax(0,1fr)}
@@ -603,7 +604,13 @@ function plInterp(ks,p){
       /* ZUS-43: eigene Kurve (kubische Bézierkurve wie in CSS, x per Halbierung gelöst); 3 = Halten bis zum nächsten Keyframe */
       if(c&&c.length==4){var l=0,h=1,m=f,j,bz=function(t,p1,p2){var r=1-t;return 3*r*r*t*p1+3*r*t*t*p2+t*t*t};for(j=0;24>j;j++){m=(l+h)/2;if(bz(m,c[0],c[2])>f)h=m;else l=m}f=f>=1?1:bz(m,c[1],c[3])}
       else f=a.e==1?f*f*(3-2*f):a.e==2?1-(1-f)*(1-f):a.e==3?(f>=1?1:0):f;
-      return{o:a.o+(b.o-a.o)*f,x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,s:a.s+(b.s-a.s)*f,r:a.r+(b.r-a.r)*f,v:a.v!=null&&b.v!=null?a.v+(b.v-a.v)*f:(a.v!=null?a.v:b.v),d:a.d!=null&&b.d!=null?a.d+(b.d-a.d)*f:(a.d!=null?a.d:b.d),z:a.z!=null&&b.z!=null?a.z+(b.z-a.z)*f:(a.z!=null?a.z:b.z)}}}
+      var w={o:a.o+(b.o-a.o)*f,x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,s:a.s+(b.s-a.s)*f,r:a.r+(b.r-a.r)*f},q,A,B,
+        /* Zusatzwerte (Videozeit, Pfad, Zoom; ZUS-80: Ecken, Unschärfe, Helligkeit, Sättigung, Zeichenabstand, Farben): fehlt einer Seite der Wert, gilt der andere */
+        K=['v','d','z','rd','bl','hl','sa','ls','fc','tc'],hx=function(s,n){return parseInt(s.substr(1+n*2,2),16)};
+      for(j=0;K.length>j;j++){q=K[j];A=a[q];B=b[q];
+        if(A!=null&&B!=null){if(typeof A=='string'){var o3=[],n3;for(n3=0;3>n3;n3++)o3.push(Math.max(0,Math.min(255,Math.round(hx(A,n3)+(hx(B,n3)-hx(A,n3))*f))));w[q]='rgb('+o3.join(',')+')'}else w[q]=A+(B-A)*f}
+        else if(A!=null)w[q]=A;else if(B!=null)w[q]=B}
+      return w}}
   return ks[ks.length-1];
 }
 /* Video per Scroll: immer nur ein Sprung gleichzeitig, danach gleich zum neuesten Ziel. Sonst stauen sich Sprünge
@@ -613,6 +620,15 @@ function plSeek(vd){
   if(vd._busy||vd._ziel==null||Math.abs(vd.currentTime-vd._ziel)>.04==false)return;
   vd._busy=1;clearTimeout(vd._to);vd._to=setTimeout(function(){vd._busy=0},400);
   try{if(!vd.paused)vd.pause();vd.currentTime=vd._ziel}catch(e){vd._busy=0}
+}
+/* ZUS-80: weitere Eigenschaften aus den Keyframes auf ein Element legen (Farben, Ecken, Filter, Zeichenabstand).
+   u = Pixel je Design-px, v leer = alles Gesetzte zurücknehmen. Inline mit !important, damit Theme- und Block-CSS nicht gewinnen. */
+function plFx(n,v,u){
+  var t=n.querySelector('.wp-block-button__link,.bt')||n,m=n.querySelector('img,video,.wp-block-button__link,.bt'),f='',L,i,x;v=v||{};
+  if(v.bl!=null)f+='blur('+Math.max(0,v.bl)*u+'px) ';if(v.hl!=null)f+='brightness('+Math.max(0,v.hl)+'%) ';if(v.sa!=null)f+='saturate('+Math.max(0,v.sa)+'%)';
+  L=[[n,'filter',f||null],[t,'background-color',v.fc],[t,'color',v.tc],[t,'letter-spacing',v.ls!=null?v.ls*u+'px':null],[n,'border-radius',v.rd!=null?Math.max(0,v.rd)*u+'px':null]];
+  if(m)L.push([m,'border-radius',L[4][2]]);
+  for(i=0;L.length>i;i++){x=L[i];if(x[2]!=null){x[0].style.setProperty(x[1],x[2],'important');x[0]['_fx'+x[1]]=1}else if(x[0]['_fx'+x[1]]){x[0].style.removeProperty(x[1]);x[0]['_fx'+x[1]]=0}}
 }
 function plRun(sc,scroller){
   var D=JSON.parse(sc.querySelector('.pl-data').textContent),A=D.a,mode='d',u=1,raf=0,els={},Q={},M={},T0=0,PL=-1,VS=0;
@@ -652,15 +668,16 @@ function plRun(sc,scroller){
       if(AG)sn=1;
       var q=ziel(k,AG||ks,sn,a.on||D.on),v=plInterp(ks,q),n=els[k],GL=a.g&&D.g?(typeof a.g=='string'?[a.g]:a.g):[],gi,gv,hatG=false;
       for(gi=0;GL.length>gi;gi++){if(gWert(GL[gi]))hatG=true}
-      if(!v&&!hatG){n.style.opacity=a.op!=null?a.op:'';n.style.transform='';vz(n,a,null,p);continue}
+      if(!v&&!hatG){n.style.opacity=a.op!=null?a.op:'';n.style.transform='';plFx(n,null,u);vz(n,a,null,p);continue}
       /* ZUS-27: Gruppen-Animation um die Gruppenmitte, die eigene Animation des Elements kommt dazu; ZUS-67: von innen nach außen */
       if(!v)v={o:1,x:0,y:0,s:1,r:0};
       for(gi=0;GL.length>gi;gi++){gv=gWert(GL[gi]);if(!gv)continue;var ce=a.c[mode],cg=D.g[GL[gi]].c[mode],gx=ce[0]+v.x-cg[0],gy=ce[1]+v.y-cg[1],gw=gv.r*Math.PI/180,gc=Math.cos(gw)*gv.s,gs=Math.sin(gw)*gv.s;
-        v={o:v.o*gv.o,x:cg[0]+gv.x+gc*gx-gs*gy-ce[0],y:cg[1]+gv.y+gs*gx+gc*gy-ce[1],s:v.s*gv.s,r:v.r+gv.r,v:v.v,d:v.d,z:v.z}}
+        var nv={o:v.o*gv.o,x:cg[0]+gv.x+gc*gx-gs*gy-ce[0],y:cg[1]+gv.y+gs*gx+gc*gy-ce[1],s:v.s*gv.s,r:v.r+gv.r},q2;for(q2 in v){if(!(q2 in nv))nv[q2]=v[q2]}v=nv}
       /* ZUS-20: angeheftet von Keyframe i bis i+1 = mit dem Scroll mitlaufen, danach normal weiter */
       if(!bu)for(i=0;ks.length-1>i;i++){if(ks[i].pin&&p>ks[i].t)o+=Math.min(p,ks[i+1].t)-ks[i].t}
       n.style.opacity=a.op!=null?v.o*a.op:v.o;n.style.transform='translate('+(v.x*u)+'px,'+(v.y*u+o*span)+'px) scale('+v.s+') rotate('+v.r+'deg)';
       /* ZUS-50: Pfad zeichnen (0 bis 1) */
+      plFx(n,v,u);
       if(v.d!=null)n.style.setProperty('--pd',v.d);
       /* ZUS-72: Bildzoom im Rahmen zum Fokuspunkt */
       if(v.z!=null)n.style.setProperty('--pz',v.z);
@@ -931,6 +948,27 @@ const shift=e=>bp==='m'&&!e.kfm?zug(e):Z0;
 const kfF=e=>bp==='m'&&!(e&&e.kfm)?.6:1;
 /* Eigene Handy-Keyframes (Häkchen je Element): e.kfm, t als Anteil der Mobil-Strecke, x/y direkt. Ohne kfm rechnet die App sie aus Desktop */
 const kfL=e=>bp==='m'&&e.kfm?e.kfm:e.kf;
+/* ZUS-80: weitere Eigenschaften im Keyframe. Sichtbar nur, was über „+ Eigenschaft“ dazugeholt wurde (e.kp) oder schon Werte hat.
+   f: Faktor Anzeige → gespeichert, fuell: beim Hinzufügen alle Keyframes mit dem jetzigen Wert füllen (Pfad und Zoom bleiben „aus“, bis ein Wert steht) */
+const farbHex=(c,f)=>{c=String(c||'').trim().toLowerCase();if(/^#[0-9a-f]{6}$/.test(c))return c;if(/^#[0-9a-f]{3}$/.test(c))return '#'+[...c.slice(1)].map(x=>x+x).join('');const m=/^rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c);return m?'#'+m.slice(1,4).map(x=>(+x).toString(16).padStart(2,'0')).join(''):f};
+const KP=[
+  {k:'fc',l:'Flächenfarbe',farbe:1,ok:e=>e.type==='box'||e.type==='btn'||isText(e),b:e=>farbHex(e.st.bg,e.type==='btn'?'#333333':'#ffffff')},
+  {k:'tc',l:'Textfarbe',farbe:1,ok:e=>isText(e)||e.type==='btn',b:e=>farbHex(e.st.color,'#222222')},
+  {k:'rd',l:'Ecken px',min:0,max:2000,ok:e=>['box','img','vid','btn'].includes(e.type)&&!zg(e),b:e=>e.st.rad||0},
+  {k:'ls',l:'Zeichenabstand px',min:-50,max:200,step:.5,ok:e=>isText(e)||e.type==='btn',b:()=>0},
+  {k:'bl',l:'Unschärfe px',min:0,max:200,ok:()=>true,b:()=>0},
+  {k:'hl',l:'Helligkeit %',min:0,max:500,step:5,ok:()=>true,b:()=>100},
+  {k:'sa',l:'Sättigung %',min:0,max:500,step:5,ok:()=>true,b:()=>100},
+  {k:'z',l:'Bildzoom %',f:100,min:100,max:1000,step:5,ok:e=>e.type==='img'&&!!e.src&&!svgSrc(e),aus:1},
+  {k:'d',l:'Pfad zeichnen %',f:100,min:0,max:100,step:5,ok:e=>svgSrc(e),aus:1}];
+const KPK=KP.map(p=>p.k);
+/* Werte aus Dateien prüfen (Farben nur #rrggbb, Zahlen begrenzt); Pfad und Zoom prüft kfOk selbst */
+const kpOk=k=>{const o={};KP.forEach(p=>{if(p.aus||k[p.k]==null)return;const v=k[p.k];if(p.farbe){const h=farbHex(v,null);if(h)o[p.k]=h}else if(Number.isFinite(+v)&&v!=='')o[p.k]=clamp(+v,p.min,p.max)});return o};
+/* sichtbare Zusatz-Eigenschaften eines Elements: dazugeholt oder schon mit Werten */
+const kpSicht=e=>KP.filter(p=>p.ok(e)&&((e.kp||[]).includes(p.k)||[...e.kf,...(e.kfm||[])].some(k=>k[p.k]!=null)));
+function kpDazu(e,key){const p=KP.find(x=>x.k===key);if(!p||!p.ok(e))return;e.kp=[...new Set([...(e.kp||[]),key])];
+  if(!p.aus){const w=p.b(e);[...e.kf,...(e.kfm||[])].forEach(k=>{if(k[key]==null)k[key]=w})}}
+function kpWeg(e,key){if(e.kp){e.kp=e.kp.filter(x=>x!==key);if(!e.kp.length)delete e.kp}[...e.kf,...(e.kfm||[])].forEach(k=>delete k[key])}
 const kfWeg=(e,k)=>{const l=kfL(e),i=l.indexOf(k);if(i>=0)l.splice(i,1)};
 function kfDirekt(e,k){const g=e[bp],hh=hOf(e,bp),f=kfF(e),s=k.s;return{x:Math.round(g.x+Math.round(k.x*f)+g.w*(1-s)/2),y:Math.round(g.y+Math.round(k.y*f)+hh*(1-s)/2),w:Math.round(g.w*s),h:Math.round(hh*s),r:Math.round(((e.st.rot||0)+k.r)*10)/10,o:Math.round(k.o*100)}}
 function kfDirektSetzen(e,k,b,v){const g=e[bp],hh=hOf(e,bp),f=kfF(e),d=kfDirekt(e,k);
@@ -1029,6 +1067,8 @@ function renderCanvas(){
   canvas.innerHTML=doc.els.map(elHTML).join('')+overlayHTML();linealMalen();
   canvas.querySelectorAll('.vslot').forEach(sl=>{const e=byId(sl.dataset.v),v=vidNode(e);sl.replaceWith(v);vidZeit(e,v)});
   canvas.querySelectorAll('.wslot').forEach(sl=>sl.replaceWith(wpNode(byId(sl.dataset.w))));
+  /* ZUS-80: weitere Eigenschaften (Farben, Ecken, Filter) wie auf der Website */
+  canvas.querySelectorAll('.el').forEach((n,i)=>{const e=doc.els[i];if(e&&e.id===n.dataset.id)plFx(n,animAt(e),1)});
   canvas.querySelectorAll('img').forEach(im=>im.onerror=()=>{im.replaceWith(Object.assign(document.createElement('span'),{className:'noimg',textContent:'Bild aus WordPress: wird erst auf der Website angezeigt'}))});
 }
 /* Auswahlrahmen, Bildschirm-Rahmen, Hilfslinien: alles, was über den Elementen liegt */
@@ -1064,6 +1104,7 @@ function bewege(){
   for(let i=0;i<doc.els.length;i++){const e=doc.els[i],n=ns[i];if(n.dataset.id!==e.id)return renderCanvas();
     const v=animAt(e),op=e.st.op??1;if(v){n.style.opacity=r3(v.o*op);n.style.transform=`translate(${r3(v.x)}px,${r3(v.y)}px) scale(${r3(v.s)}) rotate(${r3(v.r)}deg)`}else{n.style.opacity=op<1?r3(op):'';n.style.transform=''}
     n.classList.toggle('unsicht',!!v&&v.o<.05);
+    plFx(n,v,1);
     if(zg(e)){const d=zgWert(e);if(d!=null)n.style.setProperty('--pd',r3(d));else n.style.removeProperty('--pd')}
     if(e.type==='vid'&&e.src){const vd=n.querySelector('video');if(vd)vidZeit(e,vd)}
     if(e.type==='img'&&!zg(e)){const im=n.querySelector('img');if(im)im.style.cssText=bildStil(e,v)}}
@@ -1128,12 +1169,14 @@ function phPos(){const ph=$('#ph');if(ph)ph.style.left=`calc(180px + 8px + ${P} 
   const pi=$('#pIn'),vi=$('#vhIn');pi.closest('.pin').hidden=FLOW();vi.closest('.pin').hidden=FLOW()||bp==='m'||PIN();if(document.activeElement!==pi){pi.value=px(P);pi.max=SP(bp)}$('#pMob').textContent=bp==='m'?' (Mobil)':'';if(document.activeElement!==vi)vi.value=VH.d}
 const label=e=>e.type==='wp'?wpTitel(e):e.type==='img'||e.type==='vid'?(e.alt||TYPES[e.type]):e.type==='box'?'Fläche '+(e.st.bg||''):(e.text||TYPES[e.type]).split('\n')[0].slice(0,40);
 /* ZUS-59: gewählter Keyframe gilt nur, solange der Abspielkopf auf ihm steht */
+/* ZUS-81: steht der Abspielkopf genau auf einem Keyframe des gewählten Elements, ist dieser Keyframe gewählt */
+function kfAuto(){if(playing||selK||FLOW()||isMulti()||kfMulti().length||!sel)return;const e=byId(sel);if(!e)return;const k=kfAnP(e,false);if(k){selK=k;tlg.querySelectorAll(`.kf[data-id="${e.id}"]`).forEach(n=>n.classList.toggle('on',kfL(e)[+n.dataset.i]===k));return true}}
 const kfAmKopf=e=>!!(e&&selK&&sel===e.id&&kfL(e).includes(selK)&&Math.abs(zuM(shift(e),selK.t)-P)<.006);
 function setP(p){P=clamp(p,0,1);
   if(!playing){const e=sel&&byId(sel);let weg=false;if(selK&&!kfMulti().length&&!kfAmKopf(e)){selK=null;weg=true}
     const q=gkOk();if(q){const G=grpObj(q.g);if(Math.abs(zuM(grpShift(G),q.k.t)-P)>.006){selGK=null;weg=true}}
     if(weg){tlg.querySelectorAll('.kf.on').forEach(n=>n.classList.remove('on'));if(isMulti())renderPanel()}}
-  phPos();bewege();folgeVpf();if(sel&&!selK&&!playing)renderPanelKF()}
+  const neu=kfAuto();phPos();bewege();folgeVpf();if(sel&&(!selK||neu)&&!playing)renderPanelKF()}
 /* Bildschirm-Rahmen bleibt beim Schieben der Timeline im Blick: Fläche scrollt mit (Rahmen oben mit 60 px Abstand) */
 function folgeVpf(){const vf=canvas.querySelector('.vpf');if(vf)stage.scrollTop=Math.max(0,vf.offsetTop*z-60)}
 const vhMarken=()=>{const l=[],sp=SP(bp),st=VH[bp];if(st<20)return l;for(let v=st;v<sp-1;v+=st)l.push(v);return l.slice(0,200)};
@@ -1252,7 +1295,7 @@ function kfSprung(r){const ids=selIds(),els=ids.length?ids.map(byId):doc.els,l=[
   kfSel=[];if(z.g){selGK={g:z.g.id,k:z.k};selK=null}else if(!isMulti()){sel=z.e.id;selK=z.k}else selK=null;setP(z.t);renderAll()}
 /* Keyframe am Abspielkopf (±0,6 %); neu=true legt ihn mit den aktuellen Werten an */
 function kfAnP(e,neu){const t=r3(vonM(shift(e),P));let k=kfL(e).find(x=>Math.abs(x.t-t)<.006);
-  if(!k&&neu){const v=plInterp(kfL(e),t)||KF0;k={...KF0,o:r3(v.o),x:Math.round(v.x),y:Math.round(v.y),s:r3(v.s),r:Math.round(v.r),t};if(e.type==='vid')k.v=r3(v.v!=null?v.v:0);kfL(e).push(k);kfL(e).sort((a,b)=>a.t-b.t)}
+  if(!k&&neu){const v=plInterp(kfL(e),t)||KF0;k={...KF0,o:r3(v.o),x:Math.round(v.x),y:Math.round(v.y),s:r3(v.s),r:Math.round(v.r),t};if(e.type==='vid')k.v=r3(v.v!=null?v.v:0);KP.forEach(p=>{if(p.aus)return;if(v[p.k]!=null)k[p.k]=p.farbe?farbHex(v[p.k],p.b(e)):r3(v[p.k]);else if((e.kp||[]).includes(p.k)&&p.ok(e))k[p.k]=p.b(e)});kfL(e).push(k);kfL(e).sort((a,b)=>a.t-b.t)}
   return k||null}
 function addKF(){
   if(FLOW()){if(faCid)faKlick({dataset:{fa:'kf'}});return}
@@ -1271,6 +1314,7 @@ const S=(lab,k,v,opts)=>`<label class="f"><span>${lab}</span><select data-k="${k
 let panelSel;
 function renderPanel(){
   if(FLOW())return renderFlowPanel();
+  kfAuto();
   const e=sel&&byId(sel);if(panelSel!==sel){panelSel=sel;side.scrollTop=0}
   if(isMulti()){const sg=selGruppe();side.innerHTML=`<div class="sec"><h2>${sg?esc(grpName(sg))+` <span>${selIds().length} Elemente</span>`:selIds().length+' Elemente ausgewählt'}</h2>${sg?F('Name der Gruppe','grp.name',grpName(sg),'text','maxlength="60"'):''}<div class="r2">${sg?'<button data-act="ungrp" title="Strg+Umschalt+G">Gruppe auflösen</button>':'<button data-act="grp" class="pri" title="Strg+G">Gruppe erstellen</button>'}<button data-act="dup" title="Strg+D">Duplizieren</button></div><div class="r2"><button data-act="del" class="dz">Löschen</button></div><p class="tip">Ziehen verschiebt alle gemeinsam und rastet an Kanten und Mitten anderer Elemente ein (Alt: frei), Pfeiltasten verschieben auch. Umschalt+Klick nimmt ein Element dazu oder heraus, Esc hebt die Auswahl auf.</p></div>${ausrSec()}${gemeinsamSec()}${sg?grpAnimSec(grpObj(sg)):''}`;return}
   if(!e){side.innerHTML=`<div class="sec"><h2>Seite</h2><p class="tip">Nichts ausgewählt. Klicke ein Element auf der Fläche oder in der Timeline an.</p></div>
@@ -1356,6 +1400,13 @@ function grpAnimSec(G){const ks=gL(G),sh=grpShift(G),gk=gkOk();
   if(gk){const k=gk.k;h+=`<div class="r3">${F('Zeitpunkt (px Scroll)','gk.t',px(zuM(sh,k.t)),'number',`step="10" min="0" max="${SP(bp)}"`)}${F('Deckkraft %','gk.o',Math.round(k.o*100),'number','min="0" max="100" step="5"')}${F('Größe %','gk.s',Math.round(k.s*100),'number','step="5" min="1"')}${F('Verschieben X','gk.x',k.x)}${F('Verschieben Y','gk.y',k.y)}${F('Drehung °','gk.r',k.r)}</div>${S('Übergang zum nächsten','gk.e',k.e,EASE.map((t,i)=>[i,t]))}<div class="r2"><button data-act="gkdel" class="dz">Keyframe löschen</button><button data-act="gkclear">Alle entfernen</button></div><p class="tip">Verschieben, Größe und Drehung gelten für die Gruppe um ihre Mitte.</p>`}
   else if(ks.length)h+=`<button data-act="gkclear">Gruppen-Animation entfernen</button>`;
   return h+'</div>'}
+/* ZUS-80: Felder der dazugeholten Eigenschaften und der Knopf „+ Eigenschaft“ mit der Auswahl der übrigen */
+let kpOffen=false;
+function kpHTML(e,k){const da=kpSicht(e),rest=KP.filter(p=>p.ok(e)&&!da.includes(p));
+  let h=da.length?`<div class="kpx">${da.map(p=>{const f=p.f||1,v=p.farbe?(k[p.k]||p.b(e)):k[p.k]!=null?Math.round(k[p.k]*f*10)/10:'';
+    return `<div class="kpz">${p.farbe?F(p.l,'k.'+p.k,v,'color'):F(p.l,'k.'+p.k,v,'number',`min="${p.min}" max="${p.max}" step="${p.step||1}"${p.aus?' placeholder="aus"':''}`)}<button class="ic" data-act="kpWeg" data-kp="${p.k}" title="${p.l.replace(/ (px|%)$/,'')} nicht mehr animieren" aria-label="${p.l.replace(/ (px|%)$/,'')} entfernen"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`}).join('')}</div>`:'';
+  if(rest.length)h+=`<div class="kpdazu"><button data-act="kpMenu" aria-expanded="${kpOffen}">+ Eigenschaft</button>${kpOffen?`<div class="chips" role="group" aria-label="Eigenschaft hinzufügen">${rest.map(p=>`<button data-act="kpAdd" data-kp="${p.k}">${p.l.replace(/ (px|%)$/,'')}</button>`).join('')}</div>`:''}</div>`;
+  return h}
 function renderPanelKF(){
   const box=$('#kfSec'),e=sel&&byId(sel);if(!box||!e)return;
   const sh=shift(e);
@@ -1369,7 +1420,7 @@ function renderPanelKF(){
     h+=`<p class="tip"><b>${km.length} Keyframes ausgewählt</b> (Umschalt+Klick auf Rauten). Werte hier gelten für alle, Ziehen einer Raute verschiebt alle gemeinsam.</p><div class="r3">${G('X','k.x',gl(q=>kfDirekt(q.e,q.k).x))}${G('Y','k.y',gl(q=>kfDirekt(q.e,q.k).y))}${G('Breite','k.w',gl(q=>kfDirekt(q.e,q.k).w),'min="1"')}${G('Höhe','k.h',gl(q=>kfDirekt(q.e,q.k).h),'min="1"')}${G('Drehung °','k.r',gl(q=>kfDirekt(q.e,q.k).r))}${G('Deckkraft %','k.o',gl(q=>Math.round(q.k.o*100)),'min="0" max="100" step="5"')}</div>
     ${doc.sn?G('Dauer bis zum nächsten Keyframe (s)','k.du',gl(q=>q.k.du||''),'step="0.1" min="0.05" max="60"'):''}${S('Übergang zum nächsten','k.e',gl(q=>q.k.e),[...(gl(q=>q.k.e)===''?[['','gemischt']]:[]),...EASE.map((t,i)=>[i,t])])}<div class="r2"><button data-act="kfdel" class="dz">${km.length} Keyframes löschen</button></div>`}
   else if(selK&&kfL(e).includes(selK)){const k=selK,dk=kfDirekt(e,k);
-    h+=`<div class="r3">${F('Zeitpunkt (px Scroll)','k.t',px(zuM(sh,k.t)),'number',`step="10" min="0" max="${SP(bp)}"`)}${F('Deckkraft %','k.o',dk.o,'number','min="0" max="100" step="5"')}${F('X','k.x',dk.x)}${F('Y','k.y',dk.y)}${F('Breite','k.w',dk.w,'number','min="1"')}${F('Höhe','k.h',dk.h,'number','min="1"')}${F('Drehung °','k.r',dk.r)}${e.type==='vid'&&e.vmode==='scroll'?F('Videozeit s','k.v',k.v??'','number','step="0.1" min="0"'):''}${e.type==='img'&&e.src&&!svgSrc(e)?F('Bildzoom %','k.z',k.z!=null?Math.round(k.z*100):'','number','min="100" max="1000" step="5" placeholder="aus"'):''}${svgSrc(e)?F('Pfad zeichnen %','k.d',k.d!=null?Math.round(k.d*1000)/10:'','number','min="0" max="100" step="5" placeholder="aus"'):''}</div>
+    h+=`<div class="r3">${F('Zeitpunkt (px Scroll)','k.t',px(zuM(sh,k.t)),'number',`step="10" min="0" max="${SP(bp)}"`)}${F('Deckkraft %','k.o',dk.o,'number','min="0" max="100" step="5"')}${F('X','k.x',dk.x)}${F('Y','k.y',dk.y)}${F('Breite','k.w',dk.w,'number','min="1"')}${F('Höhe','k.h',dk.h,'number','min="1"')}${F('Drehung °','k.r',dk.r)}${e.type==='vid'&&e.vmode==='scroll'?F('Videozeit s','k.v',k.v??'','number','step="0.1" min="0"'):''}</div>${kpHTML(e,k)}
     ${S('Übergang zum nächsten','k.e',easeVal(k),easeOpts(k))}<button data-act="kurve">Kurve bearbeiten …</button>${doc.sn?F('Dauer bis zum nächsten Keyframe (s, leer = wie Szene)','k.du',k.du||'','number','step="0.1" min="0.05" max="60" placeholder="wie Szene"'):''}${PIN()?'':`<label class="chk"><input type="checkbox" data-k="k.pin"${k.pin?' checked':''}${e.kf.indexOf(k)<e.kf.length-1?'':' disabled'}>Im Bildschirm anheften bis zum nächsten Keyframe</label>${e.kf.indexOf(k)<e.kf.length-1?'':'<p class="tip">Zum Anheften braucht es einen späteren Keyframe, an dem das Element wieder normal mitscrollt.</p>'}`}<div class="r2"><button data-act="kfdel" class="dz">Keyframe löschen</button><button data-act="kfclear">Alle entfernen</button></div>`;
     if(bp==='m')h+=`<p class="tip">Werte zeigen die Lage in der Mobil-Ansicht. Die Zeit wird automatisch an die neue Position angepasst und die Bewegung auf 60 % verkleinert. Änderungen gelten für beide Ansichten.</p>`}
   else if(kfL(e).length)h+=`<button data-act="kfclear">Animation entfernen</button>`;
@@ -1383,8 +1434,10 @@ function setKey(k,t){
   if(k==='k.du'){const ziel=kfMulti().length?kfMulti().map(q=>q.k):selK?[selK]:[];ziel.forEach(x=>{if(Number.isFinite(v)&&v>0)x.du=clamp(v,.05,60);else delete x.du});return}
   /* ZUS-50: Pfad zeichnen, leer = aus */
   /* ZUS-72: Bildzoom im Keyframe, leer = aus */
-  if(k==='k.z'&&selK){if(t.value===''||!Number.isFinite(v))delete selK.z;else selK.z=r3(clamp(v/100,1,10));return}
-  if(k==='k.d'&&selK){if(t.value===''||!Number.isFinite(v))delete selK.d;else selK.d=r3(clamp(v/100,0,1));return}
+  /* ZUS-80: weitere Eigenschaften; Farben nur #rrggbb, Zahlen begrenzt, leer = aus */
+  if(k.startsWith('k.')&&selK&&KPK.includes(k.slice(2))){const p=KP.find(x=>x.k===k.slice(2)),f=p.f||1;
+    if(p.farbe){const h=farbHex(t.value,null);if(h)selK[p.k]=h;return}
+    if(t.value===''||!Number.isFinite(v))delete selK[p.k];else selK[p.k]=r3(clamp(v,p.min,p.max)/f);return}
   if(t.type==='number'&&!Number.isFinite(v))return;
   const[a,b]=k.split('.');
   if(a==='gk'){const q=gkOk();if(!q)return;const k=q.k,G=grpObj(q.g);if(b==='t'){k.t=r5(vonM(grpShift(G),v/SP(bp)));gL(G).sort((x,y)=>x.t-y.t)}else{k[b]=b==='o'?clamp(v/100,0,1):b==='s'?Math.max(.01,v/100):b==='e'?+v:v;if(b==='e')delete k.c}return}
@@ -1444,6 +1497,9 @@ side.addEventListener('click',ev=>{
   if(a==='scrub'){videoScrub(e);selK=e.kf[0];commit();renderAll()}
   if(a==='kfdel'){const km=kfMulti();if(km.length)km.forEach(q=>kfWeg(q.e,q.k));else kfWeg(e,selK);selK=null;kfSel=[];commit();renderAll()}
   if(a==='kfclear'){kfL(e).length=0;selK=null;commit();renderAll()}
+  if(a==='kpMenu'){kpOffen=!kpOffen;return renderPanel()}
+  if(a==='kpAdd'&&e){kpDazu(e,b.dataset.kp);kpOffen=false;commit();renderAll();const n=side.querySelector(`[data-k="k.${b.dataset.kp}"]`);if(n)n.focus();return}
+  if(a==='kpWeg'&&e){kpWeg(e,b.dataset.kp);commit();return renderAll()}
   if(a==='reguess'){doc.els.forEach(x=>x.mAuto=true);commit();renderAll()}
   if(a==='scUp')moveScene(-1);if(a==='scDown')moveScene(1);
   if(a==='scDel'){if(b.dataset.sure){delScene()}else{b.dataset.sure='1';b.textContent='Wirklich löschen?';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Löschen'}},4000)}return}
@@ -2347,7 +2403,7 @@ function nativ(e){
 function buildBlocks(plugin){
   if(FLOW())return flowBlocks();
   const css=buildCSS(),data=JSON.stringify(pack()).replace(/</g,'\\u003c').replace(/&/g,'\\u0026');
-  const run=`(function(){var plInterp=${plInterp.toString()};var plSeek=${plSeek.toString()};var plRun=${plRun.toString()};document.querySelectorAll('.pl-scene').forEach(function(s){if(!s.getAttribute('data-pl-on')){s.setAttribute('data-pl-on','1');try{plRun(s)}catch(e){}}})})();`;
+  const run=`(function(){var plInterp=${plInterp.toString()};var plSeek=${plSeek.toString()};var plFx=${plFx.toString()};var plRun=${plRun.toString()};document.querySelectorAll('.pl-scene').forEach(function(s){if(!s.getAttribute('data-pl-on')){s.setAttribute('data-pl-on','1');try{plRun(s)}catch(e){}}})})();`;
   const parts=doc.els.map(e=>{
     const cn=`pl-el pl-e${e.id}`,n=nativ(e);
     if(e.type==='h')return blk('heading',{textAlign:e.st.al,...(e.lvl!==2?{level:e.lvl}:{}),className:cn,style:n.at},`<h${e.lvl} class="wp-block-heading has-text-align-${e.st.al} ${cn}${n.cls}"${n.css}>${br(e.text)}</h${e.lvl}>`);
@@ -2406,7 +2462,7 @@ function cleanDoc(d){const o=cleanDoc0(d);{const da=new Set(o.els.map(e=>e.grp).
   /* ZUS-41: Hilfslinien je Ansicht, nur Zahlen */
   if(d&&d.hl&&typeof d.hl==='object'){const hl={};['d','m'].forEach(b=>{const q=d.hl[b];if(!q)return;const z=a=>(Array.isArray(a)?a:[]).map(Number).filter(Number.isFinite).slice(0,200).map(Math.round);const x=z(q.x),y=z(q.y);if(x.length||y.length)hl[b]={x,y}});if(Object.keys(hl).length)o.hl=hl}
   return o}
-const kfOk=l=>{const num=(v,f)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:f;return (Array.isArray(l)?l:[]).map(k=>({t:clamp(num(k.t,0),0,1),o:clamp(num(k.o,1),0,1),x:num(k.x,0),y:num(k.y,0),s:clamp(num(k.s,1),0,20),r:num(k.r,0),e:[0,1,2,3].includes(+k.e)?+k.e:1,...kurveOk(k.c),...(k.pin?{pin:1}:{}),...(num(k.du,0)>0?{du:clamp(num(k.du,0),.05,60)}:{}),...(k.v!=null&&Number.isFinite(+k.v)?{v:Math.max(0,+k.v)}:{}),...(k.d!=null&&Number.isFinite(+k.d)?{d:clamp(+k.d,0,1)}:{}),...(k.z!=null&&Number.isFinite(+k.z)?{z:clamp(+k.z,1,10)}:{})}))};
+const kfOk=l=>{const num=(v,f)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:f;return (Array.isArray(l)?l:[]).map(k=>({t:clamp(num(k.t,0),0,1),o:clamp(num(k.o,1),0,1),x:num(k.x,0),y:num(k.y,0),s:clamp(num(k.s,1),0,20),r:num(k.r,0),e:[0,1,2,3].includes(+k.e)?+k.e:1,...kurveOk(k.c),...(k.pin?{pin:1}:{}),...(num(k.du,0)>0?{du:clamp(num(k.du,0),.05,60)}:{}),...(k.v!=null&&Number.isFinite(+k.v)?{v:Math.max(0,+k.v)}:{}),...(k.d!=null&&Number.isFinite(+k.d)?{d:clamp(+k.d,0,1)}:{}),...(k.z!=null&&Number.isFinite(+k.z)?{z:clamp(+k.z,1,10)}:{}),...kpOk(k)}))};
 function cleanDoc0(d){
   const col=(v,f)=>/^#[0-9a-f]{3,8}$/i.test(v||'')?v:f,num=(v,f)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:f,id=v=>String(v||'').replace(/[^a-z0-9]/gi,'').slice(0,12)||uid();
   const EI={w:['vw','vh','%'],h:['vh','vw','%']},geo=g=>g?{x:num(g.x,0),y:num(g.y,0),w:Math.max(8,num(g.w,100)),h:Math.max(8,num(g.h,100)),fs:clamp(num(g.fs,18),6,400),
@@ -2418,7 +2474,7 @@ function cleanDoc0(d){
         st:{color:col(s.color,'#1d1f24'),bg:s.bg?col(s.bg,''):'',ff:FONTS[s.ff]?s.ff:'theme',fw:clamp(Math.round(num(s.fw,400)/100)*100,100,900),al:['left','center','right'].includes(s.al)?s.al:'left',rad:clamp(num(s.rad,0),0,999),rot:clamp(num(s.rot,0),-360,360),
           ...(num(s.op,1)<1?{op:clamp(num(s.op,1),0,1)}:{}),...(s.fx!=null||s.fy!=null?{fx:clamp(num(s.fx,50),0,100),fy:clamp(num(s.fy,50),0,100)}:{}),...(num(s.iz,100)>100?{iz:clamp(num(s.iz,100),100,1000)}:{}),
           ...(s.ov&&/^#[0-9a-f]{3,8}$/i.test(s.ov)?{ov:s.ov,ovo:clamp(num(s.ovo,40),0,100)}:{})},
-        ...(['l','r','s'].includes(e.an)?{an:e.an}:{}),...(e.snap?{snap:true}:{}),...(e.ag?{ag:String(e.ag).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(e.once?{once:true}:{}),...(e.zr?{zr:1}:{}),...(e.type==='wp'?{raw:String(e.raw||'').slice(0,2e6),name:String(e.name||'').replace(/[^a-z0-9/-]/g,'').slice(0,80)}:{}),...(e.grp?{grp:String(e.grp).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),kf:kfOk(e.kf).sort((a,b)=>a.t-b.t),...(Array.isArray(e.kfm)?{kfm:kfOk(e.kfm).sort((a,b)=>a.t-b.t)}:{})}})};
+        ...(['l','r','s'].includes(e.an)?{an:e.an}:{}),...(e.snap?{snap:true}:{}),...(e.ag?{ag:String(e.ag).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(e.once?{once:true}:{}),...(e.zr?{zr:1}:{}),...(e.type==='wp'?{raw:String(e.raw||'').slice(0,2e6),name:String(e.name||'').replace(/[^a-z0-9/-]/g,'').slice(0,80)}:{}),...(e.grp?{grp:String(e.grp).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(Array.isArray(e.kp)&&e.kp.some(x=>KPK.includes(x))?{kp:[...new Set(e.kp.filter(x=>KPK.includes(x)))]}:{}),kf:kfOk(e.kf).sort((a,b)=>a.t-b.t),...(Array.isArray(e.kfm)?{kfm:kfOk(e.kfm).sort((a,b)=>a.t-b.t)}:{})}})};
 }
 /* ZUS-07: in WordPress geänderte Block-Einstellungen zurücklesen (nur Hex-Farben; Farben aus der Theme-Palette bleiben wie in der App) */
 function stileAus(e,n){
@@ -2806,7 +2862,7 @@ startVersion();
 $('#home').onclick=startAuf;
 if(NB&&NB.app)NB.app.info().then(i=>{if(i&&i.start!==false&&startImmer())startAuf()}).catch(()=>{});
 
-window.__sp={ausrichten,kfSprung,vhSetzen,grpKette,grpEls,svgFarben,svgFarbeSetzen,ebeneAblegen,grpWaehlen,get ausZiel(){return ausZiel},set ausZiel(v){ausZiel=v},VH,agAnlegen,agLoesen,agPack,SP,plInterp,plSeek,importText,zgMarkup,wpInnen,wpName,zuFrei,zuFluss,modusSetzen,get wpEd(){return wpEd},vidAuto,pack,KPRESETS,gbLaden,get GB(){return GB},get gbInst(){return gbInst},animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
+window.__sp={kpDazu,kpWeg,kpSicht,KP,ausrichten,kfSprung,vhSetzen,grpKette,grpEls,svgFarben,svgFarbeSetzen,ebeneAblegen,grpWaehlen,get ausZiel(){return ausZiel},set ausZiel(v){ausZiel=v},VH,agAnlegen,agLoesen,agPack,SP,plInterp,plSeek,importText,zgMarkup,wpInnen,wpName,zuFrei,zuFluss,modusSetzen,get wpEd(){return wpEd},vidAuto,pack,KPRESETS,gbLaden,get GB(){return GB},get gbInst(){return gbInst},animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
   mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP,svgEinfuegen,get multi(){return multi},set multi(v){multi=v},gruppieren,gbHinweis};
 }
 </script>
