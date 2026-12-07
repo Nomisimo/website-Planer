@@ -34,19 +34,39 @@ function plFx(n,v,u){
   if(m)L.push([m,'border-radius',L[4][2]]);
   for(i=0;L.length>i;i++){x=L[i];if(x[2]!=null){x[0].style.setProperty(x[1],x[2],'important');x[0]['_fx'+x[1]]=1}else if(x[0]['_fx'+x[1]]){x[0].style.removeProperty(x[1]);x[0]['_fx'+x[1]]=0}}
 }
+/* ZUS-101: Fensterhöhe ohne Springen auf dem iPhone. window.innerHeight ändert sich bei jeder Bewegung der Adressleiste,
+   100lvh (groß) und 100svh (klein) bleiben gleich. Gemessen über zwei unsichtbare Hilfselemente, gemerkt in plVh.c;
+   neu gemessen nur bei resize. Ohne lvh/svh (alte Browser) gilt innerHeight. */
+function plVh(){var V=plVh.e,i=window.innerHeight,l,s;
+  if(!V){var b=document.body||document.documentElement,m=function(h){var d=document.createElement('div');d.setAttribute('aria-hidden','true');d.style.cssText='position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:'+h;b.appendChild(d);return d};
+    V=plVh.e={l:m('100lvh'),s:m('100svh')}}
+  l=V.l.offsetHeight;s=V.s.offsetHeight;if(l>0==false)l=i;if(s>0==false||s>l)s=l;
+  return plVh.c={l:l,s:s}
+}
+/* ZUS-100: Pfad zeichnen ohne pathLength. Safari wertet pathLength für stroke-dash nicht zuverlässig aus (Strich springt oder
+   fehlt auf dem iPhone). Deshalb echte Länge messen (--pl, Einheiten des SVG), pathLength entfernen, CSS rechnet mit --pl. */
+function plPfade(r){var l=r.querySelectorAll('[pathLength]'),i,f,L;
+  for(i=0;l.length>i;i++){f=l[i];L=0;try{L=f.getTotalLength()}catch(e){}
+    if(L>0){f.style.setProperty('--pl',L+'px');if(!f.classList.contains('zgm'))f.classList.add('zgp');f.removeAttribute('pathLength')}}
+}
 function plRun(sc,scroller){
   var D=JSON.parse(sc.querySelector('.pl-data').textContent),A=D.a,mode='d',u=1,raf=0,els={},Q={},M={},T0=0,PL=-1,VS=0;
   var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   for(var k in A){if(!/^[a-z0-9]+$/i.test(k))continue;var n=sc.querySelector('.pl-e'+k);if(n){els[k]=n;n._v=n.tagName=='VIDEO'?n:n.querySelector('video')}}
-  var bu=D.pin?sc.querySelector('.pl-buehne'):null;
+  var bu=D.pin?sc.querySelector('.pl-buehne'):null;plPfade(sc);
   /* Tablet (Momo nach Beta 9): Desktop nur, solange es höchstens auf 75 % schrumpft (sonst winzige Schrift), darunter die Handy-Ansicht.
      Die Handy-Ansicht wächst höchstens auf 140 % und steht dann mittig (Flächen über die volle Breite bleiben randlos) */
-  function size(){var w=sc.clientWidth;mode=D.bp>w||D.d.w*.75>w?'m':'d';var L=D[mode];u=mode=='d'?Math.min(w,L.w)/L.w:Math.min(w/L.w,1.4);
+  /* ZUS-101: HL = Fensterhöhe (lvh), HS = sicher sichtbare Höhe (svh); die Bühne zentriert in HS, damit nichts unter der Adressleiste liegt */
+  var HL=0,HS=0;
+  function hoehen(){if(scroller){HL=HS=scroller.clientHeight}else{var V=plVh();HL=V.l;HS=V.s}}
+  function size(){hoehen();var w=sc.clientWidth;mode=D.bp>w||D.d.w*.75>w?'m':'d';var L=D[mode];u=mode=='d'?Math.min(w,L.w)/L.w:Math.min(w/L.w,1.4);
     sc.classList.toggle('pl-m',mode=='m');sc.style.setProperty('--u',u+'px');
     sc.style.setProperty('--ox',Math.max(0,(w-L.w*u)/2)+'px');
-    if(bu){var vh=scroller?scroller.clientHeight:window.innerHeight;bu.style.height=vh+'px';sc.style.setProperty('--oy',Math.max(0,(vh-L.vh*u)/2)+'px');sc.style.height=Math.max(L.h*u,vh+1)+'px'}
+    if(bu){var vh=HL;bu.style.height=vh+'px';sc.style.setProperty('--oy',Math.max(0,(HS-L.vh*u)/2)+'px');sc.style.height=Math.max(L.h*u,vh+1)+'px'}
     else sc.style.height=(L.h*u)+'px';tick()}
-  function tick(){raf=0;if(rm)return;var r=sc.getBoundingClientRect(),top=r.top,vh=window.innerHeight;
+  /* nur echte Größenänderungen (Fenster, Drehen), nicht die Adressleiste: lvh/svh gleich und Breite gleich = nichts tun */
+  var BW=0;function rs(){var a=HL,b=HS,w=sc.clientWidth;hoehen();if(HL!=a||HS!=b||w!=BW){BW=w;size()}}
+  function tick(){raf=0;if(rm)return;var r=sc.getBoundingClientRect(),top=r.top,vh=HL||window.innerHeight;
     if(scroller){top-=scroller.getBoundingClientRect().top;vh=scroller.clientHeight}
     var span=r.height-vh,p=span>0?-top/span:(0>top?1:0);
     /* ZUS-22: ohne angeheftete Szene zählt die Timeline Design-px ab Szenenanfang (Strecke = Höhe minus angenommene Fensterhöhe); höhere Fenster stauchen, damit das Ende erreicht wird */
@@ -93,8 +113,8 @@ function plRun(sc,scroller){
     if(t!=null&&vd.readyState>=1){vd._ziel=Math.max(0,Math.min(t,(vd.duration||1e9)-.05));plSeek(vd)}}
   function on(){if(!raf)raf=requestAnimationFrame(tick)}
   var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});
-  var ro=new ResizeObserver(size);ro.observe(sc);if(bu)window.addEventListener('resize',size);size();
-  return function(){tg.removeEventListener('scroll',on);ro.disconnect();cancelAnimationFrame(raf)};
+  var ro=new ResizeObserver(size);ro.observe(sc);window.addEventListener('resize',rs);size();BW=sc.clientWidth;
+  return function(){tg.removeEventListener('scroll',on);window.removeEventListener('resize',rs);ro.disconnect();cancelAnimationFrame(raf)};
 }
 /* ZUS-45: Scroll-Animation eines normalen Blocks. m = Markierung (.pl-anim, JSON {k:[Keyframes]}), animiert wird das nächste Element.
    Fortschritt 0 = Block kommt unten ins Fenster, 1 = Block hat das Fenster oben verlassen (relativ zur eigenen Lage auf der Seite). */
@@ -104,28 +124,31 @@ function plTeile(m){
   var D,blk=m.parentNode,n=m.getAttribute('data-plb'),L=[],raf=0,id,i,q;
   try{D=JSON.parse(m.textContent||'{}')}catch(e){return function(){}}
   if(!blk||!n||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches))return function(){};
+  plPfade(blk);
   for(id in D){if(!Object.prototype.hasOwnProperty.call(D,id)||!/^[a-z0-9]+$/.test(id)||!D[id]||!D[id].length)continue;
     q=blk.querySelectorAll('.plb-'+n+'__'+id);for(i=0;q.length>i;i++)L.push([q[i],D[id]])}
-  function tick(){raf=0;var vh=window.innerHeight,j,el,op,top,p,v;
+  function tick(){raf=0;var vh=(plVh.c||plVh()).l,j,el,op,top,p,v;
     for(j=0;L.length>j;j++){el=L[j][0];op=el.offsetParent;top=(op?op.getBoundingClientRect().top+op.clientTop:0)+el.offsetTop;
       p=(vh-top)/Math.max(1,vh+el.offsetHeight);p=Math.max(0,Math.min(1,p));v=plInterp(L[j][1],p);
       el.style.opacity=v.o;el.style.transform='translate('+v.x+'px,'+v.y+'px) scale('+v.s+') rotate('+v.r+'deg)';if(v.d!=null)el.style.setProperty('--pd',v.d)}}
   function on(){if(!raf)raf=requestAnimationFrame(tick)}
-  window.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',on);tick();
-  return function(){window.removeEventListener('scroll',on);window.removeEventListener('resize',on);cancelAnimationFrame(raf)};
+  function rs(){plVh();on()}
+  window.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',rs);tick();
+  return function(){window.removeEventListener('scroll',on);window.removeEventListener('resize',rs);cancelAnimationFrame(raf)};
 }
 function plBlock(m,scroller){
   var D=JSON.parse(m.textContent||'{}'),k=D.k,n=m.nextElementSibling,raf=0;
   while(n&&n.tagName=='SCRIPT')n=n.nextElementSibling;
   if(!n||!k||!k.length)return function(){};
   if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return function(){};
-  function tick(){raf=0;var r=n.getBoundingClientRect(),top=r.top,vh=window.innerHeight;
-    if(scroller){top-=scroller.getBoundingClientRect().top;vh=scroller.clientHeight}
+  function tick(){raf=0;var r=n.getBoundingClientRect(),top=r.top,vh;
+    if(scroller){top-=scroller.getBoundingClientRect().top;vh=scroller.clientHeight}else vh=(plVh.c||plVh()).l;
     var p=(vh-top)/Math.max(1,vh+r.height);p=Math.max(0,Math.min(1,p));var v=plInterp(k,p);
     n.style.opacity=v.o;n.style.transform='translate('+v.x+'px,'+v.y+'px) scale('+v.s+') rotate('+v.r+'deg)'}
   function on(){if(!raf)raf=requestAnimationFrame(tick)}
-  var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',on);tick();
-  return function(){tg.removeEventListener('scroll',on);window.removeEventListener('resize',on);cancelAnimationFrame(raf)};
+  function rs(){if(!scroller)plVh();on()}
+  var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',rs);tick();
+  return function(){tg.removeEventListener('scroll',on);window.removeEventListener('resize',rs);cancelAnimationFrame(raf)};
 }
 function plStart() { var l = document.querySelectorAll('.pl-scene'); for (var i = 0; l.length > i; i++) { var s = l[i]; if (!s.getAttribute('data-pl-on') && s.querySelector('.pl-data')) { s.setAttribute('data-pl-on', '1'); try { plRun(s); } catch (e) {} } }  var b = document.querySelectorAll('.pl-anim'); for (var j = 0; b.length > j; j++) { if (!b[j].getAttribute('data-pl-on')) { b[j].setAttribute('data-pl-on', '1'); try { plBlock(b[j]); } catch (e) {} } }  var t = document.querySelectorAll('.plb-k'); for (var q = 0; t.length > q; q++) { if (!t[q].getAttribute('data-pl-on')) { t[q].setAttribute('data-pl-on', '1'); try { plTeile(t[q]); } catch (e) {} } } }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', plStart); else plStart();

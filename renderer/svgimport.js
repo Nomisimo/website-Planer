@@ -307,7 +307,8 @@
 						mk.appendChild( k ); defs.appendChild( mk ); f.setAttribute( 'mask', 'url(#' + id + ')' );
 					}
 				}
-				f.setAttribute( 'pathLength', '1' );
+				// ZUS-100: Klasse zgp trägt die Strich-Regel (Attribut-Selektoren lässt der CSS-Filter des Plugins nicht durch)
+				f.setAttribute( 'pathLength', '1' ); f.classList.add( 'zgp' );
 			}
 			var st = bild.querySelectorAll( 'style,script' );
 			for ( i = 0; i < st.length; i++ ) st[ i ].parentNode.removeChild( st[ i ] );
