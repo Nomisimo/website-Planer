@@ -69,10 +69,25 @@
 	      /* ZUS-43: eigene Kurve (kubische Bézierkurve wie in CSS, x per Halbierung gelöst); 3 = Halten bis zum nächsten Keyframe */
 	      if(c&&c.length==4){var l=0,h=1,m=f,j,bz=function(t,p1,p2){var r=1-t;return 3*r*r*t*p1+3*r*t*t*p2+t*t*t};for(j=0;24>j;j++){m=(l+h)/2;if(bz(m,c[0],c[2])>f)h=m;else l=m}f=f>=1?1:bz(m,c[1],c[3])}
 	      else f=a.e==1?f*f*(3-2*f):a.e==2?1-(1-f)*(1-f):a.e==3?(f>=1?1:0):f;
-	      return{o:a.o+(b.o-a.o)*f,x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,s:a.s+(b.s-a.s)*f,r:a.r+(b.r-a.r)*f,v:a.v!=null&&b.v!=null?a.v+(b.v-a.v)*f:(a.v!=null?a.v:b.v),d:a.d!=null&&b.d!=null?a.d+(b.d-a.d)*f:(a.d!=null?a.d:b.d),z:a.z!=null&&b.z!=null?a.z+(b.z-a.z)*f:(a.z!=null?a.z:b.z)}}}
+	      var w={o:a.o+(b.o-a.o)*f,x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,s:a.s+(b.s-a.s)*f,r:a.r+(b.r-a.r)*f},q,A,B,
+	        /* Zusatzwerte (Videozeit, Pfad, Zoom; ZUS-80: Ecken, Unschärfe, Helligkeit, Sättigung, Zeichenabstand, Farben): fehlt einer Seite der Wert, gilt der andere */
+	        K=['v','d','z','rd','bl','hl','sa','ls','fc','tc'],hx=function(s,n){return parseInt(s.substr(1+n*2,2),16)};
+	      for(j=0;K.length>j;j++){q=K[j];A=a[q];B=b[q];
+	        if(A!=null&&B!=null){if(typeof A=='string'){var o3=[],n3;for(n3=0;3>n3;n3++)o3.push(Math.max(0,Math.min(255,Math.round(hx(A,n3)+(hx(B,n3)-hx(A,n3))*f))));w[q]='rgb('+o3.join(',')+')'}else w[q]=A+(B-A)*f}
+	        else if(A!=null)w[q]=A;else if(B!=null)w[q]=B}
+	      return w}}
 	  return ks[ks.length-1];
 	}
 	/* plInterp-Ende */
+	/* plFx-Anfang (erzeugt aus renderer/index.html: node scripts/plugin-laufzeit.js) */
+	function plFx(n,v,u){
+	  var t=n.querySelector('.wp-block-button__link,.bt')||n,m=n.querySelector('img,video,.wp-block-button__link,.bt'),f='',L,i,x;v=v||{};
+	  if(v.bl!=null)f+='blur('+Math.max(0,v.bl)*u+'px) ';if(v.hl!=null)f+='brightness('+Math.max(0,v.hl)+'%) ';if(v.sa!=null)f+='saturate('+Math.max(0,v.sa)+'%)';
+	  L=[[n,'filter',f||null],[t,'background-color',v.fc],[t,'color',v.tc],[t,'letter-spacing',v.ls!=null?v.ls*u+'px':null],[n,'border-radius',v.rd!=null?Math.max(0,v.rd)*u+'px':null]];
+	  if(m)L.push([m,'border-radius',L[4][2]]);
+	  for(i=0;L.length>i;i++){x=L[i];if(x[2]!=null){x[0].style.setProperty(x[1],x[2],'important');x[0]['_fx'+x[1]]=1}else if(x[0]['_fx'+x[1]]){x[0].style.removeProperty(x[1]);x[0]['_fx'+x[1]]=0}}
+	}
+	/* plFx-Ende */
 	function schritte( data, mode ) {
 		var t = [], a = data && data.a || {}, g = data && data.g || {}, k, i, ks;
 		var nimm = function ( l ) { for ( i = 0; l && i < l.length; i++ ) { var v = Math.round( l[ i ].t * 1000 ) / 1000; if ( t.indexOf( v ) < 0 ) t.push( v ); } };
@@ -93,6 +108,8 @@
 				v = { o: v.o * gv.o, x: cg[ 0 ] + gv.x + c * gx - sn * gy - ce[ 0 ], y: cg[ 1 ] + gv.y + sn * gx + c * gy - ce[ 1 ], s: v.s * gv.s, r: v.r + gv.r };
 			}
 			out[ k ] = { o: v.o, x: v.x, y: v.y, s: v.s, r: v.r };
+			// ZUS-80: Farben, Ecken, Filter und Zeichenabstand aus den Keyframes
+			for ( var q in v ) { if ( v.hasOwnProperty( q ) && ! out[ k ].hasOwnProperty( q ) && /^(rd|bl|hl|sa|ls|fc|tc)$/.test( q ) ) out[ k ][ q ] = v[ q ]; }
 		}
 		return out;
 	}
@@ -103,6 +120,7 @@
 		var z = p === null ? {} : zustand( data, mode, p ), l = node.querySelectorAll( '.pl-el' ), i;
 		for ( i = 0; i < l.length; i++ ) {
 			var n = l[ i ], m = /(?:^|\s)pl-e(?!l(?:\s|$))([a-z0-9]+)(?:\s|$)/i.exec( n.className ), v = m && z[ m[ 1 ] ];
+			plFx( n, v || null, u );
 			if ( ! v ) { n.style.opacity = ''; n.style.transform = ''; n.style.pointerEvents = ''; continue; }
 			n.style.opacity = String( v.o );
 			n.style.transform = 'translate(' + ( v.x * u ) + 'px,' + ( v.y * u ) + 'px) scale(' + v.s + ') rotate(' + v.r + 'deg)';

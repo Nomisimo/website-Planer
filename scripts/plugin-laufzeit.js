@@ -26,7 +26,11 @@ const bpZiel = path.join(ROOT, 'renderer', 'bauplan.js');
 const bpAlt = lf(fs.readFileSync(bpZiel, 'utf8'));
 const bpNeu = bpAlt.replace(/(\/\* plInterp-Anfang[^\n]*\n)[\s\S]*?(\t\/\* plInterp-Ende \*\/)/, (_, a, b) => a + ip[0].trim().split('\n').map((z) => '\t' + z).join('\n') + '\n' + b);
 const edNeu = edAlt.replace(/(\/\* plInterp-Anfang[^\n]*\n)[\s\S]*?(\t\/\* plInterp-Ende \*\/)/, (_, a, b) => a + ip[0].trim().split('\n').map((z) => '\t' + z).join('\n') + '\n' + b);
+// ZUS-80: plFx (Farben, Ecken, Filter) auch in editor.js, für die Schritte im Block-Editor
+const fx = /function plFx[\s\S]*?\n}\n/.exec(m[1]);
+if (!fx) { console.error('plFx nicht gefunden.'); process.exit(1); }
+const edNeu2 = edNeu.replace(/(\/\* plFx-Anfang[^\n]*\n)[\s\S]*?(\t\/\* plFx-Ende \*\/)/, (_, a, b) => a + fx[0].trim().split('\n').map((z) => '\t' + z).join('\n') + '\n' + b);
 if (process.argv.includes('--pruefen')) {
-  if (!fs.existsSync(ziel) || lf(fs.readFileSync(ziel, 'utf8')) !== code || edAlt !== edNeu || bpAlt !== bpNeu) { console.error('laufzeit.js, editor.js oder bauplan.js ist veraltet: node scripts/plugin-laufzeit.js'); process.exit(1); }
+  if (!fs.existsSync(ziel) || lf(fs.readFileSync(ziel, 'utf8')) !== code || edAlt !== edNeu2 || bpAlt !== bpNeu) { console.error('laufzeit.js, editor.js oder bauplan.js ist veraltet: node scripts/plugin-laufzeit.js'); process.exit(1); }
   console.log('laufzeit.js aktuell');
-} else { fs.writeFileSync(ziel, code); fs.writeFileSync(edZiel, edNeu); fs.writeFileSync(bpZiel, bpNeu); console.log('geschrieben:', path.relative(ROOT, ziel), path.relative(ROOT, edZiel)); }
+} else { fs.writeFileSync(ziel, code); fs.writeFileSync(edZiel, edNeu2); fs.writeFileSync(bpZiel, bpNeu); console.log('geschrieben:', path.relative(ROOT, ziel), path.relative(ROOT, edZiel)); }

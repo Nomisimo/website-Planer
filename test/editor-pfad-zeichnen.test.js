@@ -38,6 +38,9 @@ test('ZUS-50 Pfad zeichnen im Editor: SVG inline mit pathLength, Strich folgt de
 test('ZUS-50 Keyframe-Feld „Pfad zeichnen %“ nur bei SVG-Bildern; leer = aus', async () => {
   const id = await kreis([K(0.2), K(0.6)]);
   await page.click(`#tlg .kf[data-id="${id}"][data-i="0"]`);
+  // ZUS-80: das Feld kommt über „+ Eigenschaft“ dazu
+  assert.strictEqual(await page.locator('#side [data-k="k.d"]').count(), 0);
+  await page.click('#side [data-act="kpMenu"]'); await page.click('#side [data-act="kpAdd"][data-kp="d"]');
   await page.fill('#side [data-k="k.d"]', '0'); await page.press('#side [data-k="k.d"]', 'Enter');
   await page.click(`#tlg .kf[data-id="${id}"][data-i="1"]`);
   await page.fill('#side [data-k="k.d"]', '100'); await page.press('#side [data-k="k.d"]', 'Enter');
@@ -52,6 +55,8 @@ test('ZUS-50 Keyframe-Feld „Pfad zeichnen %“ nur bei SVG-Bildern; leer = aus
   await page.evaluate(() => { const S = window.__sp, e = S.mk('img', 10, 10); e.src = 'data:image/png;base64,iVBORw0KGgo='; e.kf = [{ t: 0, o: 1, x: 0, y: 0, s: 1, r: 0, e: 0 }]; S.doc.els.push(e); S.sel = e.id; S.renderAll(); return e.id; }).then((pid) => page.click(`#tlg .kf[data-id="${pid}"][data-i="0"]`));
   assert.ok(await page.locator('#side [data-k="k.x"]').count(), 'Keyframe-Felder sind da');
   assert.strictEqual(await page.locator('#side [data-k="k.d"]').count(), 0);
+  await page.click('#side [data-act="kpMenu"]');
+  assert.strictEqual(await page.locator('#side [data-act="kpAdd"][data-kp="d"]').count(), 0, 'Pfad zeichnen nicht im Angebot');
 });
 
 test('ZUS-50 Export: SVG inline im HTML-Block, bereinigt, CSS und Laufzeit zeichnen beim Scrollen; Laden aus WordPress behält das SVG', async () => {

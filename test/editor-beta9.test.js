@@ -268,6 +268,7 @@ test('ZUS-72 Bild: Fokuspunkt, Zoom im Rahmen, Bildzoom im Keyframe und Overlay-
   assert.match(css, new RegExp(`\\.pl-e${a.id}::after\\{content:''!important;[^}]*background:#112233!important;opacity:0\\.3!important`));
   // Keyframe „Bildzoom %“
   await page.keyboard.press('k');
+  await page.click('#side [data-act="kpMenu"]'); await page.click('#side [data-act="kpAdd"][data-kp="z"]');
   await setze('k.z', 200);
   assert.strictEqual((await el(page, a.id)).kf[0].z, 2);
   assert.strictEqual(await S(() => window.plInterp([{ t: 0, o: 1, x: 0, y: 0, s: 1, r: 0, e: 0, z: 1 }, { t: 1, o: 1, x: 0, y: 0, s: 1, r: 0, e: 0, z: 3 }], 0.5).z), 2);

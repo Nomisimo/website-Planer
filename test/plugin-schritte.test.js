@@ -44,7 +44,7 @@ test('ZUS-28 plInterp in editor.js ist dieselbe wie in der Laufzeit (erzeugt)', 
 test('ZUS-28 Schritt-Regler setzt die Stile an den Elementen mit Klasse „pl-el pl-eID“ (wie exportiert)', () => {
   const w = laden();
   const data = { a: { abc12: { d: [K(0, 0, { o: 0 }), K(1, 100, { o: 1 })] } } };
-  const el = { className: 'wp-block-heading pl-el pl-eabc12 block-editor-block-list__block', style: {} };
+  const el = { className: 'wp-block-heading pl-el pl-eabc12 block-editor-block-list__block', style: {}, querySelector: () => null }; // ZUS-80: plFx sucht Unterknoten
   const knoten = { classList: { contains: () => false }, style: { getPropertyValue: () => '1' }, querySelectorAll: () => [el] };
   w.scrollplanerZeigen(knoten, data, 0.5);
   assert.strictEqual(el.style.opacity, '0.5');
