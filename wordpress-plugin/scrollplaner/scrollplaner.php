@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Website Planer
  * Description:       Blöcke „Website-Planer-Szene“ (scroll-animierte Abschnitte aus der Website-Planer-App, Live-Vorschau im Block-Editor) und „Website-Planer-Slider“. Braucht kein Recht unfiltered_html.
- * Version:           1.6.6
+ * Version:           1.6.7
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            Planer-Familie
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SCROLLPLANER_VERSION', '1.6.6' );
+define( 'SCROLLPLANER_VERSION', '1.6.7' );
 
 require_once __DIR__ . '/sperre.php';
 
@@ -24,7 +24,8 @@ require_once __DIR__ . '/sperre.php';
  * CSS aus dem Block-Attribut absichern (NFA-03, Sicherheit). Das Attribut kann jeder Autor setzen, deshalb streng:
  * - nur einfache Regeln, deren Selektoren alle mit „.pl-s<ID>“ dieser Szene beginnen (wirkt nicht auf den Rest der Seite),
  * - keine @-Regeln (@import, @font-face, …), keine Kommentare, keine Escapes, kein „<“ oder „>“,
- * - in Werten nur die Funktionen calc, var, min, max, clamp, rgb(a), hsl(a) (kein url(), expression(), image-set() …).
+ * - in Werten nur die Funktionen calc, var, min, max, clamp, rgb(a), hsl(a), linear-gradient, radial-gradient, blur, drop-shadow
+ *   (kein url(), expression(), image-set() …).
  * Dieselbe Regel steht in editor.js (Vorschau im Block-Editor). Was nicht passt, fällt weg.
  *
  * @param string $css CSS aus dem Block-Attribut.
@@ -125,7 +126,7 @@ function scrollplaner_deklaration_ok( $d ) {
 	}
 	preg_match_all( '/([a-z-]*)\s*\(/i', $wert, $f );
 	foreach ( $f[1] as $name ) {
-		if ( ! in_array( strtolower( $name ), array( 'calc', 'var', 'min', 'max', 'clamp', 'rgb', 'rgba', 'hsl', 'hsla' ), true ) ) {
+		if ( ! in_array( strtolower( $name ), array( 'calc', 'var', 'min', 'max', 'clamp', 'rgb', 'rgba', 'hsl', 'hsla', 'linear-gradient', 'radial-gradient', 'blur', 'drop-shadow' ), true ) ) {
 			return false;
 		}
 	}

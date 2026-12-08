@@ -1,5 +1,10 @@
 # Änderungen
 
+## [Unveröffentlicht]
+- Verläufe: Flächen, Text-Hintergründe, Buttons und das Farb-Overlay von Bildern können jetzt einen linearen oder radialen Verlauf haben, auch mit durchsichtigen Stellen. In der Vorschau ziehst du die Farbpunkte entlang der Linie, drehst den Winkel oder verschiebst die Mitte.
+- Schatten, Weichzeichner und Milchglas (Dahinter weichzeichnen) für Elemente. Schatten-Stärke und Verlaufswinkel lassen sich im Keyframe animieren.
+- Plugin 1.6.7: lässt Verläufe, Schatten und Weichzeichner im Stil der Szene durch.
+
 ## [0.0.1-beta-11]
 - Startbildschirm zeigt jetzt alle Seiten deiner verbundenen Websites mit Vorschaubild, Status und wann sie zuletzt bearbeitet wurden. Sortieren nach „Zuletzt bearbeitet“ oder „Aufbau“, Klick öffnet die Seite. Im Menü WordPress ganz oben.
 - Cmd+S fragt jetzt, wohin: auf die Website, veröffentlichen, lokal als Projekt, Speichern unter oder als Export. Zahl drücken oder Enter. Direkt lokal speichern geht mit Cmd+Alt+S.

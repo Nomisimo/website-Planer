@@ -103,7 +103,7 @@ Videos auf der Fläche kommen aus `vcache` (`vidNode()`), damit sie beim Ziehen 
 - Attribute werden wie `serializeAttributes()` kodiert (`--`, `<`, `>`, `&`, `\"` als `\u…`), sonst zerbricht der Block-Kommentar.
 - App: `wp.hasPlugin()` fragt `/wp/v2/block-types/scrollplaner/szene`; ist es da, sendet sie das Plugin-Format. `replaceScene()` findet beide Formate. Import liest die Daten aus dem Block-Kommentar.
 - **Sicherheit (ZUS-04):** `css` kann jeder Autor setzen. `scrollplaner_css($css, $id)` (PHP, Website) und `sauberCss()` in `editor.js` (Vorschau im Block-Editor) filtern gleich:
-  nur Regeln, deren Selektoren alle mit `.pl-s<ID>` beginnen, keine @-Regeln/Kommentare/Escapes/`<>`, in Werten nur `calc var min max clamp rgb(a) hsl(a)`. Neue CSS-Funktion im Export → beide Allowlists erweitern, sonst fällt die Regel weg.
+  nur Regeln, deren Selektoren alle mit `.pl-s<ID>` beginnen, keine @-Regeln/Kommentare/Escapes/`<>`, in Werten nur `calc var min max clamp rgb(a) hsl(a) linear-gradient radial-gradient blur drop-shadow` (ZUS-106). Neue CSS-Funktion im Export → beide Allowlists erweitern, sonst fällt die Regel weg.
 - Plugin 1.0.0: Einstellungen → Website Planer (nur Anzeige, `manage_options`), `uninstall.php` (nichts gespeichert), ZIP per `npm run plugin:zip` → `dist/scrollplaner-wordpress-plugin.zip` (Build-Workflow lädt es als Artefakt hoch).
 - **Falle wptexturize:** WordPress hält im `wp:html`-Block alles von `<` bis zum nächsten `>` für ein Tag und macht dort aus `&` ein `&#038;`. Laufzeit deshalb ohne `<` (Vergleiche mit `>`), `&` in `pl-data` als `\u0026` (Test FA-41 in `editor-export.test.js`).
 
