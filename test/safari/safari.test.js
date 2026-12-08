@@ -109,3 +109,44 @@ for (const name of ['angeheftet', 'normal']) {
     }
   });
 }
+
+// ZUS-106: Ausgestanzter Text in Safari: SVG-Maske an einer HTML-Fläche (mask/-webkit-mask: url(#…)). Szene rot, Fläche grün,
+// im Loch muss Rot zu sehen sein und kein schwarzer Text.
+test('ZUS-106 Safari: Text aus Fläche ausstanzen zeigt das Loch wie in Chromium', { skip }, async () => {
+  const blocks = await E.page.evaluate(() => {
+    const S = window.__sp; S.scenes = null; S.sel = null; S.blank(); S.doc.bg = '#ff0000';
+    const b = S.mk('box', 40, 100); Object.assign(b.d, { w: 1200, h: 500 }); b.st.bg = '#00ff00';
+    const h = S.mk('h', 80, 150); h.text = 'HOHLE WELT'; Object.assign(h.d, { w: 1000, fs: 150 }); h.st.color = '#000000'; h.st.fw = 800; h.ko = b.id;
+    h.kf = [{ t: 0, o: 1, x: 0, y: 0, s: 1, r: 0, e: 0 }, { t: 1, o: 1, x: 40, y: 40, s: 0.9, r: 8, e: 0 }];
+    S.doc.els.push(b, h); S.guess(); S.commit(); S.renderAll();
+    return { html: S.buildBlocks(), b: b.id };
+  });
+  const zaehle = async (engine) => {
+    const br = await PW[engine].launch(engine === 'chromium' && process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
+    try {
+      const ctx = await br.newContext(IPHONE), p = await ctx.newPage(), fehler = [];
+      p.on('pageerror', (e) => fehler.push(e.message));
+      await p.setContent(`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:sans-serif}</style></head><body>${blocks.html}<div style="height:1500px"></div></body></html>`);
+      await p.waitForTimeout(300);
+      const r = await p.locator('.pl-e' + blocks.b).boundingBox();
+      const x0 = Math.max(0, r.x), y0 = Math.max(0, r.y);
+      const clip = { x: x0, y: y0, width: Math.min(r.x + r.width, 393) - x0, height: Math.min(r.y + r.height, 659) - y0 };
+      const buf = await p.screenshot({ clip });
+      await p.screenshot({ path: path.join(ART, `ausstanzen-${engine}.png`) });
+      const n = await E.page.evaluate(async (b64) => {
+        const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode();
+        const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+        const d = x.getImageData(0, 0, c.width, c.height).data, o = { rot: 0, gruen: 0, schwarz: 0 };
+        for (let i = 0; i < d.length; i += 4) { if (d[i] > 200 && d[i + 1] < 60 && d[i + 2] < 60) o.rot++; else if (d[i + 1] > 200 && d[i] < 60 && d[i + 2] < 60) o.gruen++; else if (d[i] < 50 && d[i + 1] < 50 && d[i + 2] < 50) o.schwarz++; }
+        return o;
+      }, buf.toString('base64'));
+      return { n, fehler };
+    } finally { await br.close(); }
+  };
+  const wk = await zaehle(ENGINE), ch = await zaehle('chromium');
+  console.log(`Ausstanzen ${ENGINE}: ${JSON.stringify(wk.n)}, Chromium: ${JSON.stringify(ch.n)}`);
+  assert.deepStrictEqual(wk.fehler, []);
+  assert.ok(wk.n.rot > 500, `Loch in ${ENGINE}: ${JSON.stringify(wk.n)}`);
+  assert.ok(wk.n.schwarz < wk.n.rot * 0.05, `kein schwarzer Text in ${ENGINE}: ${JSON.stringify(wk.n)}`);
+  assert.ok(Math.abs(wk.n.rot - ch.n.rot) < ch.n.rot * 0.25, `Loch etwa so groß wie in Chromium: ${wk.n.rot} / ${ch.n.rot}`);
+});

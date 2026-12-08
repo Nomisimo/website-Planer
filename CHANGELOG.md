@@ -1,5 +1,8 @@
 # Änderungen
 
+## [Unveröffentlicht]
+- Text ausstanzen: Wähle bei einer Überschrift oder einem Text „Text ausstanzen aus“ und eine Fläche oder ein Bild dahinter. Die Buchstaben schneiden ein Loch hinein, durch das man sieht, was dahinter liegt, zum Beispiel ein Bild. Bewegt, dreht oder skaliert sich der Text beim Scrollen, wandert das Loch mit. Auf der Website mit dem Plugin nach dem nächsten Plugin-Update.
+
 ## [0.0.1-beta-11]
 - Startbildschirm zeigt jetzt alle Seiten deiner verbundenen Websites mit Vorschaubild, Status und wann sie zuletzt bearbeitet wurden. Sortieren nach „Zuletzt bearbeitet“ oder „Aufbau“, Klick öffnet die Seite. Im Menü WordPress ganz oben.
 - Cmd+S fragt jetzt, wohin: auf die Website, veröffentlichen, lokal als Projekt, Speichern unter oder als Export. Zahl drücken oder Enter. Direkt lokal speichern geht mit Cmd+Alt+S.

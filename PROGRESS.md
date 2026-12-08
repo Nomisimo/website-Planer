@@ -130,3 +130,4 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-103 Browser-Animation per ViewTimeline mit Rückfall auf die eigene Laufzeit · 07.12.2026, test/browser-animation.test.js, test/safari/safari.test.js
 - [x] ZUS-104 Nachrücken, wenn Text auf der Website mehr Platz braucht · 07.12.2026, test/nachruecken.test.js
 - [x] ZUS-105 Tablet-Ansicht automatisch aus Desktop, eigene Lage nur nach Änderung von Hand · 07.12.2026, test/tablet.test.js, test/editor-mobil.test.js
+- [x] ZUS-106 Text aus Fläche oder Bild ausstanzen (SVG-Maske, Editor und Website) · 08.12.2026, test/editor-ausstanzen.test.js, test/safari/safari.test.js

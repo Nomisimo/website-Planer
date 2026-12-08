@@ -48,6 +48,7 @@ Element = {
   id, type:'h'|'p'|'box'|'img'|'vid'|'btn'|'wp' /*wp: raw = Block-Markup, name = Blockname (ZUS-54)*/, text, lvl(1–3), href, src, alt, vmode:'scroll'|'loop'|'controls', dur,
   d:{x,y,w,h,fs},  m:{x,y,w,h,fs}|null,  mAuto:true,      // Desktop / Mobil in Design-px, mAuto → guess() überschreibt m
   st:{color,bg,ff:'theme'|'sans'|'serif'|'mono',fw,al,rad,rot},
+  ko?:Element-ID,                                         // ZUS-106 nur h/p: Text aus dieser Fläche / diesem Bild (dahinter) ausstanzen
   an?:'l'|'r'|'s',  grp?, snap?, once?,                   // Rand-Anker Desktop (ZUS-23), Gruppe (ZUS-17), fertig/einmal abspielen (ZUS-25/26)
   kfm?:[Keyframe]                                          // ZUS-79 eigene Handy-Keyframes (t Anteil der Mobil-Strecke, x/y direkt); fehlt → aus kf umgerechnet
   kf:[{t:0..1,o,x,y,s,r,e:0|1|2,v?,pin?}]                 // nach t sortiert; e = Übergang zum nächsten; v = Videozeit s; pin = angeheftet bis zum nächsten (ZUS-20)
@@ -85,6 +86,7 @@ Videos auf der Fläche kommen aus `vcache` (`vidNode()`), damit sie beim Ziehen 
   Mobile Regeln: `.pl-s<ID>.pl-m .pl-e<ID>`. Fast alles `!important` gegen Theme-CSS. Volle Breite → `left:0;width:100%`.
 - Drehung in CSS `rotate` (addiert sich mit dem `transform` der Laufzeit).
 - Browser-Animation (ZUS-103): ohne `scroller` und mit `ViewTimeline` laufen reine Scroll-Keyframes als `element.animate(…, {timeline: ViewTimeline(Szene), rangeStart:'contain 0%', rangeEnd:'contain 100%' | 'contain <Strecke>px'})`; `tick()` überspringt sie (`CE`). `probe()` vergleicht den Fortschritt, `window.plNurJs` schaltet ab. `--pd` ist dafür per `CSS.registerProperty` als Zahl registriert.
+- Ausstanzen (ZUS-106): `pack().ko = {Text-ID: Ziel-ID}`. `plKo(root, K, find, neu)` legt ein unsichtbares SVG mit je einer `<mask>` pro Ziel in die Szene, setzt `mask`/`-webkit-mask: url(#…)` am Ziel und `-webkit-text-fill-color:transparent` am Text. Wörter werden an einem Klon ohne Drehung gemessen (`neu` = in `size()` und nach dem Laden der Schriften), die Lage folgt in jedem `tick()` über `DOMMatrix` (Text relativ zum Ziel). Beteiligte Elemente sind von der Browser-Animation ausgenommen. Der Editor ruft dieselbe Funktion für `#canvas` (`koEditor()`).
 - Fensterhöhe (ZUS-101): `plVh()` misst 100lvh/100svh über Hilfselemente; Bühne = lvh, Zentrierung in svh, Neuberechnung nur bei echter Größenänderung. Pfad zeichnen (ZUS-100): `plPfade()` misst `getTotalLength()` (`--pl`), entfernt `pathLength`, Klassen `zgp`/`zgm` tragen die Strich-Regeln.
 - Tablet (ZUS-105): Element hat neben `d`/`m` die Geometrie `t` (820 px) und `tAuto` (false = von Hand). `guessT()` läuft am Ende von `guess()`, `doc.th` = Tablet-Höhe. Export: CSS `.pl-t .pl-e<id>`, JSON `t:{w,h,vh}`, Keyframes und Gruppen je Ansicht, `ht` mit drittem Wert. Laufzeit `size()`: Klasse `pl-t` ab 600 px, wenn `D.t` da ist.
 - Laufzeit `plRun(scene, scroller?)`: Fortschritt p = (−top/u)/(Höhe − max(VH, Fensterhöhe/u)), 0…1 (Design-px, ZUS-22; angeheftet: −top/(Höhe−Fensterhöhe)). Setzt `opacity`, `transform`, bei Video

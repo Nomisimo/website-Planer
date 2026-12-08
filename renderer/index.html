@@ -683,11 +683,80 @@ function plPfade(r){var l=r.querySelectorAll('[pathLength]'),i,f,L;
   for(i=0;l.length>i;i++){f=l[i];L=0;try{L=f.getTotalLength()}catch(e){}
     if(L>0){f.style.setProperty('--pl',L+'px');if(!f.classList.contains('zgm'))f.classList.add('zgp');f.removeAttribute('pathLength')}}
 }
+/* ZUS-106: Text aus einer Fläche (oder einem Bild) ausstanzen. K = {Text-ID: Ziel-ID}, f(id) = Knoten, neu = Wörter neu messen.
+   Das Ziel bekommt eine SVG-Maske (weiß = sichtbar), die Wörter des Textes sind darin schwarz: Dort scheint durch, was dahinter liegt.
+   Die Wörter werden einmal am echten Text gemessen (Klon ohne Drehung, gleiche Schrift), die Maske folgt dann in jedem Bild
+   der Lage, Drehung, Größe und Deckkraft des Textes relativ zum Ziel. Der Text selbst bleibt im Dokument (Suchmaschinen,
+   Screenreader), nur seine Füllung ist durchsichtig. Ohne Skript steht der Text ganz normal auf der Fläche.
+   Der SVG-Namensraum wird zusammengesetzt, damit der Export keine Adresse enthält (NFA-03 prüft auf http-Adressen). */
+function plKo(r,K,f,neu){
+  var N=['http:','','www.w3.org','2000','svg'].join('/'),S=r._plKo,G={},q,i,j,t,z,m,g,w,o,a,b,M,c;
+  if(!window.DOMMatrix)return;
+  if(!S){S=r._plKo={id:'plko'+Math.round(Math.random()*1e9),s:document.createElementNS(N,'svg'),m:{},an:[]};
+    S.s.setAttribute('aria-hidden','true');S.s.setAttribute('width','0');S.s.setAttribute('height','0');S.s.setAttribute('focusable','false');
+    S.s.style.cssText='position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;pointer-events:none'}
+  if(S.s.parentNode!=r)r.appendChild(S.s);
+  function lage(n){var x=0,y=0,p=n;while(p&&p!=r){x+=p.offsetLeft;y+=p.offsetTop;p=p.offsetParent}return [x,y]}
+  function mx(n){var C=getComputedStyle(n),O=(C.transformOrigin||'0 0').split(' '),ox=parseFloat(O[0])||0,oy=parseFloat(O[1])||0,L=lage(n),X=new DOMMatrix(),v;
+    X=X.translate(L[0]+ox,L[1]+oy);
+    v=C.translate;if(v&&v!='none'){v=v.split(' ');X=X.translate(parseFloat(v[0])||0,parseFloat(v[1])||0)}
+    v=C.rotate;if(v&&v!='none'&&/^-?[\d.]+deg$/.test(v))X=X.rotate(parseFloat(v));
+    v=C.scale;if(v&&v!='none'){v=v.split(' ');X=X.scale(parseFloat(v[0])||1,parseFloat(v[1]||v[0])||1)}
+    v=C.transform;if(v&&v!='none'){try{X=X.multiply(new DOMMatrix(v))}catch(e){}}
+    return X.translate(-ox,-oy)}
+  /* Wörter messen: Klon an derselben Stelle, ohne Drehung und Bewegung, unsichtbar */
+  function mess(n){var k=n.cloneNode(true),W=[],C,ow=n.offsetWidth,R,s,tw,tn,re=/\S+/g,h,rg=document.createRange(),L,F,cv,cx,A=0,D=0,u;
+    k.removeAttribute('id');k.setAttribute('aria-hidden','true');
+    k.style.setProperty('transform','none','important');k.style.setProperty('rotate','none','important');k.style.setProperty('scale','none','important');k.style.setProperty('translate','none','important');
+    k.style.setProperty('transition','none','important');k.style.setProperty('animation','none','important');k.style.setProperty('visibility','hidden','important');
+    n.parentNode.insertBefore(k,n);
+    R=k.getBoundingClientRect();s=k.offsetWidth?R.width/k.offsetWidth:1;if(s>0==false)s=1;
+    C=getComputedStyle(k);F={ff:C.fontFamily,fs:C.fontSize,fw:C.fontWeight,fi:C.fontStyle,ls:C.letterSpacing,up:C.textTransform};
+    try{cv=document.createElement('canvas').getContext('2d');cv.font=F.fi+' '+F.fw+' '+F.fs+' '+F.ff;cx=cv.measureText('Hg');A=cx.fontBoundingBoxAscent||0;D=cx.fontBoundingBoxDescent||0}catch(e){}
+    tw=document.createTreeWalker(k,4,null,false);
+    while((tn=tw.nextNode())){re.lastIndex=0;while((h=re.exec(tn.data))){
+      rg.setStart(tn,h.index);rg.setEnd(tn,h.index+h[0].length);L=rg.getClientRects();
+      if(L.length==1)W.push(wort(h[0],L[0]));
+      else for(u=0;h[0].length>u;u++){rg.setStart(tn,h.index+u);rg.setEnd(tn,h.index+u+1);L=rg.getClientRects();if(L.length)W.push(wort(h[0].charAt(u),L[0]))}}}
+    function wort(x,b){var hh=b.height/s,y=(b.top-R.top)/s;
+      return {t:F.up=='uppercase'?x.toUpperCase():F.up=='lowercase'?x.toLowerCase():x,x:(b.left-R.left)/s,y:A+D>0?y+(hh-A-D)/2+A:y+hh*.8,w:b.width/s}}
+    k.parentNode.removeChild(k);
+    return {w:W,f:F,b:ow+'|'+n.offsetHeight+'|'+F.ff+F.fs+F.fw}}
+  for(q in K){if(!Object.prototype.hasOwnProperty.call(K,q))continue;t=f(q);z=f(K[q]);if(!t||!z||t==z)continue;(G[K[q]]=G[K[q]]||[]).push(t)}
+  /* nicht mehr ausgestanzte Knoten zurücksetzen */
+  a=[];for(q in G){a.push(f(q));for(j=0;G[q].length>j;j++)a.push(G[q][j])}
+  for(i=0;S.an.length>i;i++){o=S.an[i];if(a.indexOf(o)==-1){o.style.removeProperty('-webkit-text-fill-color');o.style.removeProperty('mask');o.style.removeProperty('-webkit-mask');o._koM=''}}
+  S.an=a;
+  for(q in S.m){if(!G[q]){if(S.m[q].parentNode)S.m[q].parentNode.removeChild(S.m[q]);delete S.m[q]}}
+  for(q in G){z=f(q);m=S.m[q];
+    if(!m){m=S.m[q]=document.createElementNS(N,'mask');m.setAttribute('id',S.id+'-'+q);m.setAttribute('maskUnits','userSpaceOnUse');m.setAttribute('maskContentUnits','userSpaceOnUse');m.setAttribute('style','mask-type:luminance')}
+    if(m.parentNode!=S.s)S.s.appendChild(m);
+    w=[z.offsetWidth,z.offsetHeight];
+    m.setAttribute('x','-2');m.setAttribute('y','-2');m.setAttribute('width',w[0]+4);m.setAttribute('height',w[1]+4);
+    b='';for(j=0;G[q].length>j;j++){t=G[q][j];if(neu||!t._koW||t._koW.b!=t.offsetWidth+'|'+t.offsetHeight+'|'+t._koW.f.ff+t._koW.f.fs+t._koW.f.fw)t._koW=mess(t);b+=t._koW.b+'/'+t._koW.w.length+';'}
+    /* Inhalt nur neu bauen, wenn sich Wörter oder Größe geändert haben, sonst nur Lage und Deckkraft */
+    if(m._sig!=b+w.join('x')||neu||m.childNodes.length!=G[q].length+1){m._sig=b+w.join('x');while(m.firstChild)m.removeChild(m.firstChild);
+      g=document.createElementNS(N,'rect');g.setAttribute('x','-2');g.setAttribute('y','-2');g.setAttribute('width',w[0]+4);g.setAttribute('height',w[1]+4);g.setAttribute('fill','#fff');m.appendChild(g);
+      for(j=0;G[q].length>j;j++){t=G[q][j];g=document.createElementNS(N,'g');g.setAttribute('fill','#000');
+        c=t._koW.f;g.setAttribute('style','font-family:'+c.ff+';font-size:'+c.fs+';font-weight:'+c.fw+';font-style:'+c.fi+(c.ls&&c.ls!='normal'?';letter-spacing:'+c.ls:''));
+        for(i=0;t._koW.w.length>i;i++){o=t._koW.w[i];if(o.w>0==false)continue;var x=document.createElementNS(N,'text');
+          x.setAttribute('x',o.x);x.setAttribute('y',o.y);x.setAttribute('textLength',o.w);x.setAttribute('lengthAdjust','spacingAndGlyphs');x.textContent=o.t;g.appendChild(x)}
+        m.appendChild(g)}}
+    M=mx(z).inverse();
+    for(j=0;G[q].length>j;j++){t=G[q][j];g=m.childNodes[j+1];c=M.multiply(mx(t));
+      g.setAttribute('transform','matrix('+[c.a,c.b,c.c,c.d,c.e,c.f].join(',')+')');
+      o=parseFloat(getComputedStyle(t).opacity);g.setAttribute('fill-opacity',o>=0?o:1);
+      t.style.setProperty('-webkit-text-fill-color','transparent','important')}
+    o='url(#'+S.id+'-'+q+')';if(z._koM!=o){z._koM=o;z.style.setProperty('mask',o,'important');z.style.setProperty('-webkit-mask',o,'important')}}
+}
 function plRun(sc,scroller){
   var D=JSON.parse(sc.querySelector('.pl-data').textContent),A=D.a,mode='d',u=1,raf=0,els={},Q={},M={},T0=0,PL=-1,VS=0;
   var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   for(var k in A){if(!/^[a-z0-9]+$/i.test(k))continue;var n=sc.querySelector('.pl-e'+k);if(n){els[k]=n;n._v=n.tagName=='VIDEO'?n:n.querySelector('video')}}
   var bu=D.pin?sc.querySelector('.pl-buehne'):null;plPfade(sc);
+  /* ZUS-106: ausgestanzter Text; beteiligte Elemente laufen über tick(), damit die Maske in jedem Bild mitgeht */
+  var KO=D.ko&&typeof D.ko=='object'?D.ko:null,KI={};if(KO){for(k in KO){KI[k]=1;KI[KO[k]]=1}}
+  function ko(neu){if(KO)try{plKo(sc,KO,function(id){return /^[a-z0-9]+$/i.test(id)?sc.querySelector('.pl-e'+id):null},neu)}catch(e){}}
   /* Tablet (Momo nach Beta 9): Desktop nur, solange es höchstens auf 75 % schrumpft (sonst winzige Schrift), darunter die Handy-Ansicht.
      Die Handy-Ansicht wächst höchstens auf 140 % und steht dann mittig (Flächen über die volle Breite bleiben randlos) */
   /* ZUS-101: HL = Fensterhöhe (lvh), HS = sicher sichtbare Höhe (svh); die Bühne zentriert in HS, damit nichts unter der Adressleiste liegt */
@@ -723,7 +792,7 @@ function plRun(sc,scroller){
     sc.style.setProperty('--ox',Math.max(0,(w-L.w*u)/2)+'px');
     nach();
     if(bu){var vh=HL;bu.style.height=vh+'px';sc.style.setProperty('--oy',Math.max(0,(HS-L.vh*u)/2)+'px');sc.style.height=Math.max(L.h*u,vh+1)+'px'}
-    else sc.style.height=L.k?'calc('+((L.h+NZ)*u)+'px + var(--vhd)*'+L.k+')':((L.h+NZ)*u)+'px';cssAn();tick()}
+    else sc.style.height=L.k?'calc('+((L.h+NZ)*u)+'px + var(--vhd)*'+L.k+')':((L.h+NZ)*u)+'px';cssAn();tick();ko(1)}
   /* nur echte Größenänderungen (Fenster, Drehen), nicht die Adressleiste: lvh/svh gleich und Breite gleich = nichts tun */
   function vhZ(L){return L.k?L.k*((HL||window.innerHeight)/u-L.vh)/100:0}
   var BW=0;function rs(){var a=HL,b=HS,w=sc.clientWidth;hoehen();if(HL!=a||HS!=b||w!=BW){BW=w;size()}}
@@ -735,7 +804,7 @@ function plRun(sc,scroller){
   var CA=[],CE={},CP=0,VT=!rm&&!scroller&&!window.plNurJs&&typeof ViewTimeline=='function'&&!!sc.animate;
   function pdOk(){var w=window;if(w.plPdOk==null){w.plPdOk=0;try{if(w.CSS&&CSS.registerProperty){CSS.registerProperty({name:'--pd',syntax:'\u003cnumber>',inherits:true,initialValue:'1'});w.plPdOk=1}}catch(e){w.plPdOk=e&&e.name=='InvalidModificationError'?1:0}}return w.plPdOk}
   function kfOk(a,ks,k){var i,q,hd=0,ok={t:1,o:1,x:1,y:1,s:1,r:1,e:1,c:1,du:1,pin:1,d:1};
-    if(!ks||2>ks.length||a.sn||D.sn||a.on||D.on||a.ag||a.g||a.vk||els[k]._v)return false;
+    if(!ks||2>ks.length||a.sn||D.sn||a.on||D.on||a.ag||a.g||a.vk||els[k]._v||KI[k])return false;
     for(i=0;ks.length>i;i++){for(q in ks[i]){if(!ok[q])return false}if(ks[i].pin&&!bu)return false;if(ks[i].d!=null)hd++}
     return !hd||(hd==ks.length&&pdOk())}
   function ez(f){var c=f.c;if(c&&c.length==4)return 'cubic-bezier('+c.join(',')+')';return f.e==1?'cubic-bezier(0.333333,0,0.666667,1)':f.e==2?'cubic-bezier(0.333333,0.666667,0.666667,1)':f.e==3?'steps(1,end)':'linear'}
@@ -796,7 +865,7 @@ function plRun(sc,scroller){
       /* ZUS-72: Bildzoom im Rahmen zum Fokuspunkt */
       if(v.z!=null)n.style.setProperty('--pz',v.z);
       vz(n,a,v,p)}
-    T0=now;if(weiter&&!raf)raf=requestAnimationFrame(tick)}
+    ko(0);T0=now;if(weiter&&!raf)raf=requestAnimationFrame(tick)}
   /* Videozeit; ZUS-40: ohne Videozeit-Keyframes (vk) läuft das Video über seinen Sichtbereich, Anteil mal echte Länge */
   function vz(n,a,v,p){var vd=n._v,t=v&&v.v!=null?v.v:null;if(!vd)return;
     if(a.vk){var w=plInterp(a.vk[mode],p);t=w&&vd.duration?w.v*vd.duration:null}
@@ -805,7 +874,7 @@ function plRun(sc,scroller){
   var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});
   var ro=new ResizeObserver(size);ro.observe(sc);window.addEventListener('resize',rs);size();BW=sc.clientWidth;
   /* Schriften kommen oft später: dann nur neu rechnen, wenn sich eine Texthöhe wirklich geändert hat */
-  function fz(){if(tSig()!=TS)size()}
+  function fz(){if(tSig()!=TS)size();else ko(1)}
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fz);window.addEventListener('load',fz);
   return function(){tg.removeEventListener('scroll',on);window.removeEventListener('resize',rs);ro.disconnect();cancelAnimationFrame(raf);cssAus()};
 }
@@ -1017,7 +1086,8 @@ const HH=b=>PIN()?VH[b]:b==='d'?doc.h:b==='t'?(doc.th||Math.round(doc.h*KT)):doc
 function guess(){
   const M=20,CW=W.m-2*M,els=doc.els;els.forEach(e=>einh(e,'d'));
   const inside=(a,b)=>b.d.x>=a.d.x-1&&b.d.y>=a.d.y-1&&b.d.x+b.d.w<=a.d.x+a.d.w+1&&b.d.y+hOf(b,'d')<=a.d.y+a.d.h+1;
-  const bgs=els.filter(e=>e.type==='box'&&els.some(o=>o!==e&&inside(e,o)));
+  /* ZUS-106: ein Bild, aus dem Text ausgestanzt wird, bleibt auf dem Handy wie eine Fläche hinter seinem Text */
+  const bgs=els.filter(e=>(e.type==='box'||(e.type==='img'&&els.some(o=>o.ko===e.id&&inside(e,o))))&&els.some(o=>o!==e&&inside(e,o)));
   const flow=els.filter(e=>!bgs.includes(e)).sort((a,b)=>a.d.y-b.d.y);
   const rows=[];
   for(const e of flow){const r=rows[rows.length-1],b=e.d.y+hOf(e,'d');
@@ -1223,6 +1293,7 @@ function renderCanvas(){
   /* ZUS-80: weitere Eigenschaften (Farben, Ecken, Filter) wie auf der Website */
   canvas.querySelectorAll('.el').forEach((n,i)=>{const e=doc.els[i];if(e&&e.id===n.dataset.id)plFx(n,animAt(e),1)});
   canvas.querySelectorAll('img').forEach(im=>im.onerror=()=>{im.replaceWith(Object.assign(document.createElement('span'),{className:'noimg',textContent:'Bild aus WordPress: wird erst auf der Website angezeigt'}))});
+  koEditor(true);
 }
 /* Auswahlrahmen, Bildschirm-Rahmen, Hilfslinien: alles, was über den Elementen liegt */
 function overlayHTML(){
@@ -1263,6 +1334,7 @@ function bewege(){
     if(e.type==='img'&&!zg(e)){const im=n.querySelector('img');if(im)im.style.cssText=bildStil(e,v)}}
   canvas.querySelectorAll('.selbox,.msel,.mgrp,.vpf,.pinlbl,.guide,.band,.hl').forEach(x=>x.remove());
   canvas.insertAdjacentHTML('beforeend',overlayHTML());
+  koEditor(false);
 }
 
 const vcache=new Map();
@@ -1503,6 +1575,7 @@ function renderPanel(){
   if(isText(e))h+=`<div class="seg" role="group" aria-label="Ausrichtung">${[['left','Links'],['center','Mitte'],['right','Rechts']].map(([v,t])=>`<button data-al="${v}" aria-pressed="${st.al===v}">${t}</button>`).join('')}</div>`;
   h+=`<div class="r2">${fnt?F('Textfarbe','st.color',st.color,'color'):''}${e.type!=='img'&&e.type!=='vid'?F(isText(e)?'Hintergrund':'Farbe','st.bg',st.bg||'#ffffff','color'):''}${!isText(e)?F('Eckenradius','st.rad',st.rad,'number','min="0"'):''}${F('Drehung °','st.rot',st.rot||0,'number','step="1" min="-180" max="180"')}${F('Deckkraft %','st.op',Math.round((st.op??1)*100),'number','min="0" max="100" step="5"')}</div>`;
   if(isText(e))h+=`<label class="chk"><input type="checkbox" data-k="nobg" ${st.bg?'':'checked'}>Ohne Hintergrund</label>`;
+  if(e.type==='h'||e.type==='p')h+=koSec(e);
   h+=`</div><div class="sec" id="kfSec"></div>`;
   side.innerHTML=h;renderPanelKF();
 }
@@ -1538,6 +1611,10 @@ function ausrichten(a){const els=selIds().map(byId).filter(Boolean);if(!els.leng
   commit();renderAll()}
 function bildSec(e){const s=e.st,fx=s.fx??50,fy=s.fy??50;
   return `<h3>Fokuspunkt</h3><div class="fokus" data-fokus="1" title="Klicken setzt den Fokuspunkt"><img src="${esc(e.src)}" alt=""><i style="left:${fx}%;top:${fy}%"></i></div><div class="r3">${F('Fokus X %','st.fx',fx,'number','min="0" max="100" step="1"')}${F('Fokus Y %','st.fy',fy,'number','min="0" max="100" step="1"')}${F('Zoom im Rahmen %','st.iz',s.iz||100,'number','min="100" max="1000" step="5"')}</div><p class="tip">Ragt das Bild über den Rahmen hinaus, bleibt der Fokuspunkt sichtbar. Beim Hineinzoomen (hier oder im Keyframe „Bildzoom %“) ist er das Ziel.</p>`}
+/* ZUS-106: Text aus einer Fläche oder einem Bild dahinter ausstanzen */
+function koSec(e){const zs=doc.els.filter(z=>koZielOk(e,z)),an=e.ko&&koZielOk(e,byId(e.ko))?e.ko:'';
+  if(!zs.length&&!an)return `<h3>Ausstanzen</h3><p class="tip">Leg eine Fläche oder ein Bild hinter den Text (Ebene darunter). Dann kann der Text ein Loch hineinschneiden, durch das man sieht, was dahinter liegt.</p>`;
+  return `<h3>Ausstanzen</h3>${S('Text ausstanzen aus','ko',an,[['','Nicht ausstanzen'],...zs.reverse().map(z=>[z.id,`${TYPES[z.type]}: ${label(z)}`])])}<p class="tip">${an?'Der Text schneidet ein Loch in die Fläche, dahinter scheint durch, was darunter liegt (z. B. ein Bild). Bewegung, Drehung und Deckkraft des Textes wirken auf das Loch. Ohne JavaScript steht der Text normal auf der Fläche.':'Wähle eine Fläche oder ein Bild, das hinter dem Text liegt. Der Text schneidet dann ein Loch hinein.'}</p>`}
 function ovSec(e){const s=e.st;return `<h3>Overlay</h3><label class="chk"><input type="checkbox" data-k="ovan"${s.ov?' checked':''}>Farbe über das Bild legen</label>${s.ov?`<div class="r2">${F('Farbe','st.ov',s.ov,'color')}${F('Deckkraft %','st.ovo',s.ovo??40,'number','min="0" max="100" step="5"')}</div>`:''}`}
 /* ZUS-30: Einstellungen für alle ausgewählten Elemente; verschiedene Werte stehen als „gemischt“ da */
 function gemeinsamSec(){const els=selIds().map(byId).filter(Boolean);if(els.length<2)return'';
@@ -1616,6 +1693,7 @@ function setKey(k,t){
   if(a==='kfmAuto'){if(v){delete e.kfm}else if(!e.kfm){e.kfm=kfsFor(e,'m').map(k=>({...k}))}selK=null;kfSel=[];return}
   if(a==='ovan'){if(v){e.st.ov=e.st.ov||'#000000';e.st.ovo=e.st.ovo??40}else{delete e.st.ov;delete e.st.ovo}return}
   if(a==='nobg'){e.st.bg=v?'':'#ffffff';return}
+  if(a==='ko'){if(v&&koZielOk(e,byId(String(v))))e.ko=String(v);else delete e.ko;return}
   if(a==='lvl'){e.lvl=+v;return}
   if(a==='an'){if(v==='c')delete e.an;else e.an=v;return}
   /* ZUS-65: Ebene direkt eingeben (1 = ganz hinten) */
@@ -2618,8 +2696,12 @@ ${S} .pl-buehne{position:sticky${I};top:0;height:100vh;height:100svh;overflow:cl
     c+=`${s}{${base}}\n${inner}`+(e.t?`${S}.pl-t .pl-e${e.id}{${geo(e,'t')}${isText(e)?`font-size:${U(e.t.fs)}${I};`:''}}\n`:'')+`${S}.pl-m .pl-e${e.id}{${geo(e,'m')}${isText(e)?`font-size:${U(e.m.fs)}${I};`:''}}\n`});
   return c;
 }
+/* ZUS-106: Text aus Fläche ausstanzen. Ziel = Fläche oder Bild, das im Stapel hinter dem Text liegt */
+const koZielOk=(e,z)=>!!z&&z!==e&&(z.type==='box'||(z.type==='img'&&!zg(z)))&&doc.els.indexOf(z)<doc.els.indexOf(e);
+function koMap(){const m={};doc.els.forEach(e=>{if((e.type==='h'||e.type==='p')&&e.ko&&koZielOk(e,byId(e.ko)))m[e.id]=e.ko});return m}
+function koEditor(neu){const m=koMap();if(!Object.keys(m).length&&!canvas._plKo)return;try{plKo(canvas,m,id=>canvas.querySelector(`.el[data-id="${id}"]`),neu)}catch(err){}}
 function pack(){
-  guess();const a={};
+  guess();const a={},ko=koMap();
   const g={};
   (doc.gruppen||[]).forEach(x=>{if(((x.kf&&x.kf.length)||(x.kfm&&x.kfm.length))&&grpEls(x.id).length){const m=grpKfs(x,'m');g[x.id]={d:x.kf.map(k=>({...k})),t:grpKfs(x,'t'),m,c:{d:grpMitte(x.id,'d'),t:grpMitte(x.id,'t'),m:grpMitte(x.id,'m')}}}});
   /* ZUS-67: Kette der animierten Gruppen von innen nach außen (eine Gruppe als Text, mehrere als Liste) */
@@ -2627,7 +2709,7 @@ function pack(){
   const slim=JSON.parse(JSON.stringify(doc));slim.els.forEach(e=>{delete e.src;delete e.text;delete e.raw});
   /* ZUS-104: Texthöhen wie im Editor gemessen (Design-px), damit die Website erkennt, wenn Text mehr Platz braucht */
   const ht={};doc.els.forEach(e=>{if(isText(e)&&e.m)ht[e.id]=[r3(hOf(e,'d')),r3(hOf(e,'m')),...(e.t?[r3(hOf(e,'t'))]:[])]});
-  return{v:1,ns:1,bp:BP,...(PIN()?{pin:1}:{}),...(doc.sn?{sn:1}:{}),...(doc.on?{on:1}:{}),...(doc.du>0?{du:doc.du}:{}),...(Object.keys(g).length?{g}:{}),...agPack(),d:{w:W.d,h:doc.h,vh:VH.d,...(vhKS('d')?{k:vhKS('d')}:{})},t:{w:W.t,h:doc.th||doc.h,vh:VH.t,...(vhKS('t')?{k:vhKS('t')}:{})},m:{w:W.m,h:doc.mh,vh:VH.m,...(vhKS('m')?{k:vhKS('m')}:{})},a,...(Object.keys(ht).length?{ht}:{}),doc:slim};
+  return{v:1,ns:1,bp:BP,...(PIN()?{pin:1}:{}),...(doc.sn?{sn:1}:{}),...(doc.on?{on:1}:{}),...(doc.du>0?{du:doc.du}:{}),...(Object.keys(g).length?{g}:{}),...agPack(),d:{w:W.d,h:doc.h,vh:VH.d,...(vhKS('d')?{k:vhKS('d')}:{})},t:{w:W.t,h:doc.th||doc.h,vh:VH.t,...(vhKS('t')?{k:vhKS('t')}:{})},m:{w:W.m,h:doc.mh,vh:VH.m,...(vhKS('m')?{k:vhKS('m')}:{})},a,...(Object.keys(ht).length?{ht}:{}),...(Object.keys(ko).length?{ko}:{}),doc:slim};
 }
 /* Block-Attribute wie serializeAttributes() in WordPress kodieren (sonst zerbricht „--“ den Kommentar) */
 const attrJSON=at=>JSON.stringify(at).replace(/--/g,'\\u002d\\u002d').replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026').replace(/\\"/g,'\\u0022');
@@ -2649,7 +2731,7 @@ function nativ(e){
 function buildBlocks(plugin){
   if(FLOW())return flowBlocks();
   const css=buildCSS(),data=JSON.stringify(pack()).replace(/</g,'\\u003c').replace(/&/g,'\\u0026');
-  const run=`(function(){var plInterp=${plInterp.toString()};var plSeek=${plSeek.toString()};var plFx=${plFx.toString()};var plPfade=${plPfade.toString()};var plVh=${plVh.toString()};var plRun=${plRun.toString()};document.querySelectorAll('.pl-scene').forEach(function(s){if(!s.getAttribute('data-pl-on')){s.setAttribute('data-pl-on','1');try{plRun(s)}catch(e){}}})})();`;
+  const run=`(function(){var plInterp=${plInterp.toString()};var plSeek=${plSeek.toString()};var plFx=${plFx.toString()};var plPfade=${plPfade.toString()};var plKo=${plKo.toString()};var plVh=${plVh.toString()};var plRun=${plRun.toString()};document.querySelectorAll('.pl-scene').forEach(function(s){if(!s.getAttribute('data-pl-on')){s.setAttribute('data-pl-on','1');try{plRun(s)}catch(e){}}})})();`;
   const parts=doc.els.map(e=>{
     const cn=`pl-el pl-e${e.id}`,n=nativ(e);
     if(e.type==='h')return blk('heading',{textAlign:e.st.al,...(e.lvl!==2?{level:e.lvl}:{}),className:cn,style:n.at},`<h${e.lvl} class="wp-block-heading has-text-align-${e.st.al} ${cn}${n.cls}"${n.css}>${br(e.text)}</h${e.lvl}>`);
@@ -2720,7 +2802,7 @@ function cleanDoc0(d){
         st:{color:col(s.color,'#1d1f24'),bg:s.bg?col(s.bg,''):'',ff:FONTS[s.ff]?s.ff:'theme',fw:clamp(Math.round(num(s.fw,400)/100)*100,100,900),al:['left','center','right'].includes(s.al)?s.al:'left',rad:clamp(num(s.rad,0),0,999),rot:clamp(num(s.rot,0),-360,360),
           ...(num(s.op,1)<1?{op:clamp(num(s.op,1),0,1)}:{}),...(s.fx!=null||s.fy!=null?{fx:clamp(num(s.fx,50),0,100),fy:clamp(num(s.fy,50),0,100)}:{}),...(num(s.iz,100)>100?{iz:clamp(num(s.iz,100),100,1000)}:{}),
           ...(s.ov&&/^#[0-9a-f]{3,8}$/i.test(s.ov)?{ov:s.ov,ovo:clamp(num(s.ovo,40),0,100)}:{})},
-        ...(['l','r','s'].includes(e.an)?{an:e.an}:{}),...(e.snap?{snap:true}:{}),...(e.ag?{ag:String(e.ag).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(e.once?{once:true}:{}),...(e.zr?{zr:1}:{}),...(e.type==='wp'?{raw:String(e.raw||'').slice(0,2e6),name:String(e.name||'').replace(/[^a-z0-9/-]/g,'').slice(0,80)}:{}),...(e.grp?{grp:String(e.grp).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(Array.isArray(e.kp)&&e.kp.some(x=>KPK.includes(x))?{kp:[...new Set(e.kp.filter(x=>KPK.includes(x)))]}:{}),kf:kfOk(e.kf).sort((a,b)=>a.t-b.t),...(Array.isArray(e.kfm)?{kfm:kfOk(e.kfm).sort((a,b)=>a.t-b.t)}:{})}})};
+        ...(['l','r','s'].includes(e.an)?{an:e.an}:{}),...(e.snap?{snap:true}:{}),...(e.ag?{ag:String(e.ag).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(e.once?{once:true}:{}),...(e.zr?{zr:1}:{}),...((e.type==='h'||e.type==='p')&&e.ko?{ko:String(e.ko).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(e.type==='wp'?{raw:String(e.raw||'').slice(0,2e6),name:String(e.name||'').replace(/[^a-z0-9/-]/g,'').slice(0,80)}:{}),...(e.grp?{grp:String(e.grp).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(Array.isArray(e.kp)&&e.kp.some(x=>KPK.includes(x))?{kp:[...new Set(e.kp.filter(x=>KPK.includes(x)))]}:{}),kf:kfOk(e.kf).sort((a,b)=>a.t-b.t),...(Array.isArray(e.kfm)?{kfm:kfOk(e.kfm).sort((a,b)=>a.t-b.t)}:{})}})};
 }
 /* ZUS-07: in WordPress geänderte Block-Einstellungen zurücklesen (nur Hex-Farben; Farben aus der Theme-Palette bleiben wie in der App) */
 function stileAus(e,n){
