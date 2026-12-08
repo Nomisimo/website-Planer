@@ -31,7 +31,7 @@ async function startApp({ wordpress = false, wpOptionen = {}, args = [], exe = n
   w.on('console', (m) => { if (m.type() === 'error') fehler.push(m.text()); });
   await w.waitForSelector('.el');
   await w.waitForFunction(() => window.__sp);
-  const menu = (c) => app.evaluate(({ BrowserWindow }, c) => BrowserWindow.getAllWindows()[0].webContents.send('menu', c), c);
+  const menu = (c) => app.evaluate(({ BrowserWindow }, c) => (BrowserWindow.getAllWindows().find((x) => !/bereich=/.test(x.webContents.getURL())) || BrowserWindow.getAllWindows()[0]).webContents.send('menu', c), c); // Seiten-Fenster, nicht „Blöcke“ (ZUS-134)
   const shot = async (name) => { fs.mkdirSync(ARTEFAKTE, { recursive: true }); await w.screenshot({ path: path.join(ARTEFAKTE, name + '.png') }); };
   const close = async () => { try { await app.evaluate(({ app }) => app.exit(0)); } catch (_) {} try { await app.close(); } catch (_) {} if (wp) wp.srv.close(); };
   return { app, w, wp, cfg, fehler, menu, shot, close };

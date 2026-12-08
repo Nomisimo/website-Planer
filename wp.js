@@ -82,7 +82,8 @@ function client({ url, user, pass }, fetchImpl = fetch) {
         const p = await req(`/${r}/${pageId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content }) });
         return { id: p.id, type, link: p.link, title: p.title?.raw || title, created: false, status: p.status, date: p.date, mod: p.modified_gmt };
       }
-      const p = await req(`/${r}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, content: ganz ? inhalt : block, status: 'draft' }) });
+      // Blöcke sind sofort nutzbar (ein Entwurf erscheint auf keiner Seite), Seiten und Beiträge starten als Entwurf
+      const p = await req(`/${r}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, content: ganz ? inhalt : block, status: type === 'wp_block' ? 'publish' : 'draft' }) });
       return { id: p.id, type, link: p.link, title: p.title?.raw || title, created: true, status: p.status, date: p.date, mod: p.modified_gmt };
     },
     /* Status setzen (ZUS-08): draft, publish oder future mit Zeitpunkt (gmt = ISO-Zeit in UTC, muss in der Zukunft liegen) */
@@ -132,7 +133,10 @@ function client({ url, user, pass }, fetchImpl = fetch) {
   };
 }
 
-const route = (type) => (type === 'post' ? 'posts' : 'pages');
+// ZUS-131: wp_block = wiederverwendbarer Block (synchronisierte Vorlage) aus einer Szene
+const route = (type) => (type === 'post' ? 'posts' : type === 'wp_block' ? 'blocks' : 'pages');
+const TYPEN = ['page', 'post', 'wp_block'];
+const typ = (t) => (TYPEN.includes(t) ? t : 'page');
 const hatSzene = (raw) => /class="pl-data"|<!-- wp:scrollplaner\/szene /.test(raw);
 
 function slug(s) {
@@ -241,4 +245,4 @@ async function seitenStile(link, site, fetchImpl = fetch) {
   return { url: ziel, css: out };
 }
 
-module.exports = { client, replaceScene, readMedia, slug, hatSzene, seitenStile };
+module.exports = { typ, client, replaceScene, readMedia, slug, hatSzene, seitenStile };

@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('planer', {
   setDirty: (b) => ipcRenderer.send('state:dirty', b),
   setTitle: (t) => ipcRenderer.send('state:title', t),
   closeNow: () => ipcRenderer.send('app:closeNow'),
+  blockFenster: () => ipcRenderer.send('app:blockFenster'),
   openExternal: (url) => ipcRenderer.send('shell:open', url),
   setTheme: (t) => ipcRenderer.send('theme:set', t),
   app: { info: () => ipcRenderer.invoke('app:info'), update: () => ipcRenderer.invoke('app:update') },

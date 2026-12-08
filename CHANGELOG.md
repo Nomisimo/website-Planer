@@ -1,5 +1,11 @@
 # Änderungen
 
+## [Unveröffentlicht]
+- Blöcke baust du jetzt genau wie Szenen: im neuen Fenster „Blöcke“ (Menü WordPress → Blöcke bauen …, Umschalt+Cmd/Strg+B) mit allen Funktionen des Scroll-Editors. Speichern legt den Block in WordPress an, dort steht er im Block-Editor unter Vorlagen.
+- Texte, Bilder und Buttons eines Blocks kannst du in WordPress je Seite anders füllen, Layout und Animation bleiben gleich.
+- Blöcke im Scroll-Editor wiederverwenden: WordPress → Blöcke → „Als Szene einfügen“.
+- Seiten- und Blöcke-Fenster laufen parallel. Das bisherige Fenster mit Feld-Vorlagen heißt jetzt „Feld-Vorlagen bauen …“.
+
 ## [0.0.1-beta-11]
 - Startbildschirm zeigt jetzt alle Seiten deiner verbundenen Websites mit Vorschaubild, Status und wann sie zuletzt bearbeitet wurden. Sortieren nach „Zuletzt bearbeitet“ oder „Aufbau“, Klick öffnet die Seite. Im Menü WordPress ganz oben.
 - Cmd+S fragt jetzt, wohin: auf die Website, veröffentlichen, lokal als Projekt, Speichern unter oder als Export. Zahl drücken oder Enter. Direkt lokal speichern geht mit Cmd+Alt+S.

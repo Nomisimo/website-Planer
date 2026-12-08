@@ -115,7 +115,9 @@ body.hlzieht,body.hlzieht *{cursor:var(--hlc)!important;user-select:none}
 .chk input{width:18px;height:18px;accent-color:var(--sel)}
 .seitelbl{font-size:12px;color:var(--mute);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .start{position:fixed;inset:0;z-index:110;background:var(--bg);overflow:auto}.stin{max-width:980px;margin:0 auto;padding:28px 24px 40px;display:grid;gap:14px}.sthd{display:flex;align-items:center;justify-content:space-between}.sthd h2{margin:0;font-size:22px}.stak{display:flex;flex-wrap:wrap;gap:8px}.start h3{margin:10px 0 0;font-size:14px;color:var(--mute)}.stkarten{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}.stk{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:8px;align-content:start}.stk.on{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel)}.stk h4{margin:0;font-size:15px}.stk .tip{margin:0}.stsz{display:grid;gap:4px}.stsz button{text-align:left;justify-content:flex-start;gap:8px}.stsz button span{color:var(--mute);min-width:18px}.stsz button[aria-current]{background:color-mix(in srgb,var(--sel) 14%,var(--bg))}.stzl{display:grid;gap:6px}.stzl button{display:grid;justify-items:start;text-align:left;height:auto;padding:8px 12px;gap:2px}.stzl span{font-size:12px;color:var(--mute)}
-.start .tg{font-size:12px;font-weight:400;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 5px;white-space:nowrap}.stwkopf{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.stwkopf h3{margin:0}.stweb{display:grid;gap:14px}.stsite{display:grid;gap:10px}.stsite h4{margin:0;font-size:15px;display:flex;gap:8px;align-items:center}
+.start .tg{font-size:12px;font-weight:400;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 5px;white-space:nowrap}.stwkopf{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.stber{margin:0 0 12px}.stblk{margin-top:14px}
+body.bereich-block #seiteLbl{color:var(--sel);font-weight:600}.stwkopf h3{margin:0}.stweb{display:grid;gap:14px}.stsite{display:grid;gap:10px}.stsite h4{margin:0;font-size:15px;display:flex;gap:8px;align-items:center}
 .stseiten{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.stp{display:grid;grid-template-rows:auto auto auto 1fr;justify-items:start;align-content:start;text-align:left;height:auto;padding:0 0 12px;gap:4px;overflow:hidden;border-radius:12px;margin-left:calc(var(--tiefe,0)*14px)}
 .stp>b,.stp>.tip,.stp>.stmk{margin:0 12px}.stp>b{font-size:14px}.stp .tip{margin-top:0;margin-bottom:0;font-size:13px}.stmk{display:flex;flex-wrap:wrap;gap:4px}.stp.on{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel)}
 .stbild{position:relative;width:100%;aspect-ratio:16/10;background:var(--board);border-bottom:1px solid var(--line);display:grid;place-items:center;overflow:hidden;margin-bottom:6px}.stbild i{font-style:normal;font-size:40px;font-weight:600;color:var(--mute)}.stbild img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
@@ -848,7 +850,7 @@ function plBlock(m,scroller){
 {
 const $=s=>document.querySelector(s);
 /* ZUS-66: angenommene Bildschirmhöhe Desktop je Szene einstellbar (doc.vh), Standard 800 px */
-const W={d:1280,t:820,m:390},VH={get d(){return typeof doc!=='undefined'&&doc&&doc.vh||800},t:1000,m:760},BP=768,KT=820/1280,KEY='scrollplaner-v1';
+const W={d:1280,t:820,m:390},VH={get d(){return typeof doc!=='undefined'&&doc&&doc.vh||800},t:1000,m:760},BP=768,KT=820/1280,BEREICH=(()=>{try{return new URLSearchParams(location.search).get('bereich')==='bloecke'?'bloecke':''}catch(_){return''}})(),KEY='scrollplaner-v1'+(BEREICH?'-bloecke':''),ERSTSTART=(()=>{try{return!localStorage.getItem(KEY)}catch(_){return true}})();
 /* Erscheinungsbild (ZUS-06): wie System, Hell oder Dunkel; gemerkt im Browser-Speicher, in der App auch für Menüs und Dialoge */
 const THEMES={system:'wie System',light:'Hell',dark:'Dunkel'},TKEY='scrollplaner-theme';
 function setTheme(t,merken=true){if(!THEMES[t])t='system';const r=document.documentElement;if(t==='system')delete r.dataset.theme;else r.dataset.theme=t;
@@ -1180,7 +1182,7 @@ function sample(){
   b1.kf=[];
   guess();
 }
-function blank(){doc={id:uid(),name:'Neue Szene',bg:'#ffffff',h:1800,mh:900,els:[]};guess()}
+function blank(){doc={id:uid(),name:BEREICH?'Neuer Block':'Neue Szene',bg:'#ffffff',h:1800,mh:900,els:[],...(BEREICH?{ziel:'block'}:{})};guess()}
 
 /* ---------- Verlauf und Speichern ---------- */
 function commit(){const s=JSON.stringify(doc);if(s===last)return;if(last){hist.push(last);if(hist.length>60)hist.shift()}fut=[];last=s;save();ubtn();setDirty(true)}
@@ -1673,7 +1675,8 @@ const SCI={szene:'<svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18
 function renderScenes(){const s=$('#scBtn');if(!s||!scenes)return;const g=seitenGruppen(),d=doc;
   s.querySelector('.scnr').textContent=(cur+1)+'.';s.querySelector('.scnm').textContent=(d.kind==='bloecke'?'Blöcke: ':'')+d.name;s.title='Szene wählen: '+(cur+1)+'. '+d.name;
   if($('#scPop'))scPopFuellen();
-  const a=g.find(x=>x.idx.includes(cur)),l=$('#seiteLbl');if(l){l.textContent=a&&a.wp?'Seite: '+a.titel:'';l.title=a&&a.wp?'Diese Szene gehört zur WordPress-Seite „'+a.titel+'“. Alle Seiten im Startbildschirm.':'';l.hidden=!(a&&a.wp)}
+  const a=g.find(x=>x.idx.includes(cur)),l=$('#seiteLbl');if(l){l.textContent=a&&a.wp?wpArt(a.wp)+a.titel:'';l.title=a&&a.wp?(a.wp.type==='wp_block'?'Diese Szene ist der WordPress-Block „'+a.titel+'“. Alle Blöcke und Seiten im Startbildschirm.':'Diese Szene gehört zur WordPress-Seite „'+a.titel+'“. Alle Seiten im Startbildschirm.'):'';l.hidden=!(a&&a.wp);if(!(a&&a.wp)&&istBlock()){l.textContent='Block: '+doc.name;l.title='Du baust einen Block. Speichern legt ihn auf der Website an, danach steht er in WordPress unter Vorlagen.';l.hidden=false}
+    document.body.classList.toggle('bereich-block',istBlock())}
   $('#scGrp').classList.toggle('one',scenes.length<2);modusZeigen()}
 function goScene(i){syncScene();if(i===cur||!scenes[i])return;cur=i;doc=scenes[i];sel=null;selB=null;multi=[];selK=null;mcache.clear();guess();hist=[];fut=[];last=JSON.stringify(doc);ubtn();save();renderAll();flash(`Szene ${i+1} von ${scenes.length}: ${doc.name}`)}
 function addScene(){syncScene();blank();doc.name='Szene '+(scenes.length+1);scenes.push(doc);cur=scenes.length-1;sel=null;multi=[];selK=null;hist=[];fut=[];last='';commit();renderAll();flash(`Neue Szene ${cur+1} angelegt. Sie steht auf der Website unter der vorherigen.`)}
@@ -2069,7 +2072,7 @@ function scPopAuf(){const p=document.createElement('div');p.id='scPop';p.classNa
 function scPopFuellen(){const p=$('#scPop');if(!p)return;const g=seitenGruppen(),zeig=g.length>1||g[0]&&g[0].wp;
   const opt=i=>{const d=i===cur?doc:scenes[i],bl=d.kind==='bloecke',n=bl?(d.bl||[]).length:(d.els||[]).length;
     return `<button role="option" data-i="${i}" aria-selected="${i===cur}"><span class="n">${i+1}</span>${bl?SCI.bloecke:SCI.szene}<span class="t"><b>${esc(d.name)}</b><small>${bl?'Normale Blöcke':'Szene'} · ${n} ${bl?(n===1?'Block':'Blöcke'):(n===1?'Element':'Elemente')}</small></span>${i===cur?'<svg class="i ok" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>':'<span></span>'}</button>`};
-  p.innerHTML=(zeig?g.map(x=>`<div class="scgh">${esc((x.wp?'Seite: ':'')+x.titel)}</div>${x.idx.map(opt).join('')}`).join(''):scenes.map((_,i)=>opt(i)).join(''))
+  p.innerHTML=(zeig?g.map(x=>`<div class="scgh">${esc((x.wp?wpArt(x.wp):'')+x.titel)}</div>${x.idx.map(opt).join('')}`).join(''):scenes.map((_,i)=>opt(i)).join(''))
     +`<div class="scfuss"><button data-a="neu">Szene hinzufügen</button><button data-a="start">Alle Seiten …</button></div>`}
 function scPopZu(){const p=$('#scPop');if(p)p.remove();const b=$('#scBtn');if(b)b.setAttribute('aria-expanded','false')}
 addEventListener('pointerdown',ev=>{if($('#scPop')&&!ev.target.closest('#scPop,#scBtn'))scPopZu()},true);
@@ -2646,22 +2649,31 @@ function nativ(e){
   return{at:Object.keys(at).length?at:undefined,cls,css:css.length?` style="${css.join(';')}"`:''};
 }
 /* plugin=true: eigener Block scrollplaner/szene (FA-64), CSS und Daten als Block-Attribute, Laufzeit liefert das Plugin */
-function buildBlocks(plugin){
+/* vorlage (ZUS-133): Szene als Block. Überschriften, Texte, Bilder und Buttons bekommen einen Namen und die Bindung
+   „pattern-overrides“, damit WordPress sie je Einsatz ändern lässt. Nur der Block-Kommentar ändert sich, das Markup bleibt gleich. */
+let VL=null;
+function vlMeta(e){if(!VL)return{};const art={h:'Überschrift',p:'Text',img:'Bild',btn:'Button'}[e.type];if(!art)return{};
+  /* Name mit Element-ID: bleibt beim Umbenennen, Umsortieren und Löschen anderer Elemente gleich, sonst verlören Seiten ihre eigenen Inhalte */
+  let k=art+' '+e.id,i=2;while(VL.has(k))k=art+' '+e.id+'-'+i++;VL.add(k);
+  return{metadata:{bindings:{__default:{source:'core/pattern-overrides'}},name:k}}}
+function buildBlocks(plugin,vorlage){
   if(FLOW())return flowBlocks();
+  VL=vorlage?new Set():null;try{return buildSzene(plugin)}finally{VL=null}}
+function buildSzene(plugin){
   const css=buildCSS(),data=JSON.stringify(pack()).replace(/</g,'\\u003c').replace(/&/g,'\\u0026');
   const run=`(function(){var plInterp=${plInterp.toString()};var plSeek=${plSeek.toString()};var plFx=${plFx.toString()};var plPfade=${plPfade.toString()};var plVh=${plVh.toString()};var plRun=${plRun.toString()};document.querySelectorAll('.pl-scene').forEach(function(s){if(!s.getAttribute('data-pl-on')){s.setAttribute('data-pl-on','1');try{plRun(s)}catch(e){}}})})();`;
   const parts=doc.els.map(e=>{
     const cn=`pl-el pl-e${e.id}`,n=nativ(e);
-    if(e.type==='h')return blk('heading',{textAlign:e.st.al,...(e.lvl!==2?{level:e.lvl}:{}),className:cn,style:n.at},`<h${e.lvl} class="wp-block-heading has-text-align-${e.st.al} ${cn}${n.cls}"${n.css}>${br(e.text)}</h${e.lvl}>`);
-    if(e.type==='p')return blk('paragraph',{align:e.st.al,className:cn,style:n.at},`<p class="has-text-align-${e.st.al} ${cn}${n.cls}"${n.css}>${br(e.text)}</p>`);
+    if(e.type==='h')return blk('heading',{...vlMeta(e),textAlign:e.st.al,...(e.lvl!==2?{level:e.lvl}:{}),className:cn,style:n.at},`<h${e.lvl} class="wp-block-heading has-text-align-${e.st.al} ${cn}${n.cls}"${n.css}>${br(e.text)}</h${e.lvl}>`);
+    if(e.type==='p')return blk('paragraph',{...vlMeta(e),align:e.st.al,className:cn,style:n.at},`<p class="has-text-align-${e.st.al} ${cn}${n.cls}"${n.css}>${br(e.text)}</p>`);
     if(e.type==='img'&&zg(e))return blk('html',null,`<div class="${cn} pl-zg">${zgMarkup(e.src,e.id)}</div>`);
-    if(e.type==='img')return blk('image',{className:cn,...(n.at?{style:n.at}:{})},`<figure class="wp-block-image${n.at?' has-custom-border':''} ${cn}"><img src="${esc(e.src)}" alt="${esc(e.alt)}"${n.css}/></figure>`);
+    if(e.type==='img')return blk('image',{...vlMeta(e),className:cn,...(n.at?{style:n.at}:{})},`<figure class="wp-block-image${n.at?' has-custom-border':''} ${cn}"><img src="${esc(e.src)}" alt="${esc(e.alt)}"${n.css}/></figure>`);
     if(e.type==='vid'){const at=e.vmode==='loop'?'autoplay loop muted playsinline':e.vmode==='controls'?'controls playsinline':'muted preload="auto" playsinline';
       return blk('video',{className:cn},`<figure class="wp-block-video ${cn}"><video ${at} src="${esc(e.src)}"></video></figure>`)}
     /* ein Block. Element: der Block unverändert in einer normalen Gruppe mit der Element-Klasse */
     if(e.type==='wp')return blk('group',{className:cn+' pl-wp',layout:{type:'default'}},`<div class="wp-block-group ${cn} pl-wp">\n${e.raw}\n</div>`);
     if(e.type==='box')return blk('group',{className:cn,...(n.at?{style:n.at}:{}),layout:{type:'default'}},`<div class="wp-block-group ${cn}${n.cls}"${n.css}></div>`);
-    return blk('buttons',null,`<div class="wp-block-buttons">${blk('button',{className:cn,style:n.at},`<div class="wp-block-button ${cn}"><a class="wp-block-button__link${n.cls} wp-element-button"${e.href?` href="${esc(e.href)}"`:''}${n.css}>${esc(e.text)}</a></div>`)}</div>`)});
+    return blk('buttons',null,`<div class="wp-block-buttons">${blk('button',{...vlMeta(e),className:cn,style:n.at},`<div class="wp-block-button ${cn}"><a class="wp-block-button__link${n.cls} wp-element-button"${e.href?` href="${esc(e.href)}"`:''}${n.css}>${esc(e.text)}</a></div>`)}</div>`)});
   const sc=`pl-scene pl-s${doc.id}`;
   /* angeheftet (ZUS-12): Elemente in einer normalen Gruppe „Bühne“, die per CSS stehen bleibt */
   if(PIN())parts.splice(0,parts.length,blk('group',{className:'pl-buehne',layout:{type:'default'}},`<div class="wp-block-group pl-buehne">\n${parts.join('\n\n')}\n</div>`));
@@ -2704,7 +2716,7 @@ function loadProject(j){
 /* ZUS-43: eigene Kurve nur als vier Zahlen; x zwischen 0 und 1, y mit Spielraum für Überschwingen */
 const kurveOk=c=>Array.isArray(c)&&c.length===4&&c.every(n=>Number.isFinite(+n))?{c:[clamp(+c[0],0,1),clamp(+c[1],-2,3),clamp(+c[2],0,1),clamp(+c[3],-2,3)].map(r3)}:{};
 function cleanDoc(d){const o=cleanDoc0(d);{const da=new Set(o.els.map(e=>e.grp).filter(Boolean));const g=(Array.isArray(d&&d.gruppen)?d.gruppen:[]).filter(x=>x&&da.has(String(x.id))).map(x=>{const n=(v,d)=>Number.isFinite(+v)?+v:d,gkOk2=l=>(Array.isArray(l)?l:[]).filter(k=>k&&typeof k==='object').map(k=>({t:clamp(n(k.t,0),0,1),o:clamp(n(k.o,1),0,1),x:n(k.x,0),y:n(k.y,0),s:clamp(n(k.s,1),0,20),r:n(k.r,0),e:[0,1,2,3].includes(+k.e)?+k.e:1,...kurveOk(k.c)})).sort((a,b)=>a.t-b.t),kf=gkOk2(x.kf),kfm=Array.isArray(x.kfm)?gkOk2(x.kfm):null;
-    return{id:String(x.id).replace(/[^a-z0-9]/gi,'').slice(0,12),name:String(x.name||'Gruppe').slice(0,60),...(kf.length?{kf}:{}),...(kfm?{kfm}:{}),...(x.pg?{pg:String(x.pg).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{})}});o.els.forEach(e=>{if(e.grp&&!g.some(x=>x.id===e.grp))g.push({id:e.grp,name:'Gruppe'})});if(g.length)o.gruppen=g}if(d&&d.kind==='bloecke'){o.kind='bloecke';o.els=[];delete o.pin;o.bl=cleanBl(d.bl);o.h=400;o.mh=400}if(o.wp&&d.wp&&d.wp.ganz)o.wp.ganz=true;
+    return{id:String(x.id).replace(/[^a-z0-9]/gi,'').slice(0,12),name:String(x.name||'Gruppe').slice(0,60),...(kf.length?{kf}:{}),...(kfm?{kfm}:{}),...(x.pg?{pg:String(x.pg).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{})}});o.els.forEach(e=>{if(e.grp&&!g.some(x=>x.id===e.grp))g.push({id:e.grp,name:'Gruppe'})});if(g.length)o.gruppen=g}if(d&&d.kind==='bloecke'){o.kind='bloecke';o.els=[];delete o.pin;o.bl=cleanBl(d.bl);o.h=400;o.mh=400}if(o.wp&&d.wp&&d.wp.ganz)o.wp.ganz=true;if(d&&d.ziel==='block'&&o.kind!=='bloecke')o.ziel='block';
   /* ZUS-41: Hilfslinien je Ansicht, nur Zahlen */
   if(d&&d.hl&&typeof d.hl==='object'){const hl={};['d','m'].forEach(b=>{const q=d.hl[b];if(!q)return;const z=a=>(Array.isArray(a)?a:[]).map(Number).filter(Number.isFinite).slice(0,200).map(Math.round);const x=z(q.x),y=z(q.y);if(x.length||y.length)hl[b]={x,y}});if(Object.keys(hl).length)o.hl=hl}
   return o}
@@ -2792,6 +2804,9 @@ $('#openPv').onclick=()=>{
 /* ---------- ZUS-52: Startbildschirm mit Seiten und Szenen ----------
    Ein Projekt kann Abschnitte mehrerer WordPress-Seiten enthalten. Der Startbildschirm zeigt sie nach Seite geordnet,
    dazu zuletzt geöffnete Projekte; die Szenen-Auswahl oben gruppiert ebenfalls nach Seite. */
+/* ZUS-131: Ein Block (wp_block) ist eine Szene, die als wiederverwendbarer Block in WordPress liegt */
+const istBlock=()=>!!doc&&doc.kind!=='bloecke'&&(doc.wp&&doc.wp.page?doc.wp.type==='wp_block':doc.ziel==='block');
+const wpArt=w=>w&&w.type==='wp_block'?'Block: ':'Seite: ';
 const seiteKey=d=>d&&d.wp&&d.wp.page?`${d.wp.site||''}|${d.wp.type||'page'}|${d.wp.page}`:'';
 function seitenGruppen(){syncScene();const g=[],m=new Map();
   scenes.forEach((d0,i)=>{const d=i===cur?doc:d0,k=seiteKey(d);let x=m.get(k);
@@ -2803,14 +2818,17 @@ function zuletztMerken(p){if(!p)return;const l=zuletzt().filter(x=>x.p!==p);
   l.unshift({p,name:String((scenes&&scenes[0]&&scenes[0].name)||doc.name||'').slice(0,80),seiten:seitenGruppen().map(g=>g.titel).slice(0,6),t:Date.now()});
   try{localStorage.setItem(ZL,JSON.stringify(l.slice(0,8)))}catch(_){}}
 function startZu(){const s=$('#start');if(s)s.remove()}
-function startAuf(){startZu();const g=seitenGruppen(),zl=NB?zuletzt():[];
+/* ZUS-131: zwei Bereiche, gleicher Editor: Seiten (Szenen auf Seiten) und Blöcke (Szenen als wiederverwendbare Blöcke) */
+let stBereich=BEREICH||'seiten';
+function startAuf(bereich){if(bereich)stBereich=bereich==='bloecke'?'bloecke':'seiten';if(BEREICH)stBereich='bloecke';startZu();const g=seitenGruppen(),zl=NB?zuletzt():[];
   const el=document.createElement('div');el.id='start';el.className='start';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Startbildschirm');
-  const ort=x=>x.wp?esc((x.wp.link||'').replace(/^https?:\/\/[^/]+/,'')||'WordPress-Seite')+(x.wp.status?' · '+esc(x.wp.status==='publish'?'veröffentlicht':x.wp.status==='draft'?'Entwurf':x.wp.status):''):'Wird beim Senden eine WordPress-Seite.';
-  el.innerHTML=`<div class="stin"><div class="sthd"><h2>Startbildschirm</h2><button class="ib" data-st="zu" aria-label="Schließen" title="Schließen (Esc)">×</button></div>
-  <div class="stak"><button data-st="neu">Neues Projekt</button>${NB?'<button data-st="oeffnen">Projekt öffnen …</button><button data-st="wp">Verbindung verwalten …</button>':''}</div>
+  const ort=x=>x.wp&&x.wp.type==='wp_block'?'Wiederverwendbarer Block in WordPress, zu finden unter Vorlagen.':x.wp?esc((x.wp.link||'').replace(/^https?:\/\/[^/]+/,'')||'WordPress-Seite')+(x.wp.status?' · '+esc(x.wp.status==='publish'?'veröffentlicht':x.wp.status==='draft'?'Entwurf':x.wp.status):''):'Wird beim Senden eine WordPress-Seite.';
+  el.innerHTML=`<div class="stin"><div class="sthd"><h2>${BEREICH?'Blöcke':'Startbildschirm'}</h2><button class="ib" data-st="zu" aria-label="Schließen" title="Schließen (Esc)">×</button></div>
+  ${NB&&!BEREICH?`<div class="seg stber" role="group" aria-label="Bereich"><button data-st="bereich" data-b="seiten" aria-pressed="true">Seiten</button><button data-st="bereich" data-b="bloecke" aria-pressed="false" title="Öffnet die Blöcke in einem eigenen Fenster, parallel zu den Seiten">Blöcke</button></div>`:''}
+  <div class="stak">${BEREICH?'<button data-st="neublock">Neuer Block</button>':'<button data-st="neu">Neues Projekt</button>'}${NB?'<button data-st="oeffnen">Projekt öffnen …</button><button data-st="wp">Verbindung verwalten …</button>':''}</div>
   ${NB&&NB.wp&&NB.wp.alleSeiten?'<div id="stWeb" class="stweb"><p class="msg">Lade die Seiten deiner Websites …</p></div>':''}
   <h3>In diesem Projekt${curPath?` <span class="tg">${esc(curPath.split(/[\\/]/).pop())}</span>`:''}</h3>
-  <div class="stkarten">${g.map(x=>`<section class="stk${x.idx.includes(cur)?' on':''}" data-seite="${esc(x.k)}"><h4>${x.wp?'Seite: ':''}${esc(x.titel)}</h4><p class="tip">${ort(x)}</p>
+  <div class="stkarten">${g.map(x=>`<section class="stk${x.idx.includes(cur)?' on':''}" data-seite="${esc(x.k)}"><h4>${x.wp?wpArt(x.wp):''}${esc(x.titel)}</h4><p class="tip">${ort(x)}</p>
     <div class="stsz">${x.idx.map(i=>{const d=i===cur?doc:scenes[i];return `<button data-st="szene" data-i="${i}"${i===cur?' aria-current="true"':''}><span>${i+1}</span>${d.kind==='bloecke'?'Blöcke':'Szene'}: ${esc(d.name)}</button>`}).join('')}</div></section>`).join('')}</div>
   ${zl.length?`<h3>Zuletzt geöffnet</h3><div class="stzl">${zl.map((z,i)=>`<button data-st="zl" data-i="${i}" title="${esc(z.p)}"><b>${esc(z.name||z.p.split(/[\\/]/).pop())}</b><span>${esc((z.seiten||[]).join(' · ')||z.p)}</span></button>`).join('')}</div>`:''}
   <label class="chk"><input type="checkbox" id="stImmer"${startImmer()?' checked':''}>Beim Öffnen der App anzeigen</label></div>`;
@@ -2823,6 +2841,8 @@ function startAuf(){startZu();const g=seitenGruppen(),zl=NB?zuletzt():[];
     if(a==='oeffnen'){await cmd('open');if(!dirty)startZu();return}
     if(a==='wp'){startZu();return openWpNeu()}
     if(a==='ord'){stOrd=b.dataset.o;try{localStorage.setItem(STORDK,stOrd)}catch(_){}return stWebZeigen()}
+    if(a==='bereich'){if(b.dataset.b==='bloecke'&&NB&&NB.blockFenster){startZu();return NB.blockFenster()}return}
+    if(a==='neublock')return neuerBlock(b.dataset.site);
     if(a==='seite')return seiteOeffnen(b.dataset.site,+b.dataset.id,b.dataset.type||'page');
     if(a==='zl'){const z=zl[+b.dataset.i];if(!z)return;if(dirty&&!(await NB.ask('Ungesicherte Änderungen verwerfen?')))return;
       try{const r=await NB.openPath(z.p);sel=null;selK=null;importText(r.text);curPath=r.path;zuletztMerken(r.path);resetHistory();setDirty(false);startZu();renderAll();flash('Geöffnet: '+r.path)}
@@ -2853,6 +2873,8 @@ function stWebZeigen(){const w=$('#stWeb');if(!w||!stWebDaten)return;syncScene()
   const titel=new Map(),datum=p=>{const t=wpZeit(p);return t?new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):''};
   const kopf=`<div class="stwkopf"><h3>Seiten deiner Websites</h3><div class="seg" role="group" aria-label="Reihenfolge"><button data-st="ord" data-o="zuletzt" aria-pressed="${stOrd==='zuletzt'}">Zuletzt bearbeitet</button><button data-st="ord" data-o="aufbau" aria-pressed="${stOrd==='aufbau'}">Aufbau</button></div></div>`;
   if(!stWebDaten.length){w.innerHTML=kopf+'<p class="tip">Noch keine Website verbunden. Über „Verbindung verwalten …“ deine WordPress-Seite verbinden, dann stehen hier alle Seiten.</p>';return}
+  if(stBereich==='bloecke'){w.innerHTML=stWebDaten.map(x=>`<section class="stsite" data-site="${esc(x.url)}"><h4>${esc(hostOf(x.url))}${x.name?` <span class="tg">${esc(x.name)}</span>`:''}</h4>
+    ${!x.connected?'<p class="msg">Getrennt. Über „Verbindung verwalten …“ neu verbinden, dann erscheinen die Blöcke.</p>':x.fehler?`<p class="msg bad">${esc(x.fehler)}</p>`:stBloecke(x,datum)}</section>`).join('');return stVorschauen()}
   w.innerHTML=kopf+stWebDaten.map(x=>{x.seiten.forEach(p=>titel.set(x.url+'|'+p.id,p.title));
     const liste=seitenOrdnen(x.seiten,stOrd);
     return `<section class="stsite" data-site="${esc(x.url)}"><h4>${esc(hostOf(x.url))}${x.name?` <span class="tg">${esc(x.name)}</span>`:''}</h4>
@@ -2862,8 +2884,24 @@ function stWebZeigen(){const w=$('#stWeb');if(!w||!stWebDaten)return;syncScene()
         <span class="stbild" aria-hidden="true"><i>${esc((String(p.title||'?').trim()[0]||'?').toUpperCase())}</i><img alt="" hidden></span>
         <b>${esc(p.title||'(ohne Titel)')}</b>
         <span class="tip">${datum(p)?'Bearbeitet am '+esc(datum(p)):'Noch nie bearbeitet'}</span>
-        <span class="stmk"><span class="tg">${esc(wpStatusText(p.status,p.date))}</span>${p.hasScene?'<span class="tg">Mit Szene</span>':''}${im?'<span class="tg">Geöffnet</span>':''}${el?`<span class="tg">Unter „${esc(el)}“</span>`:''}</span></button>`}).join('')}</div></section>`}).join('');
+        <span class="stmk"><span class="tg">${esc(wpStatusText(p.status,p.date))}</span>${p.hasScene?'<span class="tg">Mit Szene</span>':''}${im?'<span class="tg">Geöffnet</span>':''}${el?`<span class="tg">Unter „${esc(el)}“</span>`:''}</span></button>`}).join('')}</div>
+    </section>`}).join('');
   stVorschauen()}
+/* ZUS-131: Blöcke der Website (aus Szenen gebaut) unter den Seiten; „Neuer Block“ startet ein leeres Projekt, das beim Senden ein Block wird */
+function stBloecke(x,datum){const l=(x.bloecke||[]).slice().sort((a,b)=>wpZeit(b)-wpZeit(a));
+  return `<div class="stwkopf stblk"><h3>Blöcke</h3><button data-st="neublock" data-site="${esc(x.url)}">Neuer Block</button></div>
+  ${l.length?'':'<p class="tip">Noch keine Blöcke. Ein Block ist eine Szene, die du auf jeder Seite einsetzen kannst. Bau ihn wie eine Szene und speichere ihn auf der Website.</p>'}
+  <div class="stseiten">${l.map(p=>{const im=seiteImProjekt(x.url,{...p,type:'wp_block'})>=0;
+    return `<button class="stp${im?' on':''}" data-st="seite" data-site="${esc(x.url)}" data-id="${p.id}" data-type="wp_block" data-link="block:${p.id}" data-status="block" data-mod="${esc(p.mod||'')}" title="Block bearbeiten">
+      <span class="stbild" aria-hidden="true"><i>${esc((String(p.title||'?').trim()[0]||'?').toUpperCase())}</i><img alt="" hidden></span>
+      <b>${esc(p.title||'(ohne Titel)')}</b><span class="tip">${datum(p)?'Bearbeitet am '+esc(datum(p)):''}</span>
+      <span class="stmk"><span class="tg">Block</span>${im?'<span class="tg">Geöffnet</span>':''}</span></button>`}).join('')}</div>`}
+async function neuerBlock(site){
+  if(dirty&&!(await NB.ask('Ungesicherte Änderungen verwerfen und einen neuen Block anlegen?')))return;
+  try{const cfg=await NB.wp.config();if(site&&cfg.url!==site)await NB.wp.use(site);wpSite=site||cfg.url;wpPlug=null}catch(_){}
+  sel=null;selK=null;selB=null;multi=[];blank();doc.name='Neuer Block';doc.ziel='block';scenes=[doc];cur=0;curPath=null;wpKind='wp_block';
+  mcache.clear();guess();resetHistory();setDirty(false);startZu();renderAll();
+  flash('Neuer Block: bau ihn wie eine Szene. Speichern (Cmd/Strg+S) legt ihn auf der Website als Block an.')}
 /* Vorschaubilder: veröffentlichte Seiten von der Website, Entwürfe aus der Vorschau der App
    (Entwürfe sieht die Website ohne Anmeldung nicht). Die App nimmt höchstens zwei Bilder gleichzeitig auf. */
 function stVorschauen(){if(!NB.wp.vorschau)return;
@@ -2905,9 +2943,11 @@ async function speichernDialog(){
   syncScene();let cfg={};try{cfg=await NB.wp.config()}catch(_){}
   const ver=!!(doc.wp&&doc.wp.page),site=ver?doc.wp.site||cfg.url:cfg.url,s=(cfg.sites||[]).find(x=>x.url===site),verb=!!(s?s.connected:cfg.connected&&site===cfg.url);
   const art=ver&&doc.wp.type==='post'?'den Beitrag':'die Seite',name=ver?`„${esc(doc.wp.title||'#'+doc.wp.page)}“`:'',st=ver?doc.wp.status:'';
+  /* ZUS-131: Block (verknüpft oder neu über „Neuer Block“): kein Status, Senden ändert ihn überall */
+  const blk=istBlock();if(blk)wpKind='wp_block';
   const opt=[
-    ['web','Auf Website speichern',ver?(verb?`Sendet die Änderungen an ${name} auf ${esc(hostOf(site))}. Der Status bleibt: ${esc(wpStatusText(st,doc.wp.date)||'Entwurf')}.`:`${name} liegt auf ${esc(hostOf(site))}. Die Website ist getrennt: wählen, um sie neu zu verbinden.`):(cfg.connected?`Legt auf ${esc(hostOf(cfg.url))} eine neue Seite als Entwurf an.`:'Noch keine Website verbunden: wählen, um eine zu verbinden.')],
-    ...(verb||(!ver&&cfg.connected)?[['pub','Veröffentlichen',ver?(st==='publish'?`Sendet die Änderungen. ${name} ist schon öffentlich und bleibt es.`:`Sendet die Änderungen und schaltet ${art} ${name} öffentlich.`):'Legt die Seite an und schaltet sie sofort öffentlich.']]:[]),
+    ['web','Auf Website speichern',ver?(verb?(blk?`Sendet die Änderungen an den Block ${name} auf ${esc(hostOf(site))}. Er ändert sich auf allen Seiten, die ihn nutzen.`:`Sendet die Änderungen an ${name} auf ${esc(hostOf(site))}. Der Status bleibt: ${esc(wpStatusText(st,doc.wp.date)||'Entwurf')}.`):`${name} liegt auf ${esc(hostOf(site))}. Die Website ist getrennt: wählen, um sie neu zu verbinden.`):(cfg.connected?(blk?`Legt auf ${esc(hostOf(cfg.url))} einen neuen Block an. In WordPress findest du ihn unter Vorlagen.`:`Legt auf ${esc(hostOf(cfg.url))} eine neue Seite als Entwurf an.`):'Noch keine Website verbunden: wählen, um eine zu verbinden.')],
+    ...(!blk&&(verb||(!ver&&cfg.connected))?[['pub','Veröffentlichen',ver?(st==='publish'?`Sendet die Änderungen. ${name} ist schon öffentlich und bleibt es.`:`Sendet die Änderungen und schaltet ${art} ${name} öffentlich.`):'Legt die Seite an und schaltet sie sofort öffentlich.']]:[]),
     ['lokal','Projekt lokal speichern',curPath?`Speichert in „${esc(curPath.split(/[\\/]/).pop())}“ auf diesem Rechner.`:'Speichert das Projekt als Datei auf diesem Rechner. Du wählst den Ort.'],
     ['unter','Speichern unter …','Speichert eine Kopie des Projekts an einem neuen Ort.'],
     ['exportWP','Gutenberg-Code als Datei','Speichert die Blöcke zum Einfügen in WordPress als HTML-Datei.'],
@@ -2932,7 +2972,7 @@ async function speichernWahl(k,{ver,verb,site,cfg}){
 
 /* ---------- Desktop-App (Electron) ---------- */
 let curPath=null,dirty=false;
-function setDirty(b){dirty=b;if(!NB)return;NB.setDirty(b);document.title=((b?'• ':'')+(doc?doc.name:'Szene')+(curPath?'  ·  '+curPath.split(/[\\/]/).pop():'')+' – Website Planer');NB.setTitle(document.title)}
+function setDirty(b){dirty=b;if(!NB)return;NB.setDirty(b);document.title=((b?'• ':'')+(BEREICH?'Blöcke: ':'')+(doc?doc.name:'Szene')+(curPath?'  ·  '+curPath.split(/[\\/]/).pop():'')+' – Website Planer');NB.setTitle(document.title)}
 function resetHistory(){hist=[];fut=[];last=JSON.stringify(doc);save();ubtn()}
 async function saveProject(as){
   const p=await NB.saveProject(JSON.stringify(projData(),null,1),as?null:curPath,scenes[0].name);
@@ -2945,6 +2985,7 @@ async function cmd(c,f){
     const busy=document.activeElement,typing=busy&&(/INPUT|TEXTAREA/.test(busy.tagName)||busy.isContentEditable);
     if(c==='tour')return tourStart();
     if(c==='start')return startAuf();
+    if(c==='bloecke')return startAuf('bloecke');
     if(c==='speichern')return speichernDialog();
     if(c==='undo')return typing?document.execCommand('undo'):undo();
     if(c==='redo')return typing?document.execCommand('redo'):redo();
@@ -3006,19 +3047,20 @@ async function openWp(){
     $('#wpAuth').onclick=async()=>{wpMsg('Suche die Freigabe der Website …');try{const r=await NB.wp.authStart($('#wpUrl').value.trim());wpMsg(`Im Browser bei ${r.site} anmelden und die Verbindung genehmigen. Danach geht es hier automatisch weiter.`)}catch(err){wpMsg(errMsg(err),true)}};
     if($('#wpForget'))$('#wpForget').onclick=async()=>{await NB.wp.forget(cfg.url);openWp()};
     return}
-  const linked=doc.wp&&doc.wp.page,lt=linked&&doc.wp.type==='post'?'post':'page',art=t=>t==='post'?'Beitrag':'Seite';
+  const linked=doc.wp&&doc.wp.page,lt=linked&&(doc.wp.type==='post'||doc.wp.type==='wp_block')?doc.wp.type:'page',art=t=>t==='post'?'Beitrag':t==='wp_block'?'Block':'Seite';
+  const istBl=lt==='wp_block'&&linked;
   const fremd=linked&&doc.wp.site&&doc.wp.site!==cfg.url;
-  if(!wpKind)wpKind=lt;
+  if(!wpKind||istBlock())wpKind=istBlock()?'wp_block':lt;
   const jetzt=new Date(Date.now()+864e5),lokal=new Date(jetzt-jetzt.getTimezoneOffset()*6e4).toISOString().slice(0,16);
   $('#wpBody').innerHTML=`${bar}<p>Verbunden mit <b>${esc(cfg.url)}</b> als <b>${esc(cfg.name||cfg.user)}</b>. <button id="wpOut">Trennen</button></p>${cfg.keyring?'':'<p class="msg">Auf diesem Rechner gibt es keinen Schlüsselbund. Das Passwort wird deshalb nicht gespeichert und gilt nur, bis du die App schließt.</p>'}
   ${fremd?`<p class="msg bad" id="wpFremd">Diese Szene ist mit einer Seite auf ${esc(hostOf(doc.wp.site))} verknüpft. Oben diese Website wählen, um dorthin zu senden, oder hier als neuen Entwurf anlegen.</p>`:''}
-  <p>Diese Szene ist ${linked&&!fremd?`mit ${lt==='post'?'dem Beitrag':'der Seite'} <b>${esc(doc.wp.title||'#'+doc.wp.page)}</b> verknüpft${doc.wp.status?` (<span id="wpStNow">${esc(wpStatusText(doc.wp.status,doc.wp.date))}</span>)`:''}.`:'noch mit keiner Seite dieser Website verknüpft.'} Beim Senden werden Bilder und Videos in die Mediathek geladen und nur die Szene ersetzt. Andere Blöcke bleiben unangetastet.</p>
-  <p class="tip" id="wpNeuInfo">${(()=>{const t=neueSeiteTeile(),n=t.length;return `Neu anlegen erstellt ${wpKind==='post'?'einen neuen Beitrag':'eine neue Seite'} als Entwurf mit ${n===1?`„${esc(t[0].name)}“`:`${n} Abschnitten, die noch zu keiner Seite gehören`}. Die bisher verknüpfte Seite bleibt unverändert.`})()}</p>
+  <p>Diese Szene ist ${linked&&!fremd?istBl?`der Block <b>${esc(doc.wp.title||'#'+doc.wp.page)}</b>. Senden ändert ihn überall, wo er auf der Website steht.`:`mit ${lt==='post'?'dem Beitrag':'der Seite'} <b>${esc(doc.wp.title||'#'+doc.wp.page)}</b> verknüpft${doc.wp.status?` (<span id="wpStNow">${esc(wpStatusText(doc.wp.status,doc.wp.date))}</span>)`:''}.`:'noch mit keiner Seite dieser Website verknüpft.'} Beim Senden werden Bilder und Videos in die Mediathek geladen und nur die Szene ersetzt. Andere Blöcke bleiben unangetastet.</p>
+  <p class="tip" id="wpNeuInfo">${(()=>{if(wpKind==='wp_block')return `Neu anlegen macht aus „${esc(doc.name)}“ einen wiederverwendbaren Block. In WordPress steht er im Block-Editor unter Vorlagen und lässt sich auf jeder Seite einfügen. Texte, Bilder und Buttons kannst du dort je Einsatz ändern.${linked&&!istBl?' Die Szene bleibt mit ihrer Seite verknüpft.':''}`;const t=neueSeiteTeile(),n=t.length;return `Neu anlegen erstellt ${wpKind==='post'?'einen neuen Beitrag':'eine neue Seite'} als Entwurf mit ${n===1?`„${esc(t[0].name)}“`:`${n} Abschnitten, die noch zu keiner Seite gehören`}. Die bisher verknüpfte Seite bleibt unverändert.`})()}</p>
   <p class="msg bad" id="wpSperre" hidden></p>
-  <div class="grp">${linked&&!fremd?'<button class="pri" id="wpPush">Nach WordPress senden</button>':''}<button id="wpNew"${linked&&!fremd?'':' class="pri"'}>${wpKind==='post'?'Als neuen Beitrag anlegen':'Als neue Seite anlegen'}</button>${linked&&!fremd&&doc.wp.link?`<button id="wpView">${art(lt)} im Browser öffnen</button>`:''}<span class="msg" id="wpMsg"></span></div>
+  <div class="grp">${linked&&!fremd?'<button class="pri" id="wpPush">Nach WordPress senden</button>':''}<button id="wpNew"${linked&&!fremd?'':' class="pri"'}>${wpKind==='post'?'Als neuen Beitrag anlegen':wpKind==='wp_block'?'Als neuen Block anlegen':'Als neue Seite anlegen'}</button>${linked&&!fremd&&!istBl&&doc.wp.link?`<button id="wpView">${art(lt)} im Browser öffnen</button>`:''}<span class="msg" id="wpMsg"></span></div>
   <div class="grp" id="wpKonf" hidden></div>
-  ${linked&&!fremd?`<div class="grp" id="wpStatusZeile"><label class="f"><span>Status</span><select id="wpStatus"><option value="draft">Entwurf</option><option value="publish">Veröffentlichen</option><option value="future">Planen</option></select></label><label class="f" id="wpWannF" hidden><span>Veröffentlichen am</span><input id="wpWann" type="datetime-local" value="${lokal}"></label><button id="wpSetStatus">Status setzen</button></div>`:''}
-  <div class="seg" id="wpKind" role="group" aria-label="Inhaltsart"><button data-k="page" aria-pressed="${wpKind==='page'}">Seiten</button><button data-k="post" aria-pressed="${wpKind==='post'}">Beiträge</button></div><div class="wpl" id="wpList"><p class="msg">Lade …</p></div>`;
+  ${linked&&!fremd&&!istBl?`<div class="grp" id="wpStatusZeile"><label class="f"><span>Status</span><select id="wpStatus"><option value="draft">Entwurf</option><option value="publish">Veröffentlichen</option><option value="future">Planen</option></select></label><label class="f" id="wpWannF" hidden><span>Veröffentlichen am</span><input id="wpWann" type="datetime-local" value="${lokal}"></label><button id="wpSetStatus">Status setzen</button></div>`:''}
+  <div class="seg" id="wpKind" role="group" aria-label="Inhaltsart"><button data-k="page" aria-pressed="${wpKind==='page'}">Seiten</button><button data-k="post" aria-pressed="${wpKind==='post'}">Beiträge</button><button data-k="wp_block" aria-pressed="${wpKind==='wp_block'}">Blöcke</button></div><div class="wpl" id="wpList"><p class="msg">Lade …</p></div>`;
   wpSiteWahl();
   $('#wpKind').onclick=ev=>{const b=ev.target.closest('[data-k]');if(b&&b.dataset.k!==wpKind){wpKind=b.dataset.k;openWp()}};
   $('#wpOut').onclick=async()=>{await NB.wp.disconnect();openWp()};
@@ -3030,10 +3072,12 @@ async function openWp(){
     if(doc.wp.status==='future'&&doc.wp.date){const d=new Date(doc.wp.date);if(!isNaN(d))$('#wpWann').value=doc.wp.date.slice(0,16)}
     zeig();s.onchange=zeig;$('#wpSetStatus').onclick=wpStatusSetzen}
   if(linked&&!fremd)wpSperrePruefen();
-  try{const pages=await NB.wp.pages(wpKind);
+  try{let pages=await NB.wp.pages(wpKind);
     if(!$('#wpList'))return; /* Dialog inzwischen geschlossen */
-    $('#wpList').innerHTML=pages.length?pages.map(p=>`<div class="${linked&&!fremd&&p.id===doc.wp.page&&p.type===lt?'on':''}"><span><b>${esc(p.title||'(ohne Titel)')}</b><br><small>${esc(wpStatusText(p.status,p.date))} · ${p.hasScene?'enthält Website-Planer-Szene':'ohne Szene'}</small></span><span class="grp"><button data-pull="${p.id}" data-type="${p.type||'page'}">${p.hasScene?'Laden':'Verknüpfen'}</button></span></div>`).join(''):`<p class="msg">Keine ${wpKind==='post'?'Beiträge':'Seiten'} gefunden.</p>`;
-    $('#wpList').onclick=ev=>{const b=ev.target.closest('[data-pull]');if(b)wpPull(+b.dataset.pull,b.dataset.type)};
+    /* ZUS-131/132: Blöcke = nur die aus Szenen; laden zum Bearbeiten oder als Kopie in dieses Projekt einfügen */
+    const bl=wpKind==='wp_block';if(bl)pages=pages.filter(p=>p.hasScene);
+    $('#wpList').innerHTML=pages.length?pages.map(p=>`<div class="${linked&&!fremd&&p.id===doc.wp.page&&p.type===lt?'on':''}"><span><b>${esc(p.title||'(ohne Titel)')}</b><br><small>${bl?'Block aus einer Szene':esc(wpStatusText(p.status,p.date))+' · '+(p.hasScene?'enthält Website-Planer-Szene':'ohne Szene')}</small></span><span class="grp">${bl?`<button data-ein="${p.id}" title="Fügt eine Kopie des Blocks als neue Szene hinter der aktuellen ein">Als Szene einfügen</button><button data-pull="${p.id}" data-type="wp_block">Bearbeiten</button>`:`<button data-pull="${p.id}" data-type="${p.type||'page'}">${p.hasScene?'Laden':'Verknüpfen'}</button>`}</span></div>`).join(''):`<p class="msg">${bl?'Noch keine Blöcke aus Szenen. Bau eine Szene und wähle „Als neuen Block anlegen“.':`Keine ${wpKind==='post'?'Beiträge':'Seiten'} gefunden.`}</p>`;
+    $('#wpList').onclick=ev=>{const e=ev.target.closest('[data-ein]');if(e)return blockEinfuegen(+e.dataset.ein);const b=ev.target.closest('[data-pull]');if(b)wpPull(+b.dataset.pull,b.dataset.type)};
     const me=linked&&!fremd&&pages.find(p=>p.id===doc.wp.page&&(p.type||'page')===lt);
     if(me&&(me.status!==doc.wp.status||me.date!==doc.wp.date)){doc.wp.status=me.status;doc.wp.date=me.date;if($('#wpStNow'))$('#wpStNow').textContent=wpStatusText(me.status,me.date)}
   }catch(err){if($('#wpList'))$('#wpList').innerHTML=`<p class="msg bad">${esc(errMsg(err))}</p>`}
@@ -3057,6 +3101,18 @@ async function wpPull(id,type='page'){
     setTimeout(()=>wpMsg(type==='post'?'Beitrag verknüpft. Beim Senden wird die Szene unten an den Beitrag angefügt.':'Seite verknüpft. Beim Senden wird die Szene unten an die Seite angefügt.'),50)
   }catch(err){wpMsg(errMsg(err),true)}
 }
+/* ZUS-132: Block aus WordPress im Scroll-Editor wiederverwenden. Eine Kopie seiner Szene kommt hinter die aktuelle Szene,
+   mit neuer Szenen-ID (zweimal derselbe Block auf einer Seite stört sich so nicht) und der Seite der aktuellen Szene. */
+async function blockEinfuegen(id,api){
+  wpMsg('Lade den Block …');
+  try{const r=await (api||NB.wp).pull(id,'wp_block'),neu=ladeSeite(r.raw,null).filter(d=>d.kind!=='bloecke');
+    if(!neu.length)throw new Error('In diesem Block steckt keine Szene. Wähle einen anderen Block oder öffne ihn in WordPress.');
+    syncScene();const wo=doc.wp?{...doc.wp}:null;
+    neu.forEach((d,i)=>{d.id=uid();d.name=(r.title||d.name)+(neu.length>1?' '+(i+1):'');d.wp=wo?{...wo}:null;if(!d.wp)delete d.wp});
+    scenes.splice(cur+1,0,...neu);closeModal();goScene(cur+1);setDirty(true);
+    flash(`Block „${r.title||'Block'}“ als Szene ${cur+1} eingefügt. Ändern ändert nur diese Kopie, nicht den Block in WordPress.`);
+    return true}
+  catch(err){wpMsg(errMsg(err),true);return false}}
 async function wpHatPlugin(){if(wpPlug===null)wpPlug=NB.wp.hasPlugin?await NB.wp.hasPlugin().catch(()=>false):false;return wpPlug}
 /* ZUS-24: Was kommt auf eine neue Seite? Ist der aktuelle Abschnitt schon mit einer Seite verknüpft, nur er (als Kopie auf der neuen Seite);
    sonst alle Abschnitte des Projekts, die noch mit keiner Seite verknüpft sind. */
@@ -3066,7 +3122,11 @@ async function wpPush(asNew,force){
     $('#wpKonf').hidden=true;
     /* ganze Seite (ZUS-13): alle Abschnitte dieser Seite. Neue Seite (ZUS-24): nur was noch zu keiner Seite gehört, nie die Inhalte einer geladenen Seite */
     syncScene();
-    const neuTeile=asNew?neueSeiteTeile():null,ganz=asNew?neuTeile.length>1||neuTeile.some(d=>d.kind==='bloecke'):!!(doc.wp&&doc.wp.ganz),items=asNew?neuTeile:!ganz?[doc]:scenes.filter(d=>d===doc||gleicheSeite(d.wp,doc.wp));
+    /* ZUS-131: neuer Block = nur die aktuelle Szene. War sie schon mit einer Seite verknüpft, bekommt der Block eine Kopie mit eigener Szenen-ID
+       (sonst kämen sich beide auf einer Seite in die Quere) und die Szene bleibt bei ihrer Seite */
+    const neuBl=asNew&&wpKind==='wp_block';
+    if(neuBl&&FLOW())throw new Error('Als Block geht nur eine Szene. Wähle oben eine Szene aus oder leg eine neue an.');
+    const neuTeile=asNew?(neuBl?[doc]:neueSeiteTeile()):null,ganz=asNew?!neuBl&&(neuTeile.length>1||neuTeile.some(d=>d.kind==='bloecke')):!!(doc.wp&&doc.wp.ganz),items=asNew?neuTeile:!ganz?[doc]:scenes.filter(d=>d===doc||gleicheSeite(d.wp,doc.wp));
     const media=items.flatMap(d=>d.kind==='bloecke'?d.bl.filter(b=>b.t==='img'||b.t==='vid'):d.els.filter(e=>e.type==='img'||e.type==='vid')).filter(e=>e.src&&!/^https?:/i.test(e.src)&&!(e.kf&&zg(e)));
     for(const [i,e] of media.entries()){
       if(e.src.startsWith('blob:'))throw new Error(`Das Video „${e.alt||'Video'}“ bitte über „Video wählen“ neu auswählen.`);
@@ -3084,16 +3144,20 @@ async function wpPush(asNew,force){
     /* mit Plugin eigener Block, sonst HTML-Block (FA-64) */
     const plug=await wpHatPlugin();
     let inhalt;if(ganz){const keep=doc;try{inhalt=items.map(d=>{doc=d;guess();return buildBlocks(plug)}).join('\n\n')}finally{doc=keep;guess()}}
-    const r=await NB.wp.push({pageId:asNew?null:doc.wp&&doc.wp.page,type,title:ganz&&asNew?(items.find(d=>d.kind!=='bloecke')||doc).name:doc.name,block:ganz?undefined:buildBlocks(plug),inhalt,sceneId:doc.id,seit:asNew?null:doc.wp&&doc.wp.mod,force:!!force});
+    const kopie=neuBl&&doc.wp&&doc.wp.page&&doc.wp.type!=='wp_block',vl=neuBl||type==='wp_block';
+    let block;if(!ganz){const keep=doc;try{if(kopie)doc={...doc,id:uid()};block=buildBlocks(plug,vl)}finally{doc=keep}}
+    else if(vl){const keep=doc;try{inhalt=items.map(d=>{doc=d;guess();return buildBlocks(plug,true)}).join('\n\n')}finally{doc=keep;guess()}}
+    const r=await NB.wp.push({pageId:asNew?null:doc.wp&&doc.wp.page,type,title:ganz&&asNew?(items.find(d=>d.kind!=='bloecke')||doc).name:doc.name,block,inhalt,sceneId:doc.id,seit:asNew?null:doc.wp&&doc.wp.mod,force:!!force});
     if(r.konflikt){/* ZUS-10: Seite wurde seit dem Laden in WordPress geändert */
       wpMsg(`${type==='post'?'Der Beitrag':'Die Seite'} wurde seit dem Laden in WordPress geändert${r.konflikt.von?' von '+r.konflikt.von:''} (${wpDatum(r.konflikt.am+'Z')}). Wenn du jetzt sendest, gehen die dortigen Änderungen an der Szene verloren.`,true);
       const k=$('#wpKonf');k.hidden=false;k.innerHTML='<button class="pri" id="wpForce">Trotzdem senden</button><button id="wpReload">Zuerst neu laden</button><button id="wpAbbr">Abbrechen</button>';
       $('#wpForce').onclick=()=>wpPush(false,true);$('#wpReload').onclick=()=>wpPull(doc.wp.page,doc.wp.type);$('#wpAbbr').onclick=()=>{k.hidden=true;wpMsg('')};
       return}
-    if(ganz){const l={...wpLink(r.id,type,r),ganz:true};items.forEach(d=>d.wp={...l})}else doc.wp=wpLink(r.id,type,r);
+    if(ganz){const l={...wpLink(r.id,type,r),ganz:true};items.forEach(d=>d.wp={...l})}else if(!kopie)doc.wp=wpLink(r.id,type,r);
     commit();save();renderCanvas();
-    if(plug)NB.wp.sperre(r.id,'setzen').catch(()=>{});
-    await openWp();wpMsg(`Gesendet${r.created?' als neuer Entwurf':''}: „${r.title}“.`+(plug?' Mit dem Website-Planer-Block.':''));
+    if(plug&&!vl)NB.wp.sperre(r.id,'setzen').catch(()=>{});
+    if(kopie)wpKind='wp_block';
+    await openWp();wpMsg(vl?`${r.created?'Als Block angelegt':'Block gesendet'}: „${r.title}“. In WordPress unter Vorlagen einfügen oder hier mit „Als Szene einfügen“ in ein Projekt holen.`:`Gesendet${r.created?' als neuer Entwurf':''}: „${r.title}“.`+(plug?' Mit dem Website-Planer-Block.':''));
     return true;
   }catch(err){wpMsg(errMsg(err),true);return false}
 }
@@ -3213,9 +3277,11 @@ async function startVersion(){if(!NB||!NB.app)return;try{const info=await NB.app
   zeigeUpdate(await NB.app.update(),info.version)}catch(_){}}
 startVersion();
 $('#home').onclick=startAuf;
-if(NB&&NB.app)NB.app.info().then(i=>{if(i&&i.start!==false&&startImmer())startAuf()}).catch(()=>{});
+/* ZUS-134: Fenster „Blöcke“: eigener Zwischenstand, startet mit einem neuen Block und dem Bereich Blöcke */
+if(BEREICH){document.body.classList.add('fenster-bloecke');if(ERSTSTART){sel=null;selK=null;blank();doc.name='Neuer Block';doc.ziel='block';syncScene();resetHistory();renderAll()}wpKind='wp_block';setDirty(false)}
+if(NB&&NB.app)NB.app.info().then(i=>{if(i&&i.start!==false&&(BEREICH||startImmer()))startAuf(BEREICH||undefined)}).catch(()=>{});
 
-window.__sp={scPopAuf,scPopZu,entwurfHtml,seitenOrdnen,speichernDialog,seiteOeffnen,kpDazu,kpWeg,kpSicht,KP,ausrichten,kfSprung,vhSetzen,grpKette,grpEls,svgFarben,svgFarbeSetzen,ebeneAblegen,grpWaehlen,get ausZiel(){return ausZiel},set ausZiel(v){ausZiel=v},VH,agAnlegen,agLoesen,agPack,SP,plInterp,plSeek,importText,zgMarkup,wpInnen,wpName,zuFrei,zuFluss,modusSetzen,get wpEd(){return wpEd},vidAuto,pack,KPRESETS,gbLaden,get GB(){return GB},get gbInst(){return gbInst},animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
+window.__sp={buildBlocksVL:(p)=>buildBlocks(p,true),blockEinfuegen,blockEinfuegenMit:(api,id)=>blockEinfuegen(id,api),neuerBlock,istBlock,get BEREICH(){return BEREICH},scPopAuf,scPopZu,entwurfHtml,seitenOrdnen,speichernDialog,seiteOeffnen,kpDazu,kpWeg,kpSicht,KP,ausrichten,kfSprung,vhSetzen,grpKette,grpEls,svgFarben,svgFarbeSetzen,ebeneAblegen,grpWaehlen,get ausZiel(){return ausZiel},set ausZiel(v){ausZiel=v},VH,agAnlegen,agLoesen,agPack,SP,plInterp,plSeek,importText,zgMarkup,wpInnen,wpName,zuFrei,zuFluss,modusSetzen,get wpEd(){return wpEd},vidAuto,pack,KPRESETS,gbLaden,get GB(){return GB},get gbInst(){return gbInst},animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
   mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,stilMem,websiteStil,gbWurzel,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP,svgEinfuegen,get multi(){return multi},set multi(v){multi=v},gruppieren,gbHinweis};
 }
 </script>
