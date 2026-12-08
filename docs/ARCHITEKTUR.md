@@ -54,6 +54,7 @@ Element = {
   // t ist ein Anteil der Strecke SP(bp) = Höhe − angenommene Fensterhöhe; der Editor zeigt px (ZUS-22) und rechnet t bei Höhenänderung um.
   // ZUS-80: optional fc,tc (#rrggbb), rd,ls,bl (Design-px), hl,sa (%); e.kp = per „+ Eigenschaft“ dazugeholte Schlüssel (KP-Liste im Editor), Laufzeit plFx(n,v,u)
   // x/y/s/r sind Versatz zur Grundposition; das Panel zeigt die direkte Lage (kfDirekt/kfDirektSetzen, ZUS-21).
+  // ZUS-107: zl = Andock-Ziel (ID/Klasse), zu = Übergabe, zr = Bezugs-Mitglied (nur Gruppen-Keyframes). Laufzeit zKs() ersetzt x/y/s live.
 }
 ```
 - `els`-Reihenfolge = Stapelreihenfolge. Texthöhe immer automatisch (`textH()` misst, Cache `mcache`; `hOf(e,bp)`).

@@ -81,7 +81,7 @@ function plRun(sc,scroller){
       if(g){n.style.setProperty('height',(g.h+G[q])*u+'px','important');NE.push(n)}}}
     for(i=0;T.length>i;i++){if(T[i].y+T[i].h+T[i].z-D[mode].h>NZ)NZ=T[i].y+T[i].h+T[i].z-D[mode].h}
   }
-  function size(){hoehen();var w=sc.clientWidth;mode=D.bp>w||D.d.w*.75>w?'m':'d';
+  function size(){hoehen();ZT={};var w=sc.clientWidth;mode=D.bp>w||D.d.w*.75>w?'m':'d';
     /* ZUS-105: mit Tablet-Daten gilt ab 600 px die Tablet-Ansicht (wächst höchstens auf 120 %), darunter Handy */
     if(mode=='m'&&D.t&&w>=600)mode='t';
     var L=D[mode];u=mode=='d'?Math.min(w,L.w)/L.w:Math.min(w/L.w,mode=='t'?1.2:1.4);
@@ -119,14 +119,39 @@ function plRun(sc,scroller){
   /* Probe: Fortschritt der ersten Browser-Animation gegen den eigenen (nur mitten in der Strecke aussagekräftig) */
   function probe(p){if(!CP||p>.02==false||p>.98)return;var g=null;try{g=CA[0].effect.getComputedTiming().progress}catch(e){}
     if(g==null){CP--;return}CP=0;if(Math.abs(g-p)>.02){VT=false;cssAus()}}
-  function tick(){raf=0;if(rm)return;var r=sc.getBoundingClientRect(),top=r.top,vh=HL||window.innerHeight;
+  /* ZUS-107: Andocken an ein Element der Website (ID oder Klasse, z. B. .wp-block-site-logo img). Ein Keyframe mit zl bekommt
+     Lage und Größe live vom Ziel: Die Szene misst das Ziel bei jedem Bild und landet auf jeder Bildschirmgröße genau darauf.
+     zu = Übergabe: ab dem Keyframe ist das Element aus und das Ziel sichtbar, vorher ist das Ziel aus. Fehlt das Ziel (z. B. in der
+     Editor-Vorschau), gelten die gespeicherten Werte. Ziele, die die Szene enthalten (body, html), werden nie benutzt. */
+  var ZT={},ZV={};
+  function zZiel(s){if(typeof s!='string'||!/^[#.a-z][a-z0-9_\-#. >]{0,150}$/i.test(s))return null;
+    if(!(s in ZT)){var t=null;try{t=document.querySelector(s)}catch(e){}if(t&&(t.contains(sc)||t==document.body||t==document.documentElement))t=null;ZT[s]=t}return ZT[s]}
+  /* Grundlage ohne Animation (Lage im Fenster ohne transform), aus offsetLeft/offsetTop */
+  function zBasis(n){var P=n&&n.offsetParent;if(!P)return null;var r=P.getBoundingClientRect(),l=r.left+P.clientLeft+n.offsetLeft,t=r.top+P.clientTop+n.offsetTop;return{l:l,t:t,r:l+n.offsetWidth,b:t+n.offsetHeight}}
+  /* ks mit live gemessenen Andock-Keyframes; ref() liefert {l,t,r,b} der Bezugsfläche und d = Versatz Bezug→Drehpunkt (Design-px) */
+  function zKs(ks,ref){var i,k,z,T,B,o=null,s,dx,dy;if(!ks)return ks;
+    for(i=0;ks.length>i;i++){k=ks[i];if(!k.zl)continue;T=zZiel(k.zl);if(!T)continue;B=B||ref();if(!B||B.r-B.l>0==false)continue;
+      z=T.getBoundingClientRect();if(z.width>0==false)continue;s=z.width/(B.r-B.l);
+      dx=((z.left+z.right)/2-(B.l+B.r)/2)/u;dy=((z.top+z.bottom)/2-(B.t+B.b)/2)/u;
+      if(B.d){dx+=B.d[0]*(1-s);dy+=B.d[1]*(1-s)}
+      if(!o)o=ks.slice();o[i]={};for(var q in k)o[i][q]=k[q];o[i].x=dx;o[i].y=dy;o[i].s=s}
+    return o||ks}
+  /* Übergabe: Zeitpunkt des ersten Andock-Keyframes mit zu, sonst -1 */
+  function zUe(ks){if(!ks)return -1;for(var i=0;ks.length>i;i++){if(ks[i].zl&&ks[i].zu&&zZiel(ks[i].zl))return ks[i].t}return -1}
+  function zGruppe(id){var B=null,k,b,G=D.g[id],R=null,i,ks=G[mode];for(i=0;ks.length>i;i++){if(ks[i].zl&&ks[i].zr&&els[ks[i].zr])R=ks[i].zr}
+    if(R){B=zBasis(els[R]);var cR=A[R].c&&A[R].c[mode],cg=G.c[mode];if(B&&cR&&cg)B.d=[cR[0]-cg[0],cR[1]-cg[1]];return B}
+    for(k in els){var g=A[k].g;if(!(g==id||(g&&g.indexOf&&typeof g!='string'&&g.indexOf(id)>-1)))continue;b=zBasis(els[k]);if(!b)continue;
+      if(!B)B={l:b.l,t:b.t,r:b.r,b:b.b};else{B.l=Math.min(B.l,b.l);B.t=Math.min(B.t,b.t);B.r=Math.max(B.r,b.r);B.b=Math.max(B.b,b.b)}}
+    return B}
+  function zZeigen(){var s,T;for(s in ZV){T=ZT[s];if(T)T.style.opacity=ZV[s]?'':'0'}}
+  function tick(){raf=0;if(rm)return;ZV={};var r=sc.getBoundingClientRect(),top=r.top,vh=HL||window.innerHeight;
     if(scroller){top-=scroller.getBoundingClientRect().top;vh=scroller.clientHeight}
     var span=r.height-vh,p=span>0?-top/span:(0>top?1:0);
     /* ZUS-22: ohne angeheftete Szene zählt die Timeline Design-px ab Szenenanfang (Strecke = Höhe minus angenommene Fensterhöhe); höhere Fenster stauchen, damit das Ende erreicht wird */
     /* vh-Elemente: echte Höhe = Design-Höhe plus k × (Fensterhöhe − angenommene Höhe)/100 */
     if(!bu){var L=D[mode],sd=L.h+vhZ(L)-Math.max(L.vh,vh/u);if(sd>0){span=sd*u;p=-top/span}}p=Math.max(0,Math.min(1,p));
     probe(p);
-    var now=Date.now(),dt=T0?Math.min(64,now-T0):16,weiter=false,GV={};
+    var now=Date.now(),dt=T0?Math.min(64,now-T0):16,weiter=false,GV={},GA={};
     /* Scroll-Tempo (Anteil je ms), geglättet; ohne Scrollen klingt es ab */
     if(PL>=0)VS=VS*.6+Math.abs(p-PL)/dt*.4;PL=p;
     /* Zielstelle einer Spur: ZUS-25 fertig abspielen = Ziel ist der nächste Keyframe; ZUS-26 nur einmal = nie zurück */
@@ -141,13 +166,16 @@ function plRun(sc,scroller){
         q=Math.abs(d)>st?c+(d>0?st:-st):q}}
       Q[k]=q;return q}
     /* ZUS-71: Gruppen-Animation spielt ebenfalls fertig ab (einmal je Bild und Gruppe) */
-    function gWert(id){if(!(id in GV)){var G=D.g[id];GV[id]=G?plInterp(G[mode],ziel('g:'+id,G[mode],D.sn,D.on)):null}return GV[id]}
+    function gWert(id){if(!(id in GV)){var G=D.g[id],gk=G?zKs(G[mode],function(){return zGruppe(id)}):null,gq,gu;GV[id]=null;
+      if(G){gq=ziel('g:'+id,G[mode],D.sn,D.on);GV[id]=plInterp(gk,gq);gu=zUe(G[mode]);if(gu>-1){GA[id]=gq+.001>=gu;zMerk(G[mode],GA[id])}}}return GV[id]}
+    function zMerk(ks,an){for(var i=0;ks.length>i;i++){if(ks[i].zl&&ks[i].zu&&zZiel(ks[i].zl)){ZV[ks[i].zl]=ZV[ks[i].zl]||an;return}}}
     for(var k in els){var a=A[k],ks=a[mode],o=0,i,sn=a.sn||D.sn,AG=a.ag&&D.ag&&D.ag[a.ag]?D.ag[a.ag][mode]:null;
       if(CE[k])continue;
       /* ZUS-57: Animationsgruppe = alle Mitglieder halten an den gemeinsamen Keyframe-Zeitpunkten und spielen zusammen fertig ab */
       if(AG)sn=1;
-      var q=ziel(k,AG||ks,sn,a.on||D.on),v=plInterp(ks,q),n=els[k],GL=a.g&&D.g?(typeof a.g=='string'?[a.g]:a.g):[],gi,gv,hatG=false;
-      for(gi=0;GL.length>gi;gi++){if(gWert(GL[gi]))hatG=true}
+      var q=ziel(k,AG||ks,sn,a.on||D.on),n=els[k],v=plInterp(zKs(ks,function(){return zBasis(n)}),q),GL=a.g&&D.g?(typeof a.g=='string'?[a.g]:a.g):[],gi,gv,hatG=false,ue=zUe(ks),weg=false;
+      if(ue>-1){weg=q+.001>=ue;zMerk(ks,weg)}
+      for(gi=0;GL.length>gi;gi++){if(gWert(GL[gi]))hatG=true;if(GA[GL[gi]])weg=true}
       if(!v&&!hatG){n.style.opacity=a.op!=null?a.op:'';n.style.transform='';plFx(n,null,u);vz(n,a,null,p);continue}
       /* ZUS-27: Gruppen-Animation um die Gruppenmitte, die eigene Animation des Elements kommt dazu; ZUS-67: von innen nach außen */
       if(!v)v={o:1,x:0,y:0,s:1,r:0};
@@ -155,14 +183,14 @@ function plRun(sc,scroller){
         var nv={o:v.o*gv.o,x:cg[0]+gv.x+gc*gx-gs*gy-ce[0],y:cg[1]+gv.y+gs*gx+gc*gy-ce[1],s:v.s*gv.s,r:v.r+gv.r},q2;for(q2 in v){if(!(q2 in nv))nv[q2]=v[q2]}v=nv}
       /* ZUS-20: angeheftet von Keyframe i bis i+1 = mit dem Scroll mitlaufen, danach normal weiter */
       if(!bu)for(i=0;ks.length-1>i;i++){if(ks[i].pin&&p>ks[i].t)o+=Math.min(p,ks[i+1].t)-ks[i].t}
-      n.style.opacity=a.op!=null?v.o*a.op:v.o;n.style.transform='translate('+(v.x*u)+'px,'+(v.y*u+o*span)+'px) scale('+v.s+') rotate('+v.r+'deg)';
+      n.style.opacity=weg?0:a.op!=null?v.o*a.op:v.o;n.style.transform='translate('+(v.x*u)+'px,'+(v.y*u+o*span)+'px) scale('+v.s+') rotate('+v.r+'deg)';
       /* ZUS-50: Pfad zeichnen (0 bis 1) */
       plFx(n,v,u);
       if(v.d!=null)n.style.setProperty('--pd',v.d);
       /* ZUS-72: Bildzoom im Rahmen zum Fokuspunkt */
       if(v.z!=null)n.style.setProperty('--pz',v.z);
       vz(n,a,v,p)}
-    T0=now;if(weiter&&!raf)raf=requestAnimationFrame(tick)}
+    zZeigen();T0=now;if(weiter&&!raf)raf=requestAnimationFrame(tick)}
   /* Videozeit; ZUS-40: ohne Videozeit-Keyframes (vk) läuft das Video über seinen Sichtbereich, Anteil mal echte Länge */
   function vz(n,a,v,p){var vd=n._v,t=v&&v.v!=null?v.v:null;if(!vd)return;
     if(a.vk){var w=plInterp(a.vk[mode],p);t=w&&vd.duration?w.v*vd.duration:null}
@@ -173,7 +201,7 @@ function plRun(sc,scroller){
   /* Schriften kommen oft später: dann nur neu rechnen, wenn sich eine Texthöhe wirklich geändert hat */
   function fz(){if(tSig()!=TS)size()}
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fz);window.addEventListener('load',fz);
-  return function(){tg.removeEventListener('scroll',on);window.removeEventListener('resize',rs);ro.disconnect();cancelAnimationFrame(raf);cssAus()};
+  return function(){tg.removeEventListener('scroll',on);window.removeEventListener('resize',rs);ro.disconnect();cancelAnimationFrame(raf);cssAus();for(var s in ZT){if(ZT[s])ZT[s].style.opacity=''}};
 }
 /* ZUS-45: Scroll-Animation eines normalen Blocks. m = Markierung (.pl-anim, JSON {k:[Keyframes]}), animiert wird das nächste Element.
    Fortschritt 0 = Block kommt unten ins Fenster, 1 = Block hat das Fenster oben verlassen (relativ zur eigenen Lage auf der Seite). */

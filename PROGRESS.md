@@ -131,3 +131,4 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-104 Nachrücken, wenn Text auf der Website mehr Platz braucht · 07.12.2026, test/nachruecken.test.js
 - [x] ZUS-105 Tablet-Ansicht automatisch aus Desktop, eigene Lage nur nach Änderung von Hand · 07.12.2026, test/tablet.test.js, test/editor-mobil.test.js
 - [x] ZUS-106 Keyframe-Panel graut unveränderte Werte aus (Element und Gruppe) · 08.12.2026, test/editor-keyframe-grau.test.js
+- [x] ZUS-107 Andocken an ID/Klasse der Website, live gemessen, mit Übergabe · 08.12.2026, test/andocken.test.js
