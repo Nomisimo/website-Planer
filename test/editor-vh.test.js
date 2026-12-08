@@ -1,4 +1,4 @@
-// Momos Feedback nach Beta 10: vh schiebt Elemente darunter, 100vh-Wert sichtbar, Lineal fest am Rand der Ansicht (ZUS-61, ZUS-63, ZUS-66)
+// Momos Feedback nach Beta 10 (vh-Schub auf der Website; im Editor seit D-126 ohne Verschieben), 100vh-Wert sichtbar, Lineal fest am Rand der Ansicht (ZUS-61, ZUS-63, ZUS-66)
 'use strict';
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert');
@@ -18,24 +18,21 @@ async function box(x, y, w, h, extra = {}) {
 }
 const geo = (id) => S((id) => ({ ...window.__sp.doc.els.find((e) => e.id === id).d }), id);
 
-test('ZUS-63 Höhe 100vh schiebt Elemente darunter mit, Szene wächst, nichts überlappt', async () => {
+test('ZUS-63 Höhe 100vh verschiebt im Editor nichts: Fläche wächst nach unten über die Elemente, Szene und Animation bleiben (D-126)', async () => {
   await S(() => { window.__sp.hoeheSetzen(2000); window.__sp.renderAll(); });
   const held = await box(0, 0, 1280, 400), text = await box(100, 450, 300, 100, { kf: [{ o: 0, x: 0, y: 0, s: 1, r: 0, e: 0, t: 0.1 }, { o: 1, x: 0, y: 0, s: 1, r: 0, e: 0, t: 0.3 }] }), neben = await box(900, 100, 200, 100);
-  const sp0 = await S(() => window.__sp.SP('d')), kfPx0 = await S((id) => window.__sp.doc.els.find((e) => e.id === id).kf.map((k) => k.t * window.__sp.SP('d')), text);
+  const kf0 = await S((id) => window.__sp.doc.els.find((e) => e.id === id).kf.map((k) => k.t), text);
   await S((id) => { window.__sp.sel = id; window.__sp.renderAll(); }, held);
   await setze('g.h', '100vh');
   const h = await geo(held), t = await geo(text), n = await geo(neben);
   assert.strictEqual(h.y, 0, 'Oberkante bleibt'); assert.strictEqual(h.h, 800); assert.strictEqual(h.hu, 'vh');
-  assert.strictEqual(t.y, 850, 'Text darunter rutscht um 400 px mit');
-  assert.ok(t.y >= h.y + h.h, 'keine Überlappung');
+  assert.strictEqual(t.y, 450, 'Text darunter bleibt, wo er ist (Fläche liegt als Hintergrund dahinter)');
   assert.strictEqual(n.y, 100, 'Element daneben bleibt');
-  assert.strictEqual(await S(() => window.__sp.doc.h), 2400, 'Szene wächst mit');
-  assert.strictEqual(await S(() => window.__sp.SP('d')), sp0 + 400);
-  const kfPx1 = await S((id) => window.__sp.doc.els.find((e) => e.id === id).kf.map((k) => Math.round(k.t * window.__sp.SP('d'))), text);
-  assert.deepStrictEqual(kfPx1, kfPx0.map((v) => Math.round(v + 400)), 'Animation rutscht mit dem Element');
+  assert.strictEqual(await S(() => window.__sp.doc.h), 2000, 'Szene bleibt gleich hoch');
+  assert.deepStrictEqual(await S((id) => window.__sp.doc.els.find((e) => e.id === id).kf.map((k) => k.t), text), kf0, 'Animation bleibt');
   // Eigenschaften-Feld nennt den Wert von 100vh
   assert.match(await page.textContent('#side'), /Im Editor ist 100vh = 800 px/);
-  // zurück auf px: Text rückt wieder hoch
+  // zurück auf px: auch dann bewegt sich nichts
   await setze('g.h', '400');
   assert.strictEqual((await geo(text)).y, 450);
   assert.strictEqual(await S(() => window.__sp.doc.h), 2000);

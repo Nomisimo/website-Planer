@@ -1,5 +1,8 @@
 # Änderungen
 
+## [Unveröffentlicht]
+- Eine Höhe in vh (zum Beispiel 100vh) verschiebt im Editor nichts mehr: Die Fläche wächst nach unten und kann als Hintergrund hinter den anderen Elementen liegen. Auf der Website gleicht der Abstand weiterhin die echte Fensterhöhe aus.
+
 ## [0.0.1-beta-11]
 - Startbildschirm zeigt jetzt alle Seiten deiner verbundenen Websites mit Vorschaubild, Status und wann sie zuletzt bearbeitet wurden. Sortieren nach „Zuletzt bearbeitet“ oder „Aufbau“, Klick öffnet die Seite. Im Menü WordPress ganz oben.
 - Cmd+S fragt jetzt, wohin: auf die Website, veröffentlichen, lokal als Projekt, Speichern unter oder als Export. Zahl drücken oder Enter. Direkt lokal speichern geht mit Cmd+Alt+S.
