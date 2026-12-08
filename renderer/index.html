@@ -111,6 +111,8 @@ body.hlzieht,body.hlzieht *{cursor:var(--hlc)!important;user-select:none}
 .f input,.f select,.f textarea{font:inherit;font-size:15px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:7px;padding:6px 8px;width:100%;font-variant-numeric:tabular-nums}
 .f textarea{resize:vertical;min-height:64px}
 .f input[type=color]{padding:2px;height:36px;cursor:pointer}
+/* ZUS-106: Werte, die dieser Keyframe nicht ändert, sind ausgegraut */
+.f.gleich input{color:var(--mute);background:transparent;border-style:dashed}.f.gleich input[type=color]{opacity:.45}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px}
 .chk input{width:18px;height:18px;accent-color:var(--sel)}
 .seitelbl{font-size:12px;color:var(--mute);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1464,6 +1466,13 @@ function addKF(){
 
 /* ---------- Eigenschaften ---------- */
 const F=(lab,k,v,type='number',x='')=>`<label class="f"><span>${lab}</span><input data-k="${k}" type="${type}" value="${esc(v)}" ${x}></label>`;
+/* ZUS-106: Felder der Schlüssel in gl ausgrauen (Wert gleich wie im vorigen Keyframe oder gar nicht im Keyframe) */
+const grau=(h,gl)=>gl.reduce((a,k)=>a.replace(new RegExp(`<label class="f">(<span>[^<]*</span><input data-k="${k.replace('.','\\.')}")`),'<label class="f gleich" title="Ändert sich in diesem Keyframe nicht">$1'),h);
+/* ZUS-106: welche Werte ändert Keyframe k gegenüber dem vorigen (beim ersten: gegenüber der Grundposition)? */
+function kfGleich(e,k){const L=kfL(e),i=L.indexOf(k),v=i>0?L[i-1]:KF0,a=kfDirekt(e,k),b=kfDirekt(e,v),gl=['o','x','y','w','h','r'].filter(n=>a[n]===b[n]).map(n=>'k.'+n);
+  if(e.type==='vid'&&k.v!=null&&i>0&&L[i-1].v===k.v)gl.push('k.v');
+  kpSicht(e).forEach(p=>{if(k[p.k]==null||(i>0?L[i-1][p.k]:null)===k[p.k])gl.push('k.'+p.k)});return gl}
+function gkGleich(G,k){const L=gL(G),i=L.indexOf(k),v=i>0?L[i-1]:KF0;return['o','s','x','y','r'].filter(n=>k[n]===v[n]).map(n=>'gk.'+n)}
 const S2=(...a)=>S(...a);
 const S=(lab,k,v,opts)=>`<label class="f"><span>${lab}</span><select data-k="${k}">${opts.map(([val,t])=>`<option value="${val}"${String(val)===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
 let panelSel;
@@ -1553,7 +1562,7 @@ function grpAnimSec(G){const ks=gL(G),sh=grpShift(G),gk=gkOk();
   if(bp==='m'&&!PIN())h+=`<label class="chk"><input type="checkbox" data-k="gkfmAuto" ${G.kfm?'':'checked'}>Keyframes vom Desktop übernehmen</label><p class="tip">${G.kfm?'Eigene Keyframes der Gruppe fürs Handy. Änderungen am Desktop wirken hier nicht mehr.':'Die App rechnet die Handy-Keyframes der Gruppe aus dem Desktop. Häkchen weg, um sie hier selbst zu setzen.'}</p>`;
   if(!ks.length)h+=`<p class="tip">Abspielkopf setzen und die Gruppe auf der Fläche verschieben, oder „Keyframe setzen“. Die Gruppe bewegt sich dann als Ganzes; jedes Element darin kann zusätzlich eigene Keyframes haben (Strg-/Cmd-Klick wählt ein einzelnes Element).</p>`;
   else h+=`<div class="chips">${ks.map((k,i)=>`<button data-gkf="${i}" class="${gk&&gk.k===k?'on':''}">${px(zuM(sh,k.t))} px</button>`).join('')}</div>`;
-  if(gk){const k=gk.k;h+=`<div class="r3">${F('Zeitpunkt (px Scroll)','gk.t',px(zuM(sh,k.t)),'number',`step="10" min="0" max="${SP(bp)}"`)}${F('Deckkraft %','gk.o',Math.round(k.o*100),'number','min="0" max="100" step="5"')}${F('Größe %','gk.s',Math.round(k.s*100),'number','step="5" min="1"')}${F('Verschieben X','gk.x',k.x)}${F('Verschieben Y','gk.y',k.y)}${F('Drehung °','gk.r',k.r)}</div>${S('Übergang zum nächsten','gk.e',k.e,EASE.map((t,i)=>[i,t]))}<div class="r2"><button data-act="gkdel" class="dz">Keyframe löschen</button><button data-act="gkclear">Alle entfernen</button></div><p class="tip">Verschieben, Größe und Drehung gelten für die Gruppe um ihre Mitte.</p>`}
+  if(gk){const k=gk.k;h+=grau(`<div class="r3">${F('Zeitpunkt (px Scroll)','gk.t',px(zuM(sh,k.t)),'number',`step="10" min="0" max="${SP(bp)}"`)}${F('Deckkraft %','gk.o',Math.round(k.o*100),'number','min="0" max="100" step="5"')}${F('Größe %','gk.s',Math.round(k.s*100),'number','step="5" min="1"')}${F('Verschieben X','gk.x',k.x)}${F('Verschieben Y','gk.y',k.y)}${F('Drehung °','gk.r',k.r)}</div>`,gkGleich(G,k))+`${S('Übergang zum nächsten','gk.e',k.e,EASE.map((t,i)=>[i,t]))}<div class="r2"><button data-act="gkdel" class="dz">Keyframe löschen</button><button data-act="gkclear">Alle entfernen</button></div><p class="tip">Verschieben, Größe und Drehung gelten für die Gruppe um ihre Mitte.</p>`}
   else if(ks.length)h+=`<button data-act="gkclear">Gruppen-Animation entfernen</button>`;
   return h+'</div>'}
 /* ZUS-80: Felder der dazugeholten Eigenschaften und der Knopf „+ Eigenschaft“ mit der Auswahl der übrigen */
@@ -1576,7 +1585,7 @@ function renderPanelKF(){
     h+=`<p class="tip"><b>${km.length} Keyframes ausgewählt</b> (Umschalt+Klick auf Rauten). Werte hier gelten für alle, Ziehen einer Raute verschiebt alle gemeinsam.</p><div class="r3">${G('X','k.x',gl(q=>kfDirekt(q.e,q.k).x))}${G('Y','k.y',gl(q=>kfDirekt(q.e,q.k).y))}${G('Breite','k.w',gl(q=>kfDirekt(q.e,q.k).w),'min="1"')}${G('Höhe','k.h',gl(q=>kfDirekt(q.e,q.k).h),'min="1"')}${G('Drehung °','k.r',gl(q=>kfDirekt(q.e,q.k).r))}${G('Deckkraft %','k.o',gl(q=>Math.round(q.k.o*100)),'min="0" max="100" step="5"')}</div>
     ${doc.sn?G('Dauer bis zum nächsten Keyframe (s)','k.du',gl(q=>q.k.du||''),'step="0.1" min="0.05" max="60"'):''}${S('Übergang zum nächsten','k.e',gl(q=>q.k.e),[...(gl(q=>q.k.e)===''?[['','gemischt']]:[]),...EASE.map((t,i)=>[i,t])])}<div class="r2"><button data-act="kfdel" class="dz">${km.length} Keyframes löschen</button></div>`}
   else if(selK&&kfL(e).includes(selK)){const k=selK,dk=kfDirekt(e,k);
-    h+=`<div class="r3">${F('Zeitpunkt (px Scroll)','k.t',px(zuM(sh,k.t)),'number',`step="10" min="0" max="${SP(bp)}"`)}${F('Deckkraft %','k.o',dk.o,'number','min="0" max="100" step="5"')}${F('X','k.x',dk.x)}${F('Y','k.y',dk.y)}${F('Breite','k.w',dk.w,'number','min="1"')}${F('Höhe','k.h',dk.h,'number','min="1"')}${F('Drehung °','k.r',dk.r)}${e.type==='vid'&&e.vmode==='scroll'?F('Videozeit s','k.v',k.v??'','number','step="0.1" min="0"'):''}</div>${kpHTML(e,k)}
+    h+=grau(`<div class="r3">${F('Zeitpunkt (px Scroll)','k.t',px(zuM(sh,k.t)),'number',`step="10" min="0" max="${SP(bp)}"`)}${F('Deckkraft %','k.o',dk.o,'number','min="0" max="100" step="5"')}${F('X','k.x',dk.x)}${F('Y','k.y',dk.y)}${F('Breite','k.w',dk.w,'number','min="1"')}${F('Höhe','k.h',dk.h,'number','min="1"')}${F('Drehung °','k.r',dk.r)}${e.type==='vid'&&e.vmode==='scroll'?F('Videozeit s','k.v',k.v??'','number','step="0.1" min="0"'):''}</div>${kpHTML(e,k)}`,kfGleich(e,k))+`<p class="tip">Ausgegraut: ändert sich in diesem Keyframe nicht.</p>
     ${S('Übergang zum nächsten','k.e',easeVal(k),easeOpts(k))}<button data-act="kurve">Kurve bearbeiten …</button>${doc.sn?F('Dauer bis zum nächsten Keyframe (s, leer = wie Szene)','k.du',k.du||'','number','step="0.1" min="0.05" max="60" placeholder="wie Szene"'):''}${PIN()?'':`<label class="chk"><input type="checkbox" data-k="k.pin"${k.pin?' checked':''}${e.kf.indexOf(k)<e.kf.length-1?'':' disabled'}>Im Bildschirm anheften bis zum nächsten Keyframe</label>${e.kf.indexOf(k)<e.kf.length-1?'':'<p class="tip">Zum Anheften braucht es einen späteren Keyframe, an dem das Element wieder normal mitscrollt.</p>'}`}<div class="r2"><button data-act="kfdel" class="dz">Keyframe löschen</button><button data-act="kfclear">Alle entfernen</button></div>`;
     if(bp==='t')h+=`<p class="tip">Werte zeigen die Lage in der Tablet-Ansicht. Die Keyframes gelten wie am Desktop, die Bewegung im Tablet-Maßstab (64 %). Änderungen gelten für alle Ansichten.</p>`;
     if(bp==='m')h+=`<p class="tip">Werte zeigen die Lage in der Mobil-Ansicht. Die Zeit wird automatisch an die neue Position angepasst und die Bewegung auf 60 % verkleinert. Änderungen gelten für beide Ansichten.</p>`}
