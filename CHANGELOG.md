@@ -1,5 +1,8 @@
 # Änderungen
 
+## [Unveröffentlicht]
+- Text bleibt in der Fläche: Liegt Text (oder ein anderes Element) auf einer Fläche, einem Bild oder Video, richtet er sich nach dieser Fläche. Ist die Fläche 100vh hoch und das Fenster kleiner, bleibt der Text drin. Rechts unter Position wählst du den Anker: Oben, Mitte, Unten oder Mitwachsen, waagerecht Mitte, Links, Rechts oder Mitwachsen. Die Fläche verschieben nimmt ihre Elemente mit (Strg oder Cmd: nur die Fläche). Plugin-Laufzeit aktualisiert, Seiten nach dem Update neu senden.
+
 ## [0.0.1-beta-11]
 - Startbildschirm zeigt jetzt alle Seiten deiner verbundenen Websites mit Vorschaubild, Status und wann sie zuletzt bearbeitet wurden. Sortieren nach „Zuletzt bearbeitet“ oder „Aufbau“, Klick öffnet die Seite. Im Menü WordPress ganz oben.
 - Cmd+S fragt jetzt, wohin: auf die Website, veröffentlichen, lokal als Projekt, Speichern unter oder als Export. Zahl drücken oder Enter. Direkt lokal speichern geht mit Cmd+Alt+S.
