@@ -1,5 +1,7 @@
 # Website Planer – Desktop-App
 
+Anleitung mit Bildern, Videos und dem Beispiel Deutschlandkarte: [README.md](README.md).
+
 Scroll-Animationen frei gestalten (Text, Bilder, Videos, Farbflächen, Buttons) und als
 Gutenberg-Blöcke direkt nach WordPress schicken. Teil der Planer-Familie.
 
@@ -24,9 +26,9 @@ Selbst bauen geht auch, jeweils auf dem eigenen System:
 
 | System  | Befehl              | Ergebnis im Ordner `dist/`              |
 |---------|---------------------|-----------------------------------------|
-| macOS   | `npm run dist:mac`  | `Website-Planer-0.0.1-beta-2-Intel.dmg` und `.zip` (Intel-Macs) |
+| macOS   | `npm run dist:mac`  | `Website-Planer-<Version>-Intel.dmg` und `.zip` (Intel-Macs) |
 | Windows | `npm run dist:win`  | Installer und Portable-Version (nicht im Release) |
-| Linux   | `npm run dist:linux`| `Website-Planer-0.0.1-beta-2.AppImage` (nicht im Release) |
+| Linux   | `npm run dist:linux`| `Website-Planer-<Version>.AppImage` (nicht im Release) |
 | Plugin  | `npm run plugin:zip`| `scrollplaner-wordpress-plugin.zip`     |
 
 Die App ist nicht signiert: Auf dem Mac beim ersten Start **Rechtsklick → Öffnen**. Meldet macOS
@@ -44,7 +46,7 @@ von fremden Servern. Stil und Animation einer Szene werden streng gefiltert und 
 
 ## WordPress verbinden
 
-1. In der App auf **WordPress** klicken, die Website-Adresse eintragen (`https://…`).
+1. In der App Menü **WordPress → Verbindung und Senden …** (Umschalt+Cmd/Strg+W) oder im Startbildschirm **Verbindung verwalten …**, die Website-Adresse eintragen (`https://…`).
 2. **Im Browser verbinden**: WordPress öffnet sich, anmelden und **Ja, ich genehmige diese Verbindung** klicken.
    Der Browser springt zurück in die App, fertig. Die App bekommt ein eigenes Anwendungspasswort, dein Anmeldepasswort sieht sie nie.
    Widerrufen geht jederzeit in WordPress unter **Benutzer → Profil → Anwendungspasswörter**.

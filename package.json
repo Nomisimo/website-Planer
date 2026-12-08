@@ -17,7 +17,8 @@
     "dist:win": "electron-builder --win",
     "dist:linux": "electron-builder --linux",
     "plugin:zip": "bash scripts/plugin-zip.sh",
-    "svg:einbetten": "node scripts/svg-einbetten.js"
+    "svg:einbetten": "node scripts/svg-einbetten.js",
+    "readme:bilder": "node tools/readme/aufnahmen.js"
   },
   "devDependencies": {
     "electron": "45.6.1",
