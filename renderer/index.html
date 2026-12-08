@@ -67,7 +67,7 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .ll i.lvh{position:absolute;left:0;right:0;background:color-mix(in srgb,var(--key) 16%,transparent);border-top:1px solid var(--key);border-bottom:1px solid var(--key);pointer-events:none}
 body.hlzieht,body.hlzieht *{cursor:var(--hlc)!important;user-select:none}
 .lin b{position:absolute;background:var(--mute)}.lo b{bottom:0;width:1px}.ll b{right:0;height:1px}.lin span{position:absolute;line-height:1}.lo span{top:2px}.ll span{left:2px;writing-mode:vertical-rl;transform:rotate(180deg)}
-.hl{position:absolute;z-index:99996;background:#00b3d6}.hl.v{top:-100000px;bottom:-100000px;width:calc(1px/var(--z));cursor:col-resize}.hl.h{left:-100000px;right:-100000px;height:calc(1px/var(--z));cursor:row-resize}.hl::before{content:'';position:absolute;inset:calc(-4px/var(--z))}
+.hl{position:absolute;z-index:99996;background:#00b3d6}.hl.v{top:var(--lt);height:var(--lh);width:calc(1px/var(--z));cursor:col-resize}.hl.h{left:var(--ll);width:var(--lw);height:calc(1px/var(--z));cursor:row-resize}.hl::before{content:'';position:absolute;inset:calc(-4px/var(--z))}
 .kurve{position:fixed;z-index:10001;width:340px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px #0004;padding:12px 14px;display:grid;gap:10px}.kurve .khd{display:flex;justify-content:space-between;align-items:center}.kurve h3{margin:0;font-size:14px}.kurve [data-kzu]{border:0;background:none;font-size:20px;line-height:1;color:var(--mute);cursor:pointer}.kurve .kbody{display:grid;gap:10px}
 .kurve{max-height:calc(100vh - 16px);overflow:auto}.kgraph svg{height:250px;width:auto;margin:0 auto;display:block;background:var(--soft);border-radius:8px;touch-action:none}.kraster{fill:none;stroke:var(--line)}.kgitter{stroke:var(--line);stroke-dasharray:3 4}.klinie{fill:none;stroke:var(--sel);stroke-width:3;stroke-linejoin:round}.karm{stroke:var(--mute);stroke-width:1.5}.kgriff{fill:#fff;stroke:var(--sel);stroke-width:2.5;cursor:grab}
 /* ZUS-50 */.zg,.zg svg{display:block;width:100%;height:100%}.zg [pathLength]{stroke-dasharray:1 1;stroke-dashoffset:calc(1 - var(--pd,1))}.zg.zr [pathLength]{stroke-dashoffset:calc(var(--pd,1) - 1)}
@@ -86,7 +86,7 @@ body.hlzieht,body.hlzieht *{cursor:var(--hlc)!important;user-select:none}
 .msel{position:absolute;transform-origin:50% 50%;outline:calc(2px/var(--z)) solid var(--sel);pointer-events:none;z-index:99998}
 .mgrp{position:absolute;outline:calc(1px/var(--z)) dashed var(--sel);pointer-events:none;z-index:99998}.mgrp span{position:absolute;left:0;top:0;transform:translateY(-100%);background:var(--sel);color:#fff;font-size:calc(12px/var(--z));padding:calc(2px/var(--z)) calc(7px/var(--z));border-radius:calc(4px/var(--z))}
 .band{position:absolute;background:color-mix(in srgb,var(--sel) 12%,transparent);outline:calc(1px/var(--z)) solid var(--sel);pointer-events:none;z-index:99999}
-.guide{position:absolute;pointer-events:none;z-index:99999;background:var(--key)}.guide.v{top:-100000px;bottom:-100000px;width:calc(1px/var(--z))}.guide.h{left:-100000px;right:-100000px;height:calc(1px/var(--z))}
+.guide{position:absolute;pointer-events:none;z-index:99999;background:var(--key)}.guide.v{top:var(--lt);height:var(--lh);width:calc(1px/var(--z))}.guide.h{left:var(--ll);width:var(--lw);height:calc(1px/var(--z))}
 .selbox{position:absolute;transform-origin:50% 50%;outline:calc(2px/var(--z)) solid var(--sel);pointer-events:none;z-index:99998}
 .selbox i,.mgrp i{position:absolute;width:calc(11px/var(--z));height:calc(11px/var(--z));margin:calc(-5.5px/var(--z));background:#fff;border:calc(1.5px/var(--z)) solid var(--sel);pointer-events:auto;border-radius:2px}
 .mgrp i.rot{top:calc(-30px/var(--z));left:50%;border-radius:50%;cursor:grab;background:var(--sel)}.mgrp b{position:absolute;left:50%;top:calc(-24px/var(--z));height:calc(24px/var(--z));border-left:calc(1.5px/var(--z)) dashed var(--sel)}
@@ -1217,6 +1217,7 @@ function renderCanvas(){
   z=zoomF?zoomF/100:Math.min(1,Math.max(.2,avail/w));
   canvas.style.cssText=`width:${w}px;height:${h}px;background:${doc.bg};transform:scale(${z});--z:${z}`;
   sizer.style.width=w*z+'px';sizer.style.height=h*z+'px';
+  linienSpanne();
   canvas.innerHTML=doc.els.map(elHTML).join('')+overlayHTML();linealMalen();
   canvas.querySelectorAll('.vslot').forEach(sl=>{const e=byId(sl.dataset.v),v=vidNode(e);sl.replaceWith(v);vidZeit(e,v)});
   canvas.querySelectorAll('.wslot').forEach(sl=>sl.replaceWith(wpNode(byId(sl.dataset.w))));
@@ -1225,6 +1226,13 @@ function renderCanvas(){
   canvas.querySelectorAll('img').forEach(im=>im.onerror=()=>{im.replaceWith(Object.assign(document.createElement('span'),{className:'noimg',textContent:'Bild aus WordPress: wird erst auf der Website angezeigt'}))});
 }
 /* Auswahlrahmen, Bildschirm-Rahmen, Hilfslinien: alles, was über den Elementen liegt */
+/* Momo nach Beta 11: Hilfslinien reichen nur bis zum Rand des Scrollbereichs. Vorher ragten sie 100000 px hinaus, die Fläche ließ sich endlos ins Leere scrollen. */
+function linienSpanne(){const cs=getComputedStyle(stage),nt=$('#note'),
+    H=Math.max(stage.clientHeight,(nt&&nt.offsetParent?nt.offsetTop+nt.offsetHeight:sizer.offsetTop+sizer.offsetHeight)+parseFloat(cs.paddingBottom)),
+    Wd=Math.max(stage.clientWidth,sizer.offsetLeft+sizer.offsetWidth+parseFloat(cs.paddingRight));
+  /* 4 px Rand: die Greiffläche der Hilfslinie (::before) steht über */
+  canvas.style.setProperty('--lt',(4-sizer.offsetTop)/z+'px');canvas.style.setProperty('--lh',(Math.floor(H)-8)/z+'px');
+  canvas.style.setProperty('--ll',(4-sizer.offsetLeft)/z+'px');canvas.style.setProperty('--lw',(Math.floor(Wd)-8)/z+'px')}
 function overlayHTML(){
   const h=HH(bp);let html='';
   const e=sel&&byId(sel);
@@ -1737,7 +1745,7 @@ function linealMalen(){const R=$('#linR');
   const vf=vpfLinien(),band=vf.length?`<i class="lvh" style="top:${r3(oy+vf[0]*z-22)}px;height:${r3((vf[2]-vf[0])*z)}px" title="Bildschirm: 100vh = ${VH[bp]} px"></i>`:'';
   ll.innerHTML=band+sk(oy,bh,false)}
 let linRaf=0;stage.addEventListener('scroll',()=>{if(lineal&&!linRaf)linRaf=requestAnimationFrame(()=>{linRaf=0;linealMalen()})},{passive:true});
-if(window.ResizeObserver)new ResizeObserver(()=>{if(lineal)linealMalen()}).observe(stage);
+if(window.ResizeObserver)new ResizeObserver(()=>{if(!FLOW())linienSpanne();if(lineal)linealMalen()}).observe(stage);
 /* Ziehen aus dem Lineal oder an einer Hilfslinie; zurück ins Lineal (oder aus der Fläche) löscht sie */
 /* ZUS-61: Hilfslinien rasten an Kanten und Mitten der Elemente, der Fläche und des Bildschirm-Rahmens ein (Alt: frei).
    Während des Ziehens gilt ein Mauszeiger für alles, damit er nicht zwischen Linie und Fläche flackert */
