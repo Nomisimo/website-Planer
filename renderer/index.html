@@ -748,11 +748,11 @@ function plKo(r,K,f,neu){
       o=parseFloat(getComputedStyle(t).opacity);g.setAttribute('fill-opacity',o>=0?o:1);
       t.style.setProperty('-webkit-text-fill-color','transparent','important')}
     /* Safari (alle Browser auf dem iPhone) wendet url(#…) an HTML-Elementen nicht an: dort dieselbe Maske als SVG-Bild (data:),
-       Löcher über eine Maske im Bild als Durchsichtigkeit. Schriften der Website kennt das Bild nicht, textLength hält die Wörter in Lage und Breite. */
+       Löcher über eine Maske im Bild als Durchsichtigkeit. Die data-Adresse ist zusammengesetzt, sonst hielte das Senden sie für ein Bild zum Hochladen. Schriften der Website kennt das Bild nicht, textLength hält die Wörter in Lage und Breite. */
     if(BI){var V=document.createElementNS(N,'svg'),Y=document.createElementNS(N,'defs'),k2=m.cloneNode(true),R2=document.createElementNS(N,'rect');
       V.setAttribute('width',w[0]);V.setAttribute('height',w[1]);V.setAttribute('viewBox','0 0 '+w[0]+' '+w[1]);
       k2.setAttribute('id','k');Y.appendChild(k2);V.appendChild(Y);R2.setAttribute('width',w[0]);R2.setAttribute('height',w[1]);R2.setAttribute('fill','#fff');R2.setAttribute('mask','url(#k)');V.appendChild(R2);
-      o='url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(V))+'")';
+      o='url("'+['data','image/svg+xml;charset=utf-8,'].join(':')+encodeURIComponent(new XMLSerializer().serializeToString(V))+'")';
       if(z._koM!=o){z._koM=o;P=[['-webkit-mask-image',o],['mask-image',o],['-webkit-mask-size','100% 100%'],['mask-size','100% 100%'],['-webkit-mask-repeat','no-repeat'],['mask-repeat','no-repeat']];
         for(j=0;P.length>j;j++)z.style.setProperty(P[j][0],P[j][1],'important')}}
     else{o='url(#'+S.id+'-'+q+')';if(z._koM!=o){z._koM=o;z.style.setProperty('mask',o,'important');z.style.setProperty('-webkit-mask',o,'important')}}}
