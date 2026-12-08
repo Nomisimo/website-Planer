@@ -76,11 +76,11 @@ test('ZUS-106 Editor: Text stanzt ein Loch in die Fläche, die Szene scheint dur
   assert.deepStrictEqual(E.fehler, []);
 });
 
-async function exportSeite(blocks) {
+async function exportSeite(blocks, vorher = '') {
   const p = await E.ctx.newPage();
   await p.setViewportSize({ width: 1280, height: 800 });
   const fehler = []; p.on('pageerror', (e) => fehler.push(e.message));
-  await p.setContent(`<!DOCTYPE html><html><head><style>body{margin:0;font-family:sans-serif}</style></head><body>${blocks}<div style="height:2000px"></div></body></html>`);
+  await p.setContent(`<!DOCTYPE html><html><head><style>body{margin:0;font-family:sans-serif}</style><script>${vorher}</script></head><body>${blocks}<div style="height:2000px"></div></body></html>`);
   await p.waitForTimeout(150);
   return { p, fehler };
 }
@@ -144,6 +144,25 @@ for (const bild of [false, true]) test(`ZUS-106 Website: Handy-Ansicht stanzt eb
   await p.waitForTimeout(150);
   const n = await zaehle(p, await p.locator(`.pl-e${b}`).boundingBox());
   assert.ok(n.rot > 300 && n.schwarz < n.rot * 0.05, 'Handy: Loch ' + JSON.stringify(n));
+  assert.deepStrictEqual(fehler, []);
+  await p.close();
+});
+
+// Safari wendet url(#…) an HTML nicht an: dort kommt die Maske als SVG-Bild (window.plKoBild erzwingt das hier in Chromium)
+test('ZUS-106 Website: Maske als Bild (Weg für Safari) stanzt ebenso und folgt dem Text', async () => {
+  const { b } = await bau(true, true);
+  const { p, fehler } = await exportSeite(await page.evaluate(() => window.__sp.buildBlocks()), 'window.plKoBild=1');
+  const clip = await p.locator(`.pl-e${b}`).boundingBox();
+  const a = await zaehle(p, clip);
+  const bild = await p.evaluate((b) => document.querySelector('.pl-e' + b).style.getPropertyValue('-webkit-mask-image'), b);
+  assert.ok(bild.startsWith('url("data:image/svg+xml'), 'Maske als Bild: ' + bild.slice(0, 40));
+  assert.ok(a.rot > 2000 && a.schwarz < a.rot * 0.05, 'Loch ' + JSON.stringify(a));
+  await p.evaluate(() => scrollTo(0, 700));
+  await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const bild2 = await p.evaluate((b) => document.querySelector('.pl-e' + b).style.getPropertyValue('-webkit-mask-image'), b);
+  assert.notStrictEqual(bild2, bild, 'Maske folgt dem Text');
+  const z = await zaehle(p, await p.locator(`.pl-e${b}`).boundingBox());
+  assert.ok(z.rot > 1000 && z.schwarz < z.rot * 0.05, 'Loch nach dem Scrollen ' + JSON.stringify(z));
   assert.deepStrictEqual(fehler, []);
   await p.close();
 });

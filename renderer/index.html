@@ -690,7 +690,7 @@ function plPfade(r){var l=r.querySelectorAll('[pathLength]'),i,f,L;
    Screenreader), nur seine Füllung ist durchsichtig. Ohne Skript steht der Text ganz normal auf der Fläche.
    Der SVG-Namensraum wird zusammengesetzt, damit der Export keine Adresse enthält (NFA-03 prüft auf http-Adressen). */
 function plKo(r,K,f,neu){
-  var N=['http:','','www.w3.org','2000','svg'].join('/'),S=r._plKo,G={},q,i,j,t,z,m,g,w,o,a,b,M,c;
+  var BI=window.plKoBild!=null?window.plKoBild:/Apple/.test(navigator.vendor||''),P,N=['http:','','www.w3.org','2000','svg'].join('/'),S=r._plKo,G={},q,i,j,t,z,m,g,w,o,a,b,M,c;
   if(!window.DOMMatrix)return;
   if(!S){S=r._plKo={id:'plko'+Math.round(Math.random()*1e9),s:document.createElementNS(N,'svg'),m:{},an:[]};
     S.s.setAttribute('aria-hidden','true');S.s.setAttribute('width','0');S.s.setAttribute('height','0');S.s.setAttribute('focusable','false');
@@ -725,7 +725,7 @@ function plKo(r,K,f,neu){
   for(q in K){if(!Object.prototype.hasOwnProperty.call(K,q))continue;t=f(q);z=f(K[q]);if(!t||!z||t==z)continue;(G[K[q]]=G[K[q]]||[]).push(t)}
   /* nicht mehr ausgestanzte Knoten zurücksetzen */
   a=[];for(q in G){a.push(f(q));for(j=0;G[q].length>j;j++)a.push(G[q][j])}
-  for(i=0;S.an.length>i;i++){o=S.an[i];if(a.indexOf(o)==-1){o.style.removeProperty('-webkit-text-fill-color');o.style.removeProperty('mask');o.style.removeProperty('-webkit-mask');o._koM=''}}
+  for(i=0;S.an.length>i;i++){o=S.an[i];if(a.indexOf(o)==-1){o.style.removeProperty('-webkit-text-fill-color');P=['mask','-webkit-mask','mask-image','-webkit-mask-image','mask-size','-webkit-mask-size','mask-repeat','-webkit-mask-repeat'];for(j=0;P.length>j;j++)o.style.removeProperty(P[j]);o._koM=''}}
   S.an=a;
   for(q in S.m){if(!G[q]){if(S.m[q].parentNode)S.m[q].parentNode.removeChild(S.m[q]);delete S.m[q]}}
   for(q in G){z=f(q);m=S.m[q];
@@ -747,7 +747,15 @@ function plKo(r,K,f,neu){
       g.setAttribute('transform','matrix('+[c.a,c.b,c.c,c.d,c.e,c.f].join(',')+')');
       o=parseFloat(getComputedStyle(t).opacity);g.setAttribute('fill-opacity',o>=0?o:1);
       t.style.setProperty('-webkit-text-fill-color','transparent','important')}
-    o='url(#'+S.id+'-'+q+')';if(z._koM!=o){z._koM=o;z.style.setProperty('mask',o,'important');z.style.setProperty('-webkit-mask',o,'important')}}
+    /* Safari (alle Browser auf dem iPhone) wendet url(#…) an HTML-Elementen nicht an: dort dieselbe Maske als SVG-Bild (data:),
+       Löcher über eine Maske im Bild als Durchsichtigkeit. Schriften der Website kennt das Bild nicht, textLength hält die Wörter in Lage und Breite. */
+    if(BI){var V=document.createElementNS(N,'svg'),Y=document.createElementNS(N,'defs'),k2=m.cloneNode(true),R2=document.createElementNS(N,'rect');
+      V.setAttribute('width',w[0]);V.setAttribute('height',w[1]);V.setAttribute('viewBox','0 0 '+w[0]+' '+w[1]);
+      k2.setAttribute('id','k');Y.appendChild(k2);V.appendChild(Y);R2.setAttribute('width',w[0]);R2.setAttribute('height',w[1]);R2.setAttribute('fill','#fff');R2.setAttribute('mask','url(#k)');V.appendChild(R2);
+      o='url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(V))+'")';
+      if(z._koM!=o){z._koM=o;P=[['-webkit-mask-image',o],['mask-image',o],['-webkit-mask-size','100% 100%'],['mask-size','100% 100%'],['-webkit-mask-repeat','no-repeat'],['mask-repeat','no-repeat']];
+        for(j=0;P.length>j;j++)z.style.setProperty(P[j][0],P[j][1],'important')}}
+    else{o='url(#'+S.id+'-'+q+')';if(z._koM!=o){z._koM=o;z.style.setProperty('mask',o,'important');z.style.setProperty('-webkit-mask',o,'important')}}}
 }
 function plRun(sc,scroller){
   var D=JSON.parse(sc.querySelector('.pl-data').textContent),A=D.a,mode='d',u=1,raf=0,els={},Q={},M={},T0=0,PL=-1,VS=0;
