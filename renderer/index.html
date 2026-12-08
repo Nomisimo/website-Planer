@@ -105,6 +105,10 @@ body.hlzieht,body.hlzieht *{cursor:var(--hlc)!important;user-select:none}
 .sec{padding:14px 16px;border-bottom:1px solid var(--line);display:grid;gap:10px}
 .sec h3{font-size:13px;font-weight:600;margin:0;color:var(--mute);display:flex;justify-content:space-between;align-items:center}
 .sec h2{font-size:18px;margin:0;line-height:1.2}
+/* ZUS-121: Bereiche der rechten Leiste verschieben und einklappen */
+.secgriff{display:inline-flex;align-items:center;gap:2px;margin:-4px 2px -4px -8px;flex:none}.secgriff button{width:22px;height:22px;min-height:0;padding:0;border:0;background:none;color:var(--mute);border-radius:6px;display:grid;place-items:center}.secgriff button:hover,.secgriff button:focus-visible{background:color-mix(in srgb,var(--sel) 12%,var(--bg));color:var(--ink)}.secgriff .sgz{cursor:grab;touch-action:none}.secgriff svg{width:12px;height:12px;fill:currentColor}.secgriff .sgk svg{transition:transform .15s}.sec.zu .secgriff .sgk svg{transform:rotate(-90deg)}
+.sec h3.mitgriff{justify-content:flex-start}.sec h3.mitgriff>.sgrest{flex:1;display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0}
+.sec.zu>:not(h3){display:none}.sec.zu{padding-bottom:12px}.sec.zieht{opacity:.85;box-shadow:inset 3px 0 0 var(--sel);background:color-mix(in srgb,var(--sel) 6%,var(--bg))}body.secziehen,body.secziehen *{cursor:grabbing!important;user-select:none}
 .r2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .r3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .f{display:grid;gap:3px;font-size:13px;color:var(--mute)}
@@ -1470,7 +1474,7 @@ let panelSel;
 function renderPanel(){
   if(FLOW())return renderFlowPanel();
   kfAuto();
-  const e=sel&&byId(sel);if(panelSel!==sel){panelSel=sel;side.scrollTop=0}
+  const e=sel&&byId(sel),sTop=side.scrollTop;panelSel=sel;queueMicrotask(()=>{if(side.scrollTop!==sTop)side.scrollTop=sTop})/* ZUS-120: Scroll-Lage bleibt beim Wechsel */
   if(isMulti()){const sg=selGruppe();side.innerHTML=`<div class="sec"><h2>${sg?esc(grpName(sg))+` <span>${selIds().length} Elemente</span>`:selIds().length+' Elemente ausgewählt'}</h2>${sg?F('Name der Gruppe','grp.name',grpName(sg),'text','maxlength="60"'):''}<div class="r2">${sg?'<button data-act="ungrp" title="Strg+Umschalt+G">Gruppe auflösen</button>':'<button data-act="grp" class="pri" title="Strg+G">Gruppe erstellen</button>'}<button data-act="dup" title="Strg+D">Duplizieren</button></div><div class="r2"><button data-act="del" class="dz">Löschen</button></div><p class="tip">Ziehen verschiebt alle gemeinsam und rastet an Kanten und Mitten anderer Elemente ein (Alt: frei), Pfeiltasten verschieben auch. Umschalt+Klick nimmt ein Element dazu oder heraus, Esc hebt die Auswahl auf.</p></div>${ausrSec()}${gemeinsamSec()}${sg?grpAnimSec(grpObj(sg)):''}`;return}
   if(!e){side.innerHTML=`<div class="sec"><h2>Seite</h2><p class="tip">Nichts ausgewählt. Klicke ein Element auf der Fläche oder in der Timeline an.</p></div>
   <div class="sec"><div class="r2">${F('Hintergrund','doc.bg',doc.bg,'color')}${F(PIN()?'Scrolldauer (px)':'Höhe Desktop (px)','doc.h',doc.h,'number','min="400" step="40"')}</div>
@@ -3138,6 +3142,53 @@ try{const l=JSON.parse(localStorage.getItem(LKEY)||'{}');setLayout({tlh:+l.tlh||
   n.addEventListener('pointermove',ev=>{if(n.hasPointerCapture(ev.pointerId))setLayout(f(ev),false)});
   n.addEventListener('pointerup',ev=>{n.classList.remove('on');setLayout({},true)});
   n.addEventListener('dblclick',()=>setLayout(s==='#splitH'?{tlh:0}:{sw:0}))});
+/* ZUS-121: Bereiche der rechten Leiste (Abschnitte mit Überschrift) lassen sich am Griff verschieben
+   (Maus oder Pfeiltasten) und einklappen. Reihenfolge und eingeklappte Bereiche bleiben im Browser-Speicher.
+   Bereiche ohne Überschrift (oben der Element-Kopf) bleiben an ihrem Platz. Läuft nach jedem Neuaufbau der Leiste. */
+const SKEY='scrollplaner-bereiche';
+let secCfg=(()=>{try{const x=JSON.parse(localStorage.getItem(SKEY)||'{}');return{o:Array.isArray(x.o)?x.o.filter(k=>typeof k==='string'):[],zu:Array.isArray(x.zu)?x.zu.filter(k=>typeof k==='string'):[]}}catch(_){return{o:[],zu:[]}}})();
+const secMerken=()=>{try{localStorage.setItem(SKEY,JSON.stringify(secCfg))}catch(_){}};
+const SGZ='<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="4" cy="2.5" r="1.1"/><circle cx="8" cy="2.5" r="1.1"/><circle cx="4" cy="6" r="1.1"/><circle cx="8" cy="6" r="1.1"/><circle cx="4" cy="9.5" r="1.1"/><circle cx="8" cy="9.5" r="1.1"/></svg>',
+  SGK='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.2h7L6 8.3z"/></svg>';
+function secKey(n){if(n.id)return n.id;const h=n.querySelector(':scope>h3');if(!h)return'';const t=(h.querySelector('.sgrest')||h).firstChild;
+  return String(t&&t.nodeType===3?t.textContent:h.textContent).replace(/\s+(Desktop|Tablet|Mobil)\s*$/,'').trim()}
+const secListe=()=>[...side.children].filter(n=>n.classList.contains('sec')&&n.dataset.sk);
+function secAufbereiten(){
+  side.querySelectorAll(':scope>.sec').forEach(n=>{const h=n.querySelector(':scope>h3');if(!h){delete n.dataset.sk;return}
+    const k=secKey(n);if(!k)return;n.dataset.sk=k;
+    if(!h.querySelector(':scope>.secgriff')){const r=document.createElement('span');r.className='sgrest';while(h.firstChild)r.appendChild(h.firstChild);
+      const g=document.createElement('span');g.className='secgriff';const name=r.firstChild&&r.firstChild.nodeType===3?r.firstChild.textContent.trim():k;
+      g.innerHTML=`<button type="button" class="sgz" data-secz title="Ziehen oder Pfeiltasten: Bereich verschieben" aria-label="Bereich „${esc(name)}“ verschieben">${SGZ}</button><button type="button" class="sgk" data-seck aria-label="Bereich „${esc(name)}“ einklappen">${SGK}</button>`;
+      h.classList.add('mitgriff');h.append(g,r)}
+    const zu=secCfg.zu.includes(k);if(n.classList.contains('zu')!==zu)n.classList.toggle('zu',zu);
+    const kb=h.querySelector('[data-seck]');kb.setAttribute('aria-expanded',String(!zu));kb.title=zu?'Ausklappen':'Einklappen'});
+  /* gespeicherte Reihenfolge: bekannte Bereiche tauschen untereinander die Plätze, unbekannte bleiben stehen */
+  const l=secListe(),bek=l.filter(n=>secCfg.o.includes(n.dataset.sk));if(bek.length<2)return;
+  const soll=[...bek].sort((a,b)=>secCfg.o.indexOf(a.dataset.sk)-secCfg.o.indexOf(b.dataset.sk));
+  if(soll.every((n,i)=>n===bek[i]))return;
+  const platz=bek.map(n=>{const m=document.createComment('');side.insertBefore(m,n);return m});
+  soll.forEach((n,i)=>{side.insertBefore(n,platz[i]);platz[i].remove()})}
+function secReihenfolgeMerken(){const jetzt=secListe().map(n=>n.dataset.sk),alt=secCfg.o.filter(k=>!jetzt.includes(k));
+  /* in die alte Liste an der Stelle des ersten Bereichs dieser Leiste einfügen, so bleiben andere Leisten geordnet */
+  const i=secCfg.o.findIndex(k=>jetzt.includes(k)),vor=i<0?alt.length:secCfg.o.slice(0,i).filter(k=>!jetzt.includes(k)).length;
+  secCfg.o=[...alt.slice(0,vor),...jetzt,...alt.slice(vor)].slice(-80);secMerken()}
+function secEinklappen(n){const k=n.dataset.sk,zu=!secCfg.zu.includes(k);secCfg.zu=secCfg.zu.filter(x=>x!==k);if(zu)secCfg.zu.push(k);secMerken();secAufbereiten()}
+function secSchieben(n,d){const l=secListe(),i=l.indexOf(n),z=l[i+d];if(!z)return false;
+  if(d<0)side.insertBefore(n,z);else side.insertBefore(n,z.nextSibling);secReihenfolgeMerken();return true}
+new MutationObserver(()=>secAufbereiten()).observe(side,{childList:true,subtree:true});
+side.addEventListener('click',ev=>{const b=ev.target.closest('[data-seck]');if(b){ev.stopPropagation();secEinklappen(b.closest('.sec'))}},true);
+side.addEventListener('keydown',ev=>{const b=ev.target.closest('[data-secz]');if(!b||!['ArrowUp','ArrowDown'].includes(ev.key))return;ev.preventDefault();ev.stopPropagation();
+  const n=b.closest('.sec');if(secSchieben(n,ev.key==='ArrowUp'?-1:1)){n.querySelector('[data-secz]').focus();flash('Bereich verschoben.')}},true);
+side.addEventListener('pointerdown',ev=>{const b=ev.target.closest('[data-secz]');if(!b||ev.button!==0)return;ev.preventDefault();ev.stopPropagation();
+  /* kein Pointer-Capture: der Bereich wandert im DOM, dabei ginge die Erfassung verloren */
+  const n=b.closest('.sec');let bewegt=false;n.classList.add('zieht');document.body.classList.add('secziehen');
+  const mv=e=>{const l=secListe().filter(x=>x!==n),y=e.clientY;let vor=null;for(const x of l){const r=x.getBoundingClientRect();if(y<r.top+r.height/2){vor=x;break}}
+      const alt=n.nextSibling;if(vor){if(vor!==n.nextElementSibling)side.insertBefore(n,vor)}else{const letzt=l[l.length-1];if(letzt&&letzt.nextSibling!==n)side.insertBefore(n,letzt.nextSibling)}
+      if(n.nextSibling!==alt)bewegt=true;
+      const sr=side.getBoundingClientRect();if(y<sr.top+30)side.scrollTop-=12;else if(y>sr.bottom-30)side.scrollTop+=12},
+    up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);n.classList.remove('zieht');document.body.classList.remove('secziehen');if(bewegt)secReihenfolgeMerken()};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)},true);
+secAufbereiten();
 function setZoomT(v){const alt=zoomT,b=$('#tlBody');
   zoomT=clamp(Math.round(v),1,800)/100;$('#zmT').value=zoomT*100;$('#zmTo').textContent=Math.round(zoomT*100)+' %';renderTL();
   if(alt!==zoomT){const spur=b.scrollWidth-180-16;b.scrollLeft=Math.max(0,180+8+P*spur-(180+(b.clientWidth-180)/2))}}
