@@ -974,7 +974,7 @@ function mk(type,x,y){
   if(type==='h')Object.assign(e,{text:'Neue Überschrift'}),Object.assign(e.d,{w:560,fs:48}),e.st.fw=700;
   if(type==='p')e.text='Neuer Absatz. Doppelklick zum Bearbeiten.';
   /* ZUS-64: Ecken ohne Radius (0 px) als Standard */
-  if(type==='box')Object.assign(e.d,{w:320,h:220}),Object.assign(e.st,{bg:'#e9b949'});
+  if(type==='box')Object.assign(e.d,{w:320,h:220}),Object.assign(e.st,{bg:'#ffffff'});
   if(type==='img')Object.assign(e.d,{w:400,h:300});
   if(type==='vid')Object.assign(e.d,{w:640,h:360});
   if(type==='btn')Object.assign(e,{text:'Mehr erfahren',href:'#'}),Object.assign(e.d,{w:220,h:54,fs:16}),Object.assign(e.st,{bg:'#1d1f24',color:'#ffffff',fw:600});
@@ -2554,7 +2554,7 @@ function gbFlowAdd(t){
   if(t==='h')return gbEinfuegen('core/heading',{level:2,content:'Neue Überschrift'});
   if(t==='p')return gbEinfuegen('core/paragraph',{content:''});
   if(t==='btn')return gbEinfuegen('core/buttons',{},[['core/button',{text:'Mehr erfahren'}]]);
-  if(t==='box')return gbEinfuegen('core/group',{style:{color:{background:'#f3f2ef'},spacing:{padding:{top:'32px',bottom:'32px',left:'32px',right:'32px'}}},layout:{type:'constrained'}},[['core/paragraph',{}]]);
+  if(t==='box')return gbEinfuegen('core/group',{style:{color:{background:'#ffffff'},spacing:{padding:{top:'32px',bottom:'32px',left:'32px',right:'32px'}}},layout:{type:'constrained'}},[['core/paragraph',{}]]);
   if(t==='img'){imgTarget='flow';return $('#imgFile').click()}
   if(t==='vid'){vidTarget='flow';return $('#vidFile').click()}
 }
