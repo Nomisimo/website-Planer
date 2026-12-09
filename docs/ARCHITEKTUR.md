@@ -185,7 +185,7 @@ wp.{config, connect, disconnect, pages, pull, push, upload}`. Menü → IPC `men
 
 - App-Stil (ZUS-89): `oeffnen(el,{leiste})` setzt `hasFixedToolbar` und zeigt `BlockToolbar` per Portal in `#gbLeisteSec` (bzw. rechts im Fenster „Block bearbeiten“). `GB_OHNE_UI` blendet Einfügepunkte und Plus-Knöpfe aus (App-Dokument und iframe über `rahmen.css`). `flowAdd()` → `gbFlowAdd()`/`gbEinfuegen(name,attrs,inner)` (hinter den gewählten Block, sonst eine Ebene höher, wo `canInsertBlockType` es erlaubt), „Block“ → `gbBlockWahl()`. Dark Mode: `filter: invert(1) hue-rotate(180deg)` auf `.plg-insp`, `.plg-leiste`, Popover, Farbfelder und Bilder zurück.
 
-### 4.5f Blöcke wie Szenen (ZUS-131 bis ZUS-134, D-127)
+### 4.5f Blöcke wie Szenen (ZUS-131 bis ZUS-134, D-132)
 - Ein Block ist eine Szene mit Ziel `wp_block` (synchronisierte Vorlage). `wp.js`: `route('wp_block')='blocks'`, `typ()`; neue Blöcke mit `status: publish`. `doc.ziel='block'` (cleanDoc behält es) markiert einen noch nicht gesendeten Block, `istBlock()`.
 - `buildBlocks(plugin, vorlage)`: mit `vorlage` bekommen heading/paragraph/image/button `metadata:{bindings:{__default:{source:'core/pattern-overrides'}},name:'<Art> <Element-ID>'}` (`vlMeta`). Nur der Kommentar ändert sich.
 - `wpPush`: `wpKind==='wp_block'` und neu → nur die aktuelle Szene; ist sie mit einer Seite verknüpft, bekommt der Block eine Kopie mit neuer Szenen-ID und die Verknüpfung bleibt. `blockEinfuegen(id)` holt einen Block als Kopie (neue ID) hinter die aktuelle Szene.
