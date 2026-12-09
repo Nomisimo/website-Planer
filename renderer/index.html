@@ -85,6 +85,8 @@ body.hlzieht,body.hlzieht *{cursor:var(--hlc)!important;user-select:none}
 .kpre{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.kpre button{display:grid;gap:2px;justify-items:center;padding:4px;font-size:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}.kpre button[aria-pressed=true]{border-color:var(--sel);background:color-mix(in srgb,var(--sel) 10%,var(--bg))}.kpre svg{width:30px;height:40px}.kpre span{line-height:1.15;text-align:center}.kpre .klinie{stroke-width:8}.kpre .kraster{stroke-width:4}.kurve .r4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.el img,.el video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 .el .ov{position:absolute;inset:0;pointer-events:none}
 .fokus{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:crosshair;background:var(--soft);margin-bottom:8px}.fokus img{display:block;width:100%;max-height:180px;object-fit:contain;pointer-events:none}
+.el.t-img>img,.el.t-img>.zg{filter:var(--pdr,none)}
+.grv{position:relative;margin:24px auto;touch-action:none;cursor:crosshair;max-width:100%}.grv .grb{position:absolute;inset:0;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:repeating-conic-gradient(#c8c8c8 0 25%,#fff 0 50%) 0 0/14px 14px}.grv .grb img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}.grv .grf{position:absolute;inset:0}.grv svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.grv i{position:absolute;z-index:1;width:14px;height:14px;margin:-7px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #000a;cursor:grab;box-sizing:border-box}.grv i.gw{width:12px;height:12px;margin:-6px;border-radius:3px;background:var(--sel)}.grv i.gm{width:20px;height:20px;margin:-10px;background:transparent;box-shadow:0 0 0 1px #000a,inset 0 0 0 1px #000a}.effhd{display:flex;align-items:center;justify-content:space-between;margin-top:4px}.effhd h3{margin:0}.effhd .ic{height:26px;width:26px}.grst{display:grid;grid-template-columns:52px 1fr 1fr 28px;gap:6px;align-items:end}.grst .ic{height:30px}
 .fokus i{position:absolute;width:16px;height:16px;margin:-8px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #000a,inset 0 0 0 1px #000a;pointer-events:none}
 .ausr{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.ausr button.ic{width:34px;height:32px;min-height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center}.ausr svg.i{width:18px;height:18px}
 .ausan{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
@@ -660,7 +662,7 @@ function plInterp(ks,p){
       else f=a.e==1?f*f*(3-2*f):a.e==2?1-(1-f)*(1-f):a.e==3?(f>=1?1:0):f;
       var w={o:a.o+(b.o-a.o)*f,x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,s:a.s+(b.s-a.s)*f,r:a.r+(b.r-a.r)*f},q,A,B,
         /* Zusatzwerte (Videozeit, Pfad, Zoom; ZUS-80: Ecken, Unschärfe, Helligkeit, Sättigung, Zeichenabstand, Farben): fehlt einer Seite der Wert, gilt der andere */
-        K=['v','d','z','rd','bl','hl','sa','ls','fc','tc'],hx=function(s,n){return parseInt(s.substr(1+n*2,2),16)};
+        K=['v','d','z','rd','bl','hl','sa','ls','fc','tc','sh','ga'],hx=function(s,n){return parseInt(s.substr(1+n*2,2),16)};
       for(j=0;K.length>j;j++){q=K[j];A=a[q];B=b[q];
         if(A!=null&&B!=null){if(typeof A=='string'){var o3=[],n3;for(n3=0;3>n3;n3++)o3.push(Math.max(0,Math.min(255,Math.round(hx(A,n3)+(hx(B,n3)-hx(A,n3))*f))));w[q]='rgb('+o3.join(',')+')'}else w[q]=A+(B-A)*f}
         else if(A!=null)w[q]=A;else if(B!=null)w[q]=B}
@@ -676,11 +678,14 @@ function plSeek(vd){
   try{if(!vd.paused)vd.pause();vd.currentTime=vd._ziel}catch(e){vd._busy=0}
 }
 /* ZUS-80: weitere Eigenschaften aus den Keyframes auf ein Element legen (Farben, Ecken, Filter, Zeichenabstand).
-   u = Pixel je Design-px, v leer = alles Gesetzte zurücknehmen. Inline mit !important, damit Theme- und Block-CSS nicht gewinnen. */
-function plFx(n,v,u){
+   u = Pixel je Design-px, v leer = alles Gesetzte zurücknehmen. Inline mit !important, damit Theme- und Block-CSS nicht gewinnen.
+   ZUS-110: fb = fester Weichzeichner des Elements (bleibt, wenn die Keyframes nur Helligkeit oder Sättigung ändern);
+   sh = Schatten-Stärke in % (--psh), ga = Winkel eines linearen Verlaufs (--pga). */
+function plFx(n,v,u,fb){
   var t=n.querySelector('.wp-block-button__link,.bt')||n,m=n.querySelector('img,video,.wp-block-button__link,.bt'),f='',L,i,x;v=v||{};
-  if(v.bl!=null)f+='blur('+Math.max(0,v.bl)*u+'px) ';if(v.hl!=null)f+='brightness('+Math.max(0,v.hl)+'%) ';if(v.sa!=null)f+='saturate('+Math.max(0,v.sa)+'%)';
-  L=[[n,'filter',f||null],[t,'background-color',v.fc],[t,'color',v.tc],[t,'letter-spacing',v.ls!=null?v.ls*u+'px':null],[n,'border-radius',v.rd!=null?Math.max(0,v.rd)*u+'px':null]];
+  if(v.bl!=null)f+='blur('+Math.max(0,v.bl)*u+'px) ';else if(fb>0)f+='blur('+fb*u+'px) ';if(v.hl!=null)f+='brightness('+Math.max(0,v.hl)+'%) ';if(v.sa!=null)f+='saturate('+Math.max(0,v.sa)+'%)';
+  L=[[n,'filter',f||null],[t,'background-color',v.fc],[t,'color',v.tc],[t,'letter-spacing',v.ls!=null?v.ls*u+'px':null],[n,'border-radius',v.rd!=null?Math.max(0,v.rd)*u+'px':null],
+    [n,'--psh',v.sh!=null?Math.max(0,v.sh)/100+'':null],[n,'--pga',v.ga!=null?v.ga+'deg':null]];
   if(m)L.push([m,'border-radius',L[4][2]]);
   for(i=0;L.length>i;i++){x=L[i];if(x[2]!=null){x[0].style.setProperty(x[1],x[2],'important');x[0]['_fx'+x[1]]=1}else if(x[0]['_fx'+x[1]]){x[0].style.removeProperty(x[1]);x[0]['_fx'+x[1]]=0}}
 }
@@ -841,7 +846,7 @@ function plRun(sc,scroller){
       for(i=0;ks.length>i;i++)F.push(fr(ks[i],a,Math.max(0,Math.min(1,ks[i].t)),ez(ks[i])));
       if(1>ks[ks.length-1].t)F.push(fr(ks[ks.length-1],a,1,'linear'));
       try{an=n.animate(F,{timeline:new ViewTimeline({subject:sc,axis:'block'}),rangeStart:'contain 0%',rangeEnd:re,fill:'both',duration:'auto'})}catch(e){an=null}
-      if(!an)continue;CA.push(an);CE[k]=1;n.style.opacity='';n.style.transform='';n.style.removeProperty('--pd');plFx(n,null,u)}
+      if(!an)continue;CA.push(an);CE[k]=1;n.style.opacity='';n.style.transform='';n.style.removeProperty('--pd');plFx(n,null,u,a.fb)}
     CP=CA.length?12:0}
   /* Probe: Fortschritt der ersten Browser-Animation gegen den eigenen (nur mitten in der Strecke aussagekräftig) */
   function probe(p){if(!CP||p>.02==false||p>.98)return;var g=null;try{g=CA[0].effect.getComputedTiming().progress}catch(e){}
@@ -903,7 +908,7 @@ function plRun(sc,scroller){
       var q=ziel(k,AG||ks,sn,a.on||D.on),n=els[k],v=plInterp(zKs(ks,function(){return zBasis(n)}),q),GL=a.g&&D.g?(typeof a.g=='string'?[a.g]:a.g):[],gi,gv,hatG=false,ue=zUe(ks),weg=false;
       if(ue>-1){weg=q+.001>=ue;zMerk(ks,weg)}
       for(gi=0;GL.length>gi;gi++){if(gWert(GL[gi]))hatG=true;if(GA[GL[gi]])weg=true}
-      if(!v&&!hatG){n.style.opacity=a.op!=null?a.op:'';n.style.transform='';plFx(n,null,u);vz(n,a,null,p);continue}
+      if(!v&&!hatG){n.style.opacity=a.op!=null?a.op:'';n.style.transform='';plFx(n,null,u,a.fb);vz(n,a,null,p);continue}
       /* ZUS-27: Gruppen-Animation um die Gruppenmitte, die eigene Animation des Elements kommt dazu; ZUS-67: von innen nach außen */
       if(!v)v={o:1,x:0,y:0,s:1,r:0};
       for(gi=0;GL.length>gi;gi++){gv=gWert(GL[gi]);if(!gv)continue;var ce=a.c[mode],cg=D.g[GL[gi]].c[mode],gx=ce[0]+v.x-cg[0],gy=ce[1]+v.y-cg[1],gw=gv.r*Math.PI/180,gc=Math.cos(gw)*gv.s,gs=Math.sin(gw)*gv.s;
@@ -912,7 +917,7 @@ function plRun(sc,scroller){
       if(!bu)for(i=0;ks.length-1>i;i++){if(ks[i].pin&&p>ks[i].t)o+=Math.min(p,ks[i+1].t)-ks[i].t}
       n.style.opacity=weg?0:a.op!=null?v.o*a.op:v.o;n.style.transform='translate('+(v.x*u)+'px,'+(v.y*u+o*span)+'px) scale('+v.s+') rotate('+v.r+'deg)';
       /* ZUS-50: Pfad zeichnen (0 bis 1) */
-      plFx(n,v,u);
+      plFx(n,v,u,a.fb);
       if(v.d!=null)n.style.setProperty('--pd',v.d);
       /* ZUS-72: Bildzoom im Rahmen zum Fokuspunkt */
       if(v.z!=null)n.style.setProperty('--pz',v.z);
@@ -1010,7 +1015,70 @@ function svgFarbeSetzen(e,alt,neu){let t=svgText(e.src),n=0;t=t.replace(FARB_RE,
   if(!n)t=t.replace(/<svg\b/i,`<svg fill="${neu}"`);e.src=svgURI(t);zgCache.clear()}
 /* ZUS-72: Fokuspunkt und Zoom im Rahmen für Bilder (object-position, Zoom zum Fokuspunkt); z = Bildzoom aus Keyframes */
 const bildStil=(e,v)=>{const s=e.st,zz=v&&v.z!=null?v.z:(s.iz||100)/100;if(s.fx==null&&zz===1)return'';const fx=s.fx??50,fy=s.fy??50;return `object-position:${fx}% ${fy}%;transform-origin:${fx}% ${fy}%;transform:scale(${r3(zz)})`};
-const ovHTML=e=>e.st.ov?`<span class="ov" style="background:${e.st.ov};opacity:${r3((e.st.ovo??40)/100)}"></span>`:'';
+const ovHTML=e=>e.st.ov?`<span class="ov" style="background:${e.st.ovg?grCSS(e.st.ovg):e.st.ov};opacity:${r3((e.st.ovo??40)/100)}"></span>`:'';
+/* ZUS-110: Verläufe (linear und radial, Farbstopps mit eigener Deckkraft), Schatten und Weichzeichner.
+   Verlauf g = {t:'l'|'r', a: Winkel ° (linear, 0 = nach oben), x/y: Mitte in % (radial), s: [[#rrggbb, Deckkraft %, Position %], …]}.
+   Schatten sh = {x, y, b: Unschärfe, s: Ausbreitung, c: Farbe, a: Deckkraft %}. Editor und Export bauen dasselbe CSS;
+   --pga (Winkel) und --psh (Schatten-Stärke) kommen aus den Keyframes (plFx). */
+const rgbaVon=(h,a)=>{h=farbHex(h,'#000000');const n=i=>parseInt(h.substr(1+i*2,2),16);return `rgba(${n(0)},${n(1)},${n(2)},${r3(clamp(+a,0,100)/100)})`};
+const grStops=g=>[...g.s].sort((a,b)=>a[2]-b[2]).map(q=>`${rgbaVon(q[0],q[1])} ${r3(q[2])}%`).join(',');
+const grCSS=g=>g.t==='r'?`radial-gradient(circle at ${r3(g.x)}% ${r3(g.y)}%,${grStops(g)})`:`linear-gradient(var(--pga,${r3(g.a)}deg),${grStops(g)})`;
+/* Schatten; u = Einheit (Editor px, Export calc(var(--u)*n)), txt = text-shadow (ohne Ausbreitung), dr = drop-shadow() */
+const shCSS=(sh,u,art)=>{const m=v=>`calc(${u(v)} * var(--psh,1))`,h=farbHex(sh.c,'#000000'),n=i=>parseInt(h.substr(1+i*2,2),16),
+  c=`rgba(${n(0)},${n(1)},${n(2)},calc(${r3(clamp(sh.a,0,100)/100)} * var(--psh,1)))`;
+  return art==='dr'?`drop-shadow(${m(sh.x)} ${m(sh.y)} ${m(sh.b/2)} ${c})`:`${m(sh.x)} ${m(sh.y)} ${m(Math.max(0,sh.b))}${art==='txt'?'':' '+m(sh.s)} ${c}`};
+const SH0={x:0,y:12,b:32,s:0,c:'#000000',a:30};
+/* ZUS-110 (Momo): Schatten innen für Text (gefräst). Die Textfarbe wird zum Hintergrund, der nur in der Schrift sichtbar ist
+   (background-clip:text); der Textschatten liegt darüber und hellt die Schrift bis auf einen Rand am Versatz auf = Schatten innen. */
+const innenCSS=(farbe,I)=>`color:transparent${I};background:${farbHex(farbe,'#222222')}${I};-webkit-background-clip:text${I};background-clip:text${I};`;
+const hatGr=e=>e.type==='box'||e.type==='btn'||isText(e);
+/* Farbe und Deckkraft eines Verlaufs an Stelle p (für neue Farbstopps) */
+function grFarbeBei(g,p){const l=[...g.s].sort((a,b)=>a[2]-b[2]);if(p<=l[0][2])return[l[0][0],l[0][1]];const z=l[l.length-1];if(p>=z[2])return[z[0],z[1]];
+  for(let i=0;i<l.length-1;i++){const a=l[i],b=l[i+1];if(p<=b[2]){const f=b[2]>a[2]?(p-a[2])/(b[2]-a[2]):0,A=farbHex(a[0],'#000000'),B=farbHex(b[0],'#000000'),n=(h,j)=>parseInt(h.substr(1+j*2,2),16);
+    return['#'+[0,1,2].map(j=>Math.round(n(A,j)+(n(B,j)-n(A,j))*f).toString(16).padStart(2,'0')).join(''),Math.round(a[1]+(b[1]-a[1])*f)]}}return[z[0],z[1]]}
+/* Lage der Verlaufs-Linie im Element (Design-px): linear durch die Mitte, Länge wie CSS; radial von der Mitte zur fernsten Ecke */
+function grGeo(e,g){const W=Math.max(1,e[bp].w),H=Math.max(1,hOf(e,bp));
+  if(g.t==='r'){const cx=g.x/100*W,cy=g.y/100*H,fx=cx>W/2?0:W,fy=cy>H/2?0:H,R=Math.hypot(fx-cx,fy-cy)||1,d=[(fx-cx)/R,(fy-cy)/R];
+    return{W,H,c:[cx,cy],P:p=>[cx+d[0]*R*p/100,cy+d[1]*R*p/100],pos:(x,y)=>((x-cx)*d[0]+(y-cy)*d[1])/R*100}}
+  const a=g.a*Math.PI/180,d=[Math.sin(a),-Math.cos(a)],L=Math.abs(W*d[0])+Math.abs(H*d[1])||1;
+  return{W,H,c:[W/2,H/2],knopf:[W/2+d[0]*Math.min(W,H)*.3,H/2+d[1]*Math.min(W,H)*.3],P:p=>[W/2+(p/100-.5)*L*d[0],H/2+(p/100-.5)*L*d[1]],pos:(x,y)=>((x-W/2)*d[0]+(y-H/2)*d[1])/L*100+50}}
+/* Vorschau mit ziehbaren Farbstopps, Winkel-Griff (linear) und Mitte (radial), wie beim Fokuspunkt */
+function grvInner(e,f){const g=e.st[f];if(!g)return'';const G=grGeo(e,g),pc=([x,y])=>`left:${r3(x/G.W*100)}%;top:${r3(y/G.H*100)}%`,a=G.P(0),b=G.P(100);
+  const bild=f==='ovg'&&e.src?`<img src="${esc(e.src)}" alt="">`:'',op=f==='ovg'?r3((e.st.ovo??100)/100):1;
+  return `<div class="grb">${bild}<div class="grf" style="background:${grCSS(g)};opacity:${op}"></div></div><svg viewBox="0 0 ${r3(G.W)} ${r3(G.H)}" preserveAspectRatio="none" aria-hidden="true"><line x1="${r3(a[0])}" y1="${r3(a[1])}" x2="${r3(b[0])}" y2="${r3(b[1])}" stroke="#fff" stroke-width="3" vector-effect="non-scaling-stroke"/><line x1="${r3(a[0])}" y1="${r3(a[1])}" x2="${r3(b[0])}" y2="${r3(b[1])}" stroke="#000" stroke-opacity=".6" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>`+
+    (g.t==='r'?`<i class="gm" data-grh="m" style="${pc(G.c)}" title="Mitte: ziehen verschiebt den Verlauf"></i>`:`<i class="gw" data-grh="w" style="${pc(G.knopf)}" title="Winkel: ziehen dreht den Verlauf (Umschalt: 15°-Schritte)"></i>`)+
+    g.s.map((q,i)=>`<i data-grh="s" data-gi="${i}" style="${pc(G.P(q[2]))};background:${rgbaVon(q[0],Math.max(q[1],35))}" title="Farbstopp ${i+1} (${Math.round(q[2])} %): ziehen verschiebt"></i>`).join('')}
+function grEd(e,f){const g=e.st[f],W=Math.max(1,e[bp].w),H=Math.max(1,hOf(e,bp));
+  let h=`<div class="grv" data-grv="${f}" style="width:min(calc(100% - 48px),${r3(170*W/H)}px);aspect-ratio:${r3(W)}/${r3(H)}" title="${g.t==='r'?'Klicken setzt die Mitte':'Klicken auf die Fläche setzt einen neuen Farbstopp'}">${grvInner(e,f)}</div>`;
+  h+=g.t==='r'?`<div class="r2">${F('Mitte X %',`gr:${f}:x`,Math.round(g.x),'number','min="0" max="100"')}${F('Mitte Y %',`gr:${f}:y`,Math.round(g.y),'number','min="0" max="100"')}</div>`:F('Winkel °',`gr:${f}:a`,r3(g.a),'number','step="1"');
+  h+=g.s.map((q,i)=>`<div class="grst">${F(`Farbe ${i+1}`,`gr:${f}:s${i}:c`,farbHex(q[0],'#000000'),'color')}${F('Deckkraft %',`gr:${f}:s${i}:a`,Math.round(q[1]),'number','min="0" max="100" step="5"')}${F('Position %',`gr:${f}:s${i}:p`,Math.round(q[2]),'number','min="0" max="100"')}${g.s.length>2?`<button class="ic" data-act="grWeg" data-gf="${f}" data-gi="${i}" title="Farbstopp entfernen" aria-label="Farbstopp ${i+1} entfernen">×</button>`:'<span></span>'}</div>`).join('');
+  if(g.s.length<8)h+=`<button data-act="grDazu" data-gf="${f}">Farbstopp hinzufügen</button>`;
+  return h+`<p class="tip">Deckkraft 0 % macht den Verlauf an dieser Stelle durchsichtig. Punkte in der Vorschau ziehen; Klick auf die Fläche ${g.t==='r'?'setzt die Mitte':'setzt einen neuen Farbstopp'}.</p>`}
+/* Abschnitt „Effekte“ (nicht für WordPress-Blöcke). Momo: Effekte erscheinen nur, wenn sie über „+ Effekt hinzufügen“ dazukommen;
+   jeder hat ein × zum Entfernen. Gesetzt = st.gr (Verlauf), st.sh (Schatten), st.bl (Weichzeichner), st.bb (Dahinter weichzeichnen) */
+let effOffen=false;
+const EFF=[['gr','Verlauf',e=>hatGr(e)],['sh','Schatten',()=>true],['bl','Weichzeichner',()=>true],['bb','Dahinter weichzeichnen',e=>e.type==='box']];
+const effDa=(e,k)=>k==='bl'||k==='bb'?e.st[k]!=null:!!e.st[k];
+function effDazu(e,k){if(k==='gr')e.st.gr=grNeu(farbHex(e.st.bg,isText(e)?'#ffffff':'#3b82f6'),'l');if(k==='sh')e.st.sh={...SH0,...(isText(e)?{y:2,b:6,a:40}:{})};if(k==='bl')e.st.bl=4;if(k==='bb')e.st.bb=12}
+function effWeg(e,k){delete e.st[k];if(k==='sh'||k==='gr')kpWeg(e,k==='sh'?'sh':'ga')}
+function effSec(e){const st=e.st,T=e.type;if(T==='wp')return'';const da=EFF.filter(([k,,ok])=>ok(e)&&effDa(e,k)),rest=EFF.filter(([k,,ok])=>ok(e)&&!effDa(e,k));
+  const kopf=(k,l)=>`<div class="effhd"><h3>${l}</h3><button class="ic" data-act="effWeg" data-eff="${k}" title="${l} entfernen" aria-label="${l} entfernen">×</button></div>`;
+  let h=`<div class="sec" id="effSec">`;
+  da.forEach(([k,l])=>{h+=kopf(k,l);
+    if(k==='gr')h+=S('Art','grart.gr',st.gr.t,[['l','Linear'],['r','Radial']])+grEd(e,'gr');
+    if(k==='sh'){const q=st.sh;h+=`<div class="r3">${F('X','sh.x',q.x)}${F('Y','sh.y',q.y)}${F('Unschärfe','sh.b',q.b,'number','min="0"')}</div><div class="r3">${isText(e)||(T==='img'&&svgSrc(e))?'':F('Ausbreitung','sh.s',q.s)}${F('Farbe','sh.c',farbHex(q.c,'#000000'),'color')}${F('Deckkraft %','sh.a',q.a,'number','min="0" max="100" step="5"')}</div>`+(isText(e)?`<label class="chk"><input type="checkbox" data-k="sh.i"${q.i?' checked':''}>Innen: Schatten fällt in die Schrift (gefräst)</label>${q.i?'<p class="tip">Die Schrift wirkt eingefräst: Textfarbe dunkel, Schatten hell und nach unten versetzt. Ein Hintergrund des Texts entfällt dabei.</p>':''}`:'')}
+    if(k==='bl')h+=F('Stärke px','st.bl',st.bl,'number','min="0" max="200"')+'<p class="tip">Gaußscher Weichzeichner für das ganze Element. Im Keyframe als „Unschärfe“ animierbar.</p>';
+    if(k==='bb')h+=F('Stärke px','st.bb',st.bb,'number','min="0" max="200"')+'<p class="tip">Zeichnet alles weich, was unter der Fläche liegt (Milchglas). Wirkt mit halb durchsichtiger Füllung.</p>'});
+  if(rest.length)h+=`<div class="kpdazu"><button data-act="effMenu" aria-expanded="${effOffen}">+ Effekt hinzufügen</button>${effOffen?`<div class="chips" role="group" aria-label="Effekt hinzufügen">${rest.map(([k,l])=>`<button data-act="effAdd" data-eff="${k}">${l}</button>`).join('')}</div>`:''}</div>`;
+  return h+'</div>'}
+function grNeu(farbe,t){return{t,a:180,x:50,y:50,s:[[farbe,100,0],[farbe,0,100]]}}
+/* Feld eines Verlaufs ändern: gr:<gr|ovg>:<a|x|y|s<i>:<c|a|p>> */
+function grSetzen(e,k,t){const[,f,w,q]=k.split(':'),g=e.st[f];if(!g)return;const v=parseFloat(t.value);
+  if(w==='a'){if(Number.isFinite(v))g.a=clamp(v,-36000,36000);return}
+  if(w==='x'||w==='y'){if(Number.isFinite(v))g[w]=clamp(v,0,100);return}
+  const s=g.s[+w.slice(1)];if(!s)return;
+  if(q==='c'){const h=farbHex(t.value,null);if(h)s[0]=h;return}
+  if(Number.isFinite(v))s[q==='a'?1:2]=clamp(v,0,100)}
 const zgCache=new Map();
 /* eid: Masken-IDs je Element eindeutig (dasselbe SVG zweimal auf einer Seite) */
 function zgMarkup(src,eid){if(eid)return zgMarkup(src).replace(/pz[a-z0-9]+-m(\d+)/g,'pz'+eid+'-m$1');
@@ -1228,9 +1296,12 @@ const KP=[
   {k:'tc',l:'Textfarbe',farbe:1,ok:e=>isText(e)||e.type==='btn',b:e=>farbHex(e.st.color,'#222222')},
   {k:'rd',l:'Ecken px',min:0,max:2000,ok:e=>['box','img','vid','btn'].includes(e.type)&&!zg(e),b:e=>e.st.rad||0},
   {k:'ls',l:'Zeichenabstand px',min:-50,max:200,step:.5,ok:e=>isText(e)||e.type==='btn',b:()=>0},
-  {k:'bl',l:'Unschärfe px',min:0,max:200,ok:()=>true,b:()=>0},
+  {k:'bl',l:'Unschärfe px',min:0,max:200,ok:()=>true,b:e=>e.st.bl||0},
   {k:'hl',l:'Helligkeit %',min:0,max:500,step:5,ok:()=>true,b:()=>100},
   {k:'sa',l:'Sättigung %',min:0,max:500,step:5,ok:()=>true,b:()=>100},
+  /* ZUS-110: Schatten-Stärke (100 % = wie eingestellt) und Winkel eines linearen Verlaufs */
+  {k:'sh',l:'Schatten %',min:0,max:500,step:5,ok:e=>!!e.st.sh,b:()=>100},
+  {k:'ga',l:'Verlaufswinkel °',min:-36000,max:36000,ok:e=>[e.st.gr,e.st.ovg].some(g=>g&&g.t!=='r'),b:e=>[e.st.gr,e.st.ovg].find(g=>g&&g.t!=='r').a},
   {k:'z',l:'Bildzoom %',f:100,min:100,max:1000,step:5,ok:e=>e.type==='img'&&!!e.src&&!svgSrc(e),aus:1},
   {k:'d',l:'Pfad zeichnen %',f:100,min:0,max:100,step:5,ok:e=>svgSrc(e),aus:1}];
 const KPK=KP.map(p=>p.k);
@@ -1318,13 +1389,16 @@ function elHTML(e,i){
   let s=`left:${g.x}px;top:${g.y}px;width:${g.w}px;z-index:${i+1};${st.rot?`rotate:${st.rot}deg;`:''}`,inner='';
   if(!isText(e))s+=`height:${g.h}px;`;
   const v=animAt(e),op=e.st.op??1;if(!v&&op<1)s+=`opacity:${r3(op)};`;if(v)s+=`opacity:${r3(v.o*op)};transform:translate(${r3(v.x)}px,${r3(v.y)}px) scale(${r3(v.s)}) rotate(${r3(v.r)}deg);`;
-  if(isText(e)){s+=textCSS(e,g.fs)+(st.bg?`background:${st.bg};`:'');inner=br(e.text)}
-  else if(e.type==='box')s+=`background:${st.bg||'transparent'};border-radius:${st.rad}px;`;
+  if(isText(e)){s+=textCSS(e,g.fs)+(st.gr?`background:${grCSS(st.gr)};`:st.bg?`background:${st.bg};`:'');inner=br(e.text)}
+  else if(e.type==='box')s+=`background:${st.gr?grCSS(st.gr):st.bg||'transparent'};border-radius:${st.rad}px;`+(st.bb>0?`backdrop-filter:blur(${st.bb}px);`:'');
   else if(e.type==='img'&&zg(e)){const d=zgWert(e);s+=`border-radius:${st.rad}px;overflow:hidden;`+(d!=null?`--pd:${r3(d)};`:'');inner=`<span class="zg${e.zr?' zr':''}">${zgMarkup(e.src,e.id)}</span>`}
   else if(e.type==='img'){s+=`border-radius:${st.rad}px;overflow:hidden;`;inner=e.src?`<img src="${esc(e.src)}" alt="" style="${bildStil(e,v)}">${ovHTML(e)}`:'<span class="noimg leerbild"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 5 5 2-2 6 6"/><circle cx="15.5" cy="9" r="1.5"/></svg>Bild hierher ziehen oder klicken</span>'}
   else if(e.type==='vid'){s+=`border-radius:${st.rad}px;overflow:hidden;background:#111;`;inner=e.src?`<span class="vslot" data-v="${e.id}"></span>`:'<span class="noimg">Video wählen im Bereich rechts</span>'}
   else if(e.type==='wp')inner=e.raw?`<span class="wslot" data-w="${e.id}"></span>`:'<span class="noimg">Leerer Block: Doppelklick zum Bearbeiten</span>';
-  else inner=`<span class="bt" style="background:${st.bg};color:${st.color};border-radius:${st.rad}px;font-size:${g.fs}px;font-weight:${st.fw};font-family:${ffOf(e)}">${esc(e.text)}</span>`;
+  else inner=`<span class="bt" style="background:${st.gr?grCSS(st.gr):st.bg};color:${st.color};border-radius:${st.rad}px;font-size:${g.fs}px;font-weight:${st.fw};font-family:${ffOf(e)}${st.sh?`;box-shadow:${shCSS(st.sh,n=>n+'px')}`:''}">${esc(e.text)}</span>`;
+  /* ZUS-110: Schatten (Text: text-shadow, SVG: drop-shadow am Inhalt, sonst box-shadow) und Weichzeichner */
+  if(st.sh&&e.type!=='btn'&&e.type!=='wp'){const px=n=>n+'px';if(isText(e))s+=`text-shadow:${shCSS(st.sh,px,'txt')};`+(st.sh.i?innenCSS(st.color,''):'');else if(e.type==='img'&&svgSrc(e))s+=`--pdr:${shCSS(st.sh,px,'dr')};`;else s+=`box-shadow:${shCSS(st.sh,px)};`}
+  if(st.bl>0)s+=`filter:blur(${st.bl}px);`;
   /* ZUS-38: unsichtbare Elemente (Deckkraft unter 5 %) lassen Klicks durch, damit das sichtbare darunter getroffen wird */
   return `<div class="el t-${e.type}${v&&v.o<.05?' unsicht':''}" data-id="${e.id}" style="${s}">${inner}</div>`;
 }
@@ -1341,7 +1415,7 @@ function renderCanvas(){
   canvas.querySelectorAll('.vslot').forEach(sl=>{const e=byId(sl.dataset.v),v=vidNode(e);sl.replaceWith(v);vidZeit(e,v)});
   canvas.querySelectorAll('.wslot').forEach(sl=>sl.replaceWith(wpNode(byId(sl.dataset.w))));
   /* ZUS-80: weitere Eigenschaften (Farben, Ecken, Filter) wie auf der Website */
-  canvas.querySelectorAll('.el').forEach((n,i)=>{const e=doc.els[i];if(e&&e.id===n.dataset.id)plFx(n,animAt(e),1)});
+  canvas.querySelectorAll('.el').forEach((n,i)=>{const e=doc.els[i];if(e&&e.id===n.dataset.id)plFx(n,animAt(e),1,e.st.bl)});
   canvas.querySelectorAll('img').forEach(im=>im.onerror=()=>{im.replaceWith(Object.assign(document.createElement('span'),{className:'noimg',textContent:'Bild aus WordPress: wird erst auf der Website angezeigt'}))});
   koEditor(true);
 }
@@ -1385,7 +1459,7 @@ function bewege(){
   for(let i=0;i<doc.els.length;i++){const e=doc.els[i],n=ns[i];if(n.dataset.id!==e.id)return renderCanvas();
     const v=animAt(e),op=e.st.op??1;if(v){n.style.opacity=r3(v.o*op);n.style.transform=`translate(${r3(v.x)}px,${r3(v.y)}px) scale(${r3(v.s)}) rotate(${r3(v.r)}deg)`}else{n.style.opacity=op<1?r3(op):'';n.style.transform=''}
     n.classList.toggle('unsicht',!!v&&v.o<.05);
-    plFx(n,v,1);
+    plFx(n,v,1,e.st.bl);
     if(zg(e)){const d=zgWert(e);if(d!=null)n.style.setProperty('--pd',r3(d));else n.style.removeProperty('--pd')}
     if(e.type==='vid'&&e.src){const vd=n.querySelector('video');if(vd)vidZeit(e,vd)}
     if(e.type==='img'&&!zg(e)){const im=n.querySelector('img');if(im)im.style.cssText=bildStil(e,v)}}
@@ -1637,10 +1711,10 @@ function renderPanel(){
   h+=`<div class="r2">${F('X','g.x',Math.round(g.x))}${F('Y','g.y',Math.round(g.y))}${F('Breite','g.w',masz(g,'w'),'text','inputmode="decimal" title="px, vw oder %, z. B. 100vw"')}${isText(e)?`<label class="f"><span>Höhe (automatisch)</span><input value="${hOf(e,bp)}" disabled title="Ergibt sich aus Text und Breite"></label>`:F('Höhe','g.h',masz(g,'h'),'text','inputmode="decimal" title="px, vh oder %, z. B. 100vh"')}</div><p class="tip">Größen auch in vw, vh oder %, zum Beispiel 100vw und 100vh. Breite und Höhe ändern sich um die Mitte.${g.hu==='vh'||g.wu==='vh'?` Im Editor ist 100vh = ${VH[bp]} px${bp==='d'&&!PIN()?' (einstellbar unten in der Timeline bei „100vh =“)':''}. Höhe in vh schiebt alles darunter mit.`:''}</p></div><div class="sec"><h3>Stil</h3>`;
   if(fnt)h+=`<div class="r2">${F('Schriftgröße','g.fs',g.fs,'number','min="6"')}${S('Stärke','st.fw',st.fw,[[400,'Normal'],[500,'Medium'],[600,'Halbfett'],[700,'Fett'],[800,'Extrafett']])}</div>${S('Schrift','st.ff',st.ff,Object.entries(FONTS).map(([k,v])=>[k,v[0]]))}`;
   if(isText(e))h+=`<div class="seg" role="group" aria-label="Ausrichtung">${[['left','Links'],['center','Mitte'],['right','Rechts']].map(([v,t])=>`<button data-al="${v}" aria-pressed="${st.al===v}">${t}</button>`).join('')}</div>`;
-  h+=`<div class="r2">${fnt?F('Textfarbe','st.color',st.color,'color'):''}${e.type!=='img'&&e.type!=='vid'?F(isText(e)?'Hintergrund':'Farbe','st.bg',st.bg||'#ffffff','color'):''}${!isText(e)?F('Eckenradius','st.rad',st.rad,'number','min="0"'):''}${F('Drehung °','st.rot',st.rot||0,'number','step="1" min="-180" max="180"')}${F('Deckkraft %','st.op',Math.round((st.op??1)*100),'number','min="0" max="100" step="5"')}</div>`;
-  if(isText(e))h+=`<label class="chk"><input type="checkbox" data-k="nobg" ${st.bg?'':'checked'}>Ohne Hintergrund</label>`;
+  h+=`<div class="r2">${fnt?F('Textfarbe','st.color',st.color,'color'):''}${e.type!=='img'&&e.type!=='vid'&&!st.gr?F(isText(e)?'Hintergrund':'Farbe','st.bg',st.bg||'#ffffff','color'):''}${!isText(e)?F('Eckenradius','st.rad',st.rad,'number','min="0"'):''}${F('Drehung °','st.rot',st.rot||0,'number','step="1" min="-180" max="180"')}${F('Deckkraft %','st.op',Math.round((st.op??1)*100),'number','min="0" max="100" step="5"')}</div>`;
+  if(isText(e)&&!st.gr)h+=`<label class="chk"><input type="checkbox" data-k="nobg" ${st.bg?'':'checked'}>Ohne Hintergrund</label>`;
   if(e.type==='h'||e.type==='p')h+=koSec(e);
-  h+=`</div><div class="sec" id="kfSec"></div>`;
+  h+=`</div>${effSec(e)}<div class="sec" id="kfSec"></div>`;
   side.innerHTML=h;renderPanelKF();
 }
 /* ZUS-75: Ausrichten und Verteilen wie in Illustrator, an der Auswahl oder am Bildschirm-Rahmen (sichtbare Lage am Abspielkopf).
@@ -1679,7 +1753,7 @@ function bildSec(e){const s=e.st,fx=s.fx??50,fy=s.fy??50;
 function koSec(e){const zs=doc.els.filter(z=>koZielOk(e,z)),an=e.ko&&koZielOk(e,byId(e.ko))?e.ko:'';
   if(!zs.length&&!an)return `<h3>Ausstanzen</h3><p class="tip">Leg eine Fläche oder ein Bild hinter den Text (Ebene darunter). Dann kann der Text ein Loch hineinschneiden, durch das man sieht, was dahinter liegt.</p>`;
   return `<h3>Ausstanzen</h3>${S('Text ausstanzen aus','ko',an,[['','Nicht ausstanzen'],...zs.reverse().map(z=>[z.id,`${TYPES[z.type]}: ${label(z)}`])])}<p class="tip">${an?'Der Text schneidet ein Loch in die Fläche, dahinter scheint durch, was darunter liegt (z. B. ein Bild). Bewegung, Drehung und Deckkraft des Textes wirken auf das Loch. Ohne JavaScript steht der Text normal auf der Fläche.':'Wähle eine Fläche oder ein Bild, das hinter dem Text liegt. Der Text schneidet dann ein Loch hinein.'}</p>`}
-function ovSec(e){const s=e.st;return `<h3>Overlay</h3><label class="chk"><input type="checkbox" data-k="ovan"${s.ov?' checked':''}>Farbe über das Bild legen</label>${s.ov?`<div class="r2">${F('Farbe','st.ov',s.ov,'color')}${F('Deckkraft %','st.ovo',s.ovo??40,'number','min="0" max="100" step="5"')}</div>`:''}`}
+function ovSec(e){const s=e.st;return `<h3>Overlay</h3><label class="chk"><input type="checkbox" data-k="ovan"${s.ov?' checked':''}>Farbe über das Bild legen</label>${s.ov?S('Art','grart.ovg',s.ovg?s.ovg.t:'f',[['f','Eine Farbe'],['l','Verlauf linear'],['r','Verlauf radial']])+`<div class="r2">${s.ovg?'':F('Farbe','st.ov',farbHex(s.ov,'#000000'),'color')}${F(s.ovg?'Deckkraft gesamt %':'Deckkraft %','st.ovo',s.ovo??40,'number','min="0" max="100" step="5"')}</div>`+(s.ovg?grEd(e,'ovg'):''):''}`}
 /* ZUS-30: Einstellungen für alle ausgewählten Elemente; verschiedene Werte stehen als „gemischt“ da */
 function gemeinsamSec(){const els=selIds().map(byId).filter(Boolean);if(els.length<2)return'';
   const gl=f=>{const w=els.map(f).filter(v=>v!==undefined);return w.length&&w.every(x=>x===w[0])?w[0]:''},N=(lab,k,v,x='')=>F(lab,'m.'+k,v,'number',x+(v===''?' placeholder="gemischt"':''));
@@ -1754,6 +1828,11 @@ function setKey(k,t){
   if(k.startsWith('k.')&&selK&&KPK.includes(k.slice(2))){const p=KP.find(x=>x.k===k.slice(2)),f=p.f||1;
     if(p.farbe){const h=farbHex(t.value,null);if(h)selK[p.k]=h;return}
     if(t.value===''||!Number.isFinite(v))delete selK[p.k];else selK[p.k]=r3(clamp(v,p.min,p.max)/f);return}
+  /* ZUS-110: Verlauf, Schatten, Weichzeichner */
+  if(e&&k.startsWith('gr:'))return grSetzen(e,k,t);
+  if(e&&k.startsWith('grart.')){const f=k.slice(6);if(v==='f'){delete e.st[f];return}if(e.st[f])e.st[f].t=v;else{e.st[f]=grNeu(f==='ovg'?farbHex(e.st.ov,'#000000'):farbHex(e.st.bg,isText(e)?'#ffffff':'#3b82f6'),v);if(f==='ovg'){e.st.ovg.s=[[e.st.ovg.s[0][0],0,0],[e.st.ovg.s[0][0],85,100]];e.st.ovo=100}}return}
+  if(e&&k.startsWith('sh.')&&e.st.sh){const b=k.slice(3);if(b==='i'){if(v)e.st.sh.i=1;else delete e.st.sh.i;return}if(b==='c'){const h=farbHex(t.value,null);if(h)e.st.sh.c=h;return}if(Number.isFinite(v))e.st.sh[b]=b==='a'?clamp(v,0,100):b==='b'?clamp(v,0,500):clamp(v,-2000,2000);return}
+  if(e&&(k==='st.bl'||k==='st.bb')){const b=k.slice(3);e.st[b]=Number.isFinite(v)?clamp(v,0,200):0;return}
   if(t.type==='number'&&!Number.isFinite(v))return;
   const[a,b]=k.split('.');
   if(a==='gk'){const q=gkOk();if(!q)return;const k=q.k,G=grpObj(q.g);if(b==='t'){k.t=r5(vonM(grpShift(G),v/SP(bp)));gL(G).sort((x,y)=>x.t-y.t)}else{k[b]=b==='o'?clamp(v/100,0,1):b==='s'?Math.max(.01,v/100):b==='e'?+v:v;if(b==='e')delete k.c}return}
@@ -1773,8 +1852,8 @@ function setKey(k,t){
   if(a==='tAuto'){if(v)delete e.tAuto;else e.tAuto=false;return}
   if(a==='gkfmAuto'){const G=grpObj(selGruppe());if(!G)return;if(v)delete G.kfm;else if(!G.kfm)G.kfm=grpKfs(G,'m').map(k=>({...k}));selGK=null;return}
   if(a==='kfmAuto'){if(v){delete e.kfm}else if(!e.kfm){e.kfm=kfsFor(e,'m').map(k=>({...k}))}selK=null;kfSel=[];return}
-  if(a==='ovan'){if(v){e.st.ov=e.st.ov||'#000000';e.st.ovo=e.st.ovo??40}else{delete e.st.ov;delete e.st.ovo}return}
-  if(a==='nobg'){e.st.bg=v?'':'#ffffff';return}
+  if(a==='ovan'){if(v){e.st.ov=e.st.ov||'#000000';e.st.ovo=e.st.ovo??40}else{delete e.st.ov;delete e.st.ovo;delete e.st.ovg}return}
+  if(a==='nobg'){e.st.bg=v?'':'#ffffff';if(v)delete e.st.gr;return}
   if(a==='ko'){if(v&&koZielOk(e,byId(String(v))))e.ko=String(v);else delete e.ko;return}
   if(a==='lvl'){e.lvl=+v;return}
   if(a==='an'){if(v==='c')delete e.an;else e.an=v;return}
@@ -1792,11 +1871,31 @@ function setKey(k,t){
 side.addEventListener('change',ev=>{const t=ev.target;if(!t.dataset.svgf)return;const e=sel&&byId(sel);if(!e||!svgSrc(e))return;svgFarbeSetzen(e,t.dataset.svgf,t.value.toLowerCase());commit();renderAll()});
 side.addEventListener('pointerdown',ev=>{const f=ev.target.closest('[data-fokus]');if(!f)return;const e=sel&&byId(sel);if(!e)return;const im=f.querySelector('img'),r=im.getBoundingClientRect();
   e.st.fx=clamp(Math.round((ev.clientX-r.left)/r.width*100),0,100);e.st.fy=clamp(Math.round((ev.clientY-r.top)/r.height*100),0,100);commit();renderAll()});
-side.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.k;if(!k||k==='doc.h'||k.endsWith('.zl'))return;setKey(k,t);renderCanvas();renderTL()});
+/* ZUS-110: Verlauf in der Vorschau: Farbstopps entlang der Linie ziehen, Winkel-Griff dreht, Mitte verschiebt; Klick auf die Fläche = neuer Stopp (linear) bzw. Mitte (radial) */
+let grDrag=null;
+function grMaus(w,e,ev){const r=w.getBoundingClientRect(),W=Math.max(1,e[bp].w),H=Math.max(1,hOf(e,bp));return[(ev.clientX-r.left)/Math.max(1,r.width)*W,(ev.clientY-r.top)/Math.max(1,r.height)*H]}
+function grZiehen(ev){const d=grDrag,e=d.e,g=e.st[d.f];if(!g)return;const[x,y]=grMaus(d.w,e,ev),G=grGeo(e,g);
+  if(d.art==='s'&&g.s[d.i])g.s[d.i][2]=clamp(Math.round(G.pos(x,y)),0,100);
+  if(d.art==='m'){g.x=clamp(Math.round(x/G.W*100),0,100);g.y=clamp(Math.round(y/G.H*100),0,100)}
+  if(d.art==='w'){let a=Math.atan2(x-G.W/2,-(y-G.H/2))*180/Math.PI;a=ev.shiftKey?Math.round(a/15)*15:Math.round(a);g.a=(a%360+360)%360}
+  d.w.innerHTML=grvInner(e,d.f);renderCanvas()}
+side.addEventListener('pointerdown',ev=>{const w=ev.target.closest('[data-grv]');if(!w||ev.button)return;const e=sel&&byId(sel),f=w.dataset.grv,g=e&&e.st[f];if(!g)return;ev.preventDefault();
+  const hd=ev.target.closest('[data-grh]');let art=hd?hd.dataset.grh:null,i=hd&&hd.dataset.gi!=null?+hd.dataset.gi:-1;
+  if(!art){if(g.t==='r')art='m';else{if(g.s.length>=8)return flash('Höchstens 8 Farbstopps.');const[x,y]=grMaus(w,e,ev),p=clamp(Math.round(grGeo(e,g).pos(x,y)),0,100);g.s.push([...grFarbeBei(g,p),p]);i=g.s.length-1;art='s'}}
+  grDrag={e,f,art,i,w};try{w.setPointerCapture(ev.pointerId)}catch(_){}grZiehen(ev)});
+side.addEventListener('pointermove',ev=>{if(grDrag)grZiehen(ev)});
+const grLos=()=>{if(!grDrag)return;grDrag=null;commit();renderAll()};
+side.addEventListener('pointerup',grLos);side.addEventListener('pointercancel',grLos);
+side.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.k;if(!k||k==='doc.h'||k.endsWith('.zl'))return;setKey(k,t);renderCanvas();renderTL();
+  const e=sel&&byId(sel);if(e&&/^(gr:|st\.ovo|sh\.)/.test(k))side.querySelectorAll('[data-grv]').forEach(w=>{w.innerHTML=grvInner(e,w.dataset.grv)})});
 side.addEventListener('change',ev=>{const t=ev.target,k=t.dataset.k;if(!k)return;if(k.startsWith('fk.'))return faSetzen(k,t);setKey(k,t);commit();renderAll()});
 side.addEventListener('click',ev=>{
   {const fb=ev.target.closest('[data-fa]');if(fb&&FLOW())return faKlick(fb)}
   const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.act==='grWeg'||b.dataset.act==='grDazu'){const e=sel&&byId(sel),g=e&&e.st[b.dataset.gf];if(!g)return;
+    if(b.dataset.act==='grWeg'){if(g.s.length>2)g.s.splice(+b.dataset.gi,1)}
+    else if(g.s.length<8){const l=[...g.s].sort((x,y)=>x[2]-y[2]);let p=50,best=-1;for(let j=0;j<l.length-1;j++){const gap=l[j+1][2]-l[j][2];if(gap>best){best=gap;p=Math.round((l[j][2]+l[j+1][2])/2)}}g.s.push([...grFarbeBei(g,p),p])}
+    commit();renderAll();return}
   if(b.dataset.act==='flAdd')return addFlow();
   if(FLOW()&&flowSideClick(b))return;const e=sel&&byId(sel);
   if(b.dataset.gkf){const G=grpObj(selGruppe());if(!G)return;selGK={g:G.id,k:gL(G)[+b.dataset.gkf]};setP(zuM(grpShift(G),selGK.k.t));return renderAll()}
@@ -1817,6 +1916,9 @@ side.addEventListener('click',ev=>{
   if(a==='kfclear'){kfL(e).length=0;selK=null;commit();renderAll()}
   if(a==='zlVor'){const z=b.dataset.p==='gk'?(gkOk()||{}).k:selK;if(z&&zlSetzen(z,b.dataset.v)){commit();renderAll()}return}
   if(a==='kpMenu'){kpOffen=!kpOffen;return renderPanel()}
+  if(a==='effMenu'){effOffen=!effOffen;return renderPanel()}
+  if(a==='effAdd'&&e){effDazu(e,b.dataset.eff);effOffen=false;commit();return renderAll()}
+  if(a==='effWeg'&&e){effWeg(e,b.dataset.eff);commit();return renderAll()}
   if(a==='kpAdd'&&e){kpDazu(e,b.dataset.kp);kpOffen=false;commit();renderAll();const n=side.querySelector(`[data-k="k.${b.dataset.kp}"]`);if(n)n.focus();return}
   if(a==='kpWeg'&&e){kpWeg(e,b.dataset.kp);commit();return renderAll()}
   if(a==='reguess'){doc.els.forEach(x=>{x.mAuto=true;delete x.tAuto});commit();renderAll()}
@@ -2771,11 +2873,17 @@ ${S} .pl-buehne{position:sticky${I};top:0;height:100vh;height:100svh;overflow:cl
     if(e.type==='img')base+='overflow:hidden;';
     /* ZUS-72: Fokuspunkt, Zoom im Rahmen (--pz aus Keyframes), Overlay-Farbe */
     if(e.type==='img'&&!zg(e)&&(st.fx!=null||st.iz>100||e.kf.some(k=>k.z!=null))){const fx=st.fx??50,fy=st.fy??50;inner+=`${s} img{object-position:${fx}% ${fy}%${I};transform-origin:${fx}% ${fy}%${I};transform:scale(var(--pz,${r3((st.iz||100)/100)}))${I}}\n`}
-    if(e.type==='img'&&st.ov)inner+=`${s}::after{content:''${I};position:absolute${I};inset:0${I};background:${st.ov}${I};opacity:${r3((st.ovo??40)/100)}${I};pointer-events:none${I};border-radius:${U(st.rad)}}\n`;
+    if(e.type==='img'&&st.ov)inner+=`${s}::after{content:''${I};position:absolute${I};inset:0${I};background:${st.ovg?grCSS(st.ovg):st.ov}${I};opacity:${r3((st.ovo??40)/100)}${I};pointer-events:none${I};border-radius:${U(st.rad)}}\n`;
     /* ZUS-50: SVG als Linie, Strichlänge folgt --pd */
     if(zg(e))inner+=`${s} svg{display:block${I};width:100%${I};height:100%${I};border-radius:${U(st.rad)}}\n${s} [pathLength]{stroke-dasharray:1 1${I};stroke-dashoffset:calc(${e.zr?'var(--pd,1) - 1':'1 - var(--pd,1)'})${I}}\n${s} .zgp{stroke-dasharray:var(--pl,1) var(--pl,1)${I};stroke-dashoffset:calc(${e.zr?'var(--pl,1) * var(--pd,1) - var(--pl,1)':'var(--pl,1) - var(--pl,1) * var(--pd,1)'})${I}}\n${s} .zgm{stroke-dasharray:calc(var(--pl,1) * var(--pd,1) * .5) calc(var(--pl,1) * 2)${I};stroke-dashoffset:${e.zr?'calc(var(--pl,1) * var(--pd,1) * .5 - var(--pl,1) * .5)':'0'}${I}}\n`;
     if(e.type==='vid')base+=`border-radius:${U(st.rad)};overflow:hidden;`;
     if(e.type==='btn')inner=`${s} .wp-block-button__link{display:flex${I};align-items:center;justify-content:center;width:100%${I};height:100%${I};box-sizing:border-box;padding:0 1em${I};margin:0${I};border:0${I};font-size:${U(e.d.fs)}${I};font-weight:${st.fw}${I};text-decoration:none${I};line-height:1.2${I};`+(ff!=='inherit'?`font-family:${ff}${I};`:'')+`}\n${S}.pl-m .pl-e${e.id} .wp-block-button__link{font-size:${U(e.m.fs)}${I}}\n`;
+    /* ZUS-110: Verlauf (überdeckt die native Hintergrundfarbe), Schatten, Weichzeichner; Größen in --u, damit Handy und Tablet mitskalieren */
+    if(st.gr&&hatGr(e)){if(e.type==='btn')inner+=`${s} .wp-block-button__link{background:${grCSS(st.gr)}${I}}\n`;else base+=`background:${grCSS(st.gr)}${I};`}
+    if(st.sh&&e.type!=='wp'){if(isText(e))base+=`text-shadow:${shCSS(st.sh,U,'txt')}${I};`+(st.sh.i?innenCSS(st.color,I):'');else if(e.type==='btn')inner+=`${s} .wp-block-button__link{box-shadow:${shCSS(st.sh,U)}${I}}\n`;
+      else if(e.type==='img'&&svgSrc(e))inner+=`${s} img,${s} svg{filter:${shCSS(st.sh,U,'dr')}${I}}\n`;else base+=`box-shadow:${shCSS(st.sh,U)}${I};`+(e.type==='img'?`border-radius:${U(st.rad)}${I};`:'')}
+    if(st.bl>0)base+=`filter:blur(${U(st.bl)});`;
+    if(st.bb>0&&e.type==='box')base+=`-webkit-backdrop-filter:blur(${U(st.bb)})${I};backdrop-filter:blur(${U(st.bb)})${I};`;
     c+=`${s}{${base}}\n${inner}`+(e.t?`${S}.pl-t .pl-e${e.id}{${geo(e,'t')}${isText(e)?`font-size:${U(e.t.fs)}${I};`:''}}\n`:'')+`${S}.pl-m .pl-e${e.id}{${geo(e,'m')}${isText(e)?`font-size:${U(e.m.fs)}${I};`:''}}\n`});
   return c;
 }
@@ -2788,7 +2896,7 @@ function pack(){
   const g={};
   (doc.gruppen||[]).forEach(x=>{if(((x.kf&&x.kf.length)||(x.kfm&&x.kfm.length))&&grpEls(x.id).length){const m=grpKfs(x,'m');g[x.id]={d:x.kf.map(k=>({...k})),t:grpKfs(x,'t'),m,c:{d:grpMitte(x.id,'d'),t:grpMitte(x.id,'t'),m:grpMitte(x.id,'m')}}}});
   /* ZUS-67: Kette der animierten Gruppen von innen nach außen (eine Gruppe als Text, mehrere als Liste) */
-  doc.els.forEach(e=>{const gl=e.grp?grpKette(e.grp).filter(id=>g[id]):[],ga=gl.length?(gl.length===1?gl[0]:gl):null,vk=vidAuto(e,'d');if(e.kf.length||(e.kfm&&e.kfm.length)||ga||vk)a[e.id]={d:e.kf.map(k=>({...k})),t:kfsFor(e,'t'),m:kfsFor(e,'m'),...(vk?{vk:{d:vk,t:vidAuto(e,'t'),m:vidAuto(e,'m')}}:{}),...(e.snap?{sn:1}:{}),...(e.ag&&agMit(e.ag).length>1?{ag:e.ag}:{}),...(e.once?{on:1}:{}),...(e.st.op!=null&&e.st.op<1?{op:r3(e.st.op)}:{}),...(ga?{g:ga,c:{d:elMitte(e,'d'),t:elMitte(e,'t'),m:elMitte(e,'m')}}:{})}});
+  doc.els.forEach(e=>{const gl=e.grp?grpKette(e.grp).filter(id=>g[id]):[],ga=gl.length?(gl.length===1?gl[0]:gl):null,vk=vidAuto(e,'d');if(e.kf.length||(e.kfm&&e.kfm.length)||ga||vk)a[e.id]={d:e.kf.map(k=>({...k})),t:kfsFor(e,'t'),m:kfsFor(e,'m'),...(vk?{vk:{d:vk,t:vidAuto(e,'t'),m:vidAuto(e,'m')}}:{}),...(e.snap?{sn:1}:{}),...(e.ag&&agMit(e.ag).length>1?{ag:e.ag}:{}),...(e.once?{on:1}:{}),...(e.st.op!=null&&e.st.op<1?{op:r3(e.st.op)}:{}),...(e.st.bl>0?{fb:r3(e.st.bl)}:{}),...(ga?{g:ga,c:{d:elMitte(e,'d'),t:elMitte(e,'t'),m:elMitte(e,'m')}}:{})}});
   const slim=JSON.parse(JSON.stringify(doc));slim.els.forEach(e=>{delete e.src;delete e.text;delete e.raw});
   /* ZUS-104: Texthöhen wie im Editor gemessen (Design-px), damit die Website erkennt, wenn Text mehr Platz braucht */
   const ht={};doc.els.forEach(e=>{if(isText(e)&&e.m)ht[e.id]=[r3(hOf(e,'d')),r3(hOf(e,'m')),...(e.t?[r3(hOf(e,'t'))]:[])]});
@@ -2876,6 +2984,12 @@ function cleanDoc(d){const o=cleanDoc0(d);{const da=new Set(o.els.map(e=>e.grp).
 const kfOk=l=>{const num=(v,f)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:f;return (Array.isArray(l)?l:[]).map(k=>({t:clamp(num(k.t,0),0,1),o:clamp(num(k.o,1),0,1),x:num(k.x,0),y:num(k.y,0),s:clamp(num(k.s,1),0,20),r:num(k.r,0),e:[0,1,2,3].includes(+k.e)?+k.e:1,...kurveOk(k.c),...(k.pin?{pin:1}:{}),...(num(k.du,0)>0?{du:clamp(num(k.du,0),.05,60)}:{}),...(k.v!=null&&Number.isFinite(+k.v)?{v:Math.max(0,+k.v)}:{}),...(k.d!=null&&Number.isFinite(+k.d)?{d:clamp(+k.d,0,1)}:{}),...(k.z!=null&&Number.isFinite(+k.z)?{z:clamp(+k.z,1,10)}:{}),...kpOk(k),...zlOk(k)}))};
 /* ZUS-107: Andock-Ziel nur als ID/Klasse; zr = Bezugs-Element der Gruppe */
 const zlOk=k=>typeof k.zl==='string'&&ZSEL.test(k.zl)?{zl:k.zl,...(k.zu?{zu:1}:{}),...(typeof k.zr==='string'&&/^[a-z0-9]{1,12}$/i.test(k.zr)?{zr:k.zr}:{})}:{};
+/* ZUS-110: Verlauf und Schatten aus Dateien: nur Zahlen und #rrggbb, 2 bis 8 Farbstopps */
+const TYP_GR=['box','btn','h','p'];
+const zahlOk=(v,f)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:f;
+const grOk=g=>{if(!g||typeof g!=='object'||!Array.isArray(g.s))return null;const s=g.s.slice(0,8).filter(Array.isArray).map(q=>[farbHex(q[0],null),clamp(zahlOk(q[1],100),0,100),clamp(zahlOk(q[2],0),0,100)]).filter(q=>q[0]);
+  return s.length<2?null:{t:g.t==='r'?'r':'l',a:clamp(zahlOk(g.a,180),-36000,36000),x:clamp(zahlOk(g.x,50),0,100),y:clamp(zahlOk(g.y,50),0,100),s}};
+const shOk=q=>!q||typeof q!=='object'?null:{...(q.i?{i:1}:{}),x:clamp(zahlOk(q.x,0),-2000,2000),y:clamp(zahlOk(q.y,12),-2000,2000),b:clamp(zahlOk(q.b,32),0,500),s:clamp(zahlOk(q.s,0),-2000,2000),c:farbHex(q.c,'#000000'),a:clamp(zahlOk(q.a,30),0,100)};
 function cleanDoc0(d){
   const col=(v,f)=>/^#[0-9a-f]{3,8}$/i.test(v||'')?v:f,num=(v,f)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:f,id=v=>String(v||'').replace(/[^a-z0-9]/gi,'').slice(0,12)||uid();
   const EI={w:['vw','vh','%'],h:['vh','vw','%']},geo=g=>g?{x:num(g.x,0),y:num(g.y,0),w:Math.max(8,num(g.w,100)),h:Math.max(8,num(g.h,100)),fs:clamp(num(g.fs,18),6,400),
@@ -2886,7 +3000,8 @@ function cleanDoc0(d){
       return{id:i,type:e.type,vmode:VMODE.some(x=>x[0]===e.vmode)?e.vmode:'scroll',dur:Math.max(0,num(e.dur,0)),text:String(e.text??''),lvl:[1,2,3].includes(+e.lvl)?+e.lvl:2,href:String(e.href||''),src:typeof e.src==='string'?e.src:'',alt:String(e.alt||''),d:geo(e.d)||geo({}),m:geo(e.m),mAuto:e.mAuto!==false||!e.m,...(e.t&&geo(e.t)?{t:geo(e.t)}:{}),...(e.tAuto===false&&e.t&&geo(e.t)?{tAuto:false}:{}),
         st:{color:col(s.color,'#1d1f24'),bg:s.bg?col(s.bg,''):'',ff:FONTS[s.ff]?s.ff:'theme',fw:clamp(Math.round(num(s.fw,400)/100)*100,100,900),al:['left','center','right'].includes(s.al)?s.al:'left',rad:clamp(num(s.rad,0),0,999),rot:clamp(num(s.rot,0),-360,360),
           ...(num(s.op,1)<1?{op:clamp(num(s.op,1),0,1)}:{}),...(s.fx!=null||s.fy!=null?{fx:clamp(num(s.fx,50),0,100),fy:clamp(num(s.fy,50),0,100)}:{}),...(num(s.iz,100)>100?{iz:clamp(num(s.iz,100),100,1000)}:{}),
-          ...(s.ov&&/^#[0-9a-f]{3,8}$/i.test(s.ov)?{ov:s.ov,ovo:clamp(num(s.ovo,40),0,100)}:{})},
+          ...(s.ov&&/^#[0-9a-f]{3,8}$/i.test(s.ov)?{ov:s.ov,ovo:clamp(num(s.ovo,40),0,100),...(grOk(s.ovg)?{ovg:grOk(s.ovg)}:{})}:{}),
+          ...(TYP_GR.includes(e.type)&&grOk(s.gr)?{gr:grOk(s.gr)}:{}),...(e.type!=='wp'&&shOk(s.sh)?{sh:shOk(s.sh)}:{}),...(num(s.bl,0)>0?{bl:clamp(num(s.bl,0),0,200)}:{}),...(e.type==='box'&&num(s.bb,0)>0?{bb:clamp(num(s.bb,0),0,200)}:{})},
         ...(['l','r','s'].includes(e.an)?{an:e.an}:{}),...(e.snap?{snap:true}:{}),...(e.ag?{ag:String(e.ag).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(e.once?{once:true}:{}),...(e.zr?{zr:1}:{}),...((e.type==='h'||e.type==='p')&&e.ko?{ko:String(e.ko).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(e.type==='wp'?{raw:String(e.raw||'').slice(0,2e6),name:String(e.name||'').replace(/[^a-z0-9/-]/g,'').slice(0,80)}:{}),...(e.grp?{grp:String(e.grp).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(Array.isArray(e.kp)&&e.kp.some(x=>KPK.includes(x))?{kp:[...new Set(e.kp.filter(x=>KPK.includes(x)))]}:{}),kf:kfOk(e.kf).sort((a,b)=>a.t-b.t),...(Array.isArray(e.kfm)?{kfm:kfOk(e.kfm).sort((a,b)=>a.t-b.t)}:{})}})};
 }
 /* ZUS-07: in WordPress geänderte Block-Einstellungen zurücklesen (nur Hex-Farben; Farben aus der Theme-Palette bleiben wie in der App) */

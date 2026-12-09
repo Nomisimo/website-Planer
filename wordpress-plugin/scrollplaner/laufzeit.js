@@ -10,7 +10,7 @@ function plInterp(ks,p){
       else f=a.e==1?f*f*(3-2*f):a.e==2?1-(1-f)*(1-f):a.e==3?(f>=1?1:0):f;
       var w={o:a.o+(b.o-a.o)*f,x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,s:a.s+(b.s-a.s)*f,r:a.r+(b.r-a.r)*f},q,A,B,
         /* Zusatzwerte (Videozeit, Pfad, Zoom; ZUS-80: Ecken, Unschärfe, Helligkeit, Sättigung, Zeichenabstand, Farben): fehlt einer Seite der Wert, gilt der andere */
-        K=['v','d','z','rd','bl','hl','sa','ls','fc','tc'],hx=function(s,n){return parseInt(s.substr(1+n*2,2),16)};
+        K=['v','d','z','rd','bl','hl','sa','ls','fc','tc','sh','ga'],hx=function(s,n){return parseInt(s.substr(1+n*2,2),16)};
       for(j=0;K.length>j;j++){q=K[j];A=a[q];B=b[q];
         if(A!=null&&B!=null){if(typeof A=='string'){var o3=[],n3;for(n3=0;3>n3;n3++)o3.push(Math.max(0,Math.min(255,Math.round(hx(A,n3)+(hx(B,n3)-hx(A,n3))*f))));w[q]='rgb('+o3.join(',')+')'}else w[q]=A+(B-A)*f}
         else if(A!=null)w[q]=A;else if(B!=null)w[q]=B}
@@ -26,11 +26,14 @@ function plSeek(vd){
   try{if(!vd.paused)vd.pause();vd.currentTime=vd._ziel}catch(e){vd._busy=0}
 }
 /* ZUS-80: weitere Eigenschaften aus den Keyframes auf ein Element legen (Farben, Ecken, Filter, Zeichenabstand).
-   u = Pixel je Design-px, v leer = alles Gesetzte zurücknehmen. Inline mit !important, damit Theme- und Block-CSS nicht gewinnen. */
-function plFx(n,v,u){
+   u = Pixel je Design-px, v leer = alles Gesetzte zurücknehmen. Inline mit !important, damit Theme- und Block-CSS nicht gewinnen.
+   ZUS-110: fb = fester Weichzeichner des Elements (bleibt, wenn die Keyframes nur Helligkeit oder Sättigung ändern);
+   sh = Schatten-Stärke in % (--psh), ga = Winkel eines linearen Verlaufs (--pga). */
+function plFx(n,v,u,fb){
   var t=n.querySelector('.wp-block-button__link,.bt')||n,m=n.querySelector('img,video,.wp-block-button__link,.bt'),f='',L,i,x;v=v||{};
-  if(v.bl!=null)f+='blur('+Math.max(0,v.bl)*u+'px) ';if(v.hl!=null)f+='brightness('+Math.max(0,v.hl)+'%) ';if(v.sa!=null)f+='saturate('+Math.max(0,v.sa)+'%)';
-  L=[[n,'filter',f||null],[t,'background-color',v.fc],[t,'color',v.tc],[t,'letter-spacing',v.ls!=null?v.ls*u+'px':null],[n,'border-radius',v.rd!=null?Math.max(0,v.rd)*u+'px':null]];
+  if(v.bl!=null)f+='blur('+Math.max(0,v.bl)*u+'px) ';else if(fb>0)f+='blur('+fb*u+'px) ';if(v.hl!=null)f+='brightness('+Math.max(0,v.hl)+'%) ';if(v.sa!=null)f+='saturate('+Math.max(0,v.sa)+'%)';
+  L=[[n,'filter',f||null],[t,'background-color',v.fc],[t,'color',v.tc],[t,'letter-spacing',v.ls!=null?v.ls*u+'px':null],[n,'border-radius',v.rd!=null?Math.max(0,v.rd)*u+'px':null],
+    [n,'--psh',v.sh!=null?Math.max(0,v.sh)/100+'':null],[n,'--pga',v.ga!=null?v.ga+'deg':null]];
   if(m)L.push([m,'border-radius',L[4][2]]);
   for(i=0;L.length>i;i++){x=L[i];if(x[2]!=null){x[0].style.setProperty(x[1],x[2],'important');x[0]['_fx'+x[1]]=1}else if(x[0]['_fx'+x[1]]){x[0].style.removeProperty(x[1]);x[0]['_fx'+x[1]]=0}}
 }
@@ -191,7 +194,7 @@ function plRun(sc,scroller){
       for(i=0;ks.length>i;i++)F.push(fr(ks[i],a,Math.max(0,Math.min(1,ks[i].t)),ez(ks[i])));
       if(1>ks[ks.length-1].t)F.push(fr(ks[ks.length-1],a,1,'linear'));
       try{an=n.animate(F,{timeline:new ViewTimeline({subject:sc,axis:'block'}),rangeStart:'contain 0%',rangeEnd:re,fill:'both',duration:'auto'})}catch(e){an=null}
-      if(!an)continue;CA.push(an);CE[k]=1;n.style.opacity='';n.style.transform='';n.style.removeProperty('--pd');plFx(n,null,u)}
+      if(!an)continue;CA.push(an);CE[k]=1;n.style.opacity='';n.style.transform='';n.style.removeProperty('--pd');plFx(n,null,u,a.fb)}
     CP=CA.length?12:0}
   /* Probe: Fortschritt der ersten Browser-Animation gegen den eigenen (nur mitten in der Strecke aussagekräftig) */
   function probe(p){if(!CP||p>.02==false||p>.98)return;var g=null;try{g=CA[0].effect.getComputedTiming().progress}catch(e){}
@@ -253,7 +256,7 @@ function plRun(sc,scroller){
       var q=ziel(k,AG||ks,sn,a.on||D.on),n=els[k],v=plInterp(zKs(ks,function(){return zBasis(n)}),q),GL=a.g&&D.g?(typeof a.g=='string'?[a.g]:a.g):[],gi,gv,hatG=false,ue=zUe(ks),weg=false;
       if(ue>-1){weg=q+.001>=ue;zMerk(ks,weg)}
       for(gi=0;GL.length>gi;gi++){if(gWert(GL[gi]))hatG=true;if(GA[GL[gi]])weg=true}
-      if(!v&&!hatG){n.style.opacity=a.op!=null?a.op:'';n.style.transform='';plFx(n,null,u);vz(n,a,null,p);continue}
+      if(!v&&!hatG){n.style.opacity=a.op!=null?a.op:'';n.style.transform='';plFx(n,null,u,a.fb);vz(n,a,null,p);continue}
       /* ZUS-27: Gruppen-Animation um die Gruppenmitte, die eigene Animation des Elements kommt dazu; ZUS-67: von innen nach außen */
       if(!v)v={o:1,x:0,y:0,s:1,r:0};
       for(gi=0;GL.length>gi;gi++){gv=gWert(GL[gi]);if(!gv)continue;var ce=a.c[mode],cg=D.g[GL[gi]].c[mode],gx=ce[0]+v.x-cg[0],gy=ce[1]+v.y-cg[1],gw=gv.r*Math.PI/180,gc=Math.cos(gw)*gv.s,gs=Math.sin(gw)*gv.s;
@@ -262,7 +265,7 @@ function plRun(sc,scroller){
       if(!bu)for(i=0;ks.length-1>i;i++){if(ks[i].pin&&p>ks[i].t)o+=Math.min(p,ks[i+1].t)-ks[i].t}
       n.style.opacity=weg?0:a.op!=null?v.o*a.op:v.o;n.style.transform='translate('+(v.x*u)+'px,'+(v.y*u+o*span)+'px) scale('+v.s+') rotate('+v.r+'deg)';
       /* ZUS-50: Pfad zeichnen (0 bis 1) */
-      plFx(n,v,u);
+      plFx(n,v,u,a.fb);
       if(v.d!=null)n.style.setProperty('--pd',v.d);
       /* ZUS-72: Bildzoom im Rahmen zum Fokuspunkt */
       if(v.z!=null)n.style.setProperty('--pz',v.z);

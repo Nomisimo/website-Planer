@@ -4,6 +4,9 @@
 - Eine Höhe in vh (zum Beispiel 100vh) verschiebt im Editor nichts mehr: Die Fläche wächst nach unten und kann als Hintergrund hinter den anderen Elementen liegen. Auf der Website gleicht der Abstand weiterhin die echte Fensterhöhe aus.
 - Fläche scrollt nicht mehr endlos ins Leere: Hilfslinien aus dem Lineal reichen jetzt nur bis zum Rand der Ansicht. Vorher ragten sie weit hinaus, und unter der Szene kam nur noch leere Fläche.
 - Text ausstanzen: Wähle bei einer Überschrift oder einem Text „Text ausstanzen aus“ und eine Fläche oder ein Bild dahinter. Die Buchstaben schneiden ein Loch hinein, durch das man sieht, was dahinter liegt, zum Beispiel ein Bild. Bewegt, dreht oder skaliert sich der Text beim Scrollen, wandert das Loch mit. Auf der Website mit dem Plugin nach dem nächsten Plugin-Update.
+- Verläufe: Flächen, Text-Hintergründe, Buttons und das Farb-Overlay von Bildern können jetzt einen linearen oder radialen Verlauf haben, auch mit durchsichtigen Stellen. In der Vorschau ziehst du die Farbpunkte entlang der Linie, drehst den Winkel oder verschiebst die Mitte.
+- Schatten, Weichzeichner und Milchglas (Dahinter weichzeichnen) für Elemente. Schatten-Stärke und Verlaufswinkel lassen sich im Keyframe animieren.
+- Plugin 1.6.7: lässt Verläufe, Schatten und Weichzeichner im Stil der Szene durch.
 
 ## [0.0.1-beta-11]
 - Startbildschirm zeigt jetzt alle Seiten deiner verbundenen Websites mit Vorschaubild, Status und wann sie zuletzt bearbeitet wurden. Sortieren nach „Zuletzt bearbeitet“ oder „Aufbau“, Klick öffnet die Seite. Im Menü WordPress ganz oben.
