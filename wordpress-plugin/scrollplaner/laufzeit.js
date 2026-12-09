@@ -158,7 +158,7 @@ function plRun(sc,scroller){
         else if(o.type=='box'&&t.y>=g.y&&g.y+oh>=t.y+t.h-1)G[o.id]=(G[o.id]||0)+t.z}}
     for(q in S){n=nd(q);if(n){n.style.setProperty('margin-top',S[q]*u+'px','important');NE.push(n);if(S[q]>NZ)NZ=S[q]}}
     for(q in G){n=nd(q);if(n){g=null;for(j=0;E.length>j;j++){if(E[j].id==q)g=E[j][mode]}
-      if(g){n.style.setProperty('height',(g.h+G[q])*u+'px','important');NE.push(n)}}}
+      if(g){n.style.setProperty('height',g.hu&&g.hv>0?'calc('+g.hv+g.hu+' + '+G[q]*u+'px)':(g.h+G[q])*u+'px','important');NE.push(n)}}}
     for(i=0;T.length>i;i++){if(T[i].y+T[i].h+T[i].z-D[mode].h>NZ)NZ=T[i].y+T[i].h+T[i].z-D[mode].h}
   }
   function size(){hoehen();ZT={};var w=sc.clientWidth;mode=D.bp>w||D.d.w*.75>w?'m':'d';

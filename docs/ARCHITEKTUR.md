@@ -50,6 +50,7 @@ Element = {
   st:{color,bg,ff:'theme'|'sans'|'serif'|'mono',fw,al,rad,rot},
   ko?:Element-ID,                                         // ZUS-109 nur h/p: Text aus dieser Fläche / diesem Bild (dahinter) ausstanzen
   an?:'l'|'r'|'s',  grp?, snap?, once?,                   // Rand-Anker Desktop (ZUS-23), Gruppe (ZUS-17), fertig/einmal abspielen (ZUS-25/26)
+  rf?:'', av?:'o'|'m'|'u'|'s', ah?:'l'|'m'|'r'|'s',       // ZUS-130 Rahmen: rahmenVon(e,b) aus der Lage (rf='' aus), Anker senkrecht/waagerecht; Export calc() aus dem CSS des Rahmens
   kfm?:[Keyframe]                                          // ZUS-79 eigene Handy-Keyframes (t Anteil der Mobil-Strecke, x/y direkt); fehlt → aus kf umgerechnet
   kf:[{t:0..1,o,x,y,s,r,e:0|1|2,v?,pin?}]                 // nach t sortiert; e = Übergang zum nächsten; v = Videozeit s; pin = angeheftet bis zum nächsten (ZUS-20)
   // t ist ein Anteil der Strecke SP(bp) = Höhe − angenommene Fensterhöhe; der Editor zeigt px (ZUS-22) und rechnet t bei Höhenänderung um.

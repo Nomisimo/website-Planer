@@ -99,6 +99,8 @@ body.hlzieht,body.hlzieht *{cursor:var(--hlc)!important;user-select:none}
 .mgrp{position:absolute;outline:calc(1px/var(--z)) dashed var(--sel);pointer-events:none;z-index:99998}.mgrp span{position:absolute;left:0;top:0;transform:translateY(-100%);background:var(--sel);color:#fff;font-size:calc(12px/var(--z));padding:calc(2px/var(--z)) calc(7px/var(--z));border-radius:calc(4px/var(--z))}
 .band{position:absolute;background:color-mix(in srgb,var(--sel) 12%,transparent);outline:calc(1px/var(--z)) solid var(--sel);pointer-events:none;z-index:99999}
 .guide{position:absolute;pointer-events:none;z-index:99999;background:var(--key)}.guide.v{top:var(--lt);height:var(--lh);width:calc(1px/var(--z))}.guide.h{left:var(--ll);width:var(--lw);height:calc(1px/var(--z))}
+.rahmenbox{position:absolute;outline:calc(1.5px/var(--z)) dashed var(--sel);outline-offset:calc(-1.5px/var(--z));pointer-events:none;z-index:99997}
+.rahmenbox span{position:absolute;left:0;top:calc(-18px/var(--z));font:calc(11px/var(--z))/1.4 system-ui,sans-serif;color:var(--sel);white-space:nowrap}
 .selbox{position:absolute;transform-origin:50% 50%;outline:calc(2px/var(--z)) solid var(--sel);pointer-events:none;z-index:99998}
 .selbox i,.mgrp i{position:absolute;width:calc(11px/var(--z));height:calc(11px/var(--z));margin:calc(-5.5px/var(--z));background:#fff;border:calc(1.5px/var(--z)) solid var(--sel);pointer-events:auto;border-radius:2px}
 .mgrp i.rot{top:calc(-30px/var(--z));left:50%;border-radius:50%;cursor:grab;background:var(--sel)}.mgrp b{position:absolute;left:50%;top:calc(-24px/var(--z));height:calc(24px/var(--z));border-left:calc(1.5px/var(--z)) dashed var(--sel)}
@@ -810,7 +812,7 @@ function plRun(sc,scroller){
         else if(o.type=='box'&&t.y>=g.y&&g.y+oh>=t.y+t.h-1)G[o.id]=(G[o.id]||0)+t.z}}
     for(q in S){n=nd(q);if(n){n.style.setProperty('margin-top',S[q]*u+'px','important');NE.push(n);if(S[q]>NZ)NZ=S[q]}}
     for(q in G){n=nd(q);if(n){g=null;for(j=0;E.length>j;j++){if(E[j].id==q)g=E[j][mode]}
-      if(g){n.style.setProperty('height',(g.h+G[q])*u+'px','important');NE.push(n)}}}
+      if(g){n.style.setProperty('height',g.hu&&g.hv>0?'calc('+g.hv+g.hu+' + '+G[q]*u+'px)':(g.h+G[q])*u+'px','important');NE.push(n)}}}
     for(i=0;T.length>i;i++){if(T[i].y+T[i].h+T[i].z-D[mode].h>NZ)NZ=T[i].y+T[i].h+T[i].z-D[mode].h}
   }
   function size(){hoehen();ZT={};var w=sc.clientWidth;mode=D.bp>w||D.d.w*.75>w?'m':'d';
@@ -1190,8 +1192,35 @@ function einh(e,b){const g=e&&e[b];if(!g)return;if(g.wu&&EINH[g.wu==='%'?'%w':g.
 const istVh=(o,b)=>!isText(o)&&!!(o[b]&&o[b].hu==='vh'&&o[b].hv>0);
 function vhK(e,b){const g=e&&e[b];if(!g||PIN())return 0;let k=0;doc.els.forEach(o=>{if(o!==e&&istVh(o,b)&&o[b].y+o[b].h<=g.y+1)k+=o[b].hv});return r3(k)}
 const vhKS=b=>PIN()?0:r3(doc.els.reduce((s,o)=>s+(istVh(o,b)?o[b].hv:0),0));
-/* Momo (08.12.2026, D-126): Im Editor verschiebt eine neue vh-Höhe nichts mehr. Die Fläche wächst von ihrer Oberkante aus und darf
+/* Momo (08.12.2026, D-129): Im Editor verschiebt eine neue vh-Höhe nichts mehr. Die Fläche wächst von ihrer Oberkante aus und darf
    als Hintergrund über anderen Elementen liegen. Nur auf der Website gleicht --vhd die echte Fensterhöhe aus */
+/* Rahmen und Anker: Liegt ein Element ganz auf einer Fläche, einem Bild oder Video weiter hinten, ist das sein Rahmen.
+   Lage und Größe richten sich dann nach dem Rahmen (oben, Mitte, unten, mitwachsen), nicht nach der Szene.
+   Wichtig bei Rahmen in vh, vw oder %: Ändert sich die Fenstergröße, bleibt der Text in der Fläche. e.rf==='' schaltet das ab. */
+const RAHMEN=new Set(['box','img','vid']);
+function rahmenVon(e,b,egal){const i=doc.els.indexOf(e);if(!e||!e[b]||!e.d||(e.rf===''&&!egal)||i<1)return null;
+  /* der Rahmen gilt, wenn das Element in dieser Ansicht und auf Desktop (wo gestaltet wird) ganz auf der Fläche liegt */
+  const auf=(f,c)=>{const q=e[c],p=f[c];if(!q||!p)return false;const h=hOf(e,c);return q.x>=p.x-1&&q.y>=p.y-1&&q.x+q.w<=p.x+p.w+1&&q.y+h<=p.y+p.h+1};
+  let best=null;for(let j=0;j<i;j++){const f=doc.els[j];if(RAHMEN.has(f.type)&&auf(f,b)&&(b==='d'||auf(f,'d'))&&(!best||f[b].w*f[b].h<=best[b].w*best[b].h))best=f}
+  return best}
+/* Anker senkrecht: o oben, m Mitte, u unten, s mitwachsen. Ohne Wahl nach Lage im Rahmen (oberes Drittel oben, unteres unten) */
+function ankerV(e,q,qh,p,ph){if(['o','m','u','s'].includes(e.av))return e.av;const c=(q.y+qh/2-p.y)/Math.max(1,ph);return c<1/3?'o':c>2/3?'u':'m'}
+const ankerH=e=>['l','m','r','s'].includes(e.ah)?e.ah:'m';
+/* neue Lage eines Kinds, wenn sich sein Rahmen von p0 nach p ändert (Design-px) */
+function ankerLage(e,b,f,p0,p,q0){const g={...q0},txt=isText(e),av=ankerV(e,q0,q0.h,p0,p0.h),ah=ankerH(e),h0=q0.h;
+  const ach=(a,o0,l0,o,l,x0,w0)=>a==='l'||a==='o'?o+(x0-o0):a==='r'||a==='u'?o+l-(o0+l0-x0):a==='s'?o+(x0-o0)*l/Math.max(1,l0):o+l/2-(o0+l0/2-x0);
+  g.x=Math.round(ach(ah,p0.x,p0.w,p.x,p.w,q0.x,q0.w));g.y=Math.round(ach(av,p0.y,p0.h,p.y,p.h,q0.y,h0));
+  if(ah==='s'&&!q0.wu){g.w=Math.max(8,Math.round(q0.w*p.w/Math.max(1,p0.w)));g.x=Math.round(p.x+(q0.x-p0.x)*p.w/Math.max(1,p0.w))}
+  if(av==='s'&&!txt&&!q0.hu)g.h=Math.max(8,Math.round(h0*p.h/Math.max(1,p0.h)));
+  if(txt)delete g.h;return g}
+/* vor einer Änderung merken, wer in welchem Rahmen liegt; danach die Kinder nach ihren Ankern nachziehen (innen nach außen in Stapelfolge) */
+function rahmenStart(b){const alt=new Map();doc.els.forEach(o=>{if(o[b])alt.set(o.id,{...o[b],h:hOf(o,b)})});
+  return{b,alt,paare:doc.els.map(o=>[o,rahmenVon(o,b)]).filter(x=>x[1])}}
+function rahmenFolgen(rs,ohne){if(!rs)return;const b=rs.b,neu=new Map();
+  rs.paare.forEach(([e,f])=>{if(!byId(e.id)||!byId(f.id)||(ohne&&ohne.has(e.id)))return;const p0=rs.alt.get(f.id),q0=rs.alt.get(e.id),p={...f[b],h:hOf(f,b)};
+    if(!p0||!q0||(p.x===p0.x&&p.y===p0.y&&p.w===p0.w&&p.h===p0.h))return;
+    const g=ankerLage(e,b,f,p0,p,q0);Object.assign(e[b],g);if(b==='m'&&e.mAuto)e.mAuto=false;if(b==='t'&&e.tAuto!==false)e.tAuto=false;neu.set(e.id,1)});
+  return neu}
 const masz=(g,b)=>g[b+'u']?`${r3(g[b+'v'])}${g[b+'u']}`:String(Math.round(g[b]));
 /* Angeheftete Szene (ZUS-12): die Fläche ist ein Bildschirm, doc.h ist die Scrolldauer */
 const PIN=()=>!!(doc&&doc.pin);
@@ -1439,6 +1468,7 @@ function overlayHTML(){
     const cur={nw:'nwse',se:'nwse',ne:'nesw',sw:'nesw',n:'ns',s:'ns',e:'ew',w:'ew'};
     /* Rahmen und Griffe sitzen dort, wo das Element gerade zu sehen ist (Animation am Abspielkopf) */
     const v=animAt(e),sc=v?v.s:1,bx=g.x+(v?v.x:0)+g.w*(1-sc)/2,by=g.y+(v?v.y:0)+hh*(1-sc)/2,rr=(e.st.rot||0)+(v?v.r:0);
+    {const f=rahmenVon(e,bp);if(f){const p=f[bp];html+=`<div class="rahmenbox" style="left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${hOf(f,bp)}px"><span>Rahmen</span></div>`}}
     html+=`<div class="selbox" style="left:${r3(bx)}px;top:${r3(by)}px;width:${r3(g.w*sc)}px;height:${r3(hh*sc)}px;${rr?`rotate:${r3(rr)}deg`:''}"><b></b><i data-h="rot" class="rot" title="Drehen (Umschalt: 15°-Schritte)"></i>${dirs.map(d=>{const[l,t]=posd[d].split(' ');return `<i data-h="${d}" style="left:${l};top:${t};cursor:${cur[d]}-resize"></i>`}).join('')}</div>`}
   if(PIN())html+=`<div class="pinlbl">Angeheftet: Der Bildschirm steht, Scrollen spielt die Timeline ab (${px(P)} von ${doc.h} px)</div>`;
   else if($('#showAnim').checked){const vh=Math.min(VH[bp],h),top=P*(h-vh);
@@ -1463,7 +1493,7 @@ function bewege(){
     if(zg(e)){const d=zgWert(e);if(d!=null)n.style.setProperty('--pd',r3(d));else n.style.removeProperty('--pd')}
     if(e.type==='vid'&&e.src){const vd=n.querySelector('video');if(vd)vidZeit(e,vd)}
     if(e.type==='img'&&!zg(e)){const im=n.querySelector('img');if(im)im.style.cssText=bildStil(e,v)}}
-  canvas.querySelectorAll('.selbox,.msel,.mgrp,.vpf,.pinlbl,.guide,.band,.hl').forEach(x=>x.remove());
+  canvas.querySelectorAll('.selbox,.rahmenbox,.msel,.mgrp,.vpf,.pinlbl,.guide,.band,.hl').forEach(x=>x.remove());
   canvas.insertAdjacentHTML('beforeend',overlayHTML());
   koEditor(false);
 }
@@ -1484,9 +1514,9 @@ const SP=b=>PIN()?doc.h:Math.max(1,HH(b)-Math.min(VH[b],HH(b))),px=t=>Math.round
 /* Höhe ändern: Keyframes behalten ihre px-Stelle */
 function hoeheSetzen(h){const s0=SP('d');doc.h=h;if(!PIN())guess();const s1=SP('d');if(s0!==s1)[...doc.els,...(doc.gruppen||[])].forEach(e=>(e.kf||[]).forEach(k=>{k.t=Math.min(1,Math.round(k.t*s0/s1*1e5)/1e5)}))}
 /* ZUS-66: Bildschirmhöhe ändern, Keyframes behalten ihre px-Stelle */
-function vhSetzen(v){const a=VH.d,ks=PIN()?[]:doc.els.map(o=>[o,vhK(o,'d')]),kt=vhKS('d'),s0=SP('d');if(v===800)delete doc.vh;else doc.vh=v;
+function vhSetzen(v){const rs=PIN()?null:rahmenStart('d'),a=VH.d,ks=PIN()?[]:doc.els.map(o=>[o,vhK(o,'d')]),kt=vhKS('d'),s0=SP('d');if(v===800)delete doc.vh;else doc.vh=v;
   /* vh-Elemente wachsen, alles darunter rutscht mit (Keyframe-Zeiten bleiben an ihrer px-Stelle) */
-  if(kt&&v!==a){ks.forEach(([o,k])=>{if(k)o.d.y=Math.round(o.d.y+k*(v-a)/100)});doc.h=Math.max(400,Math.round(doc.h+kt*(v-a)/100))}doc.els.forEach(o=>einh(o,'d'));guess();const s1=SP('d');if(s0!==s1&&!PIN())[...doc.els,...(doc.gruppen||[])].forEach(e=>(e.kf||[]).forEach(k=>{k.t=Math.min(1,Math.round(k.t*s0/s1*1e5)/1e5)}))}
+  if(kt&&v!==a){ks.forEach(([o,k])=>{if(k)o.d.y=Math.round(o.d.y+k*(v-a)/100)});doc.h=Math.max(400,Math.round(doc.h+kt*(v-a)/100))}doc.els.forEach(o=>einh(o,'d'));rahmenFolgen(rs);guess();const s1=SP('d');if(s0!==s1&&!PIN())[...doc.els,...(doc.gruppen||[])].forEach(e=>(e.kf||[]).forEach(k=>{k.t=Math.min(1,Math.round(k.t*s0/s1*1e5)/1e5)}))}
 const tlZu=new Set();
 /* ZUS-48: offene Kurven-Spuren (Element-IDs) */
 const kvAuf=new Set();
@@ -1707,7 +1737,11 @@ function renderPanel(){
   if(bp==='t')h+=`<label class="chk"><input type="checkbox" data-k="tAuto" ${e.tAuto!==false?'checked':''}>Automatisch platzieren</label>${e.tAuto!==false?'<p class="tip">Lage aus dem Desktop berechnet. Verschiebst oder änderst du das Element hier, gilt für Tablets deine Lage.</p>':'<p class="tip">Von Hand platziert. Häkchen setzen, damit das Programm die Tablet-Lage wieder aus dem Desktop berechnet.</p>'}`;
   if(bp==='m')h+=`<label class="chk"><input type="checkbox" data-k="mAuto" ${e.mAuto?'checked':''}>Automatisch platzieren</label>${e.mAuto?'':'<p class="tip">Von Hand platziert. Häkchen setzen, damit das Programm die Position wieder rät.</p>'}`;
   if(kfL(e).length)h+=`<p class="tip">Grundposition ohne Animation. Die Keyframes sind Versatz dazu: Verschiebst du das Element, wandert die ganze Animation mit. Werte eines Keyframes änderst du, wenn er ausgewählt ist (Raute anklicken, Alt+Pfeil oder K).</p>`;
-  if(bp==='d')h+=S('Am Rand festhalten','an',['l','r','s'].includes(e.an)?e.an:'c',[['c','Mitte, mit dem Inhalt'],['l','Linker Rand'],['r','Rechter Rand'],['s','Mitwachsen']])+`<p class="tip">Wirkt auf Bildschirmen breiter als ${W.d} px: links und rechts bleibt der Abstand zum Rand, mitwachsen wird breiter.</p>`;
+  if(bp==='d'&&!rahmenVon(e,'d'))h+=S('Am Rand festhalten','an',['l','r','s'].includes(e.an)?e.an:'c',[['c','Mitte, mit dem Inhalt'],['l','Linker Rand'],['r','Rechter Rand'],['s','Mitwachsen']])+`<p class="tip">Wirkt auf Bildschirmen breiter als ${W.d} px: links und rechts bleibt der Abstand zum Rand, mitwachsen wird breiter.</p>`;
+  {const f=rahmenVon(e,bp,1);if(f){const an=e.rf!=='',p=f[bp],av=ankerV(e,g,hOf(e,bp),p,hOf(f,bp)),AV={o:'Oben',m:'Mitte',u:'Unten',s:'Mitwachsen'};
+    h+=`<label class="chk"><input type="checkbox" data-k="rf" ${an?'checked':''}>${f.type==='img'?'Im Bild':f.type==='vid'?'Im Video':'In der Fläche'} halten</label>`;
+    if(an)h+=`${S('Senkrecht','av',e.av||'a',[['a',`Automatisch: ${AV[av]}`],['o','Oben'],['m','Mitte'],['u','Unten'],['s','Mitwachsen']])}${S('Waagerecht','ah',e.ah||'m',[['m','Mitte'],['l','Links'],['r','Rechts'],['s','Mitwachsen']])}<p class="tip">Bleibt bei jeder Fenstergröße in der Fläche: Oben, Mitte und Unten halten den Abstand zu dieser Stelle, Mitwachsen hält Lage und Größe im Verhältnis. Die Fläche verschieben nimmt es mit (mit Strg oder Cmd nur die Fläche).</p>`;
+    else h+=`<p class="tip">Liegt auf einer Fläche, richtet sich aber nach der Szene. Häkchen setzen, damit es bei kleinen Bildschirmen in der Fläche bleibt.</p>`}}
   h+=`<div class="r2">${F('X','g.x',Math.round(g.x))}${F('Y','g.y',Math.round(g.y))}${F('Breite','g.w',masz(g,'w'),'text','inputmode="decimal" title="px, vw oder %, z. B. 100vw"')}${isText(e)?`<label class="f"><span>Höhe (automatisch)</span><input value="${hOf(e,bp)}" disabled title="Ergibt sich aus Text und Breite"></label>`:F('Höhe','g.h',masz(g,'h'),'text','inputmode="decimal" title="px, vh oder %, z. B. 100vh"')}</div><p class="tip">Größen auch in vw, vh oder %, zum Beispiel 100vw und 100vh. Breite und Höhe ändern sich um die Mitte.${g.hu==='vh'||g.wu==='vh'?` Im Editor ist 100vh = ${VH[bp]} px${bp==='d'&&!PIN()?' (einstellbar unten in der Timeline bei „100vh =“)':''}. Höhe in vh schiebt alles darunter mit.`:''}</p></div><div class="sec"><h3>Stil</h3>`;
   if(fnt)h+=`<div class="r2">${F('Schriftgröße','g.fs',g.fs,'number','min="6"')}${S('Stärke','st.fw',st.fw,[[400,'Normal'],[500,'Medium'],[600,'Halbfett'],[700,'Fett'],[800,'Extrafett']])}</div>${S('Schrift','st.ff',st.ff,Object.entries(FONTS).map(([k,v])=>[k,v[0]]))}`;
   if(isText(e))h+=`<div class="seg" role="group" aria-label="Ausrichtung">${[['left','Links'],['center','Mitte'],['right','Rechts']].map(([v,t])=>`<button data-al="${v}" aria-pressed="${st.al===v}">${t}</button>`).join('')}</div>`;
@@ -1840,11 +1874,11 @@ function setKey(k,t){
   if(a==='doc'){if(b==='h')return hoeheSetzen(Math.max(400,v));if(b==='sn'||b==='on'){if(v)doc[b]=true;else delete doc[b];return}doc[b]=b==='pin'?!!v:v;if(b==='pin')guess();return}
   if(!e)return;
   /* ZUS-59: Keyframes sind Versatz zur Grundposition und wandern mit. Breite und Höhe ändern sich um die Mitte (ZUS-60) */
-  if(a==='g'){autoAus(e);const g=e[bp];
+  if(a==='g'){autoAus(e);const g=e[bp],rs=b==='x'||b==='y'?rahmenStart(bp):null;
     if(b==='w'||b==='h'){const m=/^\s*(\d+(?:[.,]\d+)?)\s*(px|vw|vh|%)?\s*$/i.exec(String(t.value));if(!m)return;const n=parseFloat(m[1].replace(',','.')),u=(m[2]||'px').toLowerCase(),alt=b==='h'?hOf(e,bp):g.w;const warVh=g.hu==='vh',y0=g.y;
       if(u==='px'){g[b]=Math.max(8,n);delete g[b+'u'];delete g[b+'v']}else{g[b+'u']=u;g[b+'v']=n;einh(e,bp)}
       const neu=b==='h'?hOf(e,bp):g.w;if(b==='w')g.x=u!=='px'&&u!=='vh'&&n>=100?0:Math.round(g.x-(neu-alt)/2);else if(!PIN()&&!isText(e)&&(u==='vh'||warVh))g.y=y0;else g.y=Math.round(g.y-(neu-alt)/2);if(bp==='d')mcache.clear()}
-    else g[b]=b==='fs'?Math.max(6,v):v;if(b==='fs'&&bp==='d')mcache.clear();return}
+    else g[b]=b==='fs'?Math.max(6,v):v;if(b==='fs'&&bp==='d')mcache.clear();rahmenFolgen(rs,new Set([e.id]));return}
   if(a==='st'){if(b==='fx'||b==='fy'){e.st.fx=e.st.fx??50;e.st.fy=e.st.fy??50;e.st[b]=clamp(Math.round(v),0,100);return}if(b==='iz'){if(v>100)e.st.iz=clamp(v,100,1000);else delete e.st.iz;return}if(b==='ovo'){e.st.ovo=clamp(v,0,100);return}
     if(b==='op'){e.st.op=clamp(v/100,0,1);if(e.st.op>=1)delete e.st.op;return}e.st[b]=b==='rot'?wrapDeg(+v):b==='fw'||b==='rad'?+v:v;return}
   if(a==='vmode'){e.vmode=v;if(v!=='scroll')e.kf.forEach(k=>delete k.v);return}
@@ -1857,6 +1891,9 @@ function setKey(k,t){
   if(a==='ko'){if(v&&koZielOk(e,byId(String(v))))e.ko=String(v);else delete e.ko;return}
   if(a==='lvl'){e.lvl=+v;return}
   if(a==='an'){if(v==='c')delete e.an;else e.an=v;return}
+  if(a==='rf'){if(v)delete e.rf;else e.rf='';return}
+  if(a==='av'){if(v==='a')delete e.av;else e.av=v;return}
+  if(a==='ah'){if(v==='m')delete e.ah;else e.ah=v;return}
   /* ZUS-65: Ebene direkt eingeben (1 = ganz hinten) */
   if(a==='z'){const i=doc.els.indexOf(e),j=clamp(Math.round(v)-1,0,doc.els.length-1);if(i!==j){doc.els.splice(i,1);doc.els.splice(j,0,e)}return}
   if((k==='k.e'||k==='gk.e')&&t.value==='k')return;
@@ -1974,6 +2011,10 @@ stage.addEventListener('pointerdown',ev=>{
   else if(id!==sel){sel=id;renderPanel()}
   const e=byId(id);drag={mode:hd?hd.dataset.h:'move',sx:ev.clientX,sy:ev.clientY,g0:{...e[bp]},h0:hOf(e,bp),e,moved:false};
   if(drag.mode==='move')drag.group=selIds().map(x=>{const o=byId(x);return{e:o,g0:{...o[bp]}}});
+  /* Rahmen: Verschieben nimmt alles mit, was auf der Fläche liegt; Größe ändern zieht es nach den Ankern nach. Strg/Cmd = nur die Fläche */
+  if(!ev.ctrlKey&&!ev.metaKey){if(drag.mode==='move'){const ids=new Set(drag.group.map(x=>x.e.id));
+      doc.els.forEach(o=>{if(ids.has(o.id))return;let f=rahmenVon(o,bp);while(f&&!ids.has(f.id))f=rahmenVon(f,bp);if(f){ids.add(o.id);drag.group.push({e:o,g0:{...o[bp]}})}})}
+    else if(drag.mode!=='rot')drag.rs=rahmenStart(bp)}
   /* ZUS-59: Keyframes entstehen nur mit K. Ist ein Keyframe am Abspielkopf ausgewählt, ändern Ziehen, Griffe und Drehen ihn;
      sonst ändert sich die Grundposition, und alle Keyframes wandern mit (sie sind Versatz zur Grundposition) */
   if(!isMulti()&&$('#showAnim').checked&&kfAmKopf(e))drag.anim=true;
@@ -2096,7 +2137,8 @@ stage.addEventListener('pointermove',ev=>{
     if(rot){const h0=txt?drag.h0:g0.h,cx=x+w/2-(g0.x+g0.w/2),cy=y+h/2-(g0.y+h0/2);
       const wx=g0.x+g0.w/2+cx*Math.cos(rot)-cy*Math.sin(rot),wy=g0.y+h0/2+cx*Math.sin(rot)+cy*Math.cos(rot);
       x=Math.round(wx-w/2);y=Math.round(wy-h/2)}
-    g.x=x;g.y=y;if(w!==g.w){delete g.wu;delete g.wv}g.w=w;if(!txt){if(h!==g.h){delete g.hu;delete g.hv}g.h=h}}
+    g.x=x;g.y=y;if(w!==g.w){delete g.wu;delete g.wv}g.w=w;if(!txt){if(h!==g.h){delete g.hu;delete g.hv}g.h=h}
+    rahmenFolgen(drag.rs)}
   renderCanvas();
   side.querySelectorAll('[data-k^="g."]').forEach(i=>{const k=i.dataset.k.slice(2);if(document.activeElement!==i&&g[k]!=null)i.value=Math.round(g[k])});
   const a=side.querySelector('[data-k="mAuto"],[data-k="tAuto"]');if(a)a.checked=false;
@@ -2859,12 +2901,24 @@ ${S} .pl-buehne{position:sticky${I};top:0;height:100vh;height:100svh;overflow:cl
 `:'')+`${S} img:not(.pl-wp img),${S} video:not(.pl-wp video){width:100%${I};height:100%${I};object-fit:cover;display:block;margin:0${I};max-width:none${I}}
 `;
   /* ZUS-23: Anker auf breiten Bildschirmen (Desktop): Mitte = mit dem Inhalt, links/rechts = Abstand zum Rand bleibt, mitwachsen = Anteil der Breite */
-  const geo=(e,b)=>{const g=e[b],full=g.x<=0&&g.x+g.w>=W[b],an=b==='d'?e.an:'',q=n=>r5(n/W.d);
-    const L=full?'0':an==='l'?U(g.x):an==='r'?`calc(100% - var(--u)*${r3(W.d-g.x)})`:an==='s'?`calc(100%*${q(g.x)})`:`calc(var(--ox) + var(--u)*${g.x})`;
-    /* ZUS-63: vw, vh und % stehen als echte Einheit im CSS (vh zusätzlich als svh für Handys mit Adressleiste) */
-    const wd=full?'100%':g.wu==='vw'?`${r3(g.wv)}vw`:g.wu==='%'?`${r3(g.wv)}%`:an==='s'?`calc(100%*${q(g.w)})`:U(g.w);
-    const hd=g.hu==='vh'?`${r3(g.hv)}vh${I};height:${r3(g.hv)}svh`:g.hu==='vw'?`${r3(g.hv)}vw`:g.hu==='%'?`${r3(g.hv)}%`:U(g.h);
-    return `left:${L}${I};top:${PIN()?`calc(var(--oy) + var(--u)*${g.y})`:vhK(e,b)?`calc(var(--u)*${g.y} + var(--vhd)*${vhK(e,b)})`:U(g.y)}${I};width:${wd}${I};`+(isText(e)?'height:auto'+I+';':`height:${hd}${I};`)};
+  const lage=(e,b)=>{const g=e[b],full=g.x<=0&&g.x+g.w>=W[b],an=b==='d'?e.an:'',q=n=>r5(n/W.d);
+    let L=full?'0':an==='l'?U(g.x):an==='r'?`calc(100% - var(--u)*${r3(W.d-g.x)})`:an==='s'?`calc(100%*${q(g.x)})`:`calc(var(--ox) + var(--u)*${g.x})`;
+    /* ZUS-63: vw, vh und % stehen als echte Einheit im CSS */
+    let Wd=full?'100%':g.wu==='vw'?`${r3(g.wv)}vw`:g.wu==='%'?`${r3(g.wv)}%`:an==='s'?`calc(100%*${q(g.w)})`:U(g.w);
+    let H=g.hu==='vh'?`${r3(g.hv)}vh`:g.hu==='vw'?`${r3(g.hv)}vw`:g.hu==='%'?`${r3(g.hv)}%`:U(g.h);
+    let T=PIN()?`calc(var(--oy) + var(--u)*${g.y})`:vhK(e,b)?`calc(var(--u)*${g.y} + var(--vhd)*${vhK(e,b)})`:U(g.y),rf=0;
+    /* Rahmen: Lage (und bei „mitwachsen“ Größe) relativ zur Fläche darunter, damit Text bei jeder Fenstergröße in ihr bleibt */
+    const f=rahmenVon(e,b);
+    if(f){const P=lage(f,b),p=f[b];if(P.L==='0')P.L='0px';const ph=Math.max(1,hOf(f,b)),pw=Math.max(1,p.w),qh=hOf(e,b),dx=g.x-p.x,dy=g.y-p.y,ah=ankerH(e),av=ankerV(e,g,qh,p,ph),k=PIN()?0:r3(vhK(e,b)-vhK(f,b)),zk=k?` + var(--vhd)*${k}`:'';rf=1;
+      if(!full){L=ah==='l'?`calc(${P.L} + var(--u)*${r3(dx)})`:ah==='r'?`calc(${P.L} + ${P.W} - var(--u)*${r3(pw-dx)})`:ah==='s'?`calc(${P.L} + ${P.W}*${r5(dx/pw)})`:`calc(${P.L} + ${P.W}/2 - var(--u)*${r3(pw/2-dx)})`;
+        if(ah==='s'&&!g.wu)Wd=`calc(${P.W}*${r5(g.w/pw)})`}
+      T=av==='o'?`calc(${P.T} + var(--u)*${r3(dy)}${zk})`:av==='u'?`calc(${P.T} + ${P.H} - var(--u)*${r3(ph-dy)}${zk})`:av==='s'?`calc(${P.T} + ${P.H}*${r5(dy/ph)}${zk})`:`calc(${P.T} + ${P.H}/2 - var(--u)*${r3(ph/2-dy)}${zk})`;
+      if(av==='s'&&!isText(e)&&!g.hu)H=`calc(${P.H}*${r5(qh/ph)})`}
+    return{L,T,W:Wd,H,rf}};
+  const geo=(e,b)=>{const g=e[b],x=lage(e,b);
+    /* vh zusätzlich als svh für Handys mit Adressleiste */
+    const hd=g.hu==='vh'&&!/calc/.test(x.H)?`${x.H}${I};height:${r3(g.hv)}svh`:x.H;
+    return `left:${x.L}${I};top:${x.T}${I};width:${x.W}${I};`+(isText(e)?'height:auto'+I+';':`height:${hd}${I};`)};
   doc.els.forEach((e,i)=>{
     const s=`${S} .pl-e${e.id}`,st=e.st,ff=FONTS[st.ff][1];
     let base=geo(e,'d')+`z-index:${i+1};`+(st.rot?`rotate:${st.rot}deg;`:'')+(st.op!=null&&st.op<1?`opacity:${r3(st.op)};`:''),inner='';
@@ -3002,7 +3056,7 @@ function cleanDoc0(d){
           ...(num(s.op,1)<1?{op:clamp(num(s.op,1),0,1)}:{}),...(s.fx!=null||s.fy!=null?{fx:clamp(num(s.fx,50),0,100),fy:clamp(num(s.fy,50),0,100)}:{}),...(num(s.iz,100)>100?{iz:clamp(num(s.iz,100),100,1000)}:{}),
           ...(s.ov&&/^#[0-9a-f]{3,8}$/i.test(s.ov)?{ov:s.ov,ovo:clamp(num(s.ovo,40),0,100),...(grOk(s.ovg)?{ovg:grOk(s.ovg)}:{})}:{}),
           ...(TYP_GR.includes(e.type)&&grOk(s.gr)?{gr:grOk(s.gr)}:{}),...(e.type!=='wp'&&shOk(s.sh)?{sh:shOk(s.sh)}:{}),...(num(s.bl,0)>0?{bl:clamp(num(s.bl,0),0,200)}:{}),...(e.type==='box'&&num(s.bb,0)>0?{bb:clamp(num(s.bb,0),0,200)}:{})},
-        ...(['l','r','s'].includes(e.an)?{an:e.an}:{}),...(e.snap?{snap:true}:{}),...(e.ag?{ag:String(e.ag).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(e.once?{once:true}:{}),...(e.zr?{zr:1}:{}),...((e.type==='h'||e.type==='p')&&e.ko?{ko:String(e.ko).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(e.type==='wp'?{raw:String(e.raw||'').slice(0,2e6),name:String(e.name||'').replace(/[^a-z0-9/-]/g,'').slice(0,80)}:{}),...(e.grp?{grp:String(e.grp).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(Array.isArray(e.kp)&&e.kp.some(x=>KPK.includes(x))?{kp:[...new Set(e.kp.filter(x=>KPK.includes(x)))]}:{}),kf:kfOk(e.kf).sort((a,b)=>a.t-b.t),...(Array.isArray(e.kfm)?{kfm:kfOk(e.kfm).sort((a,b)=>a.t-b.t)}:{})}})};
+        ...(['l','r','s'].includes(e.an)?{an:e.an}:{}),...(e.rf===''?{rf:''}:{}),...(['o','m','u','s'].includes(e.av)?{av:e.av}:{}),...(['l','m','r','s'].includes(e.ah)?{ah:e.ah}:{}),...(e.snap?{snap:true}:{}),...(e.ag?{ag:String(e.ag).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(e.once?{once:true}:{}),...(e.zr?{zr:1}:{}),...((e.type==='h'||e.type==='p')&&e.ko?{ko:String(e.ko).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(e.type==='wp'?{raw:String(e.raw||'').slice(0,2e6),name:String(e.name||'').replace(/[^a-z0-9/-]/g,'').slice(0,80)}:{}),...(e.grp?{grp:String(e.grp).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(Array.isArray(e.kp)&&e.kp.some(x=>KPK.includes(x))?{kp:[...new Set(e.kp.filter(x=>KPK.includes(x)))]}:{}),kf:kfOk(e.kf).sort((a,b)=>a.t-b.t),...(Array.isArray(e.kfm)?{kfm:kfOk(e.kfm).sort((a,b)=>a.t-b.t)}:{})}})};
 }
 /* ZUS-07: in WordPress geänderte Block-Einstellungen zurücklesen (nur Hex-Farben; Farben aus der Theme-Palette bleiben wie in der App) */
 function stileAus(e,n){
@@ -3584,7 +3638,7 @@ document.addEventListener('click',ev=>{let t=ev.target;if(!(t instanceof HTMLInp
   if(fw&&fw.inp===t)return fwZu(false);const k=t.dataset.k,f=t.dataset.svgf;fwZu(false);
   /* das Schließen kann den Eigenschaften-Bereich neu zeichnen: dann dasselbe Feld neu suchen */
   if(!t.isConnected)t=k?document.querySelector(`input[type=color][data-k="${CSS.escape(k)}"]`):f?document.querySelector(`input[type=color][data-svgf="${CSS.escape(f)}"]`):null;if(t)fwAuf(t)},true);
-window.__sp={fwAuf,fwZu,scPopAuf,scPopZu,entwurfHtml,seitenOrdnen,speichernDialog,seiteOeffnen,kpDazu,kpWeg,kpSicht,KP,ausrichten,kfSprung,vhSetzen,grpKette,grpEls,svgFarben,svgFarbeSetzen,ebeneAblegen,grpWaehlen,get ausZiel(){return ausZiel},set ausZiel(v){ausZiel=v},VH,agAnlegen,agLoesen,agPack,SP,plInterp,plSeek,importText,zgMarkup,wpInnen,wpName,zuFrei,zuFluss,modusSetzen,get wpEd(){return wpEd},vidAuto,pack,KPRESETS,gbLaden,get GB(){return GB},get gbInst(){return gbInst},animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
+window.__sp={fwAuf,fwZu,rahmenVon,ankerV,ankerLage,hOf,scPopAuf,scPopZu,entwurfHtml,seitenOrdnen,speichernDialog,seiteOeffnen,kpDazu,kpWeg,kpSicht,KP,ausrichten,kfSprung,vhSetzen,grpKette,grpEls,svgFarben,svgFarbeSetzen,ebeneAblegen,grpWaehlen,get ausZiel(){return ausZiel},set ausZiel(v){ausZiel=v},VH,agAnlegen,agLoesen,agPack,SP,plInterp,plSeek,importText,zgMarkup,wpInnen,wpName,zuFrei,zuFluss,modusSetzen,get wpEd(){return wpEd},vidAuto,pack,KPRESETS,gbLaden,get GB(){return GB},get gbInst(){return gbInst},animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
   mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,stilMem,websiteStil,gbWurzel,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP,svgEinfuegen,get multi(){return multi},set multi(v){multi=v},gruppieren,gbHinweis};
 }
 </script>
