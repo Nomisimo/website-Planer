@@ -6,6 +6,19 @@ Ehrlicher Stand nach jeder Phase (neuester Eintrag oben). Je Eintrag:
 - **Nicht geprüft:** was Claude in der Cloud nicht testen konnte (z. B. echte Hardware, Mac-/Windows-Builds, Zahlungsanbieter).
 - **Spec-Abdeckung:** Ausgabe von `npm run spec:abdeckung`.
 
+## 08.12.2026 – Keyframe auf einen Blick, Andocken an die Website
+- **Fertig:**
+  - ZUS-106 Im Keyframe-Panel sind Werte grau, die sich gegenüber dem vorigen Keyframe nicht ändern oder gar nicht im Keyframe stecken (Element und Gruppe).
+  - ZUS-107 Andocken: Am Keyframe eine ID oder Klasse der Website eintragen; die Szene misst das Ziel live und landet genau darauf, optional mit Übergabe (Element aus, Ziel an). Getestet in Chromium auf Desktop- und Handy-Breite, für Elemente und Gruppen.
+  - `npm test` grün (311 Tests, 8 übersprungen).
+- **Offen:** Die Testszene Beta 9 nutzt noch ihr eigenes Skript; Umbau auf ZUS-107 nach Momos Okay.
+- **Nicht geprüft:** echtes WordPress-Theme mit Sticky-Header und echtes iPhone. Der Flug folgt dem Ziel per Skript im Scroll-Takt; auf iOS kann er bei schnellem Wischen minimal nachziehen.
+- **Spec-Abdeckung:** `Spec-Abdeckung: 187/189 IDs haben mindestens einen Test` (fehlend wie zuvor NFA-10, UI-10).
+## 09.12.2026 – Blöcke wie Szenen bauen (ZUS-131 bis ZUS-134)
+- **Gebaut:** Fenster „Blöcke“ (derselbe Editor, parallel zum Seiten-Fenster), Szene als WordPress-Block (wp_block), Inhalte je Einsatz (pattern-overrides), Block im Scroll-Editor als Szene einfügen.
+- **Geprüft:** `npm test` 312 grün, E2E 32 grün (13 übersprungen wie vorher), Block-Validierung mit `tools/blockpruefung`. Echtes WordPress (test.dastutlan.de, Plugin 1.6.2): Block angelegt, zweimal auf einer Seite, Überschrift im zweiten Einsatz überschrieben, beide Formate (mit/ohne Plugin) richtig gerendert.
+- **Nicht geprüft:** WordPress älter als 6.6 (dort keine Überschreibung je Einsatz, Block läuft trotzdem), Verknüpftes Einfügen eines Blocks in der App (nur Kopie; verknüpft geht in WordPress).
+
 ## 07.12.2026 – Zuverlässiger Output (Recherche, Schritte 1 bis 3)
 - **Fertig:**
   - ZUS-100 Pfad zeichnen mit echter Länge statt pathLength; die Strich-Regel kommt jetzt durch den Plugin-Filter (vorher fiel sie im Plugin-Format ganz weg).

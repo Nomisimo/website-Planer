@@ -48,12 +48,15 @@ Element = {
   id, type:'h'|'p'|'box'|'img'|'vid'|'btn'|'wp' /*wp: raw = Block-Markup, name = Blockname (ZUS-54)*/, text, lvl(1–3), href, src, alt, vmode:'scroll'|'loop'|'controls', dur,
   d:{x,y,w,h,fs},  m:{x,y,w,h,fs}|null,  mAuto:true,      // Desktop / Mobil in Design-px, mAuto → guess() überschreibt m
   st:{color,bg,ff:'theme'|'sans'|'serif'|'mono',fw,al,rad,rot},
+  ko?:Element-ID,                                         // ZUS-109 nur h/p: Text aus dieser Fläche / diesem Bild (dahinter) ausstanzen
   an?:'l'|'r'|'s',  grp?, snap?, once?,                   // Rand-Anker Desktop (ZUS-23), Gruppe (ZUS-17), fertig/einmal abspielen (ZUS-25/26)
+  rf?:'', av?:'o'|'m'|'u'|'s', ah?:'l'|'m'|'r'|'s',       // ZUS-130 Rahmen: rahmenVon(e,b) aus der Lage (rf='' aus), Anker senkrecht/waagerecht; Export calc() aus dem CSS des Rahmens
   kfm?:[Keyframe]                                          // ZUS-79 eigene Handy-Keyframes (t Anteil der Mobil-Strecke, x/y direkt); fehlt → aus kf umgerechnet
   kf:[{t:0..1,o,x,y,s,r,e:0|1|2,v?,pin?}]                 // nach t sortiert; e = Übergang zum nächsten; v = Videozeit s; pin = angeheftet bis zum nächsten (ZUS-20)
   // t ist ein Anteil der Strecke SP(bp) = Höhe − angenommene Fensterhöhe; der Editor zeigt px (ZUS-22) und rechnet t bei Höhenänderung um.
   // ZUS-80: optional fc,tc (#rrggbb), rd,ls,bl (Design-px), hl,sa (%); e.kp = per „+ Eigenschaft“ dazugeholte Schlüssel (KP-Liste im Editor), Laufzeit plFx(n,v,u)
   // x/y/s/r sind Versatz zur Grundposition; das Panel zeigt die direkte Lage (kfDirekt/kfDirektSetzen, ZUS-21).
+  // ZUS-107: zl = Andock-Ziel (ID/Klasse), zu = Übergabe, zr = Bezugs-Mitglied (nur Gruppen-Keyframes). Laufzeit zKs() ersetzt x/y/s live.
 }
 ```
 - `els`-Reihenfolge = Stapelreihenfolge. Texthöhe immer automatisch (`textH()` misst, Cache `mcache`; `hOf(e,bp)`).
@@ -85,6 +88,7 @@ Videos auf der Fläche kommen aus `vcache` (`vidNode()`), damit sie beim Ziehen 
   Mobile Regeln: `.pl-s<ID>.pl-m .pl-e<ID>`. Fast alles `!important` gegen Theme-CSS. Volle Breite → `left:0;width:100%`.
 - Drehung in CSS `rotate` (addiert sich mit dem `transform` der Laufzeit).
 - Browser-Animation (ZUS-103): ohne `scroller` und mit `ViewTimeline` laufen reine Scroll-Keyframes als `element.animate(…, {timeline: ViewTimeline(Szene), rangeStart:'contain 0%', rangeEnd:'contain 100%' | 'contain <Strecke>px'})`; `tick()` überspringt sie (`CE`). `probe()` vergleicht den Fortschritt, `window.plNurJs` schaltet ab. `--pd` ist dafür per `CSS.registerProperty` als Zahl registriert.
+- Ausstanzen (ZUS-109): `pack().ko = {Text-ID: Ziel-ID}`. `plKo(root, K, find, neu)` legt ein unsichtbares SVG mit je einer `<mask>` pro Ziel in die Szene, setzt `mask`/`-webkit-mask: url(#…)` am Ziel und `-webkit-text-fill-color:transparent` am Text. Wörter werden an einem Klon ohne Drehung gemessen (`neu` = in `size()` und nach dem Laden der Schriften), die Lage folgt in jedem `tick()` über `DOMMatrix` (Text relativ zum Ziel). Beteiligte Elemente sind von der Browser-Animation ausgenommen. Der Editor ruft dieselbe Funktion für `#canvas` (`koEditor()`).
 - Fensterhöhe (ZUS-101): `plVh()` misst 100lvh/100svh über Hilfselemente; Bühne = lvh, Zentrierung in svh, Neuberechnung nur bei echter Größenänderung. Pfad zeichnen (ZUS-100): `plPfade()` misst `getTotalLength()` (`--pl`), entfernt `pathLength`, Klassen `zgp`/`zgm` tragen die Strich-Regeln.
 - Tablet (ZUS-105): Element hat neben `d`/`m` die Geometrie `t` (820 px) und `tAuto` (false = von Hand). `guessT()` läuft am Ende von `guess()`, `doc.th` = Tablet-Höhe. Export: CSS `.pl-t .pl-e<id>`, JSON `t:{w,h,vh}`, Keyframes und Gruppen je Ansicht, `ht` mit drittem Wert. Laufzeit `size()`: Klasse `pl-t` ab 600 px, wenn `D.t` da ist.
 - Laufzeit `plRun(scene, scroller?)`: Fortschritt p = (−top/u)/(Höhe − max(VH, Fensterhöhe/u)), 0…1 (Design-px, ZUS-22; angeheftet: −top/(Höhe−Fensterhöhe)). Setzt `opacity`, `transform`, bei Video
@@ -103,7 +107,7 @@ Videos auf der Fläche kommen aus `vcache` (`vidNode()`), damit sie beim Ziehen 
 - Attribute werden wie `serializeAttributes()` kodiert (`--`, `<`, `>`, `&`, `\"` als `\u…`), sonst zerbricht der Block-Kommentar.
 - App: `wp.hasPlugin()` fragt `/wp/v2/block-types/scrollplaner/szene`; ist es da, sendet sie das Plugin-Format. `replaceScene()` findet beide Formate. Import liest die Daten aus dem Block-Kommentar.
 - **Sicherheit (ZUS-04):** `css` kann jeder Autor setzen. `scrollplaner_css($css, $id)` (PHP, Website) und `sauberCss()` in `editor.js` (Vorschau im Block-Editor) filtern gleich:
-  nur Regeln, deren Selektoren alle mit `.pl-s<ID>` beginnen, keine @-Regeln/Kommentare/Escapes/`<>`, in Werten nur `calc var min max clamp rgb(a) hsl(a)`. Neue CSS-Funktion im Export → beide Allowlists erweitern, sonst fällt die Regel weg.
+  nur Regeln, deren Selektoren alle mit `.pl-s<ID>` beginnen, keine @-Regeln/Kommentare/Escapes/`<>`, in Werten nur `calc var min max clamp rgb(a) hsl(a) linear-gradient radial-gradient blur drop-shadow` (ZUS-110). Neue CSS-Funktion im Export → beide Allowlists erweitern, sonst fällt die Regel weg.
 - Plugin 1.0.0: Einstellungen → Website Planer (nur Anzeige, `manage_options`), `uninstall.php` (nichts gespeichert), ZIP per `npm run plugin:zip` → `dist/scrollplaner-wordpress-plugin.zip` (Build-Workflow lädt es als Artefakt hoch).
 - **Falle wptexturize:** WordPress hält im `wp:html`-Block alles von `<` bis zum nächsten `>` für ein Tag und macht dort aus `&` ein `&#038;`. Laufzeit deshalb ohne `<` (Vergleiche mit `>`), `&` in `pl-data` als `\u0026` (Test FA-41 in `editor-export.test.js`).
 
@@ -180,6 +184,13 @@ wp.{config, connect, disconnect, pages, pull, push, upload}`. Menü → IPC `men
 - `html()`: unveränderte Blöcke (Name, Gültigkeit, Attribute, innere Blöcke gleich) im Originaltext, auch verschachtelt; eigener Kommentar bleibt bei gleichen Attributen. `NEUERES_WP`: zusätzliche Deprecations für Markup neuerer WordPress-Versionen (Bild: `height:auto`).
 
 - App-Stil (ZUS-89): `oeffnen(el,{leiste})` setzt `hasFixedToolbar` und zeigt `BlockToolbar` per Portal in `#gbLeisteSec` (bzw. rechts im Fenster „Block bearbeiten“). `GB_OHNE_UI` blendet Einfügepunkte und Plus-Knöpfe aus (App-Dokument und iframe über `rahmen.css`). `flowAdd()` → `gbFlowAdd()`/`gbEinfuegen(name,attrs,inner)` (hinter den gewählten Block, sonst eine Ebene höher, wo `canInsertBlockType` es erlaubt), „Block“ → `gbBlockWahl()`. Dark Mode: `filter: invert(1) hue-rotate(180deg)` auf `.plg-insp`, `.plg-leiste`, Popover, Farbfelder und Bilder zurück.
+
+### 4.5f Blöcke wie Szenen (ZUS-131 bis ZUS-134, D-132)
+- Ein Block ist eine Szene mit Ziel `wp_block` (synchronisierte Vorlage). `wp.js`: `route('wp_block')='blocks'`, `typ()`; neue Blöcke mit `status: publish`. `doc.ziel='block'` (cleanDoc behält es) markiert einen noch nicht gesendeten Block, `istBlock()`.
+- `buildBlocks(plugin, vorlage)`: mit `vorlage` bekommen heading/paragraph/image/button `metadata:{bindings:{__default:{source:'core/pattern-overrides'}},name:'<Art> <Element-ID>'}` (`vlMeta`). Nur der Kommentar ändert sich.
+- `wpPush`: `wpKind==='wp_block'` und neu → nur die aktuelle Szene; ist sie mit einer Seite verknüpft, bekommt der Block eine Kopie mit neuer Szenen-ID und die Verknüpfung bleibt. `blockEinfuegen(id)` holt einen Block als Kopie (neue ID) hinter die aktuelle Szene.
+- Fenster: `main.js editorFenster_({bereich})`, `openBlockFenster()`; Renderer `BEREICH` aus `?bereich=bloecke`, `KEY='scrollplaner-v1-bloecke'`, `blank()` setzt `ziel`. Dirty/Titel/Schließen je Fenster (`fensterVon(e)`), Menübefehle an das fokussierte Fenster, Anmelde-Rückmeldung an das Fenster, das sie gestartet hat (`authWin`).
+- `wp:alleSeiten` liefert je Website `bloecke` (wp_block mit Szene) für den Startbildschirm des Fensters Blöcke (`stBloecke`).
 
 ### 4.6 Direkt verbinden (`verbinden.js`, ZUS-02/03)
 - „Im Browser verbinden“: `finden(url)` liest aus dem REST-Index `authentication['application-passwords'].endpoints.authorization` (nur gleiche Website, https bzw. localhost),

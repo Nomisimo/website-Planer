@@ -4,7 +4,7 @@ Desktop-App, um Webseiten-Abschnitte frei zu gestalten (Text, Bilder, Videos, Fa
 und mit einer Keyframe-Timeline beim Scrollen zu animieren. Das Ergebnis sind **native Gutenberg-Blöcke**:
 Inhalte pflegst du im WordPress-Editor, Layout und Animation kommen aus der App. Teil der Planer-App-Familie.
 
-**Stand: Beta 11** (App 0.0.1-beta-11, WordPress-Plugin 1.6.6). Was sich geändert hat: [CHANGELOG.md](CHANGELOG.md).
+**Stand: Beta 12** (App 0.0.1-beta-12, WordPress-Plugin 1.7.0). Was sich geändert hat: [CHANGELOG.md](CHANGELOG.md).
 
 <p align="center"><img src="docs/bilder/deutschlandkarte.gif" alt="Die Deutschlandkarte aus dem Beispiel: Beim Scrollen fliegen die Bundesländer ein, danach erscheinen nacheinander fünf Standorte mit Text." width="800"></p>
 
@@ -273,9 +273,23 @@ und Voraussetzungen: [LIESMICH.md](LIESMICH.md#wordpress-verbinden).
 Mit dem **Plugin** reicht ein Redakteurs-Konto. Die Szene ist dann ein eigener Block „Website-Planer-Szene“ mit Live-Vorschau
 und Schritt-Regler im Block-Editor. Das Plugin lädt nichts von fremden Servern.
 
-### Blöcke bauen
+### Blöcke bauen (wie Szenen)
 
-Menü **WordPress → Blöcke bauen …** (Umschalt+Cmd/Strg+B) öffnet ein eigenes Fenster für wiederverwendbare Gutenberg-Blöcke.
+Menü **WordPress → Blöcke bauen …** (Umschalt+Cmd/Strg+B) öffnet das Fenster **Blöcke**. Es ist derselbe Editor wie für
+Szenen, mit allen Funktionen (frei platzieren, Keyframes, Anheften, Video per Scroll, Gruppen, Tablet und Handy, Effekte),
+und läuft parallel zum Seiten-Fenster.
+
+1. **Neuer Block** (Startbildschirm des Fensters) und bauen wie eine Szene. Oben steht „Block: Name“.
+2. **Speichern** (Cmd/Strg+S) → **Auf Website speichern**: Der Block landet in WordPress und steht im Block-Editor unter
+   **Vorlagen**. Ändern und erneut senden ändert ihn auf allen Seiten.
+3. Überschriften, Texte, Bilder und Buttons lassen sich in WordPress **je Einsatz** anders füllen (Vorlagen-Überschreibung,
+   ab WordPress 6.6). Layout und Animation bleiben gleich.
+4. **Im Scroll-Editor wiederverwenden:** WordPress → **Blöcke** → **Als Szene einfügen** holt eine Kopie als neue Szene
+   hinter die aktuelle. **Bearbeiten** öffnet den Block selbst.
+
+### Feld-Vorlagen bauen
+
+Menü **WordPress → Feld-Vorlagen bauen …** öffnet das ältere Fenster für Blöcke mit Eingabefeldern (Bauplan).
 
 <img src="docs/bilder/bloecke-bauen.png" alt="Fenster Blöcke bauen mit der Vorlage Zeitstrahl: links der Aufbau, in der Mitte die Vorschau mit Timeline, rechts die Gestaltung." width="100%">
 

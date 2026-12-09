@@ -109,8 +109,8 @@ test('ZUS-80 Datei-Werte werden geprüft: falsche Farben fallen weg, Zahlen begr
 test('ZUS-80 Plugin: Laufzeit und Block-Editor-Vorschau enthalten plFx, Vorschau setzt die Farbe', async () => {
   const lz = fs.readFileSync(path.join(__dirname, '..', 'wordpress-plugin', 'scrollplaner', 'laufzeit.js'), 'utf8');
   const ed = fs.readFileSync(path.join(__dirname, '..', 'wordpress-plugin', 'scrollplaner', 'editor.js'), 'utf8');
-  assert.match(lz, /function plFx\(n,v,u\)/);
-  assert.match(ed, /function plFx\(n,v,u\)/);
+  assert.match(lz, /function plFx\(n,v,u(,fb)?\)/);
+  assert.match(ed, /function plFx\(n,v,u(,fb)?\)/);
   assert.ok(!/plFx[\s\S]*?\n\t}\n/.exec(ed)[0].includes('<'), 'ohne < (wptexturize)');
   const r = await S(() => { const n = document.createElement('div'); n.innerHTML = '<a class="wp-block-button__link">x</a>'; window.plFx(n, { fc: 'rgb(1,2,3)', tc: '#000000', rd: 5, bl: 2 }, 2); const a = n.firstChild, o = [a.style.backgroundColor, a.style.color, n.style.borderRadius, a.style.borderRadius, n.style.filter]; window.plFx(n, null, 2); return [o, a.style.backgroundColor, n.style.filter]; });
   assert.deepStrictEqual(r, [['rgb(1, 2, 3)', 'rgb(0, 0, 0)', '10px', '10px', 'blur(4px)'], '', '']);

@@ -1,5 +1,22 @@
 # Änderungen
 
+## [0.0.1-beta-12]
+- Plugin 1.7.0: Andocken, Text ausstanzen, Verläufe und Effekte, Text bleibt in der Fläche. Nach dem Update die Seiten neu senden.
+- Andocken: Am Keyframe trägst du eine ID oder Klasse deiner Website ein (zum Beispiel das Logo). Auf der Website landet das Element an diesem Keyframe genau auf dem Ziel, auf jeder Bildschirmgröße, auf Wunsch mit Übergabe an das Ziel.
+- Keyframe auf einen Blick: Werte, die sich in einem Keyframe nicht ändern, sind ausgegraut und bleiben bearbeitbar.
+- Der Farbwähler öffnet immer mit dem Hex-Feld, dazu Farbfeld, Farbton und zuletzt benutzte Farben. Die Farbtafel des Systems gibt es weiter über „Systemfarben …“.
+- Rechte Leiste: Sie springt beim Wechsel zwischen Elementen nicht mehr nach oben. Bereiche verschiebst du am Griff und klappst sie ein, die App merkt sich das.
+- Eine Höhe in vh (zum Beispiel 100vh) verschiebt im Editor nichts mehr: Die Fläche wächst nach unten und kann als Hintergrund hinter den anderen Elementen liegen. Auf der Website gleicht der Abstand weiterhin die echte Fensterhöhe aus.
+- Fläche scrollt nicht mehr endlos ins Leere: Hilfslinien aus dem Lineal reichen jetzt nur bis zum Rand der Ansicht. Vorher ragten sie weit hinaus, und unter der Szene kam nur noch leere Fläche.
+- Text ausstanzen: Wähle bei einer Überschrift oder einem Text „Text ausstanzen aus“ und eine Fläche oder ein Bild dahinter. Die Buchstaben schneiden ein Loch hinein, durch das man sieht, was dahinter liegt, zum Beispiel ein Bild. Bewegt, dreht oder skaliert sich der Text beim Scrollen, wandert das Loch mit. Auf der Website mit dem Plugin nach dem nächsten Plugin-Update.
+- Verläufe: Flächen, Text-Hintergründe, Buttons und das Farb-Overlay von Bildern können jetzt einen linearen oder radialen Verlauf haben, auch mit durchsichtigen Stellen. In der Vorschau ziehst du die Farbpunkte entlang der Linie, drehst den Winkel oder verschiebst die Mitte.
+- Schatten, Weichzeichner und Milchglas (Dahinter weichzeichnen) für Elemente. Schatten-Stärke und Verlaufswinkel lassen sich im Keyframe animieren.
+- Text bleibt in der Fläche: Liegt Text (oder ein anderes Element) auf einer Fläche, einem Bild oder Video, richtet er sich nach dieser Fläche. Ist die Fläche 100vh hoch und das Fenster kleiner, bleibt der Text drin. Rechts unter Position wählst du den Anker: Oben, Mitte, Unten oder Mitwachsen, waagerecht Mitte, Links, Rechts oder Mitwachsen. Die Fläche verschieben nimmt ihre Elemente mit (Strg oder Cmd: nur die Fläche). Plugin-Laufzeit aktualisiert, Seiten nach dem Update neu senden.
+- Blöcke baust du jetzt genau wie Szenen: im neuen Fenster „Blöcke“ (Menü WordPress → Blöcke bauen …, Umschalt+Cmd/Strg+B) mit allen Funktionen des Scroll-Editors. Speichern legt den Block in WordPress an, dort steht er im Block-Editor unter Vorlagen.
+- Texte, Bilder und Buttons eines Blocks kannst du in WordPress je Seite anders füllen, Layout und Animation bleiben gleich.
+- Blöcke im Scroll-Editor wiederverwenden: WordPress → Blöcke → „Als Szene einfügen“.
+- Seiten- und Blöcke-Fenster laufen parallel. Das bisherige Fenster mit Feld-Vorlagen heißt jetzt „Feld-Vorlagen bauen …“.
+
 ## [0.0.1-beta-11]
 - Startbildschirm zeigt jetzt alle Seiten deiner verbundenen Websites mit Vorschaubild, Status und wann sie zuletzt bearbeitet wurden. Sortieren nach „Zuletzt bearbeitet“ oder „Aufbau“, Klick öffnet die Seite. Im Menü WordPress ganz oben.
 - Cmd+S fragt jetzt, wohin: auf die Website, veröffentlichen, lokal als Projekt, Speichern unter oder als Export. Zahl drücken oder Enter. Direkt lokal speichern geht mit Cmd+Alt+S.
