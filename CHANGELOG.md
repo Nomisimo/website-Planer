@@ -8,6 +8,10 @@
 - Schatten, Weichzeichner und Milchglas (Dahinter weichzeichnen) für Elemente. Schatten-Stärke und Verlaufswinkel lassen sich im Keyframe animieren.
 - Plugin 1.6.7: lässt Verläufe, Schatten und Weichzeichner im Stil der Szene durch.
 - Text bleibt in der Fläche: Liegt Text (oder ein anderes Element) auf einer Fläche, einem Bild oder Video, richtet er sich nach dieser Fläche. Ist die Fläche 100vh hoch und das Fenster kleiner, bleibt der Text drin. Rechts unter Position wählst du den Anker: Oben, Mitte, Unten oder Mitwachsen, waagerecht Mitte, Links, Rechts oder Mitwachsen. Die Fläche verschieben nimmt ihre Elemente mit (Strg oder Cmd: nur die Fläche). Plugin-Laufzeit aktualisiert, Seiten nach dem Update neu senden.
+- Blöcke baust du jetzt genau wie Szenen: im neuen Fenster „Blöcke“ (Menü WordPress → Blöcke bauen …, Umschalt+Cmd/Strg+B) mit allen Funktionen des Scroll-Editors. Speichern legt den Block in WordPress an, dort steht er im Block-Editor unter Vorlagen.
+- Texte, Bilder und Buttons eines Blocks kannst du in WordPress je Seite anders füllen, Layout und Animation bleiben gleich.
+- Blöcke im Scroll-Editor wiederverwenden: WordPress → Blöcke → „Als Szene einfügen“.
+- Seiten- und Blöcke-Fenster laufen parallel. Das bisherige Fenster mit Feld-Vorlagen heißt jetzt „Feld-Vorlagen bauen …“.
 
 ## [0.0.1-beta-11]
 - Startbildschirm zeigt jetzt alle Seiten deiner verbundenen Websites mit Vorschaubild, Status und wann sie zuletzt bearbeitet wurden. Sortieren nach „Zuletzt bearbeitet“ oder „Aufbau“, Klick öffnet die Seite. Im Menü WordPress ganz oben.

@@ -134,3 +134,4 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-107 Andocken an ID/Klasse der Website, live gemessen, mit Übergabe · 08.12.2026, test/andocken.test.js
 - [x] ZUS-109 Text aus Fläche oder Bild ausstanzen (SVG-Maske, Editor und Website) · 08.12.2026, test/editor-ausstanzen.test.js, test/safari/safari.test.js
 - [x] ZUS-110 Verläufe (linear/radial, transparent) für Flächen, Text, Buttons und Bild-Overlay mit Vorschau, Schatten, Weichzeichner, animierbar · 08.12.2026, test/editor-verlauf-effekte.test.js
+- [x] ZUS-131 bis ZUS-134 Blöcke wie Szenen bauen, als WordPress-Block, im Scroll-Editor einfügen, Inhalte je Einsatz, eigenes Fenster · 08.12.2026, test/bloecke-wie-szene.test.js, test/e2e/bloecke-fenster.test.js, echtes WordPress (test.dastutlan.de)

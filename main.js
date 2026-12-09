@@ -8,31 +8,45 @@ const verbinden = require('./verbinden');
 const update = require('./update');
 const { vorschau } = require('./vorschau');
 
-let win = null, dirty = false, forceClose = false, pendingOpen = null;
+let win = null, blockWin = null, authWin = null, pendingOpen = null; // ZUS-134: Hauptfenster (Seiten) und Fenster „Blöcke“, gleicher Editor
 const memPass = new Map(); // Passwörter ohne Schlüsselbund nur im Speicher, je Website
 let offen = null; // laufende Verbindungsanfrage im Browser (ZUS-02): {site, state, bis} // ohne Schlüsselbund: Passwort nur im Speicher bis zum Beenden (WP-08)
 const isMac = process.platform === 'darwin';
 const cfgFile = () => path.join(app.getPath('userData'), 'wordpress.json');
-const send = (cmd) => win && win.webContents.send('menu', cmd);
+// Menübefehle gehen an das Fenster im Vordergrund (Seiten oder Blöcke)
+const editorFenster = () => [win, blockWin].filter((w) => w && !w.isDestroyed());
+const send = (cmd) => { const f = BrowserWindow.getFocusedWindow(), w = editorFenster().includes(f) ? f : win; if (w) w.webContents.send('menu', cmd); };
 
 /* ---------- Fenster ---------- */
 function createWindow() {
-  win = new BrowserWindow({
-    width: 1480, height: 940, minWidth: 960, minHeight: 620, title: 'Website Planer', backgroundColor: nativeTheme.shouldUseDarkColors ? '#0d0e10' : '#e3e1dc', show: false,
+  win = editorFenster_({});
+  win.once('ready-to-show', () => { if (pendingOpen) { openPath(pendingOpen); pendingOpen = null; } });
+  win.on('closed', () => { win = null; });
+}
+// ZUS-134: Blöcke in einem eigenen Fenster, parallel zu den Seiten. Derselbe Editor (index.html?bereich=bloecke) mit eigenem Zwischenspeicher
+function openBlockFenster() {
+  if (blockWin && !blockWin.isDestroyed()) { if (blockWin.isMinimized()) blockWin.restore(); blockWin.focus(); return; }
+  blockWin = editorFenster_({ bereich: 'bloecke' });
+  blockWin.on('closed', () => { blockWin = null; });
+}
+function editorFenster_(query) {
+  const w = new BrowserWindow({
+    width: 1480, height: 940, minWidth: 960, minHeight: 620, title: query.bereich ? 'Blöcke – Website Planer' : 'Website Planer', backgroundColor: nativeTheme.shouldUseDarkColors ? '#0d0e10' : '#e3e1dc', show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true },
   });
-  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
-  win.once('ready-to-show', () => { win.show(); if (pendingOpen) { openPath(pendingOpen); pendingOpen = null; } });
-  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
-  win.webContents.on('will-navigate', (e, url) => { e.preventDefault(); if (/^https?:/i.test(url)) shell.openExternal(url); });
-  win.on('close', (e) => {
-    if (!dirty || forceClose) return;
-    const r = dialog.showMessageBoxSync(win, { type: 'question', buttons: ['Speichern', 'Nicht speichern', 'Abbrechen'], defaultId: 0, cancelId: 2,
-      message: 'Änderungen an der Szene speichern?', detail: 'Ohne Speichern gehen die Änderungen seit dem letzten Sichern verloren.' });
+  w.__dirty = false; w.__force = false;
+  w.loadFile(path.join(__dirname, 'renderer', 'index.html'), { query });
+  w.once('ready-to-show', () => w.show());
+  w.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  w.webContents.on('will-navigate', (e, url) => { e.preventDefault(); if (/^https?:/i.test(url)) shell.openExternal(url); });
+  w.on('close', (e) => {
+    if (!w.__dirty || w.__force) return;
+    const r = dialog.showMessageBoxSync(w, { type: 'question', buttons: ['Speichern', 'Nicht speichern', 'Abbrechen'], defaultId: 0, cancelId: 2,
+      message: query.bereich ? 'Änderungen am Block speichern?' : 'Änderungen an der Szene speichern?', detail: 'Ohne Speichern gehen die Änderungen seit dem letzten Sichern verloren.' });
     if (r === 2) return e.preventDefault();
-    if (r === 0) { e.preventDefault(); send('saveThenClose'); }
+    if (r === 0) { e.preventDefault(); w.webContents.send('menu', 'saveThenClose'); }
   });
-  win.on('closed', () => { win = null; });
+  return w;
 }
 
 /* Fenster „Blöcke bauen“ (FA-88): eigene Gutenberg-Blöcke aus Bauplänen */
@@ -71,7 +85,7 @@ function buildMenu() {
       item('Rückgängig', 'undo', 'CmdOrCtrl+Z'), item('Wiederholen', 'redo', isMac ? 'Cmd+Shift+Z' : 'Ctrl+Y'), { type: 'separator' },
       { role: 'cut', label: 'Ausschneiden' }, { role: 'copy', label: 'Kopieren' }, { role: 'paste', label: 'Einfügen' }, { role: 'selectAll', label: 'Alles auswählen' },
     ] },
-    { label: 'WordPress', submenu: [item('Startbildschirm: alle Seiten', 'start', 'CmdOrCtrl+Shift+H'), item('Verbindung und Senden …', 'wp', 'CmdOrCtrl+Shift+W'), item('Code-Export anzeigen …', 'export'), { type: 'separator' }, { label: 'Blöcke bauen …', accelerator: 'CmdOrCtrl+Shift+B', click: () => openBloecke() }] },
+    { label: 'WordPress', submenu: [item('Startbildschirm: alle Seiten', 'start', 'CmdOrCtrl+Shift+H'), item('Verbindung und Senden …', 'wp', 'CmdOrCtrl+Shift+W'), item('Code-Export anzeigen …', 'export'), { type: 'separator' }, { label: 'Blöcke bauen …', accelerator: 'CmdOrCtrl+Shift+B', click: () => openBlockFenster() }, { label: 'Feld-Vorlagen bauen …', click: () => openBloecke() }] },
     { label: 'Ansicht', submenu: [
       item('Startbildschirm', 'start'), item('Vorschau', 'preview', 'CmdOrCtrl+P'), item('Lineal ein/aus', 'lineal', 'CmdOrCtrl+Shift+R'), { type: 'separator' },
       { label: 'Erscheinungsbild', submenu: [['themeSystem', 'Wie System', 'system'], ['themeLight', 'Hell', 'light'], ['themeDark', 'Dunkel', 'dark']].map(([c, l, t]) => ({ label: l, type: 'radio', checked: nativeTheme.themeSource === t, click: () => send(c) })) },
@@ -116,8 +130,8 @@ ipcMain.handle('app:info', () => {
 });
 ipcMain.handle('app:update', () => (process.env.PLANER_KEIN_UPDATE === '1' ? null : update.pruefen(app.getVersion(), fetch, process.env.PLANER_UPDATE_URL || update.RELEASES)));
 
-ipcMain.handle('project:open', async () => {
-  const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [...filters, { name: 'Gutenberg-Code', extensions: ['html', 'htm', 'txt'] }] });
+ipcMain.handle('project:open', async (_e) => {
+  const r = await dialog.showOpenDialog(fensterVon(_e), { properties: ['openFile'], filters: [...filters, { name: 'Gutenberg-Code', extensions: ['html', 'htm', 'txt'] }] });
   if (r.canceled || !r.filePaths[0]) return null;
   const p = r.filePaths[0];
   const istProjekt = /\.(scrollplaner|json)$/i.test(p), text = fs.readFileSync(p, 'utf8');
@@ -145,7 +159,7 @@ ipcMain.handle('project:openPath', async (_e, p) => {
 });
 ipcMain.handle('project:save', async (_e, text, p, name) => {
   if (!p) {
-    const r = await dialog.showSaveDialog(win, { defaultPath: `${name || 'Szene'}.scrollplaner`, filters });
+    const r = await dialog.showSaveDialog(fensterVon(_e), { defaultPath: `${name || 'Szene'}.scrollplaner`, filters });
     if (r.canceled || !r.filePath) return null;
     p = r.filePath;
   }
@@ -173,13 +187,13 @@ ipcMain.handle('bausteine:speichern', async (e, name, text) => {
   return r.filePath;
 });
 ipcMain.handle('file:saveText', async (_e, name, text) => {
-  const r = await dialog.showSaveDialog(win, { defaultPath: name, filters: [{ name: 'HTML', extensions: ['html'] }, { name: 'Text', extensions: ['txt'] }] });
+  const r = await dialog.showSaveDialog(fensterVon(_e), { defaultPath: name, filters: [{ name: 'HTML', extensions: ['html'] }, { name: 'Text', extensions: ['txt'] }] });
   if (r.canceled || !r.filePath) return null;
   fs.writeFileSync(r.filePath, text, 'utf8');
   return r.filePath;
 });
 ipcMain.handle('site:export', async (_e, html, name) => {
-  const r = await dialog.showOpenDialog(win, { title: 'Zielordner wählen', properties: ['openDirectory', 'createDirectory'] });
+  const r = await dialog.showOpenDialog(fensterVon(_e), { title: 'Zielordner wählen', properties: ['openDirectory', 'createDirectory'] });
   if (r.canceled || !r.filePaths[0]) return null;
   const dir = path.join(r.filePaths[0], wp.slug(name) || 'szene');
   fs.mkdirSync(path.join(dir, 'media'), { recursive: true });
@@ -201,12 +215,13 @@ ipcMain.handle('site:export', async (_e, html, name) => {
   return dir;
 });
 ipcMain.handle('dlg:ask', async (_e, message) => {
-  const r = await dialog.showMessageBox(win, { type: 'question', buttons: ['Ja', 'Abbrechen'], defaultId: 0, cancelId: 1, message });
+  const r = await dialog.showMessageBox(fensterVon(_e), { type: 'question', buttons: ['Ja', 'Abbrechen'], defaultId: 0, cancelId: 1, message });
   return r.response === 0;
 });
-ipcMain.on('state:dirty', (_e, b) => { dirty = !!b; if (win) win.setDocumentEdited(dirty); });
-ipcMain.on('state:title', (_e, t) => { if (win) win.setTitle(String(t)); });
-ipcMain.on('app:closeNow', () => { forceClose = true; if (win) win.close(); });
+ipcMain.on('state:dirty', (e, b) => { const w = fensterVon(e); if (w) { w.__dirty = !!b; w.setDocumentEdited(!!b); } });
+ipcMain.on('state:title', (e, t) => { const w = fensterVon(e); if (w) w.setTitle(String(t)); });
+ipcMain.on('app:closeNow', (e) => { const w = fensterVon(e); if (w) { w.__force = true; w.close(); } });
+ipcMain.on('app:blockFenster', () => openBlockFenster());
 // Erscheinungsbild (ZUS-06): Fenster, Menüs und Dialoge folgen der Wahl im Editor
 ipcMain.on('theme:set', (_e, t) => { if (['system', 'light', 'dark'].includes(t) && nativeTheme.themeSource !== t) { nativeTheme.themeSource = t; buildMenu(); } });
 ipcMain.on('shell:open', (_e, url) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url); });
@@ -232,6 +247,7 @@ async function speichern({ url, user, pass }) {
 }
 // Direkt verbinden (ZUS-02): Freigabe-Seite der Website im Browser öffnen
 ipcMain.handle('wp:authStart', async (_e, url) => {
+  authWin = fensterVon(_e);
   const { site, auth } = await verbinden.finden(url);
   const a = verbinden.anfrage(site, auth, Date.now(), require('os').hostname());
   offen = a.offen;
@@ -241,28 +257,34 @@ ipcMain.handle('wp:authStart', async (_e, url) => {
 ipcMain.handle('wp:authCancel', () => { offen = null; return true; });
 // Rückmeldung scrollplaner://… aus dem Browser (ZUS-03). Zugangsdaten nie protokollieren.
 async function rueckmeldung(link) {
-  if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+  const w = authWin && !authWin.isDestroyed() ? authWin : win;
+  if (w) { if (w.isMinimized()) w.restore(); w.show(); w.focus(); }
   let r;
   try { r = verbinden.rueckmeldung(link, offen); } catch (e) {
     // fremde oder alte Rückmeldungen ändern die laufende Anfrage nicht; Ablehnen/Ablauf beendet sie
     if (offen && /abgelehnt|abgelaufen/.test(e.message)) offen = null;
-    if (win) win.webContents.send('wp-auth', { error: e.message });
+    if (w) w.webContents.send('wp-auth', { error: e.message });
     return;
   }
   offen = null;
-  try { const me = await speichern({ url: r.site, user: r.user, pass: r.pass }); if (win) win.webContents.send('wp-auth', { ok: true, name: me.name || r.user }); }
-  catch (e) { if (win) win.webContents.send('wp-auth', { error: e.message }); }
+  try { const me = await speichern({ url: r.site, user: r.user, pass: r.pass }); if (w) w.webContents.send('wp-auth', { ok: true, name: me.name || r.user }); }
+  catch (e) { if (w) w.webContents.send('wp-auth', { error: e.message }); }
 }
 // Trennen: Passwort der aktiven Website löschen, Adresse und Benutzer bleiben in der Liste
 ipcMain.handle('wp:disconnect', () => { const c = readCfg(), x = aktivSite(c); if (x) { memPass.delete(x.url); delete x.pass; delete x.enc; } writeCfg(c); return true; });
-ipcMain.handle('wp:pages', (_e, type) => wpClient().pages(type === 'post' ? 'post' : 'page'));
+ipcMain.handle('wp:pages', (_e, type) => wpClient().pages(wp.typ(type)));
 /* ZUS-82: Startbildschirm – Seiten aller verbundenen Websites, je Website eigene Anfrage, Fehler je Website */
 ipcMain.handle('wp:alleSeiten', async () => {
   const c = readCfg();
   return Promise.all(c.sites.map(async (x) => {
     const kopf = { url: x.url, name: x.name || x.user || '', aktiv: x.url === c.aktiv, connected: verbunden_(x) };
     if (!kopf.connected) return { ...kopf, seiten: [] };
-    try { return { ...kopf, seiten: await wp.client({ url: x.url, user: x.user, pass: getPass(x) }).pages('page') }; }
+    try {
+      const c2 = wp.client({ url: x.url, user: x.user, pass: getPass(x) });
+      // ZUS-131: dazu die Blöcke aus Szenen (synchronisierte Vorlagen mit Szene); fehlt die Route, bleibt die Liste leer
+      const [seiten, bloecke] = await Promise.all([c2.pages('page'), c2.pages('wp_block').catch(() => [])]);
+      return { ...kopf, seiten, bloecke: bloecke.filter((b) => b.hasScene) };
+    }
     catch (e) { return { ...kopf, seiten: [], fehler: e.message }; }
   }));
 });
@@ -280,7 +302,7 @@ function clientFuer(url) {
   if (!verbunden_(x)) throw new Error('Diese Website ist nicht verbunden. Im Startbildschirm über „Verbindung verwalten …“ neu verbinden.');
   return wp.client({ url: x.url, user: x.user, pass: getPass(x) });
 }
-ipcMain.handle('wp:pull', (_e, id, type, site) => clientFuer(site).pull(id, type === 'post' ? 'post' : 'page'));
+ipcMain.handle('wp:pull', (_e, id, type, site) => clientFuer(site).pull(id, wp.typ(type)));
 ipcMain.handle('wp:push', (_e, data) => wpClient().push(data));
 ipcMain.handle('wp:hasPlugin', () => wpClient().hasPlugin());
 ipcMain.handle('wp:lesen', (_e, pfad) => wpClient().lesen(pfad));
