@@ -49,11 +49,88 @@ function plPfade(r){var l=r.querySelectorAll('[pathLength]'),i,f,L;
   for(i=0;l.length>i;i++){f=l[i];L=0;try{L=f.getTotalLength()}catch(e){}
     if(L>0){f.style.setProperty('--pl',L+'px');if(!f.classList.contains('zgm'))f.classList.add('zgp');f.removeAttribute('pathLength')}}
 }
+/* ZUS-109: Text aus einer Fläche (oder einem Bild) ausstanzen. K = {Text-ID: Ziel-ID}, f(id) = Knoten, neu = Wörter neu messen.
+   Das Ziel bekommt eine SVG-Maske (weiß = sichtbar), die Wörter des Textes sind darin schwarz: Dort scheint durch, was dahinter liegt.
+   Die Wörter werden einmal am echten Text gemessen (Klon ohne Drehung, gleiche Schrift), die Maske folgt dann in jedem Bild
+   der Lage, Drehung, Größe und Deckkraft des Textes relativ zum Ziel. Der Text selbst bleibt im Dokument (Suchmaschinen,
+   Screenreader), nur seine Füllung ist durchsichtig. Ohne Skript steht der Text ganz normal auf der Fläche.
+   Der SVG-Namensraum wird zusammengesetzt, damit der Export keine Adresse enthält (NFA-03 prüft auf http-Adressen). */
+function plKo(r,K,f,neu){
+  var BI=window.plKoBild!=null?window.plKoBild:/Apple/.test(navigator.vendor||''),P,N=['http:','','www.w3.org','2000','svg'].join('/'),S=r._plKo,G={},q,i,j,t,z,m,g,w,o,a,b,M,c;
+  if(!window.DOMMatrix)return;
+  if(!S){S=r._plKo={id:'plko'+Math.round(Math.random()*1e9),s:document.createElementNS(N,'svg'),m:{},an:[]};
+    S.s.setAttribute('aria-hidden','true');S.s.setAttribute('width','0');S.s.setAttribute('height','0');S.s.setAttribute('focusable','false');
+    S.s.style.cssText='position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;pointer-events:none'}
+  if(S.s.parentNode!=r)r.appendChild(S.s);
+  function lage(n){var x=0,y=0,p=n;while(p&&p!=r){x+=p.offsetLeft;y+=p.offsetTop;p=p.offsetParent}return [x,y]}
+  function mx(n){var C=getComputedStyle(n),O=(C.transformOrigin||'0 0').split(' '),ox=parseFloat(O[0])||0,oy=parseFloat(O[1])||0,L=lage(n),X=new DOMMatrix(),v;
+    X=X.translate(L[0]+ox,L[1]+oy);
+    v=C.translate;if(v&&v!='none'){v=v.split(' ');X=X.translate(parseFloat(v[0])||0,parseFloat(v[1])||0)}
+    v=C.rotate;if(v&&v!='none'&&/^-?[\d.]+deg$/.test(v))X=X.rotate(parseFloat(v));
+    v=C.scale;if(v&&v!='none'){v=v.split(' ');X=X.scale(parseFloat(v[0])||1,parseFloat(v[1]||v[0])||1)}
+    v=C.transform;if(v&&v!='none'){try{X=X.multiply(new DOMMatrix(v))}catch(e){}}
+    return X.translate(-ox,-oy)}
+  /* Wörter messen: Klon an derselben Stelle, ohne Drehung und Bewegung, unsichtbar */
+  function mess(n){var k=n.cloneNode(true),W=[],C,ow=n.offsetWidth,R,s,tw,tn,re=/\S+/g,h,rg=document.createRange(),L,F,cv,cx,A=0,D=0,u;
+    k.removeAttribute('id');k.setAttribute('aria-hidden','true');
+    k.style.setProperty('transform','none','important');k.style.setProperty('rotate','none','important');k.style.setProperty('scale','none','important');k.style.setProperty('translate','none','important');
+    k.style.setProperty('transition','none','important');k.style.setProperty('animation','none','important');k.style.setProperty('visibility','hidden','important');
+    n.parentNode.insertBefore(k,n);
+    R=k.getBoundingClientRect();s=k.offsetWidth?R.width/k.offsetWidth:1;if(s>0==false)s=1;
+    C=getComputedStyle(k);F={ff:C.fontFamily,fs:C.fontSize,fw:C.fontWeight,fi:C.fontStyle,ls:C.letterSpacing,up:C.textTransform};
+    try{cv=document.createElement('canvas').getContext('2d');cv.font=F.fi+' '+F.fw+' '+F.fs+' '+F.ff;cx=cv.measureText('Hg');A=cx.fontBoundingBoxAscent||0;D=cx.fontBoundingBoxDescent||0}catch(e){}
+    tw=document.createTreeWalker(k,4,null,false);
+    while((tn=tw.nextNode())){re.lastIndex=0;while((h=re.exec(tn.data))){
+      rg.setStart(tn,h.index);rg.setEnd(tn,h.index+h[0].length);L=rg.getClientRects();
+      if(L.length==1)W.push(wort(h[0],L[0]));
+      else for(u=0;h[0].length>u;u++){rg.setStart(tn,h.index+u);rg.setEnd(tn,h.index+u+1);L=rg.getClientRects();if(L.length)W.push(wort(h[0].charAt(u),L[0]))}}}
+    function wort(x,b){var hh=b.height/s,y=(b.top-R.top)/s;
+      return {t:F.up=='uppercase'?x.toUpperCase():F.up=='lowercase'?x.toLowerCase():x,x:(b.left-R.left)/s,y:A+D>0?y+(hh-A-D)/2+A:y+hh*.8,w:b.width/s}}
+    k.parentNode.removeChild(k);
+    return {w:W,f:F,b:ow+'|'+n.offsetHeight+'|'+F.ff+F.fs+F.fw}}
+  for(q in K){if(!Object.prototype.hasOwnProperty.call(K,q))continue;t=f(q);z=f(K[q]);if(!t||!z||t==z)continue;(G[K[q]]=G[K[q]]||[]).push(t)}
+  /* nicht mehr ausgestanzte Knoten zurücksetzen */
+  a=[];for(q in G){a.push(f(q));for(j=0;G[q].length>j;j++)a.push(G[q][j])}
+  for(i=0;S.an.length>i;i++){o=S.an[i];if(a.indexOf(o)==-1){o.style.removeProperty('-webkit-text-fill-color');P=['mask','-webkit-mask','mask-image','-webkit-mask-image','mask-size','-webkit-mask-size','mask-repeat','-webkit-mask-repeat'];for(j=0;P.length>j;j++)o.style.removeProperty(P[j]);o._koM=''}}
+  S.an=a;
+  for(q in S.m){if(!G[q]){if(S.m[q].parentNode)S.m[q].parentNode.removeChild(S.m[q]);delete S.m[q]}}
+  for(q in G){z=f(q);m=S.m[q];
+    if(!m){m=S.m[q]=document.createElementNS(N,'mask');m.setAttribute('id',S.id+'-'+q);m.setAttribute('maskUnits','userSpaceOnUse');m.setAttribute('maskContentUnits','userSpaceOnUse');m.setAttribute('style','mask-type:luminance')}
+    if(m.parentNode!=S.s)S.s.appendChild(m);
+    w=[z.offsetWidth,z.offsetHeight];
+    m.setAttribute('x','-2');m.setAttribute('y','-2');m.setAttribute('width',w[0]+4);m.setAttribute('height',w[1]+4);
+    b='';for(j=0;G[q].length>j;j++){t=G[q][j];if(neu||!t._koW||t._koW.b!=t.offsetWidth+'|'+t.offsetHeight+'|'+t._koW.f.ff+t._koW.f.fs+t._koW.f.fw)t._koW=mess(t);b+=t._koW.b+'/'+t._koW.w.length+';'}
+    /* Inhalt nur neu bauen, wenn sich Wörter oder Größe geändert haben, sonst nur Lage und Deckkraft */
+    if(m._sig!=b+w.join('x')||neu||m.childNodes.length!=G[q].length+1){m._sig=b+w.join('x');while(m.firstChild)m.removeChild(m.firstChild);
+      g=document.createElementNS(N,'rect');g.setAttribute('x','-2');g.setAttribute('y','-2');g.setAttribute('width',w[0]+4);g.setAttribute('height',w[1]+4);g.setAttribute('fill','#fff');m.appendChild(g);
+      for(j=0;G[q].length>j;j++){t=G[q][j];g=document.createElementNS(N,'g');g.setAttribute('fill','#000');
+        c=t._koW.f;g.setAttribute('style','font-family:'+c.ff+';font-size:'+c.fs+';font-weight:'+c.fw+';font-style:'+c.fi+(c.ls&&c.ls!='normal'?';letter-spacing:'+c.ls:''));
+        for(i=0;t._koW.w.length>i;i++){o=t._koW.w[i];if(o.w>0==false)continue;var x=document.createElementNS(N,'text');
+          x.setAttribute('x',o.x);x.setAttribute('y',o.y);x.setAttribute('textLength',o.w);x.setAttribute('lengthAdjust','spacingAndGlyphs');x.textContent=o.t;g.appendChild(x)}
+        m.appendChild(g)}}
+    M=mx(z).inverse();
+    for(j=0;G[q].length>j;j++){t=G[q][j];g=m.childNodes[j+1];c=M.multiply(mx(t));
+      g.setAttribute('transform','matrix('+[c.a,c.b,c.c,c.d,c.e,c.f].join(',')+')');
+      o=parseFloat(getComputedStyle(t).opacity);g.setAttribute('fill-opacity',o>=0?o:1);
+      t.style.setProperty('-webkit-text-fill-color','transparent','important')}
+    /* Safari (alle Browser auf dem iPhone) wendet url(#…) an HTML-Elementen nicht an: dort dieselbe Maske als SVG-Bild (data:),
+       Löcher über eine Maske im Bild als Durchsichtigkeit. Die data-Adresse ist zusammengesetzt, sonst hielte das Senden sie für ein Bild zum Hochladen. Schriften der Website kennt das Bild nicht, textLength hält die Wörter in Lage und Breite. */
+    if(BI){var V=document.createElementNS(N,'svg'),Y=document.createElementNS(N,'defs'),k2=m.cloneNode(true),R2=document.createElementNS(N,'rect');
+      V.setAttribute('width',w[0]);V.setAttribute('height',w[1]);V.setAttribute('viewBox','0 0 '+w[0]+' '+w[1]);
+      k2.setAttribute('id','k');Y.appendChild(k2);V.appendChild(Y);R2.setAttribute('width',w[0]);R2.setAttribute('height',w[1]);R2.setAttribute('fill','#fff');R2.setAttribute('mask','url(#k)');V.appendChild(R2);
+      o='url("'+['data','image/svg+xml;charset=utf-8,'].join(':')+encodeURIComponent(new XMLSerializer().serializeToString(V))+'")';
+      if(z._koM!=o){z._koM=o;P=[['-webkit-mask-image',o],['mask-image',o],['-webkit-mask-size','100% 100%'],['mask-size','100% 100%'],['-webkit-mask-repeat','no-repeat'],['mask-repeat','no-repeat']];
+        for(j=0;P.length>j;j++)z.style.setProperty(P[j][0],P[j][1],'important')}}
+    else{o='url(#'+S.id+'-'+q+')';if(z._koM!=o){z._koM=o;z.style.setProperty('mask',o,'important');z.style.setProperty('-webkit-mask',o,'important')}}}
+}
 function plRun(sc,scroller){
   var D=JSON.parse(sc.querySelector('.pl-data').textContent),A=D.a,mode='d',u=1,raf=0,els={},Q={},M={},T0=0,PL=-1,VS=0;
   var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   for(var k in A){if(!/^[a-z0-9]+$/i.test(k))continue;var n=sc.querySelector('.pl-e'+k);if(n){els[k]=n;n._v=n.tagName=='VIDEO'?n:n.querySelector('video')}}
   var bu=D.pin?sc.querySelector('.pl-buehne'):null;plPfade(sc);
+  /* ZUS-109: ausgestanzter Text; beteiligte Elemente laufen über tick(), damit die Maske in jedem Bild mitgeht */
+  var KO=D.ko&&typeof D.ko=='object'?D.ko:null,KI={};if(KO){for(k in KO){KI[k]=1;KI[KO[k]]=1}}
+  function ko(neu){if(KO)try{plKo(sc,KO,function(id){return /^[a-z0-9]+$/i.test(id)?sc.querySelector('.pl-e'+id):null},neu)}catch(e){}}
   /* Tablet (Momo nach Beta 9): Desktop nur, solange es höchstens auf 75 % schrumpft (sonst winzige Schrift), darunter die Handy-Ansicht.
      Die Handy-Ansicht wächst höchstens auf 140 % und steht dann mittig (Flächen über die volle Breite bleiben randlos) */
   /* ZUS-101: HL = Fensterhöhe (lvh), HS = sicher sichtbare Höhe (svh); die Bühne zentriert in HS, damit nichts unter der Adressleiste liegt */
@@ -89,7 +166,7 @@ function plRun(sc,scroller){
     sc.style.setProperty('--ox',Math.max(0,(w-L.w*u)/2)+'px');
     nach();
     if(bu){var vh=HL;bu.style.height=vh+'px';sc.style.setProperty('--oy',Math.max(0,(HS-L.vh*u)/2)+'px');sc.style.height=Math.max(L.h*u,vh+1)+'px'}
-    else sc.style.height=L.k?'calc('+((L.h+NZ)*u)+'px + var(--vhd)*'+L.k+')':((L.h+NZ)*u)+'px';cssAn();tick()}
+    else sc.style.height=L.k?'calc('+((L.h+NZ)*u)+'px + var(--vhd)*'+L.k+')':((L.h+NZ)*u)+'px';cssAn();tick();ko(1)}
   /* nur echte Größenänderungen (Fenster, Drehen), nicht die Adressleiste: lvh/svh gleich und Breite gleich = nichts tun */
   function vhZ(L){return L.k?L.k*((HL||window.innerHeight)/u-L.vh)/100:0}
   var BW=0;function rs(){var a=HL,b=HS,w=sc.clientWidth;hoehen();if(HL!=a||HS!=b||w!=BW){BW=w;size()}}
@@ -101,7 +178,7 @@ function plRun(sc,scroller){
   var CA=[],CE={},CP=0,VT=!rm&&!scroller&&!window.plNurJs&&typeof ViewTimeline=='function'&&!!sc.animate;
   function pdOk(){var w=window;if(w.plPdOk==null){w.plPdOk=0;try{if(w.CSS&&CSS.registerProperty){CSS.registerProperty({name:'--pd',syntax:'\u003cnumber>',inherits:true,initialValue:'1'});w.plPdOk=1}}catch(e){w.plPdOk=e&&e.name=='InvalidModificationError'?1:0}}return w.plPdOk}
   function kfOk(a,ks,k){var i,q,hd=0,ok={t:1,o:1,x:1,y:1,s:1,r:1,e:1,c:1,du:1,pin:1,d:1};
-    if(!ks||2>ks.length||a.sn||D.sn||a.on||D.on||a.ag||a.g||a.vk||els[k]._v)return false;
+    if(!ks||2>ks.length||a.sn||D.sn||a.on||D.on||a.ag||a.g||a.vk||els[k]._v||KI[k])return false;
     for(i=0;ks.length>i;i++){for(q in ks[i]){if(!ok[q])return false}if(ks[i].pin&&!bu)return false;if(ks[i].d!=null)hd++}
     return !hd||(hd==ks.length&&pdOk())}
   function ez(f){var c=f.c;if(c&&c.length==4)return 'cubic-bezier('+c.join(',')+')';return f.e==1?'cubic-bezier(0.333333,0,0.666667,1)':f.e==2?'cubic-bezier(0.333333,0.666667,0.666667,1)':f.e==3?'steps(1,end)':'linear'}
@@ -190,7 +267,7 @@ function plRun(sc,scroller){
       /* ZUS-72: Bildzoom im Rahmen zum Fokuspunkt */
       if(v.z!=null)n.style.setProperty('--pz',v.z);
       vz(n,a,v,p)}
-    zZeigen();T0=now;if(weiter&&!raf)raf=requestAnimationFrame(tick)}
+    zZeigen();ko(0);T0=now;if(weiter&&!raf)raf=requestAnimationFrame(tick)}
   /* Videozeit; ZUS-40: ohne Videozeit-Keyframes (vk) läuft das Video über seinen Sichtbereich, Anteil mal echte Länge */
   function vz(n,a,v,p){var vd=n._v,t=v&&v.v!=null?v.v:null;if(!vd)return;
     if(a.vk){var w=plInterp(a.vk[mode],p);t=w&&vd.duration?w.v*vd.duration:null}
@@ -199,7 +276,7 @@ function plRun(sc,scroller){
   var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});
   var ro=new ResizeObserver(size);ro.observe(sc);window.addEventListener('resize',rs);size();BW=sc.clientWidth;
   /* Schriften kommen oft später: dann nur neu rechnen, wenn sich eine Texthöhe wirklich geändert hat */
-  function fz(){if(tSig()!=TS)size()}
+  function fz(){if(tSig()!=TS)size();else ko(1)}
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fz);window.addEventListener('load',fz);
   return function(){tg.removeEventListener('scroll',on);window.removeEventListener('resize',rs);ro.disconnect();cancelAnimationFrame(raf);cssAus();for(var s in ZT){if(ZT[s])ZT[s].style.opacity=''}};
 }

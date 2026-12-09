@@ -132,3 +132,4 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-105 Tablet-Ansicht automatisch aus Desktop, eigene Lage nur nach Änderung von Hand · 07.12.2026, test/tablet.test.js, test/editor-mobil.test.js
 - [x] ZUS-106 Keyframe-Panel graut unveränderte Werte aus (Element und Gruppe) · 08.12.2026, test/editor-keyframe-grau.test.js
 - [x] ZUS-107 Andocken an ID/Klasse der Website, live gemessen, mit Übergabe · 08.12.2026, test/andocken.test.js
+- [x] ZUS-109 Text aus Fläche oder Bild ausstanzen (SVG-Maske, Editor und Website) · 08.12.2026, test/editor-ausstanzen.test.js, test/safari/safari.test.js
