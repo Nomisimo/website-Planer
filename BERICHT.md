@@ -6,6 +6,11 @@ Ehrlicher Stand nach jeder Phase (neuester Eintrag oben). Je Eintrag:
 - **Nicht geprüft:** was Claude in der Cloud nicht testen konnte (z. B. echte Hardware, Mac-/Windows-Builds, Zahlungsanbieter).
 - **Spec-Abdeckung:** Ausgabe von `npm run spec:abdeckung`.
 
+## 09.12.2026 – Blöcke wie Szenen bauen (ZUS-131 bis ZUS-134)
+- **Gebaut:** Fenster „Blöcke“ (derselbe Editor, parallel zum Seiten-Fenster), Szene als WordPress-Block (wp_block), Inhalte je Einsatz (pattern-overrides), Block im Scroll-Editor als Szene einfügen.
+- **Geprüft:** `npm test` 312 grün, E2E 32 grün (13 übersprungen wie vorher), Block-Validierung mit `tools/blockpruefung`. Echtes WordPress (test.dastutlan.de, Plugin 1.6.2): Block angelegt, zweimal auf einer Seite, Überschrift im zweiten Einsatz überschrieben, beide Formate (mit/ohne Plugin) richtig gerendert.
+- **Nicht geprüft:** WordPress älter als 6.6 (dort keine Überschreibung je Einsatz, Block läuft trotzdem), Verknüpftes Einfügen eines Blocks in der App (nur Kopie; verknüpft geht in WordPress).
+
 ## 07.12.2026 – Zuverlässiger Output (Recherche, Schritte 1 bis 3)
 - **Fertig:**
   - ZUS-100 Pfad zeichnen mit echter Länge statt pathLength; die Strich-Regel kommt jetzt durch den Plugin-Filter (vorher fiel sie im Plugin-Format ganz weg).
