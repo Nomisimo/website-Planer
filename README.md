@@ -4,7 +4,7 @@ Desktop-App, um Webseiten-Abschnitte frei zu gestalten (Text, Bilder, Videos, Fa
 und mit einer Keyframe-Timeline beim Scrollen zu animieren. Das Ergebnis sind **native Gutenberg-Blöcke**:
 Inhalte pflegst du im WordPress-Editor, Layout und Animation kommen aus der App. Teil der Planer-App-Familie.
 
-**Stand: Beta 11** (App 0.0.1-beta-11, WordPress-Plugin 1.6.6). Was sich geändert hat: [CHANGELOG.md](CHANGELOG.md).
+**Stand: Beta 12** (App 0.0.1-beta-12, WordPress-Plugin 1.7.0). Was sich geändert hat: [CHANGELOG.md](CHANGELOG.md).
 
 <p align="center"><img src="docs/bilder/deutschlandkarte.gif" alt="Die Deutschlandkarte aus dem Beispiel: Beim Scrollen fliegen die Bundesländer ein, danach erscheinen nacheinander fünf Standorte mit Text." width="800"></p>
 
