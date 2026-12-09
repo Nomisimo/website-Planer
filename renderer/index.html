@@ -907,6 +907,9 @@ const shCSS=(sh,u,art)=>{const m=v=>`calc(${u(v)} * var(--psh,1))`,h=farbHex(sh.
   c=`rgba(${n(0)},${n(1)},${n(2)},calc(${r3(clamp(sh.a,0,100)/100)} * var(--psh,1)))`;
   return art==='dr'?`drop-shadow(${m(sh.x)} ${m(sh.y)} ${m(sh.b/2)} ${c})`:`${m(sh.x)} ${m(sh.y)} ${m(Math.max(0,sh.b))}${art==='txt'?'':' '+m(sh.s)} ${c}`};
 const SH0={x:0,y:12,b:32,s:0,c:'#000000',a:30};
+/* ZUS-106 (Momo): Schatten innen für Text (gefräst). Die Textfarbe wird zum Hintergrund, der nur in der Schrift sichtbar ist
+   (background-clip:text); der Textschatten liegt darüber und hellt die Schrift bis auf einen Rand am Versatz auf = Schatten innen. */
+const innenCSS=(farbe,I)=>`color:transparent${I};background:${farbHex(farbe,'#222222')}${I};-webkit-background-clip:text${I};background-clip:text${I};`;
 const hatGr=e=>e.type==='box'||e.type==='btn'||isText(e);
 /* Farbe und Deckkraft eines Verlaufs an Stelle p (für neue Farbstopps) */
 function grFarbeBei(g,p){const l=[...g.s].sort((a,b)=>a[2]-b[2]);if(p<=l[0][2])return[l[0][0],l[0][1]];const z=l[l.length-1];if(p>=z[2])return[z[0],z[1]];
@@ -942,7 +945,7 @@ function effSec(e){const st=e.st,T=e.type;if(T==='wp')return'';const da=EFF.filt
   let h=`<div class="sec" id="effSec">`;
   da.forEach(([k,l])=>{h+=kopf(k,l);
     if(k==='gr')h+=S('Art','grart.gr',st.gr.t,[['l','Linear'],['r','Radial']])+grEd(e,'gr');
-    if(k==='sh'){const q=st.sh;h+=`<div class="r3">${F('X','sh.x',q.x)}${F('Y','sh.y',q.y)}${F('Unschärfe','sh.b',q.b,'number','min="0"')}</div><div class="r3">${isText(e)||(T==='img'&&svgSrc(e))?'':F('Ausbreitung','sh.s',q.s)}${F('Farbe','sh.c',farbHex(q.c,'#000000'),'color')}${F('Deckkraft %','sh.a',q.a,'number','min="0" max="100" step="5"')}</div>`}
+    if(k==='sh'){const q=st.sh;h+=`<div class="r3">${F('X','sh.x',q.x)}${F('Y','sh.y',q.y)}${F('Unschärfe','sh.b',q.b,'number','min="0"')}</div><div class="r3">${isText(e)||(T==='img'&&svgSrc(e))?'':F('Ausbreitung','sh.s',q.s)}${F('Farbe','sh.c',farbHex(q.c,'#000000'),'color')}${F('Deckkraft %','sh.a',q.a,'number','min="0" max="100" step="5"')}</div>`+(isText(e)?`<label class="chk"><input type="checkbox" data-k="sh.i"${q.i?' checked':''}>Innen: Schatten fällt in die Schrift (gefräst)</label>${q.i?'<p class="tip">Die Schrift wirkt eingefräst: Textfarbe dunkel, Schatten hell und nach unten versetzt. Ein Hintergrund des Texts entfällt dabei.</p>':''}`:'')}
     if(k==='bl')h+=F('Stärke px','st.bl',st.bl,'number','min="0" max="200"')+'<p class="tip">Gaußscher Weichzeichner für das ganze Element. Im Keyframe als „Unschärfe“ animierbar.</p>';
     if(k==='bb')h+=F('Stärke px','st.bb',st.bb,'number','min="0" max="200"')+'<p class="tip">Zeichnet alles weich, was unter der Fläche liegt (Milchglas). Wirkt mit halb durchsichtiger Füllung.</p>'});
   if(rest.length)h+=`<div class="kpdazu"><button data-act="effMenu" aria-expanded="${effOffen}">+ Effekt hinzufügen</button>${effOffen?`<div class="chips" role="group" aria-label="Effekt hinzufügen">${rest.map(([k,l])=>`<button data-act="effAdd" data-eff="${k}">${l}</button>`).join('')}</div>`:''}</div>`;
@@ -1275,7 +1278,7 @@ function elHTML(e,i){
   else if(e.type==='wp')inner=e.raw?`<span class="wslot" data-w="${e.id}"></span>`:'<span class="noimg">Leerer Block: Doppelklick zum Bearbeiten</span>';
   else inner=`<span class="bt" style="background:${st.gr?grCSS(st.gr):st.bg};color:${st.color};border-radius:${st.rad}px;font-size:${g.fs}px;font-weight:${st.fw};font-family:${ffOf(e)}${st.sh?`;box-shadow:${shCSS(st.sh,n=>n+'px')}`:''}">${esc(e.text)}</span>`;
   /* ZUS-106: Schatten (Text: text-shadow, SVG: drop-shadow am Inhalt, sonst box-shadow) und Weichzeichner */
-  if(st.sh&&e.type!=='btn'&&e.type!=='wp'){const px=n=>n+'px';if(isText(e))s+=`text-shadow:${shCSS(st.sh,px,'txt')};`;else if(e.type==='img'&&svgSrc(e))s+=`--pdr:${shCSS(st.sh,px,'dr')};`;else s+=`box-shadow:${shCSS(st.sh,px)};`}
+  if(st.sh&&e.type!=='btn'&&e.type!=='wp'){const px=n=>n+'px';if(isText(e))s+=`text-shadow:${shCSS(st.sh,px,'txt')};`+(st.sh.i?innenCSS(st.color,''):'');else if(e.type==='img'&&svgSrc(e))s+=`--pdr:${shCSS(st.sh,px,'dr')};`;else s+=`box-shadow:${shCSS(st.sh,px)};`}
   if(st.bl>0)s+=`filter:blur(${st.bl}px);`;
   /* ZUS-38: unsichtbare Elemente (Deckkraft unter 5 %) lassen Klicks durch, damit das sichtbare darunter getroffen wird */
   return `<div class="el t-${e.type}${v&&v.o<.05?' unsicht':''}" data-id="${e.id}" style="${s}">${inner}</div>`;
@@ -1669,7 +1672,7 @@ function setKey(k,t){
   /* ZUS-106: Verlauf, Schatten, Weichzeichner */
   if(e&&k.startsWith('gr:'))return grSetzen(e,k,t);
   if(e&&k.startsWith('grart.')){const f=k.slice(6);if(v==='f'){delete e.st[f];return}if(e.st[f])e.st[f].t=v;else{e.st[f]=grNeu(f==='ovg'?farbHex(e.st.ov,'#000000'):farbHex(e.st.bg,isText(e)?'#ffffff':'#3b82f6'),v);if(f==='ovg'){e.st.ovg.s=[[e.st.ovg.s[0][0],0,0],[e.st.ovg.s[0][0],85,100]];e.st.ovo=100}}return}
-  if(e&&k.startsWith('sh.')&&e.st.sh){const b=k.slice(3);if(b==='c'){const h=farbHex(t.value,null);if(h)e.st.sh.c=h;return}if(Number.isFinite(v))e.st.sh[b]=b==='a'?clamp(v,0,100):b==='b'?clamp(v,0,500):clamp(v,-2000,2000);return}
+  if(e&&k.startsWith('sh.')&&e.st.sh){const b=k.slice(3);if(b==='i'){if(v)e.st.sh.i=1;else delete e.st.sh.i;return}if(b==='c'){const h=farbHex(t.value,null);if(h)e.st.sh.c=h;return}if(Number.isFinite(v))e.st.sh[b]=b==='a'?clamp(v,0,100):b==='b'?clamp(v,0,500):clamp(v,-2000,2000);return}
   if(e&&(k==='st.bl'||k==='st.bb')){const b=k.slice(3);e.st[b]=Number.isFinite(v)?clamp(v,0,200):0;return}
   if(t.type==='number'&&!Number.isFinite(v))return;
   const[a,b]=k.split('.');
@@ -2716,7 +2719,7 @@ ${S} .pl-buehne{position:sticky${I};top:0;height:100vh;height:100svh;overflow:cl
     if(e.type==='btn')inner=`${s} .wp-block-button__link{display:flex${I};align-items:center;justify-content:center;width:100%${I};height:100%${I};box-sizing:border-box;padding:0 1em${I};margin:0${I};border:0${I};font-size:${U(e.d.fs)}${I};font-weight:${st.fw}${I};text-decoration:none${I};line-height:1.2${I};`+(ff!=='inherit'?`font-family:${ff}${I};`:'')+`}\n${S}.pl-m .pl-e${e.id} .wp-block-button__link{font-size:${U(e.m.fs)}${I}}\n`;
     /* ZUS-106: Verlauf (überdeckt die native Hintergrundfarbe), Schatten, Weichzeichner; Größen in --u, damit Handy und Tablet mitskalieren */
     if(st.gr&&hatGr(e)){if(e.type==='btn')inner+=`${s} .wp-block-button__link{background:${grCSS(st.gr)}${I}}\n`;else base+=`background:${grCSS(st.gr)}${I};`}
-    if(st.sh&&e.type!=='wp'){if(isText(e))base+=`text-shadow:${shCSS(st.sh,U,'txt')}${I};`;else if(e.type==='btn')inner+=`${s} .wp-block-button__link{box-shadow:${shCSS(st.sh,U)}${I}}\n`;
+    if(st.sh&&e.type!=='wp'){if(isText(e))base+=`text-shadow:${shCSS(st.sh,U,'txt')}${I};`+(st.sh.i?innenCSS(st.color,I):'');else if(e.type==='btn')inner+=`${s} .wp-block-button__link{box-shadow:${shCSS(st.sh,U)}${I}}\n`;
       else if(e.type==='img'&&svgSrc(e))inner+=`${s} img,${s} svg{filter:${shCSS(st.sh,U,'dr')}${I}}\n`;else base+=`box-shadow:${shCSS(st.sh,U)}${I};`+(e.type==='img'?`border-radius:${U(st.rad)}${I};`:'')}
     if(st.bl>0)base+=`filter:blur(${U(st.bl)});`;
     if(st.bb>0&&e.type==='box')base+=`-webkit-backdrop-filter:blur(${U(st.bb)})${I};backdrop-filter:blur(${U(st.bb)})${I};`;
@@ -2819,7 +2822,7 @@ const TYP_GR=['box','btn','h','p'];
 const zahlOk=(v,f)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:f;
 const grOk=g=>{if(!g||typeof g!=='object'||!Array.isArray(g.s))return null;const s=g.s.slice(0,8).filter(Array.isArray).map(q=>[farbHex(q[0],null),clamp(zahlOk(q[1],100),0,100),clamp(zahlOk(q[2],0),0,100)]).filter(q=>q[0]);
   return s.length<2?null:{t:g.t==='r'?'r':'l',a:clamp(zahlOk(g.a,180),-36000,36000),x:clamp(zahlOk(g.x,50),0,100),y:clamp(zahlOk(g.y,50),0,100),s}};
-const shOk=q=>!q||typeof q!=='object'?null:{x:clamp(zahlOk(q.x,0),-2000,2000),y:clamp(zahlOk(q.y,12),-2000,2000),b:clamp(zahlOk(q.b,32),0,500),s:clamp(zahlOk(q.s,0),-2000,2000),c:farbHex(q.c,'#000000'),a:clamp(zahlOk(q.a,30),0,100)};
+const shOk=q=>!q||typeof q!=='object'?null:{...(q.i?{i:1}:{}),x:clamp(zahlOk(q.x,0),-2000,2000),y:clamp(zahlOk(q.y,12),-2000,2000),b:clamp(zahlOk(q.b,32),0,500),s:clamp(zahlOk(q.s,0),-2000,2000),c:farbHex(q.c,'#000000'),a:clamp(zahlOk(q.a,30),0,100)};
 function cleanDoc0(d){
   const col=(v,f)=>/^#[0-9a-f]{3,8}$/i.test(v||'')?v:f,num=(v,f)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:f,id=v=>String(v||'').replace(/[^a-z0-9]/gi,'').slice(0,12)||uid();
   const EI={w:['vw','vh','%'],h:['vh','vw','%']},geo=g=>g?{x:num(g.x,0),y:num(g.y,0),w:Math.max(8,num(g.w,100)),h:Math.max(8,num(g.h,100)),fs:clamp(num(g.fs,18),6,400),

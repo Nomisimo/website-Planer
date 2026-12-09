@@ -126,6 +126,15 @@ test('ZUS-106 Schatten und Weichzeichner im Editor (Fläche, Text, Button)', asy
   await page.click('#side [data-act="effAdd"][data-eff="sh"]');
   assert.strictEqual(await page.locator('#side [data-k="sh.s"]').count(), 0, 'Text: keine Ausbreitung');
   assert.strictEqual(await page.$eval(knoten(t.id), (n) => getComputedStyle(n).textShadow), 'rgba(0, 0, 0, 0.4) 0px 2px 6px');
+  // Innen (gefräst): Textfarbe wird zum Hintergrund in der Schrift, Schatten liegt darüber
+  await page.click('#side [data-k="sh.i"]');
+  assert.strictEqual((await el(page, t.id)).st.sh.i, 1);
+  const inn = await page.$eval(knoten(t.id), (n) => { const c = getComputedStyle(n); return [c.color, c.backgroundColor, c.webkitBackgroundClip || c.backgroundClip]; });
+  assert.deepStrictEqual(inn, ['rgba(0, 0, 0, 0)', 'rgb(29, 31, 36)', 'text']);
+  const css = await S(() => window.__sp.buildCSS());
+  assert.match(css, new RegExp(`\\.pl-e${t.id}\\{[^}]*text-shadow:[^}]*color:transparent!important;background:#1d1f24!important;-webkit-background-clip:text!important;background-clip:text!important`));
+  await page.click('#side [data-k="sh.i"]');
+  assert.ok(!(await el(page, t.id)).st.sh.i);
   const k = await neu(page, 'btn');
   await S((id) => { const s = window.__sp, e = s.doc.els.find((q) => q.id === id); e.st.sh = { x: 2, y: 4, b: 8, s: 1, c: '#ff0000', a: 100 }; e.st.gr = { t: 'l', a: 0, x: 50, y: 50, s: [['#00ff00', 100, 0], ['#0000ff', 100, 100]] }; s.sel = id; s.renderAll(); }, k.id);
   const bt = await page.$eval(`${knoten(k.id)} .bt`, (n) => [getComputedStyle(n).boxShadow, getComputedStyle(n).backgroundImage]);
