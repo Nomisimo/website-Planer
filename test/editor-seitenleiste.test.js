@@ -38,7 +38,7 @@ test('ZUS-121 Bereiche der rechten Leiste lassen sich verschieben und einklappen
     // mit der Maus: Keyframe-Bereich über Stil ziehen
     const griff = p.locator('#kfSec [data-secz]');
     await griff.scrollIntoViewIfNeeded();
-    const ziel = await p.locator('#side > .sec[data-sk="Stil"] h3').boundingBox();
+    const ziel = await p.locator('#side > .sec[data-sk="Stil"] > h3.mitgriff').boundingBox();
     const g = await griff.boundingBox();
     await p.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
     await p.mouse.down();
