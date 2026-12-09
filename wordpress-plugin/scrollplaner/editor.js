@@ -8,7 +8,7 @@
 
 	// Gleiche Regeln wie scrollplaner_css() in scrollplaner.php: nur Regeln dieser Szene, keine @-Regeln, nur sichere Funktionen.
 	// Wichtig, weil hier jeder Autor das Attribut setzen kann und die Vorschau im Editor anderer Nutzer läuft.
-	var FUNKTIONEN = [ 'calc', 'var', 'min', 'max', 'clamp', 'rgb', 'rgba', 'hsl', 'hsla' ];
+	var FUNKTIONEN = [ 'calc', 'var', 'min', 'max', 'clamp', 'rgb', 'rgba', 'hsl', 'hsla', 'linear-gradient', 'radial-gradient', 'blur', 'drop-shadow' ];
 	function sid( id ) { return String( id || '' ).replace( /[^a-z0-9]/gi, '' ).slice( 0, 12 ); }
 	function selektorOk( sel, id ) {
 		if ( ! sel || ! /^[\w\s.,:()*-]+$/.test( sel ) ) return false;
@@ -76,7 +76,7 @@
 	      else f=a.e==1?f*f*(3-2*f):a.e==2?1-(1-f)*(1-f):a.e==3?(f>=1?1:0):f;
 	      var w={o:a.o+(b.o-a.o)*f,x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,s:a.s+(b.s-a.s)*f,r:a.r+(b.r-a.r)*f},q,A,B,
 	        /* Zusatzwerte (Videozeit, Pfad, Zoom; ZUS-80: Ecken, Unschärfe, Helligkeit, Sättigung, Zeichenabstand, Farben): fehlt einer Seite der Wert, gilt der andere */
-	        K=['v','d','z','rd','bl','hl','sa','ls','fc','tc'],hx=function(s,n){return parseInt(s.substr(1+n*2,2),16)};
+	        K=['v','d','z','rd','bl','hl','sa','ls','fc','tc','sh','ga'],hx=function(s,n){return parseInt(s.substr(1+n*2,2),16)};
 	      for(j=0;K.length>j;j++){q=K[j];A=a[q];B=b[q];
 	        if(A!=null&&B!=null){if(typeof A=='string'){var o3=[],n3;for(n3=0;3>n3;n3++)o3.push(Math.max(0,Math.min(255,Math.round(hx(A,n3)+(hx(B,n3)-hx(A,n3))*f))));w[q]='rgb('+o3.join(',')+')'}else w[q]=A+(B-A)*f}
 	        else if(A!=null)w[q]=A;else if(B!=null)w[q]=B}
@@ -85,10 +85,11 @@
 	}
 	/* plInterp-Ende */
 	/* plFx-Anfang (erzeugt aus renderer/index.html: node scripts/plugin-laufzeit.js) */
-	function plFx(n,v,u){
+	function plFx(n,v,u,fb){
 	  var t=n.querySelector('.wp-block-button__link,.bt')||n,m=n.querySelector('img,video,.wp-block-button__link,.bt'),f='',L,i,x;v=v||{};
-	  if(v.bl!=null)f+='blur('+Math.max(0,v.bl)*u+'px) ';if(v.hl!=null)f+='brightness('+Math.max(0,v.hl)+'%) ';if(v.sa!=null)f+='saturate('+Math.max(0,v.sa)+'%)';
-	  L=[[n,'filter',f||null],[t,'background-color',v.fc],[t,'color',v.tc],[t,'letter-spacing',v.ls!=null?v.ls*u+'px':null],[n,'border-radius',v.rd!=null?Math.max(0,v.rd)*u+'px':null]];
+	  if(v.bl!=null)f+='blur('+Math.max(0,v.bl)*u+'px) ';else if(fb>0)f+='blur('+fb*u+'px) ';if(v.hl!=null)f+='brightness('+Math.max(0,v.hl)+'%) ';if(v.sa!=null)f+='saturate('+Math.max(0,v.sa)+'%)';
+	  L=[[n,'filter',f||null],[t,'background-color',v.fc],[t,'color',v.tc],[t,'letter-spacing',v.ls!=null?v.ls*u+'px':null],[n,'border-radius',v.rd!=null?Math.max(0,v.rd)*u+'px':null],
+	    [n,'--psh',v.sh!=null?Math.max(0,v.sh)/100+'':null],[n,'--pga',v.ga!=null?v.ga+'deg':null]];
 	  if(m)L.push([m,'border-radius',L[4][2]]);
 	  for(i=0;L.length>i;i++){x=L[i];if(x[2]!=null){x[0].style.setProperty(x[1],x[2],'important');x[0]['_fx'+x[1]]=1}else if(x[0]['_fx'+x[1]]){x[0].style.removeProperty(x[1]);x[0]['_fx'+x[1]]=0}}
 	}
@@ -114,7 +115,7 @@
 			}
 			out[ k ] = { o: v.o, x: v.x, y: v.y, s: v.s, r: v.r };
 			// ZUS-80: Farben, Ecken, Filter und Zeichenabstand aus den Keyframes
-			for ( var q in v ) { if ( v.hasOwnProperty( q ) && ! out[ k ].hasOwnProperty( q ) && /^(rd|bl|hl|sa|ls|fc|tc)$/.test( q ) ) out[ k ][ q ] = v[ q ]; }
+			for ( var q in v ) { if ( v.hasOwnProperty( q ) && ! out[ k ].hasOwnProperty( q ) && /^(rd|bl|hl|sa|ls|fc|tc|sh|ga)$/.test( q ) ) out[ k ][ q ] = v[ q ]; }
 		}
 		return out;
 	}
@@ -125,7 +126,8 @@
 		var z = p === null ? {} : zustand( data, mode, p ), l = node.querySelectorAll( '.pl-el' ), i;
 		for ( i = 0; i < l.length; i++ ) {
 			var n = l[ i ], m = /(?:^|\s)pl-e(?!l(?:\s|$))([a-z0-9]+)(?:\s|$)/i.exec( n.className ), v = m && z[ m[ 1 ] ];
-			plFx( n, v || null, u );
+			var fa = m && data.a && data.a[ m[ 1 ] ];
+			plFx( n, v || null, u, fa && fa.fb );
 			if ( ! v ) { n.style.opacity = ''; n.style.transform = ''; n.style.pointerEvents = ''; continue; }
 			n.style.opacity = String( v.o );
 			n.style.transform = 'translate(' + ( v.x * u ) + 'px,' + ( v.y * u ) + 'px) scale(' + v.s + ') rotate(' + v.r + 'deg)';

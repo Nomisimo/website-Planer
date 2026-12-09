@@ -30,6 +30,16 @@ body{background:var(--bg);color:var(--ink);font:14px/1.4 "Instrument Sans",syste
 .scpop [role=option]:hover,.scpop [role=option]:focus-visible{background:var(--soft)}.scpop [role=option][aria-selected="true"]{background:color-mix(in srgb,var(--sel) 12%,var(--bg))}
 .scpop .n{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;text-align:right}.scpop .t{display:grid;min-width:0}.scpop .t b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.scpop .t small{font-size:12px;color:var(--mute)}.scpop .ok{color:var(--sel);width:16px;height:16px}
 .scpop .scfuss{display:flex;gap:6px;border-top:1px solid var(--line);margin-top:4px;padding:8px 4px 2px}.scpop .scfuss button{flex:1;height:32px;font-size:13px}
+/* ZUS-108: eigener Farbwähler, öffnet immer mit Hex-Feld */
+.fw{position:fixed;z-index:120;width:252px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:10px;display:grid;gap:10px}
+.fw .sv{position:relative;height:150px;border-radius:8px;background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(var(--h,0) 100% 50%));cursor:crosshair;touch-action:none}
+.fw .hue{position:relative;height:14px;border-radius:7px;background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);cursor:pointer;touch-action:none}
+.fw .sv i,.fw .hue i{position:absolute;pointer-events:none;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.55)}
+.fw .sv i{width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%}.fw .hue i{top:-2px;width:10px;height:18px;margin-left:-5px;border-radius:4px}
+.fw .hexz{display:grid;grid-template-columns:34px 1fr;gap:8px;align-items:end}.fw .muster{height:34px;border-radius:7px;border:1px solid var(--line)}
+.fw .hexz input{font-variant-numeric:tabular-nums;width:100%}.fw .hexz input[aria-invalid=true]{border-color:#d3311b}
+.fw .zul{display:flex;flex-wrap:wrap;gap:6px}.fw .zul button{width:22px;height:22px;min-height:0;padding:0;border-radius:6px;border:1px solid var(--line)}
+.fw .fwfuss{display:flex;justify-content:space-between;gap:6px}.fw .fwfuss button{height:30px;font-size:13px;padding:0 10px}
 #ver{min-width:9.5em;text-align:left}#ver[hidden]{display:inline-block;visibility:hidden}
 #abschnitt,#scGrp{flex:0 1 auto;min-width:0}.seitelbl{flex:0 1 170px;min-width:0}
 @container (max-width:1360px){#adds .lbl{display:none}#adds button{padding-inline:9px}}
@@ -67,7 +77,7 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .ll i.lvh{position:absolute;left:0;right:0;background:color-mix(in srgb,var(--key) 16%,transparent);border-top:1px solid var(--key);border-bottom:1px solid var(--key);pointer-events:none}
 body.hlzieht,body.hlzieht *{cursor:var(--hlc)!important;user-select:none}
 .lin b{position:absolute;background:var(--mute)}.lo b{bottom:0;width:1px}.ll b{right:0;height:1px}.lin span{position:absolute;line-height:1}.lo span{top:2px}.ll span{left:2px;writing-mode:vertical-rl;transform:rotate(180deg)}
-.hl{position:absolute;z-index:99996;background:#00b3d6}.hl.v{top:-100000px;bottom:-100000px;width:calc(1px/var(--z));cursor:col-resize}.hl.h{left:-100000px;right:-100000px;height:calc(1px/var(--z));cursor:row-resize}.hl::before{content:'';position:absolute;inset:calc(-4px/var(--z))}
+.hl{position:absolute;z-index:99996;background:#00b3d6}.hl.v{top:var(--lt);height:var(--lh);width:calc(1px/var(--z));cursor:col-resize}.hl.h{left:var(--ll);width:var(--lw);height:calc(1px/var(--z));cursor:row-resize}.hl::before{content:'';position:absolute;inset:calc(-4px/var(--z))}
 .kurve{position:fixed;z-index:10001;width:340px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px #0004;padding:12px 14px;display:grid;gap:10px}.kurve .khd{display:flex;justify-content:space-between;align-items:center}.kurve h3{margin:0;font-size:14px}.kurve [data-kzu]{border:0;background:none;font-size:20px;line-height:1;color:var(--mute);cursor:pointer}.kurve .kbody{display:grid;gap:10px}
 .kurve{max-height:calc(100vh - 16px);overflow:auto}.kgraph svg{height:250px;width:auto;margin:0 auto;display:block;background:var(--soft);border-radius:8px;touch-action:none}.kraster{fill:none;stroke:var(--line)}.kgitter{stroke:var(--line);stroke-dasharray:3 4}.klinie{fill:none;stroke:var(--sel);stroke-width:3;stroke-linejoin:round}.karm{stroke:var(--mute);stroke-width:1.5}.kgriff{fill:#fff;stroke:var(--sel);stroke-width:2.5;cursor:grab}
 /* ZUS-50 */.zg,.zg svg{display:block;width:100%;height:100%}.zg [pathLength]{stroke-dasharray:1 1;stroke-dashoffset:calc(1 - var(--pd,1))}.zg.zr [pathLength]{stroke-dashoffset:calc(var(--pd,1) - 1)}
@@ -75,6 +85,8 @@ body.hlzieht,body.hlzieht *{cursor:var(--hlc)!important;user-select:none}
 .kpre{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.kpre button{display:grid;gap:2px;justify-items:center;padding:4px;font-size:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}.kpre button[aria-pressed=true]{border-color:var(--sel);background:color-mix(in srgb,var(--sel) 10%,var(--bg))}.kpre svg{width:30px;height:40px}.kpre span{line-height:1.15;text-align:center}.kpre .klinie{stroke-width:8}.kpre .kraster{stroke-width:4}.kurve .r4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.el img,.el video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 .el .ov{position:absolute;inset:0;pointer-events:none}
 .fokus{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:crosshair;background:var(--soft);margin-bottom:8px}.fokus img{display:block;width:100%;max-height:180px;object-fit:contain;pointer-events:none}
+.el.t-img>img,.el.t-img>.zg{filter:var(--pdr,none)}
+.grv{position:relative;margin:24px auto;touch-action:none;cursor:crosshair;max-width:100%}.grv .grb{position:absolute;inset:0;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:repeating-conic-gradient(#c8c8c8 0 25%,#fff 0 50%) 0 0/14px 14px}.grv .grb img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}.grv .grf{position:absolute;inset:0}.grv svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.grv i{position:absolute;z-index:1;width:14px;height:14px;margin:-7px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #000a;cursor:grab;box-sizing:border-box}.grv i.gw{width:12px;height:12px;margin:-6px;border-radius:3px;background:var(--sel)}.grv i.gm{width:20px;height:20px;margin:-10px;background:transparent;box-shadow:0 0 0 1px #000a,inset 0 0 0 1px #000a}.effhd{display:flex;align-items:center;justify-content:space-between;margin-top:4px}.effhd h3{margin:0}.effhd .ic{height:26px;width:26px}.grst{display:grid;grid-template-columns:52px 1fr 1fr 28px;gap:6px;align-items:end}.grst .ic{height:30px}
 .fokus i{position:absolute;width:16px;height:16px;margin:-8px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #000a,inset 0 0 0 1px #000a;pointer-events:none}
 .ausr{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.ausr button.ic{width:34px;height:32px;min-height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center}.ausr svg.i{width:18px;height:18px}
 .ausan{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
@@ -86,7 +98,9 @@ body.hlzieht,body.hlzieht *{cursor:var(--hlc)!important;user-select:none}
 .msel{position:absolute;transform-origin:50% 50%;outline:calc(2px/var(--z)) solid var(--sel);pointer-events:none;z-index:99998}
 .mgrp{position:absolute;outline:calc(1px/var(--z)) dashed var(--sel);pointer-events:none;z-index:99998}.mgrp span{position:absolute;left:0;top:0;transform:translateY(-100%);background:var(--sel);color:#fff;font-size:calc(12px/var(--z));padding:calc(2px/var(--z)) calc(7px/var(--z));border-radius:calc(4px/var(--z))}
 .band{position:absolute;background:color-mix(in srgb,var(--sel) 12%,transparent);outline:calc(1px/var(--z)) solid var(--sel);pointer-events:none;z-index:99999}
-.guide{position:absolute;pointer-events:none;z-index:99999;background:var(--key)}.guide.v{top:-100000px;bottom:-100000px;width:calc(1px/var(--z))}.guide.h{left:-100000px;right:-100000px;height:calc(1px/var(--z))}
+.guide{position:absolute;pointer-events:none;z-index:99999;background:var(--key)}.guide.v{top:var(--lt);height:var(--lh);width:calc(1px/var(--z))}.guide.h{left:var(--ll);width:var(--lw);height:calc(1px/var(--z))}
+.rahmenbox{position:absolute;outline:calc(1.5px/var(--z)) dashed var(--sel);outline-offset:calc(-1.5px/var(--z));pointer-events:none;z-index:99997}
+.rahmenbox span{position:absolute;left:0;top:calc(-18px/var(--z));font:calc(11px/var(--z))/1.4 system-ui,sans-serif;color:var(--sel);white-space:nowrap}
 .selbox{position:absolute;transform-origin:50% 50%;outline:calc(2px/var(--z)) solid var(--sel);pointer-events:none;z-index:99998}
 .selbox i,.mgrp i{position:absolute;width:calc(11px/var(--z));height:calc(11px/var(--z));margin:calc(-5.5px/var(--z));background:#fff;border:calc(1.5px/var(--z)) solid var(--sel);pointer-events:auto;border-radius:2px}
 .mgrp i.rot{top:calc(-30px/var(--z));left:50%;border-radius:50%;cursor:grab;background:var(--sel)}.mgrp b{position:absolute;left:50%;top:calc(-24px/var(--z));height:calc(24px/var(--z));border-left:calc(1.5px/var(--z)) dashed var(--sel)}
@@ -105,17 +119,25 @@ body.hlzieht,body.hlzieht *{cursor:var(--hlc)!important;user-select:none}
 .sec{padding:14px 16px;border-bottom:1px solid var(--line);display:grid;gap:10px}
 .sec h3{font-size:13px;font-weight:600;margin:0;color:var(--mute);display:flex;justify-content:space-between;align-items:center}
 .sec h2{font-size:18px;margin:0;line-height:1.2}
+/* ZUS-121: Bereiche der rechten Leiste verschieben und einklappen */
+.secgriff{display:inline-flex;align-items:center;gap:2px;margin:-4px 2px -4px -8px;flex:none}.secgriff button{width:22px;height:22px;min-height:0;padding:0;border:0;background:none;color:var(--mute);border-radius:6px;display:grid;place-items:center}.secgriff button:hover,.secgriff button:focus-visible{background:color-mix(in srgb,var(--sel) 12%,var(--bg));color:var(--ink)}.secgriff .sgz{cursor:grab;touch-action:none}.secgriff svg{width:12px;height:12px;fill:currentColor}.secgriff .sgk svg{transition:transform .15s}.sec.zu .secgriff .sgk svg{transform:rotate(-90deg)}
+.sec h3.mitgriff{justify-content:flex-start}.sec h3.mitgriff>.sgrest{flex:1;display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0}
+.sec.zu>:not(h3){display:none}.sec.zu{padding-bottom:12px}.sec.zieht{opacity:.85;box-shadow:inset 3px 0 0 var(--sel);background:color-mix(in srgb,var(--sel) 6%,var(--bg))}body.secziehen,body.secziehen *{cursor:grabbing!important;user-select:none}
 .r2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .r3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .f{display:grid;gap:3px;font-size:13px;color:var(--mute)}
 .f input,.f select,.f textarea{font:inherit;font-size:15px;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:7px;padding:6px 8px;width:100%;font-variant-numeric:tabular-nums}
 .f textarea{resize:vertical;min-height:64px}
 .f input[type=color]{padding:2px;height:36px;cursor:pointer}
+/* ZUS-106: Werte, die dieser Keyframe nicht ändert, sind ausgegraut */
+.f.gleich input{color:var(--mute);background:transparent;border-style:dashed}.f.gleich input[type=color]{opacity:.45}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px}
 .chk input{width:18px;height:18px;accent-color:var(--sel)}
 .seitelbl{font-size:12px;color:var(--mute);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .start{position:fixed;inset:0;z-index:110;background:var(--bg);overflow:auto}.stin{max-width:980px;margin:0 auto;padding:28px 24px 40px;display:grid;gap:14px}.sthd{display:flex;align-items:center;justify-content:space-between}.sthd h2{margin:0;font-size:22px}.stak{display:flex;flex-wrap:wrap;gap:8px}.start h3{margin:10px 0 0;font-size:14px;color:var(--mute)}.stkarten{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}.stk{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:8px;align-content:start}.stk.on{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel)}.stk h4{margin:0;font-size:15px}.stk .tip{margin:0}.stsz{display:grid;gap:4px}.stsz button{text-align:left;justify-content:flex-start;gap:8px}.stsz button span{color:var(--mute);min-width:18px}.stsz button[aria-current]{background:color-mix(in srgb,var(--sel) 14%,var(--bg))}.stzl{display:grid;gap:6px}.stzl button{display:grid;justify-items:start;text-align:left;height:auto;padding:8px 12px;gap:2px}.stzl span{font-size:12px;color:var(--mute)}
-.start .tg{font-size:12px;font-weight:400;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 5px;white-space:nowrap}.stwkopf{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.stwkopf h3{margin:0}.stweb{display:grid;gap:14px}.stsite{display:grid;gap:10px}.stsite h4{margin:0;font-size:15px;display:flex;gap:8px;align-items:center}
+.start .tg{font-size:12px;font-weight:400;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 5px;white-space:nowrap}.stwkopf{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.stber{margin:0 0 12px}.stblk{margin-top:14px}
+body.bereich-block #seiteLbl{color:var(--sel);font-weight:600}.stwkopf h3{margin:0}.stweb{display:grid;gap:14px}.stsite{display:grid;gap:10px}.stsite h4{margin:0;font-size:15px;display:flex;gap:8px;align-items:center}
 .stseiten{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.stp{display:grid;grid-template-rows:auto auto auto 1fr;justify-items:start;align-content:start;text-align:left;height:auto;padding:0 0 12px;gap:4px;overflow:hidden;border-radius:12px;margin-left:calc(var(--tiefe,0)*14px)}
 .stp>b,.stp>.tip,.stp>.stmk{margin:0 12px}.stp>b{font-size:14px}.stp .tip{margin-top:0;margin-bottom:0;font-size:13px}.stmk{display:flex;flex-wrap:wrap;gap:4px}.stp.on{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel)}
 .stbild{position:relative;width:100%;aspect-ratio:16/10;background:var(--board);border-bottom:1px solid var(--line);display:grid;place-items:center;overflow:hidden;margin-bottom:6px}.stbild i{font-style:normal;font-size:40px;font-weight:600;color:var(--mute)}.stbild img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
@@ -644,7 +666,7 @@ function plInterp(ks,p){
       else f=a.e==1?f*f*(3-2*f):a.e==2?1-(1-f)*(1-f):a.e==3?(f>=1?1:0):f;
       var w={o:a.o+(b.o-a.o)*f,x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,s:a.s+(b.s-a.s)*f,r:a.r+(b.r-a.r)*f},q,A,B,
         /* Zusatzwerte (Videozeit, Pfad, Zoom; ZUS-80: Ecken, Unschärfe, Helligkeit, Sättigung, Zeichenabstand, Farben): fehlt einer Seite der Wert, gilt der andere */
-        K=['v','d','z','rd','bl','hl','sa','ls','fc','tc'],hx=function(s,n){return parseInt(s.substr(1+n*2,2),16)};
+        K=['v','d','z','rd','bl','hl','sa','ls','fc','tc','sh','ga'],hx=function(s,n){return parseInt(s.substr(1+n*2,2),16)};
       for(j=0;K.length>j;j++){q=K[j];A=a[q];B=b[q];
         if(A!=null&&B!=null){if(typeof A=='string'){var o3=[],n3;for(n3=0;3>n3;n3++)o3.push(Math.max(0,Math.min(255,Math.round(hx(A,n3)+(hx(B,n3)-hx(A,n3))*f))));w[q]='rgb('+o3.join(',')+')'}else w[q]=A+(B-A)*f}
         else if(A!=null)w[q]=A;else if(B!=null)w[q]=B}
@@ -660,11 +682,14 @@ function plSeek(vd){
   try{if(!vd.paused)vd.pause();vd.currentTime=vd._ziel}catch(e){vd._busy=0}
 }
 /* ZUS-80: weitere Eigenschaften aus den Keyframes auf ein Element legen (Farben, Ecken, Filter, Zeichenabstand).
-   u = Pixel je Design-px, v leer = alles Gesetzte zurücknehmen. Inline mit !important, damit Theme- und Block-CSS nicht gewinnen. */
-function plFx(n,v,u){
+   u = Pixel je Design-px, v leer = alles Gesetzte zurücknehmen. Inline mit !important, damit Theme- und Block-CSS nicht gewinnen.
+   ZUS-110: fb = fester Weichzeichner des Elements (bleibt, wenn die Keyframes nur Helligkeit oder Sättigung ändern);
+   sh = Schatten-Stärke in % (--psh), ga = Winkel eines linearen Verlaufs (--pga). */
+function plFx(n,v,u,fb){
   var t=n.querySelector('.wp-block-button__link,.bt')||n,m=n.querySelector('img,video,.wp-block-button__link,.bt'),f='',L,i,x;v=v||{};
-  if(v.bl!=null)f+='blur('+Math.max(0,v.bl)*u+'px) ';if(v.hl!=null)f+='brightness('+Math.max(0,v.hl)+'%) ';if(v.sa!=null)f+='saturate('+Math.max(0,v.sa)+'%)';
-  L=[[n,'filter',f||null],[t,'background-color',v.fc],[t,'color',v.tc],[t,'letter-spacing',v.ls!=null?v.ls*u+'px':null],[n,'border-radius',v.rd!=null?Math.max(0,v.rd)*u+'px':null]];
+  if(v.bl!=null)f+='blur('+Math.max(0,v.bl)*u+'px) ';else if(fb>0)f+='blur('+fb*u+'px) ';if(v.hl!=null)f+='brightness('+Math.max(0,v.hl)+'%) ';if(v.sa!=null)f+='saturate('+Math.max(0,v.sa)+'%)';
+  L=[[n,'filter',f||null],[t,'background-color',v.fc],[t,'color',v.tc],[t,'letter-spacing',v.ls!=null?v.ls*u+'px':null],[n,'border-radius',v.rd!=null?Math.max(0,v.rd)*u+'px':null],
+    [n,'--psh',v.sh!=null?Math.max(0,v.sh)/100+'':null],[n,'--pga',v.ga!=null?v.ga+'deg':null]];
   if(m)L.push([m,'border-radius',L[4][2]]);
   for(i=0;L.length>i;i++){x=L[i];if(x[2]!=null){x[0].style.setProperty(x[1],x[2],'important');x[0]['_fx'+x[1]]=1}else if(x[0]['_fx'+x[1]]){x[0].style.removeProperty(x[1]);x[0]['_fx'+x[1]]=0}}
 }
@@ -683,11 +708,88 @@ function plPfade(r){var l=r.querySelectorAll('[pathLength]'),i,f,L;
   for(i=0;l.length>i;i++){f=l[i];L=0;try{L=f.getTotalLength()}catch(e){}
     if(L>0){f.style.setProperty('--pl',L+'px');if(!f.classList.contains('zgm'))f.classList.add('zgp');f.removeAttribute('pathLength')}}
 }
+/* ZUS-109: Text aus einer Fläche (oder einem Bild) ausstanzen. K = {Text-ID: Ziel-ID}, f(id) = Knoten, neu = Wörter neu messen.
+   Das Ziel bekommt eine SVG-Maske (weiß = sichtbar), die Wörter des Textes sind darin schwarz: Dort scheint durch, was dahinter liegt.
+   Die Wörter werden einmal am echten Text gemessen (Klon ohne Drehung, gleiche Schrift), die Maske folgt dann in jedem Bild
+   der Lage, Drehung, Größe und Deckkraft des Textes relativ zum Ziel. Der Text selbst bleibt im Dokument (Suchmaschinen,
+   Screenreader), nur seine Füllung ist durchsichtig. Ohne Skript steht der Text ganz normal auf der Fläche.
+   Der SVG-Namensraum wird zusammengesetzt, damit der Export keine Adresse enthält (NFA-03 prüft auf http-Adressen). */
+function plKo(r,K,f,neu){
+  var BI=window.plKoBild!=null?window.plKoBild:/Apple/.test(navigator.vendor||''),P,N=['http:','','www.w3.org','2000','svg'].join('/'),S=r._plKo,G={},q,i,j,t,z,m,g,w,o,a,b,M,c;
+  if(!window.DOMMatrix)return;
+  if(!S){S=r._plKo={id:'plko'+Math.round(Math.random()*1e9),s:document.createElementNS(N,'svg'),m:{},an:[]};
+    S.s.setAttribute('aria-hidden','true');S.s.setAttribute('width','0');S.s.setAttribute('height','0');S.s.setAttribute('focusable','false');
+    S.s.style.cssText='position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;pointer-events:none'}
+  if(S.s.parentNode!=r)r.appendChild(S.s);
+  function lage(n){var x=0,y=0,p=n;while(p&&p!=r){x+=p.offsetLeft;y+=p.offsetTop;p=p.offsetParent}return [x,y]}
+  function mx(n){var C=getComputedStyle(n),O=(C.transformOrigin||'0 0').split(' '),ox=parseFloat(O[0])||0,oy=parseFloat(O[1])||0,L=lage(n),X=new DOMMatrix(),v;
+    X=X.translate(L[0]+ox,L[1]+oy);
+    v=C.translate;if(v&&v!='none'){v=v.split(' ');X=X.translate(parseFloat(v[0])||0,parseFloat(v[1])||0)}
+    v=C.rotate;if(v&&v!='none'&&/^-?[\d.]+deg$/.test(v))X=X.rotate(parseFloat(v));
+    v=C.scale;if(v&&v!='none'){v=v.split(' ');X=X.scale(parseFloat(v[0])||1,parseFloat(v[1]||v[0])||1)}
+    v=C.transform;if(v&&v!='none'){try{X=X.multiply(new DOMMatrix(v))}catch(e){}}
+    return X.translate(-ox,-oy)}
+  /* Wörter messen: Klon an derselben Stelle, ohne Drehung und Bewegung, unsichtbar */
+  function mess(n){var k=n.cloneNode(true),W=[],C,ow=n.offsetWidth,R,s,tw,tn,re=/\S+/g,h,rg=document.createRange(),L,F,cv,cx,A=0,D=0,u;
+    k.removeAttribute('id');k.setAttribute('aria-hidden','true');
+    k.style.setProperty('transform','none','important');k.style.setProperty('rotate','none','important');k.style.setProperty('scale','none','important');k.style.setProperty('translate','none','important');
+    k.style.setProperty('transition','none','important');k.style.setProperty('animation','none','important');k.style.setProperty('visibility','hidden','important');
+    n.parentNode.insertBefore(k,n);
+    R=k.getBoundingClientRect();s=k.offsetWidth?R.width/k.offsetWidth:1;if(s>0==false)s=1;
+    C=getComputedStyle(k);F={ff:C.fontFamily,fs:C.fontSize,fw:C.fontWeight,fi:C.fontStyle,ls:C.letterSpacing,up:C.textTransform};
+    try{cv=document.createElement('canvas').getContext('2d');cv.font=F.fi+' '+F.fw+' '+F.fs+' '+F.ff;cx=cv.measureText('Hg');A=cx.fontBoundingBoxAscent||0;D=cx.fontBoundingBoxDescent||0}catch(e){}
+    tw=document.createTreeWalker(k,4,null,false);
+    while((tn=tw.nextNode())){re.lastIndex=0;while((h=re.exec(tn.data))){
+      rg.setStart(tn,h.index);rg.setEnd(tn,h.index+h[0].length);L=rg.getClientRects();
+      if(L.length==1)W.push(wort(h[0],L[0]));
+      else for(u=0;h[0].length>u;u++){rg.setStart(tn,h.index+u);rg.setEnd(tn,h.index+u+1);L=rg.getClientRects();if(L.length)W.push(wort(h[0].charAt(u),L[0]))}}}
+    function wort(x,b){var hh=b.height/s,y=(b.top-R.top)/s;
+      return {t:F.up=='uppercase'?x.toUpperCase():F.up=='lowercase'?x.toLowerCase():x,x:(b.left-R.left)/s,y:A+D>0?y+(hh-A-D)/2+A:y+hh*.8,w:b.width/s}}
+    k.parentNode.removeChild(k);
+    return {w:W,f:F,b:ow+'|'+n.offsetHeight+'|'+F.ff+F.fs+F.fw}}
+  for(q in K){if(!Object.prototype.hasOwnProperty.call(K,q))continue;t=f(q);z=f(K[q]);if(!t||!z||t==z)continue;(G[K[q]]=G[K[q]]||[]).push(t)}
+  /* nicht mehr ausgestanzte Knoten zurücksetzen */
+  a=[];for(q in G){a.push(f(q));for(j=0;G[q].length>j;j++)a.push(G[q][j])}
+  for(i=0;S.an.length>i;i++){o=S.an[i];if(a.indexOf(o)==-1){o.style.removeProperty('-webkit-text-fill-color');P=['mask','-webkit-mask','mask-image','-webkit-mask-image','mask-size','-webkit-mask-size','mask-repeat','-webkit-mask-repeat'];for(j=0;P.length>j;j++)o.style.removeProperty(P[j]);o._koM=''}}
+  S.an=a;
+  for(q in S.m){if(!G[q]){if(S.m[q].parentNode)S.m[q].parentNode.removeChild(S.m[q]);delete S.m[q]}}
+  for(q in G){z=f(q);m=S.m[q];
+    if(!m){m=S.m[q]=document.createElementNS(N,'mask');m.setAttribute('id',S.id+'-'+q);m.setAttribute('maskUnits','userSpaceOnUse');m.setAttribute('maskContentUnits','userSpaceOnUse');m.setAttribute('style','mask-type:luminance')}
+    if(m.parentNode!=S.s)S.s.appendChild(m);
+    w=[z.offsetWidth,z.offsetHeight];
+    m.setAttribute('x','-2');m.setAttribute('y','-2');m.setAttribute('width',w[0]+4);m.setAttribute('height',w[1]+4);
+    b='';for(j=0;G[q].length>j;j++){t=G[q][j];if(neu||!t._koW||t._koW.b!=t.offsetWidth+'|'+t.offsetHeight+'|'+t._koW.f.ff+t._koW.f.fs+t._koW.f.fw)t._koW=mess(t);b+=t._koW.b+'/'+t._koW.w.length+';'}
+    /* Inhalt nur neu bauen, wenn sich Wörter oder Größe geändert haben, sonst nur Lage und Deckkraft */
+    if(m._sig!=b+w.join('x')||neu||m.childNodes.length!=G[q].length+1){m._sig=b+w.join('x');while(m.firstChild)m.removeChild(m.firstChild);
+      g=document.createElementNS(N,'rect');g.setAttribute('x','-2');g.setAttribute('y','-2');g.setAttribute('width',w[0]+4);g.setAttribute('height',w[1]+4);g.setAttribute('fill','#fff');m.appendChild(g);
+      for(j=0;G[q].length>j;j++){t=G[q][j];g=document.createElementNS(N,'g');g.setAttribute('fill','#000');
+        c=t._koW.f;g.setAttribute('style','font-family:'+c.ff+';font-size:'+c.fs+';font-weight:'+c.fw+';font-style:'+c.fi+(c.ls&&c.ls!='normal'?';letter-spacing:'+c.ls:''));
+        for(i=0;t._koW.w.length>i;i++){o=t._koW.w[i];if(o.w>0==false)continue;var x=document.createElementNS(N,'text');
+          x.setAttribute('x',o.x);x.setAttribute('y',o.y);x.setAttribute('textLength',o.w);x.setAttribute('lengthAdjust','spacingAndGlyphs');x.textContent=o.t;g.appendChild(x)}
+        m.appendChild(g)}}
+    M=mx(z).inverse();
+    for(j=0;G[q].length>j;j++){t=G[q][j];g=m.childNodes[j+1];c=M.multiply(mx(t));
+      g.setAttribute('transform','matrix('+[c.a,c.b,c.c,c.d,c.e,c.f].join(',')+')');
+      o=parseFloat(getComputedStyle(t).opacity);g.setAttribute('fill-opacity',o>=0?o:1);
+      t.style.setProperty('-webkit-text-fill-color','transparent','important')}
+    /* Safari (alle Browser auf dem iPhone) wendet url(#…) an HTML-Elementen nicht an: dort dieselbe Maske als SVG-Bild (data:),
+       Löcher über eine Maske im Bild als Durchsichtigkeit. Die data-Adresse ist zusammengesetzt, sonst hielte das Senden sie für ein Bild zum Hochladen. Schriften der Website kennt das Bild nicht, textLength hält die Wörter in Lage und Breite. */
+    if(BI){var V=document.createElementNS(N,'svg'),Y=document.createElementNS(N,'defs'),k2=m.cloneNode(true),R2=document.createElementNS(N,'rect');
+      V.setAttribute('width',w[0]);V.setAttribute('height',w[1]);V.setAttribute('viewBox','0 0 '+w[0]+' '+w[1]);
+      k2.setAttribute('id','k');Y.appendChild(k2);V.appendChild(Y);R2.setAttribute('width',w[0]);R2.setAttribute('height',w[1]);R2.setAttribute('fill','#fff');R2.setAttribute('mask','url(#k)');V.appendChild(R2);
+      o='url("'+['data','image/svg+xml;charset=utf-8,'].join(':')+encodeURIComponent(new XMLSerializer().serializeToString(V))+'")';
+      if(z._koM!=o){z._koM=o;P=[['-webkit-mask-image',o],['mask-image',o],['-webkit-mask-size','100% 100%'],['mask-size','100% 100%'],['-webkit-mask-repeat','no-repeat'],['mask-repeat','no-repeat']];
+        for(j=0;P.length>j;j++)z.style.setProperty(P[j][0],P[j][1],'important')}}
+    else{o='url(#'+S.id+'-'+q+')';if(z._koM!=o){z._koM=o;z.style.setProperty('mask',o,'important');z.style.setProperty('-webkit-mask',o,'important')}}}
+}
 function plRun(sc,scroller){
   var D=JSON.parse(sc.querySelector('.pl-data').textContent),A=D.a,mode='d',u=1,raf=0,els={},Q={},M={},T0=0,PL=-1,VS=0;
   var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   for(var k in A){if(!/^[a-z0-9]+$/i.test(k))continue;var n=sc.querySelector('.pl-e'+k);if(n){els[k]=n;n._v=n.tagName=='VIDEO'?n:n.querySelector('video')}}
   var bu=D.pin?sc.querySelector('.pl-buehne'):null;plPfade(sc);
+  /* ZUS-109: ausgestanzter Text; beteiligte Elemente laufen über tick(), damit die Maske in jedem Bild mitgeht */
+  var KO=D.ko&&typeof D.ko=='object'?D.ko:null,KI={};if(KO){for(k in KO){KI[k]=1;KI[KO[k]]=1}}
+  function ko(neu){if(KO)try{plKo(sc,KO,function(id){return /^[a-z0-9]+$/i.test(id)?sc.querySelector('.pl-e'+id):null},neu)}catch(e){}}
   /* Tablet (Momo nach Beta 9): Desktop nur, solange es höchstens auf 75 % schrumpft (sonst winzige Schrift), darunter die Handy-Ansicht.
      Die Handy-Ansicht wächst höchstens auf 140 % und steht dann mittig (Flächen über die volle Breite bleiben randlos) */
   /* ZUS-101: HL = Fensterhöhe (lvh), HS = sicher sichtbare Höhe (svh); die Bühne zentriert in HS, damit nichts unter der Adressleiste liegt */
@@ -712,10 +814,10 @@ function plRun(sc,scroller){
         else if(o.type=='box'&&t.y>=g.y&&g.y+oh>=t.y+t.h-1)G[o.id]=(G[o.id]||0)+t.z}}
     for(q in S){n=nd(q);if(n){n.style.setProperty('margin-top',S[q]*u+'px','important');NE.push(n);if(S[q]>NZ)NZ=S[q]}}
     for(q in G){n=nd(q);if(n){g=null;for(j=0;E.length>j;j++){if(E[j].id==q)g=E[j][mode]}
-      if(g){n.style.setProperty('height',(g.h+G[q])*u+'px','important');NE.push(n)}}}
+      if(g){n.style.setProperty('height',g.hu&&g.hv>0?'calc('+g.hv+g.hu+' + '+G[q]*u+'px)':(g.h+G[q])*u+'px','important');NE.push(n)}}}
     for(i=0;T.length>i;i++){if(T[i].y+T[i].h+T[i].z-D[mode].h>NZ)NZ=T[i].y+T[i].h+T[i].z-D[mode].h}
   }
-  function size(){hoehen();var w=sc.clientWidth;mode=D.bp>w||D.d.w*.75>w?'m':'d';
+  function size(){hoehen();ZT={};var w=sc.clientWidth;mode=D.bp>w||D.d.w*.75>w?'m':'d';
     /* ZUS-105: mit Tablet-Daten gilt ab 600 px die Tablet-Ansicht (wächst höchstens auf 120 %), darunter Handy */
     if(mode=='m'&&D.t&&w>=600)mode='t';
     var L=D[mode];u=mode=='d'?Math.min(w,L.w)/L.w:Math.min(w/L.w,mode=='t'?1.2:1.4);
@@ -723,7 +825,7 @@ function plRun(sc,scroller){
     sc.style.setProperty('--ox',Math.max(0,(w-L.w*u)/2)+'px');
     nach();
     if(bu){var vh=HL;bu.style.height=vh+'px';sc.style.setProperty('--oy',Math.max(0,(HS-L.vh*u)/2)+'px');sc.style.height=Math.max(L.h*u,vh+1)+'px'}
-    else sc.style.height=L.k?'calc('+((L.h+NZ)*u)+'px + var(--vhd)*'+L.k+')':((L.h+NZ)*u)+'px';cssAn();tick()}
+    else sc.style.height=L.k?'calc('+((L.h+NZ)*u)+'px + var(--vhd)*'+L.k+')':((L.h+NZ)*u)+'px';cssAn();tick();ko(1)}
   /* nur echte Größenänderungen (Fenster, Drehen), nicht die Adressleiste: lvh/svh gleich und Breite gleich = nichts tun */
   function vhZ(L){return L.k?L.k*((HL||window.innerHeight)/u-L.vh)/100:0}
   var BW=0;function rs(){var a=HL,b=HS,w=sc.clientWidth;hoehen();if(HL!=a||HS!=b||w!=BW){BW=w;size()}}
@@ -735,7 +837,7 @@ function plRun(sc,scroller){
   var CA=[],CE={},CP=0,VT=!rm&&!scroller&&!window.plNurJs&&typeof ViewTimeline=='function'&&!!sc.animate;
   function pdOk(){var w=window;if(w.plPdOk==null){w.plPdOk=0;try{if(w.CSS&&CSS.registerProperty){CSS.registerProperty({name:'--pd',syntax:'\u003cnumber>',inherits:true,initialValue:'1'});w.plPdOk=1}}catch(e){w.plPdOk=e&&e.name=='InvalidModificationError'?1:0}}return w.plPdOk}
   function kfOk(a,ks,k){var i,q,hd=0,ok={t:1,o:1,x:1,y:1,s:1,r:1,e:1,c:1,du:1,pin:1,d:1};
-    if(!ks||2>ks.length||a.sn||D.sn||a.on||D.on||a.ag||a.g||a.vk||els[k]._v)return false;
+    if(!ks||2>ks.length||a.sn||D.sn||a.on||D.on||a.ag||a.g||a.vk||els[k]._v||KI[k])return false;
     for(i=0;ks.length>i;i++){for(q in ks[i]){if(!ok[q])return false}if(ks[i].pin&&!bu)return false;if(ks[i].d!=null)hd++}
     return !hd||(hd==ks.length&&pdOk())}
   function ez(f){var c=f.c;if(c&&c.length==4)return 'cubic-bezier('+c.join(',')+')';return f.e==1?'cubic-bezier(0.333333,0,0.666667,1)':f.e==2?'cubic-bezier(0.333333,0.666667,0.666667,1)':f.e==3?'steps(1,end)':'linear'}
@@ -748,19 +850,44 @@ function plRun(sc,scroller){
       for(i=0;ks.length>i;i++)F.push(fr(ks[i],a,Math.max(0,Math.min(1,ks[i].t)),ez(ks[i])));
       if(1>ks[ks.length-1].t)F.push(fr(ks[ks.length-1],a,1,'linear'));
       try{an=n.animate(F,{timeline:new ViewTimeline({subject:sc,axis:'block'}),rangeStart:'contain 0%',rangeEnd:re,fill:'both',duration:'auto'})}catch(e){an=null}
-      if(!an)continue;CA.push(an);CE[k]=1;n.style.opacity='';n.style.transform='';n.style.removeProperty('--pd');plFx(n,null,u)}
+      if(!an)continue;CA.push(an);CE[k]=1;n.style.opacity='';n.style.transform='';n.style.removeProperty('--pd');plFx(n,null,u,a.fb)}
     CP=CA.length?12:0}
   /* Probe: Fortschritt der ersten Browser-Animation gegen den eigenen (nur mitten in der Strecke aussagekräftig) */
   function probe(p){if(!CP||p>.02==false||p>.98)return;var g=null;try{g=CA[0].effect.getComputedTiming().progress}catch(e){}
     if(g==null){CP--;return}CP=0;if(Math.abs(g-p)>.02){VT=false;cssAus()}}
-  function tick(){raf=0;if(rm)return;var r=sc.getBoundingClientRect(),top=r.top,vh=HL||window.innerHeight;
+  /* ZUS-107: Andocken an ein Element der Website (ID oder Klasse, z. B. .wp-block-site-logo img). Ein Keyframe mit zl bekommt
+     Lage und Größe live vom Ziel: Die Szene misst das Ziel bei jedem Bild und landet auf jeder Bildschirmgröße genau darauf.
+     zu = Übergabe: ab dem Keyframe ist das Element aus und das Ziel sichtbar, vorher ist das Ziel aus. Fehlt das Ziel (z. B. in der
+     Editor-Vorschau), gelten die gespeicherten Werte. Ziele, die die Szene enthalten (body, html), werden nie benutzt. */
+  var ZT={},ZV={};
+  function zZiel(s){if(typeof s!='string'||!/^[#.a-z][a-z0-9_\-#. >]{0,150}$/i.test(s))return null;
+    if(!(s in ZT)){var t=null;try{t=document.querySelector(s)}catch(e){}if(t&&(t.contains(sc)||t==document.body||t==document.documentElement))t=null;ZT[s]=t}return ZT[s]}
+  /* Grundlage ohne Animation (Lage im Fenster ohne transform), aus offsetLeft/offsetTop */
+  function zBasis(n){var P=n&&n.offsetParent;if(!P)return null;var r=P.getBoundingClientRect(),l=r.left+P.clientLeft+n.offsetLeft,t=r.top+P.clientTop+n.offsetTop;return{l:l,t:t,r:l+n.offsetWidth,b:t+n.offsetHeight}}
+  /* ks mit live gemessenen Andock-Keyframes; ref() liefert {l,t,r,b} der Bezugsfläche und d = Versatz Bezug→Drehpunkt (Design-px) */
+  function zKs(ks,ref){var i,k,z,T,B,o=null,s,dx,dy;if(!ks)return ks;
+    for(i=0;ks.length>i;i++){k=ks[i];if(!k.zl)continue;T=zZiel(k.zl);if(!T)continue;B=B||ref();if(!B||B.r-B.l>0==false)continue;
+      z=T.getBoundingClientRect();if(z.width>0==false)continue;s=z.width/(B.r-B.l);
+      dx=((z.left+z.right)/2-(B.l+B.r)/2)/u;dy=((z.top+z.bottom)/2-(B.t+B.b)/2)/u;
+      if(B.d){dx+=B.d[0]*(1-s);dy+=B.d[1]*(1-s)}
+      if(!o)o=ks.slice();o[i]={};for(var q in k)o[i][q]=k[q];o[i].x=dx;o[i].y=dy;o[i].s=s}
+    return o||ks}
+  /* Übergabe: Zeitpunkt des ersten Andock-Keyframes mit zu, sonst -1 */
+  function zUe(ks){if(!ks)return -1;for(var i=0;ks.length>i;i++){if(ks[i].zl&&ks[i].zu&&zZiel(ks[i].zl))return ks[i].t}return -1}
+  function zGruppe(id){var B=null,k,b,G=D.g[id],R=null,i,ks=G[mode];for(i=0;ks.length>i;i++){if(ks[i].zl&&ks[i].zr&&els[ks[i].zr])R=ks[i].zr}
+    if(R){B=zBasis(els[R]);var cR=A[R].c&&A[R].c[mode],cg=G.c[mode];if(B&&cR&&cg)B.d=[cR[0]-cg[0],cR[1]-cg[1]];return B}
+    for(k in els){var g=A[k].g;if(!(g==id||(g&&g.indexOf&&typeof g!='string'&&g.indexOf(id)>-1)))continue;b=zBasis(els[k]);if(!b)continue;
+      if(!B)B={l:b.l,t:b.t,r:b.r,b:b.b};else{B.l=Math.min(B.l,b.l);B.t=Math.min(B.t,b.t);B.r=Math.max(B.r,b.r);B.b=Math.max(B.b,b.b)}}
+    return B}
+  function zZeigen(){var s,T;for(s in ZV){T=ZT[s];if(T)T.style.opacity=ZV[s]?'':'0'}}
+  function tick(){raf=0;if(rm)return;ZV={};var r=sc.getBoundingClientRect(),top=r.top,vh=HL||window.innerHeight;
     if(scroller){top-=scroller.getBoundingClientRect().top;vh=scroller.clientHeight}
     var span=r.height-vh,p=span>0?-top/span:(0>top?1:0);
     /* ZUS-22: ohne angeheftete Szene zählt die Timeline Design-px ab Szenenanfang (Strecke = Höhe minus angenommene Fensterhöhe); höhere Fenster stauchen, damit das Ende erreicht wird */
     /* vh-Elemente: echte Höhe = Design-Höhe plus k × (Fensterhöhe − angenommene Höhe)/100 */
     if(!bu){var L=D[mode],sd=L.h+vhZ(L)-Math.max(L.vh,vh/u);if(sd>0){span=sd*u;p=-top/span}}p=Math.max(0,Math.min(1,p));
     probe(p);
-    var now=Date.now(),dt=T0?Math.min(64,now-T0):16,weiter=false,GV={};
+    var now=Date.now(),dt=T0?Math.min(64,now-T0):16,weiter=false,GV={},GA={};
     /* Scroll-Tempo (Anteil je ms), geglättet; ohne Scrollen klingt es ab */
     if(PL>=0)VS=VS*.6+Math.abs(p-PL)/dt*.4;PL=p;
     /* Zielstelle einer Spur: ZUS-25 fertig abspielen = Ziel ist der nächste Keyframe; ZUS-26 nur einmal = nie zurück */
@@ -775,28 +902,31 @@ function plRun(sc,scroller){
         q=Math.abs(d)>st?c+(d>0?st:-st):q}}
       Q[k]=q;return q}
     /* ZUS-71: Gruppen-Animation spielt ebenfalls fertig ab (einmal je Bild und Gruppe) */
-    function gWert(id){if(!(id in GV)){var G=D.g[id];GV[id]=G?plInterp(G[mode],ziel('g:'+id,G[mode],D.sn,D.on)):null}return GV[id]}
+    function gWert(id){if(!(id in GV)){var G=D.g[id],gk=G?zKs(G[mode],function(){return zGruppe(id)}):null,gq,gu;GV[id]=null;
+      if(G){gq=ziel('g:'+id,G[mode],D.sn,D.on);GV[id]=plInterp(gk,gq);gu=zUe(G[mode]);if(gu>-1){GA[id]=gq+.001>=gu;zMerk(G[mode],GA[id])}}}return GV[id]}
+    function zMerk(ks,an){for(var i=0;ks.length>i;i++){if(ks[i].zl&&ks[i].zu&&zZiel(ks[i].zl)){ZV[ks[i].zl]=ZV[ks[i].zl]||an;return}}}
     for(var k in els){var a=A[k],ks=a[mode],o=0,i,sn=a.sn||D.sn,AG=a.ag&&D.ag&&D.ag[a.ag]?D.ag[a.ag][mode]:null;
       if(CE[k])continue;
       /* ZUS-57: Animationsgruppe = alle Mitglieder halten an den gemeinsamen Keyframe-Zeitpunkten und spielen zusammen fertig ab */
       if(AG)sn=1;
-      var q=ziel(k,AG||ks,sn,a.on||D.on),v=plInterp(ks,q),n=els[k],GL=a.g&&D.g?(typeof a.g=='string'?[a.g]:a.g):[],gi,gv,hatG=false;
-      for(gi=0;GL.length>gi;gi++){if(gWert(GL[gi]))hatG=true}
-      if(!v&&!hatG){n.style.opacity=a.op!=null?a.op:'';n.style.transform='';plFx(n,null,u);vz(n,a,null,p);continue}
+      var q=ziel(k,AG||ks,sn,a.on||D.on),n=els[k],v=plInterp(zKs(ks,function(){return zBasis(n)}),q),GL=a.g&&D.g?(typeof a.g=='string'?[a.g]:a.g):[],gi,gv,hatG=false,ue=zUe(ks),weg=false;
+      if(ue>-1){weg=q+.001>=ue;zMerk(ks,weg)}
+      for(gi=0;GL.length>gi;gi++){if(gWert(GL[gi]))hatG=true;if(GA[GL[gi]])weg=true}
+      if(!v&&!hatG){n.style.opacity=a.op!=null?a.op:'';n.style.transform='';plFx(n,null,u,a.fb);vz(n,a,null,p);continue}
       /* ZUS-27: Gruppen-Animation um die Gruppenmitte, die eigene Animation des Elements kommt dazu; ZUS-67: von innen nach außen */
       if(!v)v={o:1,x:0,y:0,s:1,r:0};
       for(gi=0;GL.length>gi;gi++){gv=gWert(GL[gi]);if(!gv)continue;var ce=a.c[mode],cg=D.g[GL[gi]].c[mode],gx=ce[0]+v.x-cg[0],gy=ce[1]+v.y-cg[1],gw=gv.r*Math.PI/180,gc=Math.cos(gw)*gv.s,gs=Math.sin(gw)*gv.s;
         var nv={o:v.o*gv.o,x:cg[0]+gv.x+gc*gx-gs*gy-ce[0],y:cg[1]+gv.y+gs*gx+gc*gy-ce[1],s:v.s*gv.s,r:v.r+gv.r},q2;for(q2 in v){if(!(q2 in nv))nv[q2]=v[q2]}v=nv}
       /* ZUS-20: angeheftet von Keyframe i bis i+1 = mit dem Scroll mitlaufen, danach normal weiter */
       if(!bu)for(i=0;ks.length-1>i;i++){if(ks[i].pin&&p>ks[i].t)o+=Math.min(p,ks[i+1].t)-ks[i].t}
-      n.style.opacity=a.op!=null?v.o*a.op:v.o;n.style.transform='translate('+(v.x*u)+'px,'+(v.y*u+o*span)+'px) scale('+v.s+') rotate('+v.r+'deg)';
+      n.style.opacity=weg?0:a.op!=null?v.o*a.op:v.o;n.style.transform='translate('+(v.x*u)+'px,'+(v.y*u+o*span)+'px) scale('+v.s+') rotate('+v.r+'deg)';
       /* ZUS-50: Pfad zeichnen (0 bis 1) */
-      plFx(n,v,u);
+      plFx(n,v,u,a.fb);
       if(v.d!=null)n.style.setProperty('--pd',v.d);
       /* ZUS-72: Bildzoom im Rahmen zum Fokuspunkt */
       if(v.z!=null)n.style.setProperty('--pz',v.z);
       vz(n,a,v,p)}
-    T0=now;if(weiter&&!raf)raf=requestAnimationFrame(tick)}
+    zZeigen();ko(0);T0=now;if(weiter&&!raf)raf=requestAnimationFrame(tick)}
   /* Videozeit; ZUS-40: ohne Videozeit-Keyframes (vk) läuft das Video über seinen Sichtbereich, Anteil mal echte Länge */
   function vz(n,a,v,p){var vd=n._v,t=v&&v.v!=null?v.v:null;if(!vd)return;
     if(a.vk){var w=plInterp(a.vk[mode],p);t=w&&vd.duration?w.v*vd.duration:null}
@@ -805,9 +935,9 @@ function plRun(sc,scroller){
   var tg=scroller||window;tg.addEventListener('scroll',on,{passive:true});
   var ro=new ResizeObserver(size);ro.observe(sc);window.addEventListener('resize',rs);size();BW=sc.clientWidth;
   /* Schriften kommen oft später: dann nur neu rechnen, wenn sich eine Texthöhe wirklich geändert hat */
-  function fz(){if(tSig()!=TS)size()}
+  function fz(){if(tSig()!=TS)size();else ko(1)}
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fz);window.addEventListener('load',fz);
-  return function(){tg.removeEventListener('scroll',on);window.removeEventListener('resize',rs);ro.disconnect();cancelAnimationFrame(raf);cssAus()};
+  return function(){tg.removeEventListener('scroll',on);window.removeEventListener('resize',rs);ro.disconnect();cancelAnimationFrame(raf);cssAus();for(var s in ZT){if(ZT[s])ZT[s].style.opacity=''}};
 }
 /* ZUS-45: Scroll-Animation eines normalen Blocks. m = Markierung (.pl-anim, JSON {k:[Keyframes]}), animiert wird das nächste Element.
    Fortschritt 0 = Block kommt unten ins Fenster, 1 = Block hat das Fenster oben verlassen (relativ zur eigenen Lage auf der Seite). */
@@ -848,7 +978,7 @@ function plBlock(m,scroller){
 {
 const $=s=>document.querySelector(s);
 /* ZUS-66: angenommene Bildschirmhöhe Desktop je Szene einstellbar (doc.vh), Standard 800 px */
-const W={d:1280,t:820,m:390},VH={get d(){return typeof doc!=='undefined'&&doc&&doc.vh||800},t:1000,m:760},BP=768,KT=820/1280,KEY='scrollplaner-v1';
+const W={d:1280,t:820,m:390},VH={get d(){return typeof doc!=='undefined'&&doc&&doc.vh||800},t:1000,m:760},BP=768,KT=820/1280,BEREICH=(()=>{try{return new URLSearchParams(location.search).get('bereich')==='bloecke'?'bloecke':''}catch(_){return''}})(),KEY='scrollplaner-v1'+(BEREICH?'-bloecke':''),ERSTSTART=(()=>{try{return!localStorage.getItem(KEY)}catch(_){return true}})();
 /* Erscheinungsbild (ZUS-06): wie System, Hell oder Dunkel; gemerkt im Browser-Speicher, in der App auch für Menüs und Dialoge */
 const THEMES={system:'wie System',light:'Hell',dark:'Dunkel'},TKEY='scrollplaner-theme';
 function setTheme(t,merken=true){if(!THEMES[t])t='system';const r=document.documentElement;if(t==='system')delete r.dataset.theme;else r.dataset.theme=t;
@@ -889,7 +1019,70 @@ function svgFarbeSetzen(e,alt,neu){let t=svgText(e.src),n=0;t=t.replace(FARB_RE,
   if(!n)t=t.replace(/<svg\b/i,`<svg fill="${neu}"`);e.src=svgURI(t);zgCache.clear()}
 /* ZUS-72: Fokuspunkt und Zoom im Rahmen für Bilder (object-position, Zoom zum Fokuspunkt); z = Bildzoom aus Keyframes */
 const bildStil=(e,v)=>{const s=e.st,zz=v&&v.z!=null?v.z:(s.iz||100)/100;if(s.fx==null&&zz===1)return'';const fx=s.fx??50,fy=s.fy??50;return `object-position:${fx}% ${fy}%;transform-origin:${fx}% ${fy}%;transform:scale(${r3(zz)})`};
-const ovHTML=e=>e.st.ov?`<span class="ov" style="background:${e.st.ov};opacity:${r3((e.st.ovo??40)/100)}"></span>`:'';
+const ovHTML=e=>e.st.ov?`<span class="ov" style="background:${e.st.ovg?grCSS(e.st.ovg):e.st.ov};opacity:${r3((e.st.ovo??40)/100)}"></span>`:'';
+/* ZUS-110: Verläufe (linear und radial, Farbstopps mit eigener Deckkraft), Schatten und Weichzeichner.
+   Verlauf g = {t:'l'|'r', a: Winkel ° (linear, 0 = nach oben), x/y: Mitte in % (radial), s: [[#rrggbb, Deckkraft %, Position %], …]}.
+   Schatten sh = {x, y, b: Unschärfe, s: Ausbreitung, c: Farbe, a: Deckkraft %}. Editor und Export bauen dasselbe CSS;
+   --pga (Winkel) und --psh (Schatten-Stärke) kommen aus den Keyframes (plFx). */
+const rgbaVon=(h,a)=>{h=farbHex(h,'#000000');const n=i=>parseInt(h.substr(1+i*2,2),16);return `rgba(${n(0)},${n(1)},${n(2)},${r3(clamp(+a,0,100)/100)})`};
+const grStops=g=>[...g.s].sort((a,b)=>a[2]-b[2]).map(q=>`${rgbaVon(q[0],q[1])} ${r3(q[2])}%`).join(',');
+const grCSS=g=>g.t==='r'?`radial-gradient(circle at ${r3(g.x)}% ${r3(g.y)}%,${grStops(g)})`:`linear-gradient(var(--pga,${r3(g.a)}deg),${grStops(g)})`;
+/* Schatten; u = Einheit (Editor px, Export calc(var(--u)*n)), txt = text-shadow (ohne Ausbreitung), dr = drop-shadow() */
+const shCSS=(sh,u,art)=>{const m=v=>`calc(${u(v)} * var(--psh,1))`,h=farbHex(sh.c,'#000000'),n=i=>parseInt(h.substr(1+i*2,2),16),
+  c=`rgba(${n(0)},${n(1)},${n(2)},calc(${r3(clamp(sh.a,0,100)/100)} * var(--psh,1)))`;
+  return art==='dr'?`drop-shadow(${m(sh.x)} ${m(sh.y)} ${m(sh.b/2)} ${c})`:`${m(sh.x)} ${m(sh.y)} ${m(Math.max(0,sh.b))}${art==='txt'?'':' '+m(sh.s)} ${c}`};
+const SH0={x:0,y:12,b:32,s:0,c:'#000000',a:30};
+/* ZUS-110 (Momo): Schatten innen für Text (gefräst). Die Textfarbe wird zum Hintergrund, der nur in der Schrift sichtbar ist
+   (background-clip:text); der Textschatten liegt darüber und hellt die Schrift bis auf einen Rand am Versatz auf = Schatten innen. */
+const innenCSS=(farbe,I)=>`color:transparent${I};background:${farbHex(farbe,'#222222')}${I};-webkit-background-clip:text${I};background-clip:text${I};`;
+const hatGr=e=>e.type==='box'||e.type==='btn'||isText(e);
+/* Farbe und Deckkraft eines Verlaufs an Stelle p (für neue Farbstopps) */
+function grFarbeBei(g,p){const l=[...g.s].sort((a,b)=>a[2]-b[2]);if(p<=l[0][2])return[l[0][0],l[0][1]];const z=l[l.length-1];if(p>=z[2])return[z[0],z[1]];
+  for(let i=0;i<l.length-1;i++){const a=l[i],b=l[i+1];if(p<=b[2]){const f=b[2]>a[2]?(p-a[2])/(b[2]-a[2]):0,A=farbHex(a[0],'#000000'),B=farbHex(b[0],'#000000'),n=(h,j)=>parseInt(h.substr(1+j*2,2),16);
+    return['#'+[0,1,2].map(j=>Math.round(n(A,j)+(n(B,j)-n(A,j))*f).toString(16).padStart(2,'0')).join(''),Math.round(a[1]+(b[1]-a[1])*f)]}}return[z[0],z[1]]}
+/* Lage der Verlaufs-Linie im Element (Design-px): linear durch die Mitte, Länge wie CSS; radial von der Mitte zur fernsten Ecke */
+function grGeo(e,g){const W=Math.max(1,e[bp].w),H=Math.max(1,hOf(e,bp));
+  if(g.t==='r'){const cx=g.x/100*W,cy=g.y/100*H,fx=cx>W/2?0:W,fy=cy>H/2?0:H,R=Math.hypot(fx-cx,fy-cy)||1,d=[(fx-cx)/R,(fy-cy)/R];
+    return{W,H,c:[cx,cy],P:p=>[cx+d[0]*R*p/100,cy+d[1]*R*p/100],pos:(x,y)=>((x-cx)*d[0]+(y-cy)*d[1])/R*100}}
+  const a=g.a*Math.PI/180,d=[Math.sin(a),-Math.cos(a)],L=Math.abs(W*d[0])+Math.abs(H*d[1])||1;
+  return{W,H,c:[W/2,H/2],knopf:[W/2+d[0]*Math.min(W,H)*.3,H/2+d[1]*Math.min(W,H)*.3],P:p=>[W/2+(p/100-.5)*L*d[0],H/2+(p/100-.5)*L*d[1]],pos:(x,y)=>((x-W/2)*d[0]+(y-H/2)*d[1])/L*100+50}}
+/* Vorschau mit ziehbaren Farbstopps, Winkel-Griff (linear) und Mitte (radial), wie beim Fokuspunkt */
+function grvInner(e,f){const g=e.st[f];if(!g)return'';const G=grGeo(e,g),pc=([x,y])=>`left:${r3(x/G.W*100)}%;top:${r3(y/G.H*100)}%`,a=G.P(0),b=G.P(100);
+  const bild=f==='ovg'&&e.src?`<img src="${esc(e.src)}" alt="">`:'',op=f==='ovg'?r3((e.st.ovo??100)/100):1;
+  return `<div class="grb">${bild}<div class="grf" style="background:${grCSS(g)};opacity:${op}"></div></div><svg viewBox="0 0 ${r3(G.W)} ${r3(G.H)}" preserveAspectRatio="none" aria-hidden="true"><line x1="${r3(a[0])}" y1="${r3(a[1])}" x2="${r3(b[0])}" y2="${r3(b[1])}" stroke="#fff" stroke-width="3" vector-effect="non-scaling-stroke"/><line x1="${r3(a[0])}" y1="${r3(a[1])}" x2="${r3(b[0])}" y2="${r3(b[1])}" stroke="#000" stroke-opacity=".6" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>`+
+    (g.t==='r'?`<i class="gm" data-grh="m" style="${pc(G.c)}" title="Mitte: ziehen verschiebt den Verlauf"></i>`:`<i class="gw" data-grh="w" style="${pc(G.knopf)}" title="Winkel: ziehen dreht den Verlauf (Umschalt: 15°-Schritte)"></i>`)+
+    g.s.map((q,i)=>`<i data-grh="s" data-gi="${i}" style="${pc(G.P(q[2]))};background:${rgbaVon(q[0],Math.max(q[1],35))}" title="Farbstopp ${i+1} (${Math.round(q[2])} %): ziehen verschiebt"></i>`).join('')}
+function grEd(e,f){const g=e.st[f],W=Math.max(1,e[bp].w),H=Math.max(1,hOf(e,bp));
+  let h=`<div class="grv" data-grv="${f}" style="width:min(calc(100% - 48px),${r3(170*W/H)}px);aspect-ratio:${r3(W)}/${r3(H)}" title="${g.t==='r'?'Klicken setzt die Mitte':'Klicken auf die Fläche setzt einen neuen Farbstopp'}">${grvInner(e,f)}</div>`;
+  h+=g.t==='r'?`<div class="r2">${F('Mitte X %',`gr:${f}:x`,Math.round(g.x),'number','min="0" max="100"')}${F('Mitte Y %',`gr:${f}:y`,Math.round(g.y),'number','min="0" max="100"')}</div>`:F('Winkel °',`gr:${f}:a`,r3(g.a),'number','step="1"');
+  h+=g.s.map((q,i)=>`<div class="grst">${F(`Farbe ${i+1}`,`gr:${f}:s${i}:c`,farbHex(q[0],'#000000'),'color')}${F('Deckkraft %',`gr:${f}:s${i}:a`,Math.round(q[1]),'number','min="0" max="100" step="5"')}${F('Position %',`gr:${f}:s${i}:p`,Math.round(q[2]),'number','min="0" max="100"')}${g.s.length>2?`<button class="ic" data-act="grWeg" data-gf="${f}" data-gi="${i}" title="Farbstopp entfernen" aria-label="Farbstopp ${i+1} entfernen">×</button>`:'<span></span>'}</div>`).join('');
+  if(g.s.length<8)h+=`<button data-act="grDazu" data-gf="${f}">Farbstopp hinzufügen</button>`;
+  return h+`<p class="tip">Deckkraft 0 % macht den Verlauf an dieser Stelle durchsichtig. Punkte in der Vorschau ziehen; Klick auf die Fläche ${g.t==='r'?'setzt die Mitte':'setzt einen neuen Farbstopp'}.</p>`}
+/* Abschnitt „Effekte“ (nicht für WordPress-Blöcke). Momo: Effekte erscheinen nur, wenn sie über „+ Effekt hinzufügen“ dazukommen;
+   jeder hat ein × zum Entfernen. Gesetzt = st.gr (Verlauf), st.sh (Schatten), st.bl (Weichzeichner), st.bb (Dahinter weichzeichnen) */
+let effOffen=false;
+const EFF=[['gr','Verlauf',e=>hatGr(e)],['sh','Schatten',()=>true],['bl','Weichzeichner',()=>true],['bb','Dahinter weichzeichnen',e=>e.type==='box']];
+const effDa=(e,k)=>k==='bl'||k==='bb'?e.st[k]!=null:!!e.st[k];
+function effDazu(e,k){if(k==='gr')e.st.gr=grNeu(farbHex(e.st.bg,isText(e)?'#ffffff':'#3b82f6'),'l');if(k==='sh')e.st.sh={...SH0,...(isText(e)?{y:2,b:6,a:40}:{})};if(k==='bl')e.st.bl=4;if(k==='bb')e.st.bb=12}
+function effWeg(e,k){delete e.st[k];if(k==='sh'||k==='gr')kpWeg(e,k==='sh'?'sh':'ga')}
+function effSec(e){const st=e.st,T=e.type;if(T==='wp')return'';const da=EFF.filter(([k,,ok])=>ok(e)&&effDa(e,k)),rest=EFF.filter(([k,,ok])=>ok(e)&&!effDa(e,k));
+  const kopf=(k,l)=>`<div class="effhd"><h3>${l}</h3><button class="ic" data-act="effWeg" data-eff="${k}" title="${l} entfernen" aria-label="${l} entfernen">×</button></div>`;
+  let h=`<div class="sec" id="effSec">`;
+  da.forEach(([k,l])=>{h+=kopf(k,l);
+    if(k==='gr')h+=S('Art','grart.gr',st.gr.t,[['l','Linear'],['r','Radial']])+grEd(e,'gr');
+    if(k==='sh'){const q=st.sh;h+=`<div class="r3">${F('X','sh.x',q.x)}${F('Y','sh.y',q.y)}${F('Unschärfe','sh.b',q.b,'number','min="0"')}</div><div class="r3">${isText(e)||(T==='img'&&svgSrc(e))?'':F('Ausbreitung','sh.s',q.s)}${F('Farbe','sh.c',farbHex(q.c,'#000000'),'color')}${F('Deckkraft %','sh.a',q.a,'number','min="0" max="100" step="5"')}</div>`+(isText(e)?`<label class="chk"><input type="checkbox" data-k="sh.i"${q.i?' checked':''}>Innen: Schatten fällt in die Schrift (gefräst)</label>${q.i?'<p class="tip">Die Schrift wirkt eingefräst: Textfarbe dunkel, Schatten hell und nach unten versetzt. Ein Hintergrund des Texts entfällt dabei.</p>':''}`:'')}
+    if(k==='bl')h+=F('Stärke px','st.bl',st.bl,'number','min="0" max="200"')+'<p class="tip">Gaußscher Weichzeichner für das ganze Element. Im Keyframe als „Unschärfe“ animierbar.</p>';
+    if(k==='bb')h+=F('Stärke px','st.bb',st.bb,'number','min="0" max="200"')+'<p class="tip">Zeichnet alles weich, was unter der Fläche liegt (Milchglas). Wirkt mit halb durchsichtiger Füllung.</p>'});
+  if(rest.length)h+=`<div class="kpdazu"><button data-act="effMenu" aria-expanded="${effOffen}">+ Effekt hinzufügen</button>${effOffen?`<div class="chips" role="group" aria-label="Effekt hinzufügen">${rest.map(([k,l])=>`<button data-act="effAdd" data-eff="${k}">${l}</button>`).join('')}</div>`:''}</div>`;
+  return h+'</div>'}
+function grNeu(farbe,t){return{t,a:180,x:50,y:50,s:[[farbe,100,0],[farbe,0,100]]}}
+/* Feld eines Verlaufs ändern: gr:<gr|ovg>:<a|x|y|s<i>:<c|a|p>> */
+function grSetzen(e,k,t){const[,f,w,q]=k.split(':'),g=e.st[f];if(!g)return;const v=parseFloat(t.value);
+  if(w==='a'){if(Number.isFinite(v))g.a=clamp(v,-36000,36000);return}
+  if(w==='x'||w==='y'){if(Number.isFinite(v))g[w]=clamp(v,0,100);return}
+  const s=g.s[+w.slice(1)];if(!s)return;
+  if(q==='c'){const h=farbHex(t.value,null);if(h)s[0]=h;return}
+  if(Number.isFinite(v))s[q==='a'?1:2]=clamp(v,0,100)}
 const zgCache=new Map();
 /* eid: Masken-IDs je Element eindeutig (dasselbe SVG zweimal auf einer Seite) */
 function zgMarkup(src,eid){if(eid)return zgMarkup(src).replace(/pz[a-z0-9]+-m(\d+)/g,'pz'+eid+'-m$1');
@@ -1001,11 +1194,35 @@ function einh(e,b){const g=e&&e[b];if(!g)return;if(g.wu&&EINH[g.wu==='%'?'%w':g.
 const istVh=(o,b)=>!isText(o)&&!!(o[b]&&o[b].hu==='vh'&&o[b].hv>0);
 function vhK(e,b){const g=e&&e[b];if(!g||PIN())return 0;let k=0;doc.els.forEach(o=>{if(o!==e&&istVh(o,b)&&o[b].y+o[b].h<=g.y+1)k+=o[b].hv});return r3(k)}
 const vhKS=b=>PIN()?0:r3(doc.els.reduce((s,o)=>s+(istVh(o,b)?o[b].hv:0),0));
-/* Elemente ab Oberkante 'ab' um d px verschieben (samt ihrer Keyframes auf Desktop), Szene wächst mit */
-function vhSchub(b,ab,d,ohne){d=Math.round(d);if(!d||PIN())return;const wer=[];
-  doc.els.forEach(o=>{const q=o[b];if(o===ohne||!q||q.y<ab-1||(b==='m'&&o.mAuto))return;q.y=Math.round(q.y+d);wer.push(o)});
-  if(b!=='d')return;hoeheSetzen(Math.max(400,doc.h+d));const sp1=SP('d');
-  wer.forEach(o=>(o.kf||[]).forEach(k=>{k.t=r5(clamp(k.t+d/sp1,0,1))}))}
+/* Momo (08.12.2026, D-129): Im Editor verschiebt eine neue vh-Höhe nichts mehr. Die Fläche wächst von ihrer Oberkante aus und darf
+   als Hintergrund über anderen Elementen liegen. Nur auf der Website gleicht --vhd die echte Fensterhöhe aus */
+/* Rahmen und Anker: Liegt ein Element ganz auf einer Fläche, einem Bild oder Video weiter hinten, ist das sein Rahmen.
+   Lage und Größe richten sich dann nach dem Rahmen (oben, Mitte, unten, mitwachsen), nicht nach der Szene.
+   Wichtig bei Rahmen in vh, vw oder %: Ändert sich die Fenstergröße, bleibt der Text in der Fläche. e.rf==='' schaltet das ab. */
+const RAHMEN=new Set(['box','img','vid']);
+function rahmenVon(e,b,egal){const i=doc.els.indexOf(e);if(!e||!e[b]||!e.d||(e.rf===''&&!egal)||i<1)return null;
+  /* der Rahmen gilt, wenn das Element in dieser Ansicht und auf Desktop (wo gestaltet wird) ganz auf der Fläche liegt */
+  const auf=(f,c)=>{const q=e[c],p=f[c];if(!q||!p)return false;const h=hOf(e,c);return q.x>=p.x-1&&q.y>=p.y-1&&q.x+q.w<=p.x+p.w+1&&q.y+h<=p.y+p.h+1};
+  let best=null;for(let j=0;j<i;j++){const f=doc.els[j];if(RAHMEN.has(f.type)&&auf(f,b)&&(b==='d'||auf(f,'d'))&&(!best||f[b].w*f[b].h<=best[b].w*best[b].h))best=f}
+  return best}
+/* Anker senkrecht: o oben, m Mitte, u unten, s mitwachsen. Ohne Wahl nach Lage im Rahmen (oberes Drittel oben, unteres unten) */
+function ankerV(e,q,qh,p,ph){if(['o','m','u','s'].includes(e.av))return e.av;const c=(q.y+qh/2-p.y)/Math.max(1,ph);return c<1/3?'o':c>2/3?'u':'m'}
+const ankerH=e=>['l','m','r','s'].includes(e.ah)?e.ah:'m';
+/* neue Lage eines Kinds, wenn sich sein Rahmen von p0 nach p ändert (Design-px) */
+function ankerLage(e,b,f,p0,p,q0){const g={...q0},txt=isText(e),av=ankerV(e,q0,q0.h,p0,p0.h),ah=ankerH(e),h0=q0.h;
+  const ach=(a,o0,l0,o,l,x0,w0)=>a==='l'||a==='o'?o+(x0-o0):a==='r'||a==='u'?o+l-(o0+l0-x0):a==='s'?o+(x0-o0)*l/Math.max(1,l0):o+l/2-(o0+l0/2-x0);
+  g.x=Math.round(ach(ah,p0.x,p0.w,p.x,p.w,q0.x,q0.w));g.y=Math.round(ach(av,p0.y,p0.h,p.y,p.h,q0.y,h0));
+  if(ah==='s'&&!q0.wu){g.w=Math.max(8,Math.round(q0.w*p.w/Math.max(1,p0.w)));g.x=Math.round(p.x+(q0.x-p0.x)*p.w/Math.max(1,p0.w))}
+  if(av==='s'&&!txt&&!q0.hu)g.h=Math.max(8,Math.round(h0*p.h/Math.max(1,p0.h)));
+  if(txt)delete g.h;return g}
+/* vor einer Änderung merken, wer in welchem Rahmen liegt; danach die Kinder nach ihren Ankern nachziehen (innen nach außen in Stapelfolge) */
+function rahmenStart(b){const alt=new Map();doc.els.forEach(o=>{if(o[b])alt.set(o.id,{...o[b],h:hOf(o,b)})});
+  return{b,alt,paare:doc.els.map(o=>[o,rahmenVon(o,b)]).filter(x=>x[1])}}
+function rahmenFolgen(rs,ohne){if(!rs)return;const b=rs.b,neu=new Map();
+  rs.paare.forEach(([e,f])=>{if(!byId(e.id)||!byId(f.id)||(ohne&&ohne.has(e.id)))return;const p0=rs.alt.get(f.id),q0=rs.alt.get(e.id),p={...f[b],h:hOf(f,b)};
+    if(!p0||!q0||(p.x===p0.x&&p.y===p0.y&&p.w===p0.w&&p.h===p0.h))return;
+    const g=ankerLage(e,b,f,p0,p,q0);Object.assign(e[b],g);if(b==='m'&&e.mAuto)e.mAuto=false;if(b==='t'&&e.tAuto!==false)e.tAuto=false;neu.set(e.id,1)});
+  return neu}
 const masz=(g,b)=>g[b+'u']?`${r3(g[b+'v'])}${g[b+'u']}`:String(Math.round(g[b]));
 /* Angeheftete Szene (ZUS-12): die Fläche ist ein Bildschirm, doc.h ist die Scrolldauer */
 const PIN=()=>!!(doc&&doc.pin);
@@ -1017,7 +1234,8 @@ const HH=b=>PIN()?VH[b]:b==='d'?doc.h:b==='t'?(doc.th||Math.round(doc.h*KT)):doc
 function guess(){
   const M=20,CW=W.m-2*M,els=doc.els;els.forEach(e=>einh(e,'d'));
   const inside=(a,b)=>b.d.x>=a.d.x-1&&b.d.y>=a.d.y-1&&b.d.x+b.d.w<=a.d.x+a.d.w+1&&b.d.y+hOf(b,'d')<=a.d.y+a.d.h+1;
-  const bgs=els.filter(e=>e.type==='box'&&els.some(o=>o!==e&&inside(e,o)));
+  /* ZUS-109: ein Bild, aus dem Text ausgestanzt wird, bleibt auf dem Handy wie eine Fläche hinter seinem Text */
+  const bgs=els.filter(e=>(e.type==='box'||(e.type==='img'&&els.some(o=>o.ko===e.id&&inside(e,o))))&&els.some(o=>o!==e&&inside(e,o)));
   const flow=els.filter(e=>!bgs.includes(e)).sort((a,b)=>a.d.y-b.d.y);
   const rows=[];
   for(const e of flow){const r=rows[rows.length-1],b=e.d.y+hOf(e,'d');
@@ -1109,9 +1327,12 @@ const KP=[
   {k:'tc',l:'Textfarbe',farbe:1,ok:e=>isText(e)||e.type==='btn',b:e=>farbHex(e.st.color,'#222222')},
   {k:'rd',l:'Ecken px',min:0,max:2000,ok:e=>['box','img','vid','btn'].includes(e.type)&&!zg(e),b:e=>e.st.rad||0},
   {k:'ls',l:'Zeichenabstand px',min:-50,max:200,step:.5,ok:e=>isText(e)||e.type==='btn',b:()=>0},
-  {k:'bl',l:'Unschärfe px',min:0,max:200,ok:()=>true,b:()=>0},
+  {k:'bl',l:'Unschärfe px',min:0,max:200,ok:()=>true,b:e=>e.st.bl||0},
   {k:'hl',l:'Helligkeit %',min:0,max:500,step:5,ok:()=>true,b:()=>100},
   {k:'sa',l:'Sättigung %',min:0,max:500,step:5,ok:()=>true,b:()=>100},
+  /* ZUS-110: Schatten-Stärke (100 % = wie eingestellt) und Winkel eines linearen Verlaufs */
+  {k:'sh',l:'Schatten %',min:0,max:500,step:5,ok:e=>!!e.st.sh,b:()=>100},
+  {k:'ga',l:'Verlaufswinkel °',min:-36000,max:36000,ok:e=>[e.st.gr,e.st.ovg].some(g=>g&&g.t!=='r'),b:e=>[e.st.gr,e.st.ovg].find(g=>g&&g.t!=='r').a},
   {k:'z',l:'Bildzoom %',f:100,min:100,max:1000,step:5,ok:e=>e.type==='img'&&!!e.src&&!svgSrc(e),aus:1},
   {k:'d',l:'Pfad zeichnen %',f:100,min:0,max:100,step:5,ok:e=>svgSrc(e),aus:1}];
 const KPK=KP.map(p=>p.k);
@@ -1180,7 +1401,7 @@ function sample(){
   b1.kf=[];
   guess();
 }
-function blank(){doc={id:uid(),name:'Neue Szene',bg:'#ffffff',h:1800,mh:900,els:[]};guess()}
+function blank(){doc={id:uid(),name:BEREICH?'Neuer Block':'Neue Szene',bg:'#ffffff',h:1800,mh:900,els:[],...(BEREICH?{ziel:'block'}:{})};guess()}
 
 /* ---------- Verlauf und Speichern ---------- */
 function commit(){const s=JSON.stringify(doc);if(s===last)return;if(last){hist.push(last);if(hist.length>60)hist.shift()}fut=[];last=s;save();ubtn();setDirty(true)}
@@ -1199,13 +1420,16 @@ function elHTML(e,i){
   let s=`left:${g.x}px;top:${g.y}px;width:${g.w}px;z-index:${i+1};${st.rot?`rotate:${st.rot}deg;`:''}`,inner='';
   if(!isText(e))s+=`height:${g.h}px;`;
   const v=animAt(e),op=e.st.op??1;if(!v&&op<1)s+=`opacity:${r3(op)};`;if(v)s+=`opacity:${r3(v.o*op)};transform:translate(${r3(v.x)}px,${r3(v.y)}px) scale(${r3(v.s)}) rotate(${r3(v.r)}deg);`;
-  if(isText(e)){s+=textCSS(e,g.fs)+(st.bg?`background:${st.bg};`:'');inner=br(e.text)}
-  else if(e.type==='box')s+=`background:${st.bg||'transparent'};border-radius:${st.rad}px;`;
+  if(isText(e)){s+=textCSS(e,g.fs)+(st.gr?`background:${grCSS(st.gr)};`:st.bg?`background:${st.bg};`:'');inner=br(e.text)}
+  else if(e.type==='box')s+=`background:${st.gr?grCSS(st.gr):st.bg||'transparent'};border-radius:${st.rad}px;`+(st.bb>0?`backdrop-filter:blur(${st.bb}px);`:'');
   else if(e.type==='img'&&zg(e)){const d=zgWert(e);s+=`border-radius:${st.rad}px;overflow:hidden;`+(d!=null?`--pd:${r3(d)};`:'');inner=`<span class="zg${e.zr?' zr':''}">${zgMarkup(e.src,e.id)}</span>`}
   else if(e.type==='img'){s+=`border-radius:${st.rad}px;overflow:hidden;`;inner=e.src?`<img src="${esc(e.src)}" alt="" style="${bildStil(e,v)}">${ovHTML(e)}`:'<span class="noimg leerbild"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 5 5 2-2 6 6"/><circle cx="15.5" cy="9" r="1.5"/></svg>Bild hierher ziehen oder klicken</span>'}
   else if(e.type==='vid'){s+=`border-radius:${st.rad}px;overflow:hidden;background:#111;`;inner=e.src?`<span class="vslot" data-v="${e.id}"></span>`:'<span class="noimg">Video wählen im Bereich rechts</span>'}
   else if(e.type==='wp')inner=e.raw?`<span class="wslot" data-w="${e.id}"></span>`:'<span class="noimg">Leerer Block: Doppelklick zum Bearbeiten</span>';
-  else inner=`<span class="bt" style="background:${st.bg};color:${st.color};border-radius:${st.rad}px;font-size:${g.fs}px;font-weight:${st.fw};font-family:${ffOf(e)}">${esc(e.text)}</span>`;
+  else inner=`<span class="bt" style="background:${st.gr?grCSS(st.gr):st.bg};color:${st.color};border-radius:${st.rad}px;font-size:${g.fs}px;font-weight:${st.fw};font-family:${ffOf(e)}${st.sh?`;box-shadow:${shCSS(st.sh,n=>n+'px')}`:''}">${esc(e.text)}</span>`;
+  /* ZUS-110: Schatten (Text: text-shadow, SVG: drop-shadow am Inhalt, sonst box-shadow) und Weichzeichner */
+  if(st.sh&&e.type!=='btn'&&e.type!=='wp'){const px=n=>n+'px';if(isText(e))s+=`text-shadow:${shCSS(st.sh,px,'txt')};`+(st.sh.i?innenCSS(st.color,''):'');else if(e.type==='img'&&svgSrc(e))s+=`--pdr:${shCSS(st.sh,px,'dr')};`;else s+=`box-shadow:${shCSS(st.sh,px)};`}
+  if(st.bl>0)s+=`filter:blur(${st.bl}px);`;
   /* ZUS-38: unsichtbare Elemente (Deckkraft unter 5 %) lassen Klicks durch, damit das sichtbare darunter getroffen wird */
   return `<div class="el t-${e.type}${v&&v.o<.05?' unsicht':''}" data-id="${e.id}" style="${s}">${inner}</div>`;
 }
@@ -1217,14 +1441,23 @@ function renderCanvas(){
   z=zoomF?zoomF/100:Math.min(1,Math.max(.2,avail/w));
   canvas.style.cssText=`width:${w}px;height:${h}px;background:${doc.bg};transform:scale(${z});--z:${z}`;
   sizer.style.width=w*z+'px';sizer.style.height=h*z+'px';
+  linienSpanne();
   canvas.innerHTML=doc.els.map(elHTML).join('')+overlayHTML();linealMalen();
   canvas.querySelectorAll('.vslot').forEach(sl=>{const e=byId(sl.dataset.v),v=vidNode(e);sl.replaceWith(v);vidZeit(e,v)});
   canvas.querySelectorAll('.wslot').forEach(sl=>sl.replaceWith(wpNode(byId(sl.dataset.w))));
   /* ZUS-80: weitere Eigenschaften (Farben, Ecken, Filter) wie auf der Website */
-  canvas.querySelectorAll('.el').forEach((n,i)=>{const e=doc.els[i];if(e&&e.id===n.dataset.id)plFx(n,animAt(e),1)});
+  canvas.querySelectorAll('.el').forEach((n,i)=>{const e=doc.els[i];if(e&&e.id===n.dataset.id)plFx(n,animAt(e),1,e.st.bl)});
   canvas.querySelectorAll('img').forEach(im=>im.onerror=()=>{im.replaceWith(Object.assign(document.createElement('span'),{className:'noimg',textContent:'Bild aus WordPress: wird erst auf der Website angezeigt'}))});
+  koEditor(true);
 }
 /* Auswahlrahmen, Bildschirm-Rahmen, Hilfslinien: alles, was über den Elementen liegt */
+/* Momo nach Beta 11: Hilfslinien reichen nur bis zum Rand des Scrollbereichs. Vorher ragten sie 100000 px hinaus, die Fläche ließ sich endlos ins Leere scrollen. */
+function linienSpanne(){const cs=getComputedStyle(stage),nt=$('#note'),
+    H=Math.max(stage.clientHeight,(nt&&nt.offsetParent?nt.offsetTop+nt.offsetHeight:sizer.offsetTop+sizer.offsetHeight)+parseFloat(cs.paddingBottom)),
+    Wd=Math.max(stage.clientWidth,sizer.offsetLeft+sizer.offsetWidth+parseFloat(cs.paddingRight));
+  /* 4 px Rand: die Greiffläche der Hilfslinie (::before) steht über */
+  canvas.style.setProperty('--lt',(4-sizer.offsetTop)/z+'px');canvas.style.setProperty('--lh',(Math.floor(H)-8)/z+'px');
+  canvas.style.setProperty('--ll',(4-sizer.offsetLeft)/z+'px');canvas.style.setProperty('--lw',(Math.floor(Wd)-8)/z+'px')}
 function overlayHTML(){
   const h=HH(bp);let html='';
   const e=sel&&byId(sel);
@@ -1237,6 +1470,7 @@ function overlayHTML(){
     const cur={nw:'nwse',se:'nwse',ne:'nesw',sw:'nesw',n:'ns',s:'ns',e:'ew',w:'ew'};
     /* Rahmen und Griffe sitzen dort, wo das Element gerade zu sehen ist (Animation am Abspielkopf) */
     const v=animAt(e),sc=v?v.s:1,bx=g.x+(v?v.x:0)+g.w*(1-sc)/2,by=g.y+(v?v.y:0)+hh*(1-sc)/2,rr=(e.st.rot||0)+(v?v.r:0);
+    {const f=rahmenVon(e,bp);if(f){const p=f[bp];html+=`<div class="rahmenbox" style="left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${hOf(f,bp)}px"><span>Rahmen</span></div>`}}
     html+=`<div class="selbox" style="left:${r3(bx)}px;top:${r3(by)}px;width:${r3(g.w*sc)}px;height:${r3(hh*sc)}px;${rr?`rotate:${r3(rr)}deg`:''}"><b></b><i data-h="rot" class="rot" title="Drehen (Umschalt: 15°-Schritte)"></i>${dirs.map(d=>{const[l,t]=posd[d].split(' ');return `<i data-h="${d}" style="left:${l};top:${t};cursor:${cur[d]}-resize"></i>`}).join('')}</div>`}
   if(PIN())html+=`<div class="pinlbl">Angeheftet: Der Bildschirm steht, Scrollen spielt die Timeline ab (${px(P)} von ${doc.h} px)</div>`;
   else if($('#showAnim').checked){const vh=Math.min(VH[bp],h),top=P*(h-vh);
@@ -1257,12 +1491,13 @@ function bewege(){
   for(let i=0;i<doc.els.length;i++){const e=doc.els[i],n=ns[i];if(n.dataset.id!==e.id)return renderCanvas();
     const v=animAt(e),op=e.st.op??1;if(v){n.style.opacity=r3(v.o*op);n.style.transform=`translate(${r3(v.x)}px,${r3(v.y)}px) scale(${r3(v.s)}) rotate(${r3(v.r)}deg)`}else{n.style.opacity=op<1?r3(op):'';n.style.transform=''}
     n.classList.toggle('unsicht',!!v&&v.o<.05);
-    plFx(n,v,1);
+    plFx(n,v,1,e.st.bl);
     if(zg(e)){const d=zgWert(e);if(d!=null)n.style.setProperty('--pd',r3(d));else n.style.removeProperty('--pd')}
     if(e.type==='vid'&&e.src){const vd=n.querySelector('video');if(vd)vidZeit(e,vd)}
     if(e.type==='img'&&!zg(e)){const im=n.querySelector('img');if(im)im.style.cssText=bildStil(e,v)}}
-  canvas.querySelectorAll('.selbox,.msel,.mgrp,.vpf,.pinlbl,.guide,.band,.hl').forEach(x=>x.remove());
+  canvas.querySelectorAll('.selbox,.rahmenbox,.msel,.mgrp,.vpf,.pinlbl,.guide,.band,.hl').forEach(x=>x.remove());
   canvas.insertAdjacentHTML('beforeend',overlayHTML());
+  koEditor(false);
 }
 
 const vcache=new Map();
@@ -1281,9 +1516,9 @@ const SP=b=>PIN()?doc.h:Math.max(1,HH(b)-Math.min(VH[b],HH(b))),px=t=>Math.round
 /* Höhe ändern: Keyframes behalten ihre px-Stelle */
 function hoeheSetzen(h){const s0=SP('d');doc.h=h;if(!PIN())guess();const s1=SP('d');if(s0!==s1)[...doc.els,...(doc.gruppen||[])].forEach(e=>(e.kf||[]).forEach(k=>{k.t=Math.min(1,Math.round(k.t*s0/s1*1e5)/1e5)}))}
 /* ZUS-66: Bildschirmhöhe ändern, Keyframes behalten ihre px-Stelle */
-function vhSetzen(v){const a=VH.d,ks=PIN()?[]:doc.els.map(o=>[o,vhK(o,'d')]),kt=vhKS('d'),s0=SP('d');if(v===800)delete doc.vh;else doc.vh=v;
+function vhSetzen(v){const rs=PIN()?null:rahmenStart('d'),a=VH.d,ks=PIN()?[]:doc.els.map(o=>[o,vhK(o,'d')]),kt=vhKS('d'),s0=SP('d');if(v===800)delete doc.vh;else doc.vh=v;
   /* vh-Elemente wachsen, alles darunter rutscht mit (Keyframe-Zeiten bleiben an ihrer px-Stelle) */
-  if(kt&&v!==a){ks.forEach(([o,k])=>{if(k)o.d.y=Math.round(o.d.y+k*(v-a)/100)});doc.h=Math.max(400,Math.round(doc.h+kt*(v-a)/100))}doc.els.forEach(o=>einh(o,'d'));guess();const s1=SP('d');if(s0!==s1&&!PIN())[...doc.els,...(doc.gruppen||[])].forEach(e=>(e.kf||[]).forEach(k=>{k.t=Math.min(1,Math.round(k.t*s0/s1*1e5)/1e5)}))}
+  if(kt&&v!==a){ks.forEach(([o,k])=>{if(k)o.d.y=Math.round(o.d.y+k*(v-a)/100)});doc.h=Math.max(400,Math.round(doc.h+kt*(v-a)/100))}doc.els.forEach(o=>einh(o,'d'));rahmenFolgen(rs);guess();const s1=SP('d');if(s0!==s1&&!PIN())[...doc.els,...(doc.gruppen||[])].forEach(e=>(e.kf||[]).forEach(k=>{k.t=Math.min(1,Math.round(k.t*s0/s1*1e5)/1e5)}))}
 const tlZu=new Set();
 /* ZUS-48: offene Kurven-Spuren (Element-IDs) */
 const kvAuf=new Set();
@@ -1464,13 +1699,20 @@ function addKF(){
 
 /* ---------- Eigenschaften ---------- */
 const F=(lab,k,v,type='number',x='')=>`<label class="f"><span>${lab}</span><input data-k="${k}" type="${type}" value="${esc(v)}" ${x}></label>`;
+/* ZUS-106: Felder der Schlüssel in gl ausgrauen (Wert gleich wie im vorigen Keyframe oder gar nicht im Keyframe) */
+const grau=(h,gl)=>gl.reduce((a,k)=>a.replace(new RegExp(`<label class="f">(<span>[^<]*</span><input data-k="${k.replace('.','\\.')}")`),'<label class="f gleich" title="Ändert sich in diesem Keyframe nicht">$1'),h);
+/* ZUS-106: welche Werte ändert Keyframe k gegenüber dem vorigen (beim ersten: gegenüber der Grundposition)? */
+function kfGleich(e,k){const L=kfL(e),i=L.indexOf(k),v=i>0?L[i-1]:KF0,a=kfDirekt(e,k),b=kfDirekt(e,v),gl=['o','x','y','w','h','r'].filter(n=>a[n]===b[n]).map(n=>'k.'+n);
+  if(e.type==='vid'&&k.v!=null&&i>0&&L[i-1].v===k.v)gl.push('k.v');
+  kpSicht(e).forEach(p=>{if(k[p.k]==null||(i>0?L[i-1][p.k]:null)===k[p.k])gl.push('k.'+p.k)});return gl}
+function gkGleich(G,k){const L=gL(G),i=L.indexOf(k),v=i>0?L[i-1]:KF0;return['o','s','x','y','r'].filter(n=>k[n]===v[n]).map(n=>'gk.'+n)}
 const S2=(...a)=>S(...a);
 const S=(lab,k,v,opts)=>`<label class="f"><span>${lab}</span><select data-k="${k}">${opts.map(([val,t])=>`<option value="${val}"${String(val)===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
 let panelSel;
 function renderPanel(){
   if(FLOW())return renderFlowPanel();
   kfAuto();
-  const e=sel&&byId(sel);if(panelSel!==sel){panelSel=sel;side.scrollTop=0}
+  const e=sel&&byId(sel),sTop=side.scrollTop;panelSel=sel;queueMicrotask(()=>{if(side.scrollTop!==sTop)side.scrollTop=sTop})/* ZUS-120: Scroll-Lage bleibt beim Wechsel */
   if(isMulti()){const sg=selGruppe();side.innerHTML=`<div class="sec"><h2>${sg?esc(grpName(sg))+` <span>${selIds().length} Elemente</span>`:selIds().length+' Elemente ausgewählt'}</h2>${sg?F('Name der Gruppe','grp.name',grpName(sg),'text','maxlength="60"'):''}<div class="r2">${sg?'<button data-act="ungrp" title="Strg+Umschalt+G">Gruppe auflösen</button>':'<button data-act="grp" class="pri" title="Strg+G">Gruppe erstellen</button>'}<button data-act="dup" title="Strg+D">Duplizieren</button></div><div class="r2"><button data-act="del" class="dz">Löschen</button></div><p class="tip">Ziehen verschiebt alle gemeinsam und rastet an Kanten und Mitten anderer Elemente ein (Alt: frei), Pfeiltasten verschieben auch. Umschalt+Klick nimmt ein Element dazu oder heraus, Esc hebt die Auswahl auf.</p></div>${ausrSec()}${gemeinsamSec()}${sg?grpAnimSec(grpObj(sg)):''}`;return}
   if(!e){side.innerHTML=`<div class="sec"><h2>Seite</h2><p class="tip">Nichts ausgewählt. Klicke ein Element auf der Fläche oder in der Timeline an.</p></div>
   <div class="sec"><div class="r2">${F('Hintergrund','doc.bg',doc.bg,'color')}${F(PIN()?'Scrolldauer (px)':'Höhe Desktop (px)','doc.h',doc.h,'number','min="400" step="40"')}</div>
@@ -1497,13 +1739,18 @@ function renderPanel(){
   if(bp==='t')h+=`<label class="chk"><input type="checkbox" data-k="tAuto" ${e.tAuto!==false?'checked':''}>Automatisch platzieren</label>${e.tAuto!==false?'<p class="tip">Lage aus dem Desktop berechnet. Verschiebst oder änderst du das Element hier, gilt für Tablets deine Lage.</p>':'<p class="tip">Von Hand platziert. Häkchen setzen, damit das Programm die Tablet-Lage wieder aus dem Desktop berechnet.</p>'}`;
   if(bp==='m')h+=`<label class="chk"><input type="checkbox" data-k="mAuto" ${e.mAuto?'checked':''}>Automatisch platzieren</label>${e.mAuto?'':'<p class="tip">Von Hand platziert. Häkchen setzen, damit das Programm die Position wieder rät.</p>'}`;
   if(kfL(e).length)h+=`<p class="tip">Grundposition ohne Animation. Die Keyframes sind Versatz dazu: Verschiebst du das Element, wandert die ganze Animation mit. Werte eines Keyframes änderst du, wenn er ausgewählt ist (Raute anklicken, Alt+Pfeil oder K).</p>`;
-  if(bp==='d')h+=S('Am Rand festhalten','an',['l','r','s'].includes(e.an)?e.an:'c',[['c','Mitte, mit dem Inhalt'],['l','Linker Rand'],['r','Rechter Rand'],['s','Mitwachsen']])+`<p class="tip">Wirkt auf Bildschirmen breiter als ${W.d} px: links und rechts bleibt der Abstand zum Rand, mitwachsen wird breiter.</p>`;
+  if(bp==='d'&&!rahmenVon(e,'d'))h+=S('Am Rand festhalten','an',['l','r','s'].includes(e.an)?e.an:'c',[['c','Mitte, mit dem Inhalt'],['l','Linker Rand'],['r','Rechter Rand'],['s','Mitwachsen']])+`<p class="tip">Wirkt auf Bildschirmen breiter als ${W.d} px: links und rechts bleibt der Abstand zum Rand, mitwachsen wird breiter.</p>`;
+  {const f=rahmenVon(e,bp,1);if(f){const an=e.rf!=='',p=f[bp],av=ankerV(e,g,hOf(e,bp),p,hOf(f,bp)),AV={o:'Oben',m:'Mitte',u:'Unten',s:'Mitwachsen'};
+    h+=`<label class="chk"><input type="checkbox" data-k="rf" ${an?'checked':''}>${f.type==='img'?'Im Bild':f.type==='vid'?'Im Video':'In der Fläche'} halten</label>`;
+    if(an)h+=`${S('Senkrecht','av',e.av||'a',[['a',`Automatisch: ${AV[av]}`],['o','Oben'],['m','Mitte'],['u','Unten'],['s','Mitwachsen']])}${S('Waagerecht','ah',e.ah||'m',[['m','Mitte'],['l','Links'],['r','Rechts'],['s','Mitwachsen']])}<p class="tip">Bleibt bei jeder Fenstergröße in der Fläche: Oben, Mitte und Unten halten den Abstand zu dieser Stelle, Mitwachsen hält Lage und Größe im Verhältnis. Die Fläche verschieben nimmt es mit (mit Strg oder Cmd nur die Fläche).</p>`;
+    else h+=`<p class="tip">Liegt auf einer Fläche, richtet sich aber nach der Szene. Häkchen setzen, damit es bei kleinen Bildschirmen in der Fläche bleibt.</p>`}}
   h+=`<div class="r2">${F('X','g.x',Math.round(g.x))}${F('Y','g.y',Math.round(g.y))}${F('Breite','g.w',masz(g,'w'),'text','inputmode="decimal" title="px, vw oder %, z. B. 100vw"')}${isText(e)?`<label class="f"><span>Höhe (automatisch)</span><input value="${hOf(e,bp)}" disabled title="Ergibt sich aus Text und Breite"></label>`:F('Höhe','g.h',masz(g,'h'),'text','inputmode="decimal" title="px, vh oder %, z. B. 100vh"')}</div><p class="tip">Größen auch in vw, vh oder %, zum Beispiel 100vw und 100vh. Breite und Höhe ändern sich um die Mitte.${g.hu==='vh'||g.wu==='vh'?` Im Editor ist 100vh = ${VH[bp]} px${bp==='d'&&!PIN()?' (einstellbar unten in der Timeline bei „100vh =“)':''}. Höhe in vh schiebt alles darunter mit.`:''}</p></div><div class="sec"><h3>Stil</h3>`;
   if(fnt)h+=`<div class="r2">${F('Schriftgröße','g.fs',g.fs,'number','min="6"')}${S('Stärke','st.fw',st.fw,[[400,'Normal'],[500,'Medium'],[600,'Halbfett'],[700,'Fett'],[800,'Extrafett']])}</div>${S('Schrift','st.ff',st.ff,Object.entries(FONTS).map(([k,v])=>[k,v[0]]))}`;
   if(isText(e))h+=`<div class="seg" role="group" aria-label="Ausrichtung">${[['left','Links'],['center','Mitte'],['right','Rechts']].map(([v,t])=>`<button data-al="${v}" aria-pressed="${st.al===v}">${t}</button>`).join('')}</div>`;
-  h+=`<div class="r2">${fnt?F('Textfarbe','st.color',st.color,'color'):''}${e.type!=='img'&&e.type!=='vid'?F(isText(e)?'Hintergrund':'Farbe','st.bg',st.bg||'#ffffff','color'):''}${!isText(e)?F('Eckenradius','st.rad',st.rad,'number','min="0"'):''}${F('Drehung °','st.rot',st.rot||0,'number','step="1" min="-180" max="180"')}${F('Deckkraft %','st.op',Math.round((st.op??1)*100),'number','min="0" max="100" step="5"')}</div>`;
-  if(isText(e))h+=`<label class="chk"><input type="checkbox" data-k="nobg" ${st.bg?'':'checked'}>Ohne Hintergrund</label>`;
-  h+=`</div><div class="sec" id="kfSec"></div>`;
+  h+=`<div class="r2">${fnt?F('Textfarbe','st.color',st.color,'color'):''}${e.type!=='img'&&e.type!=='vid'&&!st.gr?F(isText(e)?'Hintergrund':'Farbe','st.bg',st.bg||'#ffffff','color'):''}${!isText(e)?F('Eckenradius','st.rad',st.rad,'number','min="0"'):''}${F('Drehung °','st.rot',st.rot||0,'number','step="1" min="-180" max="180"')}${F('Deckkraft %','st.op',Math.round((st.op??1)*100),'number','min="0" max="100" step="5"')}</div>`;
+  if(isText(e)&&!st.gr)h+=`<label class="chk"><input type="checkbox" data-k="nobg" ${st.bg?'':'checked'}>Ohne Hintergrund</label>`;
+  if(e.type==='h'||e.type==='p')h+=koSec(e);
+  h+=`</div>${effSec(e)}<div class="sec" id="kfSec"></div>`;
   side.innerHTML=h;renderPanelKF();
 }
 /* ZUS-75: Ausrichten und Verteilen wie in Illustrator, an der Auswahl oder am Bildschirm-Rahmen (sichtbare Lage am Abspielkopf).
@@ -1538,7 +1785,11 @@ function ausrichten(a){const els=selIds().map(byId).filter(Boolean);if(!els.leng
   commit();renderAll()}
 function bildSec(e){const s=e.st,fx=s.fx??50,fy=s.fy??50;
   return `<h3>Fokuspunkt</h3><div class="fokus" data-fokus="1" title="Klicken setzt den Fokuspunkt"><img src="${esc(e.src)}" alt=""><i style="left:${fx}%;top:${fy}%"></i></div><div class="r3">${F('Fokus X %','st.fx',fx,'number','min="0" max="100" step="1"')}${F('Fokus Y %','st.fy',fy,'number','min="0" max="100" step="1"')}${F('Zoom im Rahmen %','st.iz',s.iz||100,'number','min="100" max="1000" step="5"')}</div><p class="tip">Ragt das Bild über den Rahmen hinaus, bleibt der Fokuspunkt sichtbar. Beim Hineinzoomen (hier oder im Keyframe „Bildzoom %“) ist er das Ziel.</p>`}
-function ovSec(e){const s=e.st;return `<h3>Overlay</h3><label class="chk"><input type="checkbox" data-k="ovan"${s.ov?' checked':''}>Farbe über das Bild legen</label>${s.ov?`<div class="r2">${F('Farbe','st.ov',s.ov,'color')}${F('Deckkraft %','st.ovo',s.ovo??40,'number','min="0" max="100" step="5"')}</div>`:''}`}
+/* ZUS-109: Text aus einer Fläche oder einem Bild dahinter ausstanzen */
+function koSec(e){const zs=doc.els.filter(z=>koZielOk(e,z)),an=e.ko&&koZielOk(e,byId(e.ko))?e.ko:'';
+  if(!zs.length&&!an)return `<h3>Ausstanzen</h3><p class="tip">Leg eine Fläche oder ein Bild hinter den Text (Ebene darunter). Dann kann der Text ein Loch hineinschneiden, durch das man sieht, was dahinter liegt.</p>`;
+  return `<h3>Ausstanzen</h3>${S('Text ausstanzen aus','ko',an,[['','Nicht ausstanzen'],...zs.reverse().map(z=>[z.id,`${TYPES[z.type]}: ${label(z)}`])])}<p class="tip">${an?'Der Text schneidet ein Loch in die Fläche, dahinter scheint durch, was darunter liegt (z. B. ein Bild). Bewegung, Drehung und Deckkraft des Textes wirken auf das Loch. Ohne JavaScript steht der Text normal auf der Fläche.':'Wähle eine Fläche oder ein Bild, das hinter dem Text liegt. Der Text schneidet dann ein Loch hinein.'}</p>`}
+function ovSec(e){const s=e.st;return `<h3>Overlay</h3><label class="chk"><input type="checkbox" data-k="ovan"${s.ov?' checked':''}>Farbe über das Bild legen</label>${s.ov?S('Art','grart.ovg',s.ovg?s.ovg.t:'f',[['f','Eine Farbe'],['l','Verlauf linear'],['r','Verlauf radial']])+`<div class="r2">${s.ovg?'':F('Farbe','st.ov',farbHex(s.ov,'#000000'),'color')}${F(s.ovg?'Deckkraft gesamt %':'Deckkraft %','st.ovo',s.ovo??40,'number','min="0" max="100" step="5"')}</div>`+(s.ovg?grEd(e,'ovg'):''):''}`}
 /* ZUS-30: Einstellungen für alle ausgewählten Elemente; verschiedene Werte stehen als „gemischt“ da */
 function gemeinsamSec(){const els=selIds().map(byId).filter(Boolean);if(els.length<2)return'';
   const gl=f=>{const w=els.map(f).filter(v=>v!==undefined);return w.length&&w.every(x=>x===w[0])?w[0]:''},N=(lab,k,v,x='')=>F(lab,'m.'+k,v,'number',x+(v===''?' placeholder="gemischt"':''));
@@ -1553,7 +1804,7 @@ function grpAnimSec(G){const ks=gL(G),sh=grpShift(G),gk=gkOk();
   if(bp==='m'&&!PIN())h+=`<label class="chk"><input type="checkbox" data-k="gkfmAuto" ${G.kfm?'':'checked'}>Keyframes vom Desktop übernehmen</label><p class="tip">${G.kfm?'Eigene Keyframes der Gruppe fürs Handy. Änderungen am Desktop wirken hier nicht mehr.':'Die App rechnet die Handy-Keyframes der Gruppe aus dem Desktop. Häkchen weg, um sie hier selbst zu setzen.'}</p>`;
   if(!ks.length)h+=`<p class="tip">Abspielkopf setzen und die Gruppe auf der Fläche verschieben, oder „Keyframe setzen“. Die Gruppe bewegt sich dann als Ganzes; jedes Element darin kann zusätzlich eigene Keyframes haben (Strg-/Cmd-Klick wählt ein einzelnes Element).</p>`;
   else h+=`<div class="chips">${ks.map((k,i)=>`<button data-gkf="${i}" class="${gk&&gk.k===k?'on':''}">${px(zuM(sh,k.t))} px</button>`).join('')}</div>`;
-  if(gk){const k=gk.k;h+=`<div class="r3">${F('Zeitpunkt (px Scroll)','gk.t',px(zuM(sh,k.t)),'number',`step="10" min="0" max="${SP(bp)}"`)}${F('Deckkraft %','gk.o',Math.round(k.o*100),'number','min="0" max="100" step="5"')}${F('Größe %','gk.s',Math.round(k.s*100),'number','step="5" min="1"')}${F('Verschieben X','gk.x',k.x)}${F('Verschieben Y','gk.y',k.y)}${F('Drehung °','gk.r',k.r)}</div>${S('Übergang zum nächsten','gk.e',k.e,EASE.map((t,i)=>[i,t]))}<div class="r2"><button data-act="gkdel" class="dz">Keyframe löschen</button><button data-act="gkclear">Alle entfernen</button></div><p class="tip">Verschieben, Größe und Drehung gelten für die Gruppe um ihre Mitte.</p>`}
+  if(gk){const k=gk.k;h+=grau(`<div class="r3">${F('Zeitpunkt (px Scroll)','gk.t',px(zuM(sh,k.t)),'number',`step="10" min="0" max="${SP(bp)}"`)}${F('Deckkraft %','gk.o',Math.round(k.o*100),'number','min="0" max="100" step="5"')}${F('Größe %','gk.s',Math.round(k.s*100),'number','step="5" min="1"')}${F('Verschieben X','gk.x',k.x)}${F('Verschieben Y','gk.y',k.y)}${F('Drehung °','gk.r',k.r)}</div>`,gkGleich(G,k))+`${zlHTML('gk',k,G)}${S('Übergang zum nächsten','gk.e',k.e,EASE.map((t,i)=>[i,t]))}<div class="r2"><button data-act="gkdel" class="dz">Keyframe löschen</button><button data-act="gkclear">Alle entfernen</button></div><p class="tip">Verschieben, Größe und Drehung gelten für die Gruppe um ihre Mitte.</p>`}
   else if(ks.length)h+=`<button data-act="gkclear">Gruppen-Animation entfernen</button>`;
   return h+'</div>'}
 /* ZUS-80: Felder der dazugeholten Eigenschaften und der Knopf „+ Eigenschaft“ mit der Auswahl der übrigen */
@@ -1576,25 +1827,48 @@ function renderPanelKF(){
     h+=`<p class="tip"><b>${km.length} Keyframes ausgewählt</b> (Umschalt+Klick auf Rauten). Werte hier gelten für alle, Ziehen einer Raute verschiebt alle gemeinsam.</p><div class="r3">${G('X','k.x',gl(q=>kfDirekt(q.e,q.k).x))}${G('Y','k.y',gl(q=>kfDirekt(q.e,q.k).y))}${G('Breite','k.w',gl(q=>kfDirekt(q.e,q.k).w),'min="1"')}${G('Höhe','k.h',gl(q=>kfDirekt(q.e,q.k).h),'min="1"')}${G('Drehung °','k.r',gl(q=>kfDirekt(q.e,q.k).r))}${G('Deckkraft %','k.o',gl(q=>Math.round(q.k.o*100)),'min="0" max="100" step="5"')}</div>
     ${doc.sn?G('Dauer bis zum nächsten Keyframe (s)','k.du',gl(q=>q.k.du||''),'step="0.1" min="0.05" max="60"'):''}${S('Übergang zum nächsten','k.e',gl(q=>q.k.e),[...(gl(q=>q.k.e)===''?[['','gemischt']]:[]),...EASE.map((t,i)=>[i,t])])}<div class="r2"><button data-act="kfdel" class="dz">${km.length} Keyframes löschen</button></div>`}
   else if(selK&&kfL(e).includes(selK)){const k=selK,dk=kfDirekt(e,k);
-    h+=`<div class="r3">${F('Zeitpunkt (px Scroll)','k.t',px(zuM(sh,k.t)),'number',`step="10" min="0" max="${SP(bp)}"`)}${F('Deckkraft %','k.o',dk.o,'number','min="0" max="100" step="5"')}${F('X','k.x',dk.x)}${F('Y','k.y',dk.y)}${F('Breite','k.w',dk.w,'number','min="1"')}${F('Höhe','k.h',dk.h,'number','min="1"')}${F('Drehung °','k.r',dk.r)}${e.type==='vid'&&e.vmode==='scroll'?F('Videozeit s','k.v',k.v??'','number','step="0.1" min="0"'):''}</div>${kpHTML(e,k)}
+    h+=grau(`<div class="r3">${F('Zeitpunkt (px Scroll)','k.t',px(zuM(sh,k.t)),'number',`step="10" min="0" max="${SP(bp)}"`)}${F('Deckkraft %','k.o',dk.o,'number','min="0" max="100" step="5"')}${F('X','k.x',dk.x)}${F('Y','k.y',dk.y)}${F('Breite','k.w',dk.w,'number','min="1"')}${F('Höhe','k.h',dk.h,'number','min="1"')}${F('Drehung °','k.r',dk.r)}${e.type==='vid'&&e.vmode==='scroll'?F('Videozeit s','k.v',k.v??'','number','step="0.1" min="0"'):''}</div>${kpHTML(e,k)}`,kfGleich(e,k))+`<p class="tip">Ausgegraut: ändert sich in diesem Keyframe nicht.</p>${zlHTML('k',k)}
     ${S('Übergang zum nächsten','k.e',easeVal(k),easeOpts(k))}<button data-act="kurve">Kurve bearbeiten …</button>${doc.sn?F('Dauer bis zum nächsten Keyframe (s, leer = wie Szene)','k.du',k.du||'','number','step="0.1" min="0.05" max="60" placeholder="wie Szene"'):''}${PIN()?'':`<label class="chk"><input type="checkbox" data-k="k.pin"${k.pin?' checked':''}${e.kf.indexOf(k)<e.kf.length-1?'':' disabled'}>Im Bildschirm anheften bis zum nächsten Keyframe</label>${e.kf.indexOf(k)<e.kf.length-1?'':'<p class="tip">Zum Anheften braucht es einen späteren Keyframe, an dem das Element wieder normal mitscrollt.</p>'}`}<div class="r2"><button data-act="kfdel" class="dz">Keyframe löschen</button><button data-act="kfclear">Alle entfernen</button></div>`;
     if(bp==='t')h+=`<p class="tip">Werte zeigen die Lage in der Tablet-Ansicht. Die Keyframes gelten wie am Desktop, die Bewegung im Tablet-Maßstab (64 %). Änderungen gelten für alle Ansichten.</p>`;
     if(bp==='m')h+=`<p class="tip">Werte zeigen die Lage in der Mobil-Ansicht. Die Zeit wird automatisch an die neue Position angepasst und die Bewegung auf 60 % verkleinert. Änderungen gelten für beide Ansichten.</p>`}
   else if(kfL(e).length)h+=`<button data-act="kfclear">Animation entfernen</button>`;
   box.innerHTML=h;
 }
+/* ZUS-107: Andocken an ein Element der Website. Ziel als ID oder Klasse; die Website misst es live (Laufzeit zKs) */
+const ZSEL=/^[#.a-z][a-z0-9_\-#. >]{0,150}$/i,ZVOR=[['Website-Logo','.wp-block-site-logo img'],['Website-Titel','.wp-block-site-title'],['Header','header'],['Navigation','.wp-block-navigation']];
+function zlHTML(p,k,G){
+  let h=`<div class="sec zl"><h3>Andocken an</h3>${F('ID oder Klasse auf der Website',p+'.zl',k.zl||'','text','placeholder=".wp-block-site-logo img" spellcheck="false" autocomplete="off"')}
+  <div class="chips" role="group" aria-label="Häufige Ziele">${ZVOR.map(([l,v])=>`<button data-act="zlVor" data-p="${p}" data-v="${esc(v)}" class="${k.zl===v?'on':''}">${l}</button>`).join('')}</div>`;
+  if(k.zl){
+    if(G){const m=grpEls(G.id);h+=S('Größe nach',p+'.zr',k.zr||'',[['','ganzer Gruppe'],...m.map(x=>[x.id,label(x)])])}
+    h+=`<label class="chk"><input type="checkbox" data-k="${p}.zu"${k.zu?' checked':''}>Bei Ankunft übergeben: ausblenden und das Ziel erst dann zeigen</label>
+    <p class="tip">Auf der Website misst die Szene das Ziel live und landet genau darauf, ${G?'die Gruppe':'das Element'} so breit wie das Ziel, auf jeder Bildschirmgröße. Hier im Editor siehst du die Lage, die du von Hand gesetzt hast.</p>`}
+  else h+=`<p class="tip">Trag eine ID (#logo) oder Klasse (.wp-block-site-logo img) ein. Dieser Keyframe fliegt dann auf der Website genau dorthin.</p>`;
+  return h+'</div>'}
+function zlSetzen(k,v){v=String(v||'').trim();if(!v){delete k.zl;delete k.zu;delete k.zr;return true}
+  if(!ZSEL.test(v)){flash('Das Ziel geht nur als ID oder Klasse, zum Beispiel #logo oder .wp-block-site-logo img. Prüf die Schreibweise.');return false}
+  k.zl=v;return true}
 function setKey(k,t){
   const e=sel&&byId(sel),v=t.type==='checkbox'?t.checked:t.type==='number'?parseFloat(t.value):t.value;
   if(k.startsWith('b.'))return flowSet(k.slice(2),v);
   if(k.startsWith('m.')){if(t.type==='number'&&t.value==='')return;const alt=sel;selIds().forEach(id=>{const o=byId(id);if(!o)return;const kk=k.slice(2);if(kk==='g.fs'&&!isText(o))return;if(kk==='st.rad'&&isText(o))return;if(kk==='st.bg'&&(o.type==='img'||o.type==='vid'))return;if(kk==='st.color'&&!isText(o)&&o.type!=='btn')return;sel=id;setKey(kk,t)});sel=alt;return}
   if(k==='doc.du'){if(Number.isFinite(v)&&v>0)doc.du=clamp(v,.05,60);else delete doc.du;return}
   if(k==='k.du'){const ziel=kfMulti().length?kfMulti().map(q=>q.k):selK?[selK]:[];ziel.forEach(x=>{if(Number.isFinite(v)&&v>0)x.du=clamp(v,.05,60);else delete x.du});return}
+  /* ZUS-107: Andocken (Element- und Gruppen-Keyframe) */
+  if(k==='k.zl'||k==='k.zu'||k==='gk.zl'||k==='gk.zu'||k==='gk.zr'){const z=k[0]==='g'?(gkOk()||{}).k:selK;if(!z)return;const b=k.split('.')[1];
+    if(b==='zl')return zlSetzen(z,v);if(b==='zu'){if(v&&z.zl)z.zu=1;else delete z.zu;return}
+    if(b==='zr'){if(v&&grpEls(gkOk().g).some(x=>x.id===v))z.zr=v;else delete z.zr}return}
   /* ZUS-50: Pfad zeichnen, leer = aus */
   /* ZUS-72: Bildzoom im Keyframe, leer = aus */
   /* ZUS-80: weitere Eigenschaften; Farben nur #rrggbb, Zahlen begrenzt, leer = aus */
   if(k.startsWith('k.')&&selK&&KPK.includes(k.slice(2))){const p=KP.find(x=>x.k===k.slice(2)),f=p.f||1;
     if(p.farbe){const h=farbHex(t.value,null);if(h)selK[p.k]=h;return}
     if(t.value===''||!Number.isFinite(v))delete selK[p.k];else selK[p.k]=r3(clamp(v,p.min,p.max)/f);return}
+  /* ZUS-110: Verlauf, Schatten, Weichzeichner */
+  if(e&&k.startsWith('gr:'))return grSetzen(e,k,t);
+  if(e&&k.startsWith('grart.')){const f=k.slice(6);if(v==='f'){delete e.st[f];return}if(e.st[f])e.st[f].t=v;else{e.st[f]=grNeu(f==='ovg'?farbHex(e.st.ov,'#000000'):farbHex(e.st.bg,isText(e)?'#ffffff':'#3b82f6'),v);if(f==='ovg'){e.st.ovg.s=[[e.st.ovg.s[0][0],0,0],[e.st.ovg.s[0][0],85,100]];e.st.ovo=100}}return}
+  if(e&&k.startsWith('sh.')&&e.st.sh){const b=k.slice(3);if(b==='i'){if(v)e.st.sh.i=1;else delete e.st.sh.i;return}if(b==='c'){const h=farbHex(t.value,null);if(h)e.st.sh.c=h;return}if(Number.isFinite(v))e.st.sh[b]=b==='a'?clamp(v,0,100):b==='b'?clamp(v,0,500):clamp(v,-2000,2000);return}
+  if(e&&(k==='st.bl'||k==='st.bb')){const b=k.slice(3);e.st[b]=Number.isFinite(v)?clamp(v,0,200):0;return}
   if(t.type==='number'&&!Number.isFinite(v))return;
   const[a,b]=k.split('.');
   if(a==='gk'){const q=gkOk();if(!q)return;const k=q.k,G=grpObj(q.g);if(b==='t'){k.t=r5(vonM(grpShift(G),v/SP(bp)));gL(G).sort((x,y)=>x.t-y.t)}else{k[b]=b==='o'?clamp(v/100,0,1):b==='s'?Math.max(.01,v/100):b==='e'?+v:v;if(b==='e')delete k.c}return}
@@ -1602,11 +1876,11 @@ function setKey(k,t){
   if(a==='doc'){if(b==='h')return hoeheSetzen(Math.max(400,v));if(b==='sn'||b==='on'){if(v)doc[b]=true;else delete doc[b];return}doc[b]=b==='pin'?!!v:v;if(b==='pin')guess();return}
   if(!e)return;
   /* ZUS-59: Keyframes sind Versatz zur Grundposition und wandern mit. Breite und Höhe ändern sich um die Mitte (ZUS-60) */
-  if(a==='g'){autoAus(e);const g=e[bp];
+  if(a==='g'){autoAus(e);const g=e[bp],rs=b==='x'||b==='y'?rahmenStart(bp):null;
     if(b==='w'||b==='h'){const m=/^\s*(\d+(?:[.,]\d+)?)\s*(px|vw|vh|%)?\s*$/i.exec(String(t.value));if(!m)return;const n=parseFloat(m[1].replace(',','.')),u=(m[2]||'px').toLowerCase(),alt=b==='h'?hOf(e,bp):g.w;const warVh=g.hu==='vh',y0=g.y;
       if(u==='px'){g[b]=Math.max(8,n);delete g[b+'u'];delete g[b+'v']}else{g[b+'u']=u;g[b+'v']=n;einh(e,bp)}
-      const neu=b==='h'?hOf(e,bp):g.w;if(b==='w')g.x=u!=='px'&&u!=='vh'&&n>=100?0:Math.round(g.x-(neu-alt)/2);else if(!PIN()&&!isText(e)&&(u==='vh'||warVh)){g.y=y0;vhSchub(bp,y0+alt,neu-alt,e)}else g.y=Math.round(g.y-(neu-alt)/2);if(bp==='d')mcache.clear()}
-    else g[b]=b==='fs'?Math.max(6,v):v;if(b==='fs'&&bp==='d')mcache.clear();return}
+      const neu=b==='h'?hOf(e,bp):g.w;if(b==='w')g.x=u!=='px'&&u!=='vh'&&n>=100?0:Math.round(g.x-(neu-alt)/2);else if(!PIN()&&!isText(e)&&(u==='vh'||warVh))g.y=y0;else g.y=Math.round(g.y-(neu-alt)/2);if(bp==='d')mcache.clear()}
+    else g[b]=b==='fs'?Math.max(6,v):v;if(b==='fs'&&bp==='d')mcache.clear();rahmenFolgen(rs,new Set([e.id]));return}
   if(a==='st'){if(b==='fx'||b==='fy'){e.st.fx=e.st.fx??50;e.st.fy=e.st.fy??50;e.st[b]=clamp(Math.round(v),0,100);return}if(b==='iz'){if(v>100)e.st.iz=clamp(v,100,1000);else delete e.st.iz;return}if(b==='ovo'){e.st.ovo=clamp(v,0,100);return}
     if(b==='op'){e.st.op=clamp(v/100,0,1);if(e.st.op>=1)delete e.st.op;return}e.st[b]=b==='rot'?wrapDeg(+v):b==='fw'||b==='rad'?+v:v;return}
   if(a==='vmode'){e.vmode=v;if(v!=='scroll')e.kf.forEach(k=>delete k.v);return}
@@ -1614,10 +1888,14 @@ function setKey(k,t){
   if(a==='tAuto'){if(v)delete e.tAuto;else e.tAuto=false;return}
   if(a==='gkfmAuto'){const G=grpObj(selGruppe());if(!G)return;if(v)delete G.kfm;else if(!G.kfm)G.kfm=grpKfs(G,'m').map(k=>({...k}));selGK=null;return}
   if(a==='kfmAuto'){if(v){delete e.kfm}else if(!e.kfm){e.kfm=kfsFor(e,'m').map(k=>({...k}))}selK=null;kfSel=[];return}
-  if(a==='ovan'){if(v){e.st.ov=e.st.ov||'#000000';e.st.ovo=e.st.ovo??40}else{delete e.st.ov;delete e.st.ovo}return}
-  if(a==='nobg'){e.st.bg=v?'':'#ffffff';return}
+  if(a==='ovan'){if(v){e.st.ov=e.st.ov||'#000000';e.st.ovo=e.st.ovo??40}else{delete e.st.ov;delete e.st.ovo;delete e.st.ovg}return}
+  if(a==='nobg'){e.st.bg=v?'':'#ffffff';if(v)delete e.st.gr;return}
+  if(a==='ko'){if(v&&koZielOk(e,byId(String(v))))e.ko=String(v);else delete e.ko;return}
   if(a==='lvl'){e.lvl=+v;return}
   if(a==='an'){if(v==='c')delete e.an;else e.an=v;return}
+  if(a==='rf'){if(v)delete e.rf;else e.rf='';return}
+  if(a==='av'){if(v==='a')delete e.av;else e.av=v;return}
+  if(a==='ah'){if(v==='m')delete e.ah;else e.ah=v;return}
   /* ZUS-65: Ebene direkt eingeben (1 = ganz hinten) */
   if(a==='z'){const i=doc.els.indexOf(e),j=clamp(Math.round(v)-1,0,doc.els.length-1);if(i!==j){doc.els.splice(i,1);doc.els.splice(j,0,e)}return}
   if((k==='k.e'||k==='gk.e')&&t.value==='k')return;
@@ -1632,11 +1910,31 @@ function setKey(k,t){
 side.addEventListener('change',ev=>{const t=ev.target;if(!t.dataset.svgf)return;const e=sel&&byId(sel);if(!e||!svgSrc(e))return;svgFarbeSetzen(e,t.dataset.svgf,t.value.toLowerCase());commit();renderAll()});
 side.addEventListener('pointerdown',ev=>{const f=ev.target.closest('[data-fokus]');if(!f)return;const e=sel&&byId(sel);if(!e)return;const im=f.querySelector('img'),r=im.getBoundingClientRect();
   e.st.fx=clamp(Math.round((ev.clientX-r.left)/r.width*100),0,100);e.st.fy=clamp(Math.round((ev.clientY-r.top)/r.height*100),0,100);commit();renderAll()});
-side.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.k;if(!k||k==='doc.h')return;setKey(k,t);renderCanvas();renderTL()});
+/* ZUS-110: Verlauf in der Vorschau: Farbstopps entlang der Linie ziehen, Winkel-Griff dreht, Mitte verschiebt; Klick auf die Fläche = neuer Stopp (linear) bzw. Mitte (radial) */
+let grDrag=null;
+function grMaus(w,e,ev){const r=w.getBoundingClientRect(),W=Math.max(1,e[bp].w),H=Math.max(1,hOf(e,bp));return[(ev.clientX-r.left)/Math.max(1,r.width)*W,(ev.clientY-r.top)/Math.max(1,r.height)*H]}
+function grZiehen(ev){const d=grDrag,e=d.e,g=e.st[d.f];if(!g)return;const[x,y]=grMaus(d.w,e,ev),G=grGeo(e,g);
+  if(d.art==='s'&&g.s[d.i])g.s[d.i][2]=clamp(Math.round(G.pos(x,y)),0,100);
+  if(d.art==='m'){g.x=clamp(Math.round(x/G.W*100),0,100);g.y=clamp(Math.round(y/G.H*100),0,100)}
+  if(d.art==='w'){let a=Math.atan2(x-G.W/2,-(y-G.H/2))*180/Math.PI;a=ev.shiftKey?Math.round(a/15)*15:Math.round(a);g.a=(a%360+360)%360}
+  d.w.innerHTML=grvInner(e,d.f);renderCanvas()}
+side.addEventListener('pointerdown',ev=>{const w=ev.target.closest('[data-grv]');if(!w||ev.button)return;const e=sel&&byId(sel),f=w.dataset.grv,g=e&&e.st[f];if(!g)return;ev.preventDefault();
+  const hd=ev.target.closest('[data-grh]');let art=hd?hd.dataset.grh:null,i=hd&&hd.dataset.gi!=null?+hd.dataset.gi:-1;
+  if(!art){if(g.t==='r')art='m';else{if(g.s.length>=8)return flash('Höchstens 8 Farbstopps.');const[x,y]=grMaus(w,e,ev),p=clamp(Math.round(grGeo(e,g).pos(x,y)),0,100);g.s.push([...grFarbeBei(g,p),p]);i=g.s.length-1;art='s'}}
+  grDrag={e,f,art,i,w};try{w.setPointerCapture(ev.pointerId)}catch(_){}grZiehen(ev)});
+side.addEventListener('pointermove',ev=>{if(grDrag)grZiehen(ev)});
+const grLos=()=>{if(!grDrag)return;grDrag=null;commit();renderAll()};
+side.addEventListener('pointerup',grLos);side.addEventListener('pointercancel',grLos);
+side.addEventListener('input',ev=>{const t=ev.target,k=t.dataset.k;if(!k||k==='doc.h'||k.endsWith('.zl'))return;setKey(k,t);renderCanvas();renderTL();
+  const e=sel&&byId(sel);if(e&&/^(gr:|st\.ovo|sh\.)/.test(k))side.querySelectorAll('[data-grv]').forEach(w=>{w.innerHTML=grvInner(e,w.dataset.grv)})});
 side.addEventListener('change',ev=>{const t=ev.target,k=t.dataset.k;if(!k)return;if(k.startsWith('fk.'))return faSetzen(k,t);setKey(k,t);commit();renderAll()});
 side.addEventListener('click',ev=>{
   {const fb=ev.target.closest('[data-fa]');if(fb&&FLOW())return faKlick(fb)}
   const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.act==='grWeg'||b.dataset.act==='grDazu'){const e=sel&&byId(sel),g=e&&e.st[b.dataset.gf];if(!g)return;
+    if(b.dataset.act==='grWeg'){if(g.s.length>2)g.s.splice(+b.dataset.gi,1)}
+    else if(g.s.length<8){const l=[...g.s].sort((x,y)=>x[2]-y[2]);let p=50,best=-1;for(let j=0;j<l.length-1;j++){const gap=l[j+1][2]-l[j][2];if(gap>best){best=gap;p=Math.round((l[j][2]+l[j+1][2])/2)}}g.s.push([...grFarbeBei(g,p),p])}
+    commit();renderAll();return}
   if(b.dataset.act==='flAdd')return addFlow();
   if(FLOW()&&flowSideClick(b))return;const e=sel&&byId(sel);
   if(b.dataset.gkf){const G=grpObj(selGruppe());if(!G)return;selGK={g:G.id,k:gL(G)[+b.dataset.gkf]};setP(zuM(grpShift(G),selGK.k.t));return renderAll()}
@@ -1655,7 +1953,11 @@ side.addEventListener('click',ev=>{
   if(a==='scrub'){videoScrub(e);selK=e.kf[0];commit();renderAll()}
   if(a==='kfdel'){const km=kfMulti();if(km.length)km.forEach(q=>kfWeg(q.e,q.k));else kfWeg(e,selK);selK=null;kfSel=[];commit();renderAll()}
   if(a==='kfclear'){kfL(e).length=0;selK=null;commit();renderAll()}
+  if(a==='zlVor'){const z=b.dataset.p==='gk'?(gkOk()||{}).k:selK;if(z&&zlSetzen(z,b.dataset.v)){commit();renderAll()}return}
   if(a==='kpMenu'){kpOffen=!kpOffen;return renderPanel()}
+  if(a==='effMenu'){effOffen=!effOffen;return renderPanel()}
+  if(a==='effAdd'&&e){effDazu(e,b.dataset.eff);effOffen=false;commit();return renderAll()}
+  if(a==='effWeg'&&e){effWeg(e,b.dataset.eff);commit();return renderAll()}
   if(a==='kpAdd'&&e){kpDazu(e,b.dataset.kp);kpOffen=false;commit();renderAll();const n=side.querySelector(`[data-k="k.${b.dataset.kp}"]`);if(n)n.focus();return}
   if(a==='kpWeg'&&e){kpWeg(e,b.dataset.kp);commit();return renderAll()}
   if(a==='reguess'){doc.els.forEach(x=>{x.mAuto=true;delete x.tAuto});commit();renderAll()}
@@ -1673,7 +1975,8 @@ const SCI={szene:'<svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18
 function renderScenes(){const s=$('#scBtn');if(!s||!scenes)return;const g=seitenGruppen(),d=doc;
   s.querySelector('.scnr').textContent=(cur+1)+'.';s.querySelector('.scnm').textContent=(d.kind==='bloecke'?'Blöcke: ':'')+d.name;s.title='Szene wählen: '+(cur+1)+'. '+d.name;
   if($('#scPop'))scPopFuellen();
-  const a=g.find(x=>x.idx.includes(cur)),l=$('#seiteLbl');if(l){l.textContent=a&&a.wp?'Seite: '+a.titel:'';l.title=a&&a.wp?'Diese Szene gehört zur WordPress-Seite „'+a.titel+'“. Alle Seiten im Startbildschirm.':'';l.hidden=!(a&&a.wp)}
+  const a=g.find(x=>x.idx.includes(cur)),l=$('#seiteLbl');if(l){l.textContent=a&&a.wp?wpArt(a.wp)+a.titel:'';l.title=a&&a.wp?(a.wp.type==='wp_block'?'Diese Szene ist der WordPress-Block „'+a.titel+'“. Alle Blöcke und Seiten im Startbildschirm.':'Diese Szene gehört zur WordPress-Seite „'+a.titel+'“. Alle Seiten im Startbildschirm.'):'';l.hidden=!(a&&a.wp);if(!(a&&a.wp)&&istBlock()){l.textContent='Block: '+doc.name;l.title='Du baust einen Block. Speichern legt ihn auf der Website an, danach steht er in WordPress unter Vorlagen.';l.hidden=false}
+    document.body.classList.toggle('bereich-block',istBlock())}
   $('#scGrp').classList.toggle('one',scenes.length<2);modusZeigen()}
 function goScene(i){syncScene();if(i===cur||!scenes[i])return;cur=i;doc=scenes[i];sel=null;selB=null;multi=[];selK=null;mcache.clear();guess();hist=[];fut=[];last=JSON.stringify(doc);ubtn();save();renderAll();flash(`Szene ${i+1} von ${scenes.length}: ${doc.name}`)}
 function addScene(){syncScene();blank();doc.name='Szene '+(scenes.length+1);scenes.push(doc);cur=scenes.length-1;sel=null;multi=[];selK=null;hist=[];fut=[];last='';commit();renderAll();flash(`Neue Szene ${cur+1} angelegt. Sie steht auf der Website unter der vorherigen.`)}
@@ -1711,6 +2014,10 @@ stage.addEventListener('pointerdown',ev=>{
   else if(id!==sel){sel=id;renderPanel()}
   const e=byId(id);drag={mode:hd?hd.dataset.h:'move',sx:ev.clientX,sy:ev.clientY,g0:{...e[bp]},h0:hOf(e,bp),e,moved:false};
   if(drag.mode==='move')drag.group=selIds().map(x=>{const o=byId(x);return{e:o,g0:{...o[bp]}}});
+  /* Rahmen: Verschieben nimmt alles mit, was auf der Fläche liegt; Größe ändern zieht es nach den Ankern nach. Strg/Cmd = nur die Fläche */
+  if(!ev.ctrlKey&&!ev.metaKey){if(drag.mode==='move'){const ids=new Set(drag.group.map(x=>x.e.id));
+      doc.els.forEach(o=>{if(ids.has(o.id))return;let f=rahmenVon(o,bp);while(f&&!ids.has(f.id))f=rahmenVon(f,bp);if(f){ids.add(o.id);drag.group.push({e:o,g0:{...o[bp]}})}})}
+    else if(drag.mode!=='rot')drag.rs=rahmenStart(bp)}
   /* ZUS-59: Keyframes entstehen nur mit K. Ist ein Keyframe am Abspielkopf ausgewählt, ändern Ziehen, Griffe und Drehen ihn;
      sonst ändert sich die Grundposition, und alle Keyframes wandern mit (sie sind Versatz zur Grundposition) */
   if(!isMulti()&&$('#showAnim').checked&&kfAmKopf(e))drag.anim=true;
@@ -1737,7 +2044,7 @@ function linealMalen(){const R=$('#linR');
   const vf=vpfLinien(),band=vf.length?`<i class="lvh" style="top:${r3(oy+vf[0]*z-22)}px;height:${r3((vf[2]-vf[0])*z)}px" title="Bildschirm: 100vh = ${VH[bp]} px"></i>`:'';
   ll.innerHTML=band+sk(oy,bh,false)}
 let linRaf=0;stage.addEventListener('scroll',()=>{if(lineal&&!linRaf)linRaf=requestAnimationFrame(()=>{linRaf=0;linealMalen()})},{passive:true});
-if(window.ResizeObserver)new ResizeObserver(()=>{if(lineal)linealMalen()}).observe(stage);
+if(window.ResizeObserver)new ResizeObserver(()=>{if(!FLOW())linienSpanne();if(lineal)linealMalen()}).observe(stage);
 /* Ziehen aus dem Lineal oder an einer Hilfslinie; zurück ins Lineal (oder aus der Fläche) löscht sie */
 /* ZUS-61: Hilfslinien rasten an Kanten und Mitten der Elemente, der Fläche und des Bildschirm-Rahmens ein (Alt: frei).
    Während des Ziehens gilt ein Mauszeiger für alles, damit er nicht zwischen Linie und Fläche flackert */
@@ -1833,7 +2140,8 @@ stage.addEventListener('pointermove',ev=>{
     if(rot){const h0=txt?drag.h0:g0.h,cx=x+w/2-(g0.x+g0.w/2),cy=y+h/2-(g0.y+h0/2);
       const wx=g0.x+g0.w/2+cx*Math.cos(rot)-cy*Math.sin(rot),wy=g0.y+h0/2+cx*Math.sin(rot)+cy*Math.cos(rot);
       x=Math.round(wx-w/2);y=Math.round(wy-h/2)}
-    g.x=x;g.y=y;if(w!==g.w){delete g.wu;delete g.wv}g.w=w;if(!txt){if(h!==g.h){delete g.hu;delete g.hv}g.h=h}}
+    g.x=x;g.y=y;if(w!==g.w){delete g.wu;delete g.wv}g.w=w;if(!txt){if(h!==g.h){delete g.hu;delete g.hv}g.h=h}
+    rahmenFolgen(drag.rs)}
   renderCanvas();
   side.querySelectorAll('[data-k^="g."]').forEach(i=>{const k=i.dataset.k.slice(2);if(document.activeElement!==i&&g[k]!=null)i.value=Math.round(g[k])});
   const a=side.querySelector('[data-k="mAuto"],[data-k="tAuto"]');if(a)a.checked=false;
@@ -2069,7 +2377,7 @@ function scPopAuf(){const p=document.createElement('div');p.id='scPop';p.classNa
 function scPopFuellen(){const p=$('#scPop');if(!p)return;const g=seitenGruppen(),zeig=g.length>1||g[0]&&g[0].wp;
   const opt=i=>{const d=i===cur?doc:scenes[i],bl=d.kind==='bloecke',n=bl?(d.bl||[]).length:(d.els||[]).length;
     return `<button role="option" data-i="${i}" aria-selected="${i===cur}"><span class="n">${i+1}</span>${bl?SCI.bloecke:SCI.szene}<span class="t"><b>${esc(d.name)}</b><small>${bl?'Normale Blöcke':'Szene'} · ${n} ${bl?(n===1?'Block':'Blöcke'):(n===1?'Element':'Elemente')}</small></span>${i===cur?'<svg class="i ok" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>':'<span></span>'}</button>`};
-  p.innerHTML=(zeig?g.map(x=>`<div class="scgh">${esc((x.wp?'Seite: ':'')+x.titel)}</div>${x.idx.map(opt).join('')}`).join(''):scenes.map((_,i)=>opt(i)).join(''))
+  p.innerHTML=(zeig?g.map(x=>`<div class="scgh">${esc((x.wp?wpArt(x.wp):'')+x.titel)}</div>${x.idx.map(opt).join('')}`).join(''):scenes.map((_,i)=>opt(i)).join(''))
     +`<div class="scfuss"><button data-a="neu">Szene hinzufügen</button><button data-a="start">Alle Seiten …</button></div>`}
 function scPopZu(){const p=$('#scPop');if(p)p.remove();const b=$('#scBtn');if(b)b.setAttribute('aria-expanded','false')}
 addEventListener('pointerdown',ev=>{if($('#scPop')&&!ev.target.closest('#scPop,#scBtn'))scPopZu()},true);
@@ -2596,12 +2904,24 @@ ${S} .pl-buehne{position:sticky${I};top:0;height:100vh;height:100svh;overflow:cl
 `:'')+`${S} img:not(.pl-wp img),${S} video:not(.pl-wp video){width:100%${I};height:100%${I};object-fit:cover;display:block;margin:0${I};max-width:none${I}}
 `;
   /* ZUS-23: Anker auf breiten Bildschirmen (Desktop): Mitte = mit dem Inhalt, links/rechts = Abstand zum Rand bleibt, mitwachsen = Anteil der Breite */
-  const geo=(e,b)=>{const g=e[b],full=g.x<=0&&g.x+g.w>=W[b],an=b==='d'?e.an:'',q=n=>r5(n/W.d);
-    const L=full?'0':an==='l'?U(g.x):an==='r'?`calc(100% - var(--u)*${r3(W.d-g.x)})`:an==='s'?`calc(100%*${q(g.x)})`:`calc(var(--ox) + var(--u)*${g.x})`;
-    /* ZUS-63: vw, vh und % stehen als echte Einheit im CSS (vh zusätzlich als svh für Handys mit Adressleiste) */
-    const wd=full?'100%':g.wu==='vw'?`${r3(g.wv)}vw`:g.wu==='%'?`${r3(g.wv)}%`:an==='s'?`calc(100%*${q(g.w)})`:U(g.w);
-    const hd=g.hu==='vh'?`${r3(g.hv)}vh${I};height:${r3(g.hv)}svh`:g.hu==='vw'?`${r3(g.hv)}vw`:g.hu==='%'?`${r3(g.hv)}%`:U(g.h);
-    return `left:${L}${I};top:${PIN()?`calc(var(--oy) + var(--u)*${g.y})`:vhK(e,b)?`calc(var(--u)*${g.y} + var(--vhd)*${vhK(e,b)})`:U(g.y)}${I};width:${wd}${I};`+(isText(e)?'height:auto'+I+';':`height:${hd}${I};`)};
+  const lage=(e,b)=>{const g=e[b],full=g.x<=0&&g.x+g.w>=W[b],an=b==='d'?e.an:'',q=n=>r5(n/W.d);
+    let L=full?'0':an==='l'?U(g.x):an==='r'?`calc(100% - var(--u)*${r3(W.d-g.x)})`:an==='s'?`calc(100%*${q(g.x)})`:`calc(var(--ox) + var(--u)*${g.x})`;
+    /* ZUS-63: vw, vh und % stehen als echte Einheit im CSS */
+    let Wd=full?'100%':g.wu==='vw'?`${r3(g.wv)}vw`:g.wu==='%'?`${r3(g.wv)}%`:an==='s'?`calc(100%*${q(g.w)})`:U(g.w);
+    let H=g.hu==='vh'?`${r3(g.hv)}vh`:g.hu==='vw'?`${r3(g.hv)}vw`:g.hu==='%'?`${r3(g.hv)}%`:U(g.h);
+    let T=PIN()?`calc(var(--oy) + var(--u)*${g.y})`:vhK(e,b)?`calc(var(--u)*${g.y} + var(--vhd)*${vhK(e,b)})`:U(g.y),rf=0;
+    /* Rahmen: Lage (und bei „mitwachsen“ Größe) relativ zur Fläche darunter, damit Text bei jeder Fenstergröße in ihr bleibt */
+    const f=rahmenVon(e,b);
+    if(f){const P=lage(f,b),p=f[b];if(P.L==='0')P.L='0px';const ph=Math.max(1,hOf(f,b)),pw=Math.max(1,p.w),qh=hOf(e,b),dx=g.x-p.x,dy=g.y-p.y,ah=ankerH(e),av=ankerV(e,g,qh,p,ph),k=PIN()?0:r3(vhK(e,b)-vhK(f,b)),zk=k?` + var(--vhd)*${k}`:'';rf=1;
+      if(!full){L=ah==='l'?`calc(${P.L} + var(--u)*${r3(dx)})`:ah==='r'?`calc(${P.L} + ${P.W} - var(--u)*${r3(pw-dx)})`:ah==='s'?`calc(${P.L} + ${P.W}*${r5(dx/pw)})`:`calc(${P.L} + ${P.W}/2 - var(--u)*${r3(pw/2-dx)})`;
+        if(ah==='s'&&!g.wu)Wd=`calc(${P.W}*${r5(g.w/pw)})`}
+      T=av==='o'?`calc(${P.T} + var(--u)*${r3(dy)}${zk})`:av==='u'?`calc(${P.T} + ${P.H} - var(--u)*${r3(ph-dy)}${zk})`:av==='s'?`calc(${P.T} + ${P.H}*${r5(dy/ph)}${zk})`:`calc(${P.T} + ${P.H}/2 - var(--u)*${r3(ph/2-dy)}${zk})`;
+      if(av==='s'&&!isText(e)&&!g.hu)H=`calc(${P.H}*${r5(qh/ph)})`}
+    return{L,T,W:Wd,H,rf}};
+  const geo=(e,b)=>{const g=e[b],x=lage(e,b);
+    /* vh zusätzlich als svh für Handys mit Adressleiste */
+    const hd=g.hu==='vh'&&!/calc/.test(x.H)?`${x.H}${I};height:${r3(g.hv)}svh`:x.H;
+    return `left:${x.L}${I};top:${x.T}${I};width:${x.W}${I};`+(isText(e)?'height:auto'+I+';':`height:${hd}${I};`)};
   doc.els.forEach((e,i)=>{
     const s=`${S} .pl-e${e.id}`,st=e.st,ff=FONTS[st.ff][1];
     let base=geo(e,'d')+`z-index:${i+1};`+(st.rot?`rotate:${st.rot}deg;`:'')+(st.op!=null&&st.op<1?`opacity:${r3(st.op)};`:''),inner='';
@@ -2610,24 +2930,34 @@ ${S} .pl-buehne{position:sticky${I};top:0;height:100vh;height:100svh;overflow:cl
     if(e.type==='img')base+='overflow:hidden;';
     /* ZUS-72: Fokuspunkt, Zoom im Rahmen (--pz aus Keyframes), Overlay-Farbe */
     if(e.type==='img'&&!zg(e)&&(st.fx!=null||st.iz>100||e.kf.some(k=>k.z!=null))){const fx=st.fx??50,fy=st.fy??50;inner+=`${s} img{object-position:${fx}% ${fy}%${I};transform-origin:${fx}% ${fy}%${I};transform:scale(var(--pz,${r3((st.iz||100)/100)}))${I}}\n`}
-    if(e.type==='img'&&st.ov)inner+=`${s}::after{content:''${I};position:absolute${I};inset:0${I};background:${st.ov}${I};opacity:${r3((st.ovo??40)/100)}${I};pointer-events:none${I};border-radius:${U(st.rad)}}\n`;
+    if(e.type==='img'&&st.ov)inner+=`${s}::after{content:''${I};position:absolute${I};inset:0${I};background:${st.ovg?grCSS(st.ovg):st.ov}${I};opacity:${r3((st.ovo??40)/100)}${I};pointer-events:none${I};border-radius:${U(st.rad)}}\n`;
     /* ZUS-50: SVG als Linie, Strichlänge folgt --pd */
     if(zg(e))inner+=`${s} svg{display:block${I};width:100%${I};height:100%${I};border-radius:${U(st.rad)}}\n${s} [pathLength]{stroke-dasharray:1 1${I};stroke-dashoffset:calc(${e.zr?'var(--pd,1) - 1':'1 - var(--pd,1)'})${I}}\n${s} .zgp{stroke-dasharray:var(--pl,1) var(--pl,1)${I};stroke-dashoffset:calc(${e.zr?'var(--pl,1) * var(--pd,1) - var(--pl,1)':'var(--pl,1) - var(--pl,1) * var(--pd,1)'})${I}}\n${s} .zgm{stroke-dasharray:calc(var(--pl,1) * var(--pd,1) * .5) calc(var(--pl,1) * 2)${I};stroke-dashoffset:${e.zr?'calc(var(--pl,1) * var(--pd,1) * .5 - var(--pl,1) * .5)':'0'}${I}}\n`;
     if(e.type==='vid')base+=`border-radius:${U(st.rad)};overflow:hidden;`;
     if(e.type==='btn')inner=`${s} .wp-block-button__link{display:flex${I};align-items:center;justify-content:center;width:100%${I};height:100%${I};box-sizing:border-box;padding:0 1em${I};margin:0${I};border:0${I};font-size:${U(e.d.fs)}${I};font-weight:${st.fw}${I};text-decoration:none${I};line-height:1.2${I};`+(ff!=='inherit'?`font-family:${ff}${I};`:'')+`}\n${S}.pl-m .pl-e${e.id} .wp-block-button__link{font-size:${U(e.m.fs)}${I}}\n`;
+    /* ZUS-110: Verlauf (überdeckt die native Hintergrundfarbe), Schatten, Weichzeichner; Größen in --u, damit Handy und Tablet mitskalieren */
+    if(st.gr&&hatGr(e)){if(e.type==='btn')inner+=`${s} .wp-block-button__link{background:${grCSS(st.gr)}${I}}\n`;else base+=`background:${grCSS(st.gr)}${I};`}
+    if(st.sh&&e.type!=='wp'){if(isText(e))base+=`text-shadow:${shCSS(st.sh,U,'txt')}${I};`+(st.sh.i?innenCSS(st.color,I):'');else if(e.type==='btn')inner+=`${s} .wp-block-button__link{box-shadow:${shCSS(st.sh,U)}${I}}\n`;
+      else if(e.type==='img'&&svgSrc(e))inner+=`${s} img,${s} svg{filter:${shCSS(st.sh,U,'dr')}${I}}\n`;else base+=`box-shadow:${shCSS(st.sh,U)}${I};`+(e.type==='img'?`border-radius:${U(st.rad)}${I};`:'')}
+    if(st.bl>0)base+=`filter:blur(${U(st.bl)});`;
+    if(st.bb>0&&e.type==='box')base+=`-webkit-backdrop-filter:blur(${U(st.bb)})${I};backdrop-filter:blur(${U(st.bb)})${I};`;
     c+=`${s}{${base}}\n${inner}`+(e.t?`${S}.pl-t .pl-e${e.id}{${geo(e,'t')}${isText(e)?`font-size:${U(e.t.fs)}${I};`:''}}\n`:'')+`${S}.pl-m .pl-e${e.id}{${geo(e,'m')}${isText(e)?`font-size:${U(e.m.fs)}${I};`:''}}\n`});
   return c;
 }
+/* ZUS-109: Text aus Fläche ausstanzen. Ziel = Fläche oder Bild, das im Stapel hinter dem Text liegt */
+const koZielOk=(e,z)=>!!z&&z!==e&&(z.type==='box'||(z.type==='img'&&!zg(z)))&&doc.els.indexOf(z)<doc.els.indexOf(e);
+function koMap(){const m={};doc.els.forEach(e=>{if((e.type==='h'||e.type==='p')&&e.ko&&koZielOk(e,byId(e.ko)))m[e.id]=e.ko});return m}
+function koEditor(neu){const m=koMap();if(!Object.keys(m).length&&!canvas._plKo)return;try{plKo(canvas,m,id=>canvas.querySelector(`.el[data-id="${id}"]`),neu)}catch(err){}}
 function pack(){
-  guess();const a={};
+  guess();const a={},ko=koMap();
   const g={};
   (doc.gruppen||[]).forEach(x=>{if(((x.kf&&x.kf.length)||(x.kfm&&x.kfm.length))&&grpEls(x.id).length){const m=grpKfs(x,'m');g[x.id]={d:x.kf.map(k=>({...k})),t:grpKfs(x,'t'),m,c:{d:grpMitte(x.id,'d'),t:grpMitte(x.id,'t'),m:grpMitte(x.id,'m')}}}});
   /* ZUS-67: Kette der animierten Gruppen von innen nach außen (eine Gruppe als Text, mehrere als Liste) */
-  doc.els.forEach(e=>{const gl=e.grp?grpKette(e.grp).filter(id=>g[id]):[],ga=gl.length?(gl.length===1?gl[0]:gl):null,vk=vidAuto(e,'d');if(e.kf.length||(e.kfm&&e.kfm.length)||ga||vk)a[e.id]={d:e.kf.map(k=>({...k})),t:kfsFor(e,'t'),m:kfsFor(e,'m'),...(vk?{vk:{d:vk,t:vidAuto(e,'t'),m:vidAuto(e,'m')}}:{}),...(e.snap?{sn:1}:{}),...(e.ag&&agMit(e.ag).length>1?{ag:e.ag}:{}),...(e.once?{on:1}:{}),...(e.st.op!=null&&e.st.op<1?{op:r3(e.st.op)}:{}),...(ga?{g:ga,c:{d:elMitte(e,'d'),t:elMitte(e,'t'),m:elMitte(e,'m')}}:{})}});
+  doc.els.forEach(e=>{const gl=e.grp?grpKette(e.grp).filter(id=>g[id]):[],ga=gl.length?(gl.length===1?gl[0]:gl):null,vk=vidAuto(e,'d');if(e.kf.length||(e.kfm&&e.kfm.length)||ga||vk)a[e.id]={d:e.kf.map(k=>({...k})),t:kfsFor(e,'t'),m:kfsFor(e,'m'),...(vk?{vk:{d:vk,t:vidAuto(e,'t'),m:vidAuto(e,'m')}}:{}),...(e.snap?{sn:1}:{}),...(e.ag&&agMit(e.ag).length>1?{ag:e.ag}:{}),...(e.once?{on:1}:{}),...(e.st.op!=null&&e.st.op<1?{op:r3(e.st.op)}:{}),...(e.st.bl>0?{fb:r3(e.st.bl)}:{}),...(ga?{g:ga,c:{d:elMitte(e,'d'),t:elMitte(e,'t'),m:elMitte(e,'m')}}:{})}});
   const slim=JSON.parse(JSON.stringify(doc));slim.els.forEach(e=>{delete e.src;delete e.text;delete e.raw});
   /* ZUS-104: Texthöhen wie im Editor gemessen (Design-px), damit die Website erkennt, wenn Text mehr Platz braucht */
   const ht={};doc.els.forEach(e=>{if(isText(e)&&e.m)ht[e.id]=[r3(hOf(e,'d')),r3(hOf(e,'m')),...(e.t?[r3(hOf(e,'t'))]:[])]});
-  return{v:1,ns:1,bp:BP,...(PIN()?{pin:1}:{}),...(doc.sn?{sn:1}:{}),...(doc.on?{on:1}:{}),...(doc.du>0?{du:doc.du}:{}),...(Object.keys(g).length?{g}:{}),...agPack(),d:{w:W.d,h:doc.h,vh:VH.d,...(vhKS('d')?{k:vhKS('d')}:{})},t:{w:W.t,h:doc.th||doc.h,vh:VH.t,...(vhKS('t')?{k:vhKS('t')}:{})},m:{w:W.m,h:doc.mh,vh:VH.m,...(vhKS('m')?{k:vhKS('m')}:{})},a,...(Object.keys(ht).length?{ht}:{}),doc:slim};
+  return{v:1,ns:1,bp:BP,...(PIN()?{pin:1}:{}),...(doc.sn?{sn:1}:{}),...(doc.on?{on:1}:{}),...(doc.du>0?{du:doc.du}:{}),...(Object.keys(g).length?{g}:{}),...agPack(),d:{w:W.d,h:doc.h,vh:VH.d,...(vhKS('d')?{k:vhKS('d')}:{})},t:{w:W.t,h:doc.th||doc.h,vh:VH.t,...(vhKS('t')?{k:vhKS('t')}:{})},m:{w:W.m,h:doc.mh,vh:VH.m,...(vhKS('m')?{k:vhKS('m')}:{})},a,...(Object.keys(ht).length?{ht}:{}),...(Object.keys(ko).length?{ko}:{}),doc:slim};
 }
 /* Block-Attribute wie serializeAttributes() in WordPress kodieren (sonst zerbricht „--“ den Kommentar) */
 const attrJSON=at=>JSON.stringify(at).replace(/--/g,'\\u002d\\u002d').replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026').replace(/\\"/g,'\\u0022');
@@ -2646,22 +2976,31 @@ function nativ(e){
   return{at:Object.keys(at).length?at:undefined,cls,css:css.length?` style="${css.join(';')}"`:''};
 }
 /* plugin=true: eigener Block scrollplaner/szene (FA-64), CSS und Daten als Block-Attribute, Laufzeit liefert das Plugin */
-function buildBlocks(plugin){
+/* vorlage (ZUS-133): Szene als Block. Überschriften, Texte, Bilder und Buttons bekommen einen Namen und die Bindung
+   „pattern-overrides“, damit WordPress sie je Einsatz ändern lässt. Nur der Block-Kommentar ändert sich, das Markup bleibt gleich. */
+let VL=null;
+function vlMeta(e){if(!VL)return{};const art={h:'Überschrift',p:'Text',img:'Bild',btn:'Button'}[e.type];if(!art)return{};
+  /* Name mit Element-ID: bleibt beim Umbenennen, Umsortieren und Löschen anderer Elemente gleich, sonst verlören Seiten ihre eigenen Inhalte */
+  let k=art+' '+e.id,i=2;while(VL.has(k))k=art+' '+e.id+'-'+i++;VL.add(k);
+  return{metadata:{bindings:{__default:{source:'core/pattern-overrides'}},name:k}}}
+function buildBlocks(plugin,vorlage){
   if(FLOW())return flowBlocks();
+  VL=vorlage?new Set():null;try{return buildSzene(plugin)}finally{VL=null}}
+function buildSzene(plugin){
   const css=buildCSS(),data=JSON.stringify(pack()).replace(/</g,'\\u003c').replace(/&/g,'\\u0026');
-  const run=`(function(){var plInterp=${plInterp.toString()};var plSeek=${plSeek.toString()};var plFx=${plFx.toString()};var plPfade=${plPfade.toString()};var plVh=${plVh.toString()};var plRun=${plRun.toString()};document.querySelectorAll('.pl-scene').forEach(function(s){if(!s.getAttribute('data-pl-on')){s.setAttribute('data-pl-on','1');try{plRun(s)}catch(e){}}})})();`;
+  const run=`(function(){var plInterp=${plInterp.toString()};var plSeek=${plSeek.toString()};var plFx=${plFx.toString()};var plPfade=${plPfade.toString()};var plKo=${plKo.toString()};var plVh=${plVh.toString()};var plRun=${plRun.toString()};document.querySelectorAll('.pl-scene').forEach(function(s){if(!s.getAttribute('data-pl-on')){s.setAttribute('data-pl-on','1');try{plRun(s)}catch(e){}}})})();`;
   const parts=doc.els.map(e=>{
     const cn=`pl-el pl-e${e.id}`,n=nativ(e);
-    if(e.type==='h')return blk('heading',{textAlign:e.st.al,...(e.lvl!==2?{level:e.lvl}:{}),className:cn,style:n.at},`<h${e.lvl} class="wp-block-heading has-text-align-${e.st.al} ${cn}${n.cls}"${n.css}>${br(e.text)}</h${e.lvl}>`);
-    if(e.type==='p')return blk('paragraph',{align:e.st.al,className:cn,style:n.at},`<p class="has-text-align-${e.st.al} ${cn}${n.cls}"${n.css}>${br(e.text)}</p>`);
+    if(e.type==='h')return blk('heading',{...vlMeta(e),textAlign:e.st.al,...(e.lvl!==2?{level:e.lvl}:{}),className:cn,style:n.at},`<h${e.lvl} class="wp-block-heading has-text-align-${e.st.al} ${cn}${n.cls}"${n.css}>${br(e.text)}</h${e.lvl}>`);
+    if(e.type==='p')return blk('paragraph',{...vlMeta(e),align:e.st.al,className:cn,style:n.at},`<p class="has-text-align-${e.st.al} ${cn}${n.cls}"${n.css}>${br(e.text)}</p>`);
     if(e.type==='img'&&zg(e))return blk('html',null,`<div class="${cn} pl-zg">${zgMarkup(e.src,e.id)}</div>`);
-    if(e.type==='img')return blk('image',{className:cn,...(n.at?{style:n.at}:{})},`<figure class="wp-block-image${n.at?' has-custom-border':''} ${cn}"><img src="${esc(e.src)}" alt="${esc(e.alt)}"${n.css}/></figure>`);
+    if(e.type==='img')return blk('image',{...vlMeta(e),className:cn,...(n.at?{style:n.at}:{})},`<figure class="wp-block-image${n.at?' has-custom-border':''} ${cn}"><img src="${esc(e.src)}" alt="${esc(e.alt)}"${n.css}/></figure>`);
     if(e.type==='vid'){const at=e.vmode==='loop'?'autoplay loop muted playsinline':e.vmode==='controls'?'controls playsinline':'muted preload="auto" playsinline';
       return blk('video',{className:cn},`<figure class="wp-block-video ${cn}"><video ${at} src="${esc(e.src)}"></video></figure>`)}
     /* ein Block. Element: der Block unverändert in einer normalen Gruppe mit der Element-Klasse */
     if(e.type==='wp')return blk('group',{className:cn+' pl-wp',layout:{type:'default'}},`<div class="wp-block-group ${cn} pl-wp">\n${e.raw}\n</div>`);
     if(e.type==='box')return blk('group',{className:cn,...(n.at?{style:n.at}:{}),layout:{type:'default'}},`<div class="wp-block-group ${cn}${n.cls}"${n.css}></div>`);
-    return blk('buttons',null,`<div class="wp-block-buttons">${blk('button',{className:cn,style:n.at},`<div class="wp-block-button ${cn}"><a class="wp-block-button__link${n.cls} wp-element-button"${e.href?` href="${esc(e.href)}"`:''}${n.css}>${esc(e.text)}</a></div>`)}</div>`)});
+    return blk('buttons',null,`<div class="wp-block-buttons">${blk('button',{...vlMeta(e),className:cn,style:n.at},`<div class="wp-block-button ${cn}"><a class="wp-block-button__link${n.cls} wp-element-button"${e.href?` href="${esc(e.href)}"`:''}${n.css}>${esc(e.text)}</a></div>`)}</div>`)});
   const sc=`pl-scene pl-s${doc.id}`;
   /* angeheftet (ZUS-12): Elemente in einer normalen Gruppe „Bühne“, die per CSS stehen bleibt */
   if(PIN())parts.splice(0,parts.length,blk('group',{className:'pl-buehne',layout:{type:'default'}},`<div class="wp-block-group pl-buehne">\n${parts.join('\n\n')}\n</div>`));
@@ -2703,12 +3042,20 @@ function loadProject(j){
 }
 /* ZUS-43: eigene Kurve nur als vier Zahlen; x zwischen 0 und 1, y mit Spielraum für Überschwingen */
 const kurveOk=c=>Array.isArray(c)&&c.length===4&&c.every(n=>Number.isFinite(+n))?{c:[clamp(+c[0],0,1),clamp(+c[1],-2,3),clamp(+c[2],0,1),clamp(+c[3],-2,3)].map(r3)}:{};
-function cleanDoc(d){const o=cleanDoc0(d);{const da=new Set(o.els.map(e=>e.grp).filter(Boolean));const g=(Array.isArray(d&&d.gruppen)?d.gruppen:[]).filter(x=>x&&da.has(String(x.id))).map(x=>{const n=(v,d)=>Number.isFinite(+v)?+v:d,gkOk2=l=>(Array.isArray(l)?l:[]).filter(k=>k&&typeof k==='object').map(k=>({t:clamp(n(k.t,0),0,1),o:clamp(n(k.o,1),0,1),x:n(k.x,0),y:n(k.y,0),s:clamp(n(k.s,1),0,20),r:n(k.r,0),e:[0,1,2,3].includes(+k.e)?+k.e:1,...kurveOk(k.c)})).sort((a,b)=>a.t-b.t),kf=gkOk2(x.kf),kfm=Array.isArray(x.kfm)?gkOk2(x.kfm):null;
-    return{id:String(x.id).replace(/[^a-z0-9]/gi,'').slice(0,12),name:String(x.name||'Gruppe').slice(0,60),...(kf.length?{kf}:{}),...(kfm?{kfm}:{}),...(x.pg?{pg:String(x.pg).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{})}});o.els.forEach(e=>{if(e.grp&&!g.some(x=>x.id===e.grp))g.push({id:e.grp,name:'Gruppe'})});if(g.length)o.gruppen=g}if(d&&d.kind==='bloecke'){o.kind='bloecke';o.els=[];delete o.pin;o.bl=cleanBl(d.bl);o.h=400;o.mh=400}if(o.wp&&d.wp&&d.wp.ganz)o.wp.ganz=true;
+function cleanDoc(d){const o=cleanDoc0(d);{const da=new Set(o.els.map(e=>e.grp).filter(Boolean));const g=(Array.isArray(d&&d.gruppen)?d.gruppen:[]).filter(x=>x&&da.has(String(x.id))).map(x=>{const n=(v,d)=>Number.isFinite(+v)?+v:d,gkOk2=l=>(Array.isArray(l)?l:[]).filter(k=>k&&typeof k==='object').map(k=>({t:clamp(n(k.t,0),0,1),o:clamp(n(k.o,1),0,1),x:n(k.x,0),y:n(k.y,0),s:clamp(n(k.s,1),0,20),r:n(k.r,0),e:[0,1,2,3].includes(+k.e)?+k.e:1,...kurveOk(k.c),...zlOk(k)})).sort((a,b)=>a.t-b.t),kf=gkOk2(x.kf),kfm=Array.isArray(x.kfm)?gkOk2(x.kfm):null;
+    return{id:String(x.id).replace(/[^a-z0-9]/gi,'').slice(0,12),name:String(x.name||'Gruppe').slice(0,60),...(kf.length?{kf}:{}),...(kfm?{kfm}:{}),...(x.pg?{pg:String(x.pg).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{})}});o.els.forEach(e=>{if(e.grp&&!g.some(x=>x.id===e.grp))g.push({id:e.grp,name:'Gruppe'})});if(g.length)o.gruppen=g}if(d&&d.kind==='bloecke'){o.kind='bloecke';o.els=[];delete o.pin;o.bl=cleanBl(d.bl);o.h=400;o.mh=400}if(o.wp&&d.wp&&d.wp.ganz)o.wp.ganz=true;if(d&&d.ziel==='block'&&o.kind!=='bloecke')o.ziel='block';
   /* ZUS-41: Hilfslinien je Ansicht, nur Zahlen */
   if(d&&d.hl&&typeof d.hl==='object'){const hl={};['d','m'].forEach(b=>{const q=d.hl[b];if(!q)return;const z=a=>(Array.isArray(a)?a:[]).map(Number).filter(Number.isFinite).slice(0,200).map(Math.round);const x=z(q.x),y=z(q.y);if(x.length||y.length)hl[b]={x,y}});if(Object.keys(hl).length)o.hl=hl}
   return o}
-const kfOk=l=>{const num=(v,f)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:f;return (Array.isArray(l)?l:[]).map(k=>({t:clamp(num(k.t,0),0,1),o:clamp(num(k.o,1),0,1),x:num(k.x,0),y:num(k.y,0),s:clamp(num(k.s,1),0,20),r:num(k.r,0),e:[0,1,2,3].includes(+k.e)?+k.e:1,...kurveOk(k.c),...(k.pin?{pin:1}:{}),...(num(k.du,0)>0?{du:clamp(num(k.du,0),.05,60)}:{}),...(k.v!=null&&Number.isFinite(+k.v)?{v:Math.max(0,+k.v)}:{}),...(k.d!=null&&Number.isFinite(+k.d)?{d:clamp(+k.d,0,1)}:{}),...(k.z!=null&&Number.isFinite(+k.z)?{z:clamp(+k.z,1,10)}:{}),...kpOk(k)}))};
+const kfOk=l=>{const num=(v,f)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:f;return (Array.isArray(l)?l:[]).map(k=>({t:clamp(num(k.t,0),0,1),o:clamp(num(k.o,1),0,1),x:num(k.x,0),y:num(k.y,0),s:clamp(num(k.s,1),0,20),r:num(k.r,0),e:[0,1,2,3].includes(+k.e)?+k.e:1,...kurveOk(k.c),...(k.pin?{pin:1}:{}),...(num(k.du,0)>0?{du:clamp(num(k.du,0),.05,60)}:{}),...(k.v!=null&&Number.isFinite(+k.v)?{v:Math.max(0,+k.v)}:{}),...(k.d!=null&&Number.isFinite(+k.d)?{d:clamp(+k.d,0,1)}:{}),...(k.z!=null&&Number.isFinite(+k.z)?{z:clamp(+k.z,1,10)}:{}),...kpOk(k),...zlOk(k)}))};
+/* ZUS-107: Andock-Ziel nur als ID/Klasse; zr = Bezugs-Element der Gruppe */
+const zlOk=k=>typeof k.zl==='string'&&ZSEL.test(k.zl)?{zl:k.zl,...(k.zu?{zu:1}:{}),...(typeof k.zr==='string'&&/^[a-z0-9]{1,12}$/i.test(k.zr)?{zr:k.zr}:{})}:{};
+/* ZUS-110: Verlauf und Schatten aus Dateien: nur Zahlen und #rrggbb, 2 bis 8 Farbstopps */
+const TYP_GR=['box','btn','h','p'];
+const zahlOk=(v,f)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:f;
+const grOk=g=>{if(!g||typeof g!=='object'||!Array.isArray(g.s))return null;const s=g.s.slice(0,8).filter(Array.isArray).map(q=>[farbHex(q[0],null),clamp(zahlOk(q[1],100),0,100),clamp(zahlOk(q[2],0),0,100)]).filter(q=>q[0]);
+  return s.length<2?null:{t:g.t==='r'?'r':'l',a:clamp(zahlOk(g.a,180),-36000,36000),x:clamp(zahlOk(g.x,50),0,100),y:clamp(zahlOk(g.y,50),0,100),s}};
+const shOk=q=>!q||typeof q!=='object'?null:{...(q.i?{i:1}:{}),x:clamp(zahlOk(q.x,0),-2000,2000),y:clamp(zahlOk(q.y,12),-2000,2000),b:clamp(zahlOk(q.b,32),0,500),s:clamp(zahlOk(q.s,0),-2000,2000),c:farbHex(q.c,'#000000'),a:clamp(zahlOk(q.a,30),0,100)};
 function cleanDoc0(d){
   const col=(v,f)=>/^#[0-9a-f]{3,8}$/i.test(v||'')?v:f,num=(v,f)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:f,id=v=>String(v||'').replace(/[^a-z0-9]/gi,'').slice(0,12)||uid();
   const EI={w:['vw','vh','%'],h:['vh','vw','%']},geo=g=>g?{x:num(g.x,0),y:num(g.y,0),w:Math.max(8,num(g.w,100)),h:Math.max(8,num(g.h,100)),fs:clamp(num(g.fs,18),6,400),
@@ -2719,8 +3066,9 @@ function cleanDoc0(d){
       return{id:i,type:e.type,vmode:VMODE.some(x=>x[0]===e.vmode)?e.vmode:'scroll',dur:Math.max(0,num(e.dur,0)),text:String(e.text??''),lvl:[1,2,3].includes(+e.lvl)?+e.lvl:2,href:String(e.href||''),src:typeof e.src==='string'?e.src:'',alt:String(e.alt||''),d:geo(e.d)||geo({}),m:geo(e.m),mAuto:e.mAuto!==false||!e.m,...(e.t&&geo(e.t)?{t:geo(e.t)}:{}),...(e.tAuto===false&&e.t&&geo(e.t)?{tAuto:false}:{}),
         st:{color:col(s.color,'#1d1f24'),bg:s.bg?col(s.bg,''):'',ff:FONTS[s.ff]?s.ff:'theme',fw:clamp(Math.round(num(s.fw,400)/100)*100,100,900),al:['left','center','right'].includes(s.al)?s.al:'left',rad:clamp(num(s.rad,0),0,999),rot:clamp(num(s.rot,0),-360,360),
           ...(num(s.op,1)<1?{op:clamp(num(s.op,1),0,1)}:{}),...(s.fx!=null||s.fy!=null?{fx:clamp(num(s.fx,50),0,100),fy:clamp(num(s.fy,50),0,100)}:{}),...(num(s.iz,100)>100?{iz:clamp(num(s.iz,100),100,1000)}:{}),
-          ...(s.ov&&/^#[0-9a-f]{3,8}$/i.test(s.ov)?{ov:s.ov,ovo:clamp(num(s.ovo,40),0,100)}:{})},
-        ...(['l','r','s'].includes(e.an)?{an:e.an}:{}),...(e.snap?{snap:true}:{}),...(e.ag?{ag:String(e.ag).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(e.once?{once:true}:{}),...(e.zr?{zr:1}:{}),...(e.type==='wp'?{raw:String(e.raw||'').slice(0,2e6),name:String(e.name||'').replace(/[^a-z0-9/-]/g,'').slice(0,80)}:{}),...(e.grp?{grp:String(e.grp).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(Array.isArray(e.kp)&&e.kp.some(x=>KPK.includes(x))?{kp:[...new Set(e.kp.filter(x=>KPK.includes(x)))]}:{}),kf:kfOk(e.kf).sort((a,b)=>a.t-b.t),...(Array.isArray(e.kfm)?{kfm:kfOk(e.kfm).sort((a,b)=>a.t-b.t)}:{})}})};
+          ...(s.ov&&/^#[0-9a-f]{3,8}$/i.test(s.ov)?{ov:s.ov,ovo:clamp(num(s.ovo,40),0,100),...(grOk(s.ovg)?{ovg:grOk(s.ovg)}:{})}:{}),
+          ...(TYP_GR.includes(e.type)&&grOk(s.gr)?{gr:grOk(s.gr)}:{}),...(e.type!=='wp'&&shOk(s.sh)?{sh:shOk(s.sh)}:{}),...(num(s.bl,0)>0?{bl:clamp(num(s.bl,0),0,200)}:{}),...(e.type==='box'&&num(s.bb,0)>0?{bb:clamp(num(s.bb,0),0,200)}:{})},
+        ...(['l','r','s'].includes(e.an)?{an:e.an}:{}),...(e.rf===''?{rf:''}:{}),...(['o','m','u','s'].includes(e.av)?{av:e.av}:{}),...(['l','m','r','s'].includes(e.ah)?{ah:e.ah}:{}),...(e.snap?{snap:true}:{}),...(e.ag?{ag:String(e.ag).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(e.once?{once:true}:{}),...(e.zr?{zr:1}:{}),...((e.type==='h'||e.type==='p')&&e.ko?{ko:String(e.ko).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(e.type==='wp'?{raw:String(e.raw||'').slice(0,2e6),name:String(e.name||'').replace(/[^a-z0-9/-]/g,'').slice(0,80)}:{}),...(e.grp?{grp:String(e.grp).replace(/[^a-z0-9]/gi,'').slice(0,12)}:{}),...(Array.isArray(e.kp)&&e.kp.some(x=>KPK.includes(x))?{kp:[...new Set(e.kp.filter(x=>KPK.includes(x)))]}:{}),kf:kfOk(e.kf).sort((a,b)=>a.t-b.t),...(Array.isArray(e.kfm)?{kfm:kfOk(e.kfm).sort((a,b)=>a.t-b.t)}:{})}})};
 }
 /* ZUS-07: in WordPress geänderte Block-Einstellungen zurücklesen (nur Hex-Farben; Farben aus der Theme-Palette bleiben wie in der App) */
 function stileAus(e,n){
@@ -2792,6 +3140,9 @@ $('#openPv').onclick=()=>{
 /* ---------- ZUS-52: Startbildschirm mit Seiten und Szenen ----------
    Ein Projekt kann Abschnitte mehrerer WordPress-Seiten enthalten. Der Startbildschirm zeigt sie nach Seite geordnet,
    dazu zuletzt geöffnete Projekte; die Szenen-Auswahl oben gruppiert ebenfalls nach Seite. */
+/* ZUS-131: Ein Block (wp_block) ist eine Szene, die als wiederverwendbarer Block in WordPress liegt */
+const istBlock=()=>!!doc&&doc.kind!=='bloecke'&&(doc.wp&&doc.wp.page?doc.wp.type==='wp_block':doc.ziel==='block');
+const wpArt=w=>w&&w.type==='wp_block'?'Block: ':'Seite: ';
 const seiteKey=d=>d&&d.wp&&d.wp.page?`${d.wp.site||''}|${d.wp.type||'page'}|${d.wp.page}`:'';
 function seitenGruppen(){syncScene();const g=[],m=new Map();
   scenes.forEach((d0,i)=>{const d=i===cur?doc:d0,k=seiteKey(d);let x=m.get(k);
@@ -2803,14 +3154,17 @@ function zuletztMerken(p){if(!p)return;const l=zuletzt().filter(x=>x.p!==p);
   l.unshift({p,name:String((scenes&&scenes[0]&&scenes[0].name)||doc.name||'').slice(0,80),seiten:seitenGruppen().map(g=>g.titel).slice(0,6),t:Date.now()});
   try{localStorage.setItem(ZL,JSON.stringify(l.slice(0,8)))}catch(_){}}
 function startZu(){const s=$('#start');if(s)s.remove()}
-function startAuf(){startZu();const g=seitenGruppen(),zl=NB?zuletzt():[];
+/* ZUS-131: zwei Bereiche, gleicher Editor: Seiten (Szenen auf Seiten) und Blöcke (Szenen als wiederverwendbare Blöcke) */
+let stBereich=BEREICH||'seiten';
+function startAuf(bereich){if(bereich)stBereich=bereich==='bloecke'?'bloecke':'seiten';if(BEREICH)stBereich='bloecke';startZu();const g=seitenGruppen(),zl=NB?zuletzt():[];
   const el=document.createElement('div');el.id='start';el.className='start';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Startbildschirm');
-  const ort=x=>x.wp?esc((x.wp.link||'').replace(/^https?:\/\/[^/]+/,'')||'WordPress-Seite')+(x.wp.status?' · '+esc(x.wp.status==='publish'?'veröffentlicht':x.wp.status==='draft'?'Entwurf':x.wp.status):''):'Wird beim Senden eine WordPress-Seite.';
-  el.innerHTML=`<div class="stin"><div class="sthd"><h2>Startbildschirm</h2><button class="ib" data-st="zu" aria-label="Schließen" title="Schließen (Esc)">×</button></div>
-  <div class="stak"><button data-st="neu">Neues Projekt</button>${NB?'<button data-st="oeffnen">Projekt öffnen …</button><button data-st="wp">Verbindung verwalten …</button>':''}</div>
+  const ort=x=>x.wp&&x.wp.type==='wp_block'?'Wiederverwendbarer Block in WordPress, zu finden unter Vorlagen.':x.wp?esc((x.wp.link||'').replace(/^https?:\/\/[^/]+/,'')||'WordPress-Seite')+(x.wp.status?' · '+esc(x.wp.status==='publish'?'veröffentlicht':x.wp.status==='draft'?'Entwurf':x.wp.status):''):'Wird beim Senden eine WordPress-Seite.';
+  el.innerHTML=`<div class="stin"><div class="sthd"><h2>${BEREICH?'Blöcke':'Startbildschirm'}</h2><button class="ib" data-st="zu" aria-label="Schließen" title="Schließen (Esc)">×</button></div>
+  ${NB&&!BEREICH?`<div class="seg stber" role="group" aria-label="Bereich"><button data-st="bereich" data-b="seiten" aria-pressed="true">Seiten</button><button data-st="bereich" data-b="bloecke" aria-pressed="false" title="Öffnet die Blöcke in einem eigenen Fenster, parallel zu den Seiten">Blöcke</button></div>`:''}
+  <div class="stak">${BEREICH?'<button data-st="neublock">Neuer Block</button>':'<button data-st="neu">Neues Projekt</button>'}${NB?'<button data-st="oeffnen">Projekt öffnen …</button><button data-st="wp">Verbindung verwalten …</button>':''}</div>
   ${NB&&NB.wp&&NB.wp.alleSeiten?'<div id="stWeb" class="stweb"><p class="msg">Lade die Seiten deiner Websites …</p></div>':''}
   <h3>In diesem Projekt${curPath?` <span class="tg">${esc(curPath.split(/[\\/]/).pop())}</span>`:''}</h3>
-  <div class="stkarten">${g.map(x=>`<section class="stk${x.idx.includes(cur)?' on':''}" data-seite="${esc(x.k)}"><h4>${x.wp?'Seite: ':''}${esc(x.titel)}</h4><p class="tip">${ort(x)}</p>
+  <div class="stkarten">${g.map(x=>`<section class="stk${x.idx.includes(cur)?' on':''}" data-seite="${esc(x.k)}"><h4>${x.wp?wpArt(x.wp):''}${esc(x.titel)}</h4><p class="tip">${ort(x)}</p>
     <div class="stsz">${x.idx.map(i=>{const d=i===cur?doc:scenes[i];return `<button data-st="szene" data-i="${i}"${i===cur?' aria-current="true"':''}><span>${i+1}</span>${d.kind==='bloecke'?'Blöcke':'Szene'}: ${esc(d.name)}</button>`}).join('')}</div></section>`).join('')}</div>
   ${zl.length?`<h3>Zuletzt geöffnet</h3><div class="stzl">${zl.map((z,i)=>`<button data-st="zl" data-i="${i}" title="${esc(z.p)}"><b>${esc(z.name||z.p.split(/[\\/]/).pop())}</b><span>${esc((z.seiten||[]).join(' · ')||z.p)}</span></button>`).join('')}</div>`:''}
   <label class="chk"><input type="checkbox" id="stImmer"${startImmer()?' checked':''}>Beim Öffnen der App anzeigen</label></div>`;
@@ -2823,6 +3177,8 @@ function startAuf(){startZu();const g=seitenGruppen(),zl=NB?zuletzt():[];
     if(a==='oeffnen'){await cmd('open');if(!dirty)startZu();return}
     if(a==='wp'){startZu();return openWpNeu()}
     if(a==='ord'){stOrd=b.dataset.o;try{localStorage.setItem(STORDK,stOrd)}catch(_){}return stWebZeigen()}
+    if(a==='bereich'){if(b.dataset.b==='bloecke'&&NB&&NB.blockFenster){startZu();return NB.blockFenster()}return}
+    if(a==='neublock')return neuerBlock(b.dataset.site);
     if(a==='seite')return seiteOeffnen(b.dataset.site,+b.dataset.id,b.dataset.type||'page');
     if(a==='zl'){const z=zl[+b.dataset.i];if(!z)return;if(dirty&&!(await NB.ask('Ungesicherte Änderungen verwerfen?')))return;
       try{const r=await NB.openPath(z.p);sel=null;selK=null;importText(r.text);curPath=r.path;zuletztMerken(r.path);resetHistory();setDirty(false);startZu();renderAll();flash('Geöffnet: '+r.path)}
@@ -2853,6 +3209,8 @@ function stWebZeigen(){const w=$('#stWeb');if(!w||!stWebDaten)return;syncScene()
   const titel=new Map(),datum=p=>{const t=wpZeit(p);return t?new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):''};
   const kopf=`<div class="stwkopf"><h3>Seiten deiner Websites</h3><div class="seg" role="group" aria-label="Reihenfolge"><button data-st="ord" data-o="zuletzt" aria-pressed="${stOrd==='zuletzt'}">Zuletzt bearbeitet</button><button data-st="ord" data-o="aufbau" aria-pressed="${stOrd==='aufbau'}">Aufbau</button></div></div>`;
   if(!stWebDaten.length){w.innerHTML=kopf+'<p class="tip">Noch keine Website verbunden. Über „Verbindung verwalten …“ deine WordPress-Seite verbinden, dann stehen hier alle Seiten.</p>';return}
+  if(stBereich==='bloecke'){w.innerHTML=stWebDaten.map(x=>`<section class="stsite" data-site="${esc(x.url)}"><h4>${esc(hostOf(x.url))}${x.name?` <span class="tg">${esc(x.name)}</span>`:''}</h4>
+    ${!x.connected?'<p class="msg">Getrennt. Über „Verbindung verwalten …“ neu verbinden, dann erscheinen die Blöcke.</p>':x.fehler?`<p class="msg bad">${esc(x.fehler)}</p>`:stBloecke(x,datum)}</section>`).join('');return stVorschauen()}
   w.innerHTML=kopf+stWebDaten.map(x=>{x.seiten.forEach(p=>titel.set(x.url+'|'+p.id,p.title));
     const liste=seitenOrdnen(x.seiten,stOrd);
     return `<section class="stsite" data-site="${esc(x.url)}"><h4>${esc(hostOf(x.url))}${x.name?` <span class="tg">${esc(x.name)}</span>`:''}</h4>
@@ -2862,8 +3220,24 @@ function stWebZeigen(){const w=$('#stWeb');if(!w||!stWebDaten)return;syncScene()
         <span class="stbild" aria-hidden="true"><i>${esc((String(p.title||'?').trim()[0]||'?').toUpperCase())}</i><img alt="" hidden></span>
         <b>${esc(p.title||'(ohne Titel)')}</b>
         <span class="tip">${datum(p)?'Bearbeitet am '+esc(datum(p)):'Noch nie bearbeitet'}</span>
-        <span class="stmk"><span class="tg">${esc(wpStatusText(p.status,p.date))}</span>${p.hasScene?'<span class="tg">Mit Szene</span>':''}${im?'<span class="tg">Geöffnet</span>':''}${el?`<span class="tg">Unter „${esc(el)}“</span>`:''}</span></button>`}).join('')}</div></section>`}).join('');
+        <span class="stmk"><span class="tg">${esc(wpStatusText(p.status,p.date))}</span>${p.hasScene?'<span class="tg">Mit Szene</span>':''}${im?'<span class="tg">Geöffnet</span>':''}${el?`<span class="tg">Unter „${esc(el)}“</span>`:''}</span></button>`}).join('')}</div>
+    </section>`}).join('');
   stVorschauen()}
+/* ZUS-131: Blöcke der Website (aus Szenen gebaut) unter den Seiten; „Neuer Block“ startet ein leeres Projekt, das beim Senden ein Block wird */
+function stBloecke(x,datum){const l=(x.bloecke||[]).slice().sort((a,b)=>wpZeit(b)-wpZeit(a));
+  return `<div class="stwkopf stblk"><h3>Blöcke</h3><button data-st="neublock" data-site="${esc(x.url)}">Neuer Block</button></div>
+  ${l.length?'':'<p class="tip">Noch keine Blöcke. Ein Block ist eine Szene, die du auf jeder Seite einsetzen kannst. Bau ihn wie eine Szene und speichere ihn auf der Website.</p>'}
+  <div class="stseiten">${l.map(p=>{const im=seiteImProjekt(x.url,{...p,type:'wp_block'})>=0;
+    return `<button class="stp${im?' on':''}" data-st="seite" data-site="${esc(x.url)}" data-id="${p.id}" data-type="wp_block" data-link="block:${p.id}" data-status="block" data-mod="${esc(p.mod||'')}" title="Block bearbeiten">
+      <span class="stbild" aria-hidden="true"><i>${esc((String(p.title||'?').trim()[0]||'?').toUpperCase())}</i><img alt="" hidden></span>
+      <b>${esc(p.title||'(ohne Titel)')}</b><span class="tip">${datum(p)?'Bearbeitet am '+esc(datum(p)):''}</span>
+      <span class="stmk"><span class="tg">Block</span>${im?'<span class="tg">Geöffnet</span>':''}</span></button>`}).join('')}</div>`}
+async function neuerBlock(site){
+  if(dirty&&!(await NB.ask('Ungesicherte Änderungen verwerfen und einen neuen Block anlegen?')))return;
+  try{const cfg=await NB.wp.config();if(site&&cfg.url!==site)await NB.wp.use(site);wpSite=site||cfg.url;wpPlug=null}catch(_){}
+  sel=null;selK=null;selB=null;multi=[];blank();doc.name='Neuer Block';doc.ziel='block';scenes=[doc];cur=0;curPath=null;wpKind='wp_block';
+  mcache.clear();guess();resetHistory();setDirty(false);startZu();renderAll();
+  flash('Neuer Block: bau ihn wie eine Szene. Speichern (Cmd/Strg+S) legt ihn auf der Website als Block an.')}
 /* Vorschaubilder: veröffentlichte Seiten von der Website, Entwürfe aus der Vorschau der App
    (Entwürfe sieht die Website ohne Anmeldung nicht). Die App nimmt höchstens zwei Bilder gleichzeitig auf. */
 function stVorschauen(){if(!NB.wp.vorschau)return;
@@ -2905,9 +3279,11 @@ async function speichernDialog(){
   syncScene();let cfg={};try{cfg=await NB.wp.config()}catch(_){}
   const ver=!!(doc.wp&&doc.wp.page),site=ver?doc.wp.site||cfg.url:cfg.url,s=(cfg.sites||[]).find(x=>x.url===site),verb=!!(s?s.connected:cfg.connected&&site===cfg.url);
   const art=ver&&doc.wp.type==='post'?'den Beitrag':'die Seite',name=ver?`„${esc(doc.wp.title||'#'+doc.wp.page)}“`:'',st=ver?doc.wp.status:'';
+  /* ZUS-131: Block (verknüpft oder neu über „Neuer Block“): kein Status, Senden ändert ihn überall */
+  const blk=istBlock();if(blk)wpKind='wp_block';
   const opt=[
-    ['web','Auf Website speichern',ver?(verb?`Sendet die Änderungen an ${name} auf ${esc(hostOf(site))}. Der Status bleibt: ${esc(wpStatusText(st,doc.wp.date)||'Entwurf')}.`:`${name} liegt auf ${esc(hostOf(site))}. Die Website ist getrennt: wählen, um sie neu zu verbinden.`):(cfg.connected?`Legt auf ${esc(hostOf(cfg.url))} eine neue Seite als Entwurf an.`:'Noch keine Website verbunden: wählen, um eine zu verbinden.')],
-    ...(verb||(!ver&&cfg.connected)?[['pub','Veröffentlichen',ver?(st==='publish'?`Sendet die Änderungen. ${name} ist schon öffentlich und bleibt es.`:`Sendet die Änderungen und schaltet ${art} ${name} öffentlich.`):'Legt die Seite an und schaltet sie sofort öffentlich.']]:[]),
+    ['web','Auf Website speichern',ver?(verb?(blk?`Sendet die Änderungen an den Block ${name} auf ${esc(hostOf(site))}. Er ändert sich auf allen Seiten, die ihn nutzen.`:`Sendet die Änderungen an ${name} auf ${esc(hostOf(site))}. Der Status bleibt: ${esc(wpStatusText(st,doc.wp.date)||'Entwurf')}.`):`${name} liegt auf ${esc(hostOf(site))}. Die Website ist getrennt: wählen, um sie neu zu verbinden.`):(cfg.connected?(blk?`Legt auf ${esc(hostOf(cfg.url))} einen neuen Block an. In WordPress findest du ihn unter Vorlagen.`:`Legt auf ${esc(hostOf(cfg.url))} eine neue Seite als Entwurf an.`):'Noch keine Website verbunden: wählen, um eine zu verbinden.')],
+    ...(!blk&&(verb||(!ver&&cfg.connected))?[['pub','Veröffentlichen',ver?(st==='publish'?`Sendet die Änderungen. ${name} ist schon öffentlich und bleibt es.`:`Sendet die Änderungen und schaltet ${art} ${name} öffentlich.`):'Legt die Seite an und schaltet sie sofort öffentlich.']]:[]),
     ['lokal','Projekt lokal speichern',curPath?`Speichert in „${esc(curPath.split(/[\\/]/).pop())}“ auf diesem Rechner.`:'Speichert das Projekt als Datei auf diesem Rechner. Du wählst den Ort.'],
     ['unter','Speichern unter …','Speichert eine Kopie des Projekts an einem neuen Ort.'],
     ['exportWP','Gutenberg-Code als Datei','Speichert die Blöcke zum Einfügen in WordPress als HTML-Datei.'],
@@ -2932,7 +3308,7 @@ async function speichernWahl(k,{ver,verb,site,cfg}){
 
 /* ---------- Desktop-App (Electron) ---------- */
 let curPath=null,dirty=false;
-function setDirty(b){dirty=b;if(!NB)return;NB.setDirty(b);document.title=((b?'• ':'')+(doc?doc.name:'Szene')+(curPath?'  ·  '+curPath.split(/[\\/]/).pop():'')+' – Website Planer');NB.setTitle(document.title)}
+function setDirty(b){dirty=b;if(!NB)return;NB.setDirty(b);document.title=((b?'• ':'')+(BEREICH?'Blöcke: ':'')+(doc?doc.name:'Szene')+(curPath?'  ·  '+curPath.split(/[\\/]/).pop():'')+' – Website Planer');NB.setTitle(document.title)}
 function resetHistory(){hist=[];fut=[];last=JSON.stringify(doc);save();ubtn()}
 async function saveProject(as){
   const p=await NB.saveProject(JSON.stringify(projData(),null,1),as?null:curPath,scenes[0].name);
@@ -2945,6 +3321,7 @@ async function cmd(c,f){
     const busy=document.activeElement,typing=busy&&(/INPUT|TEXTAREA/.test(busy.tagName)||busy.isContentEditable);
     if(c==='tour')return tourStart();
     if(c==='start')return startAuf();
+    if(c==='bloecke')return startAuf('bloecke');
     if(c==='speichern')return speichernDialog();
     if(c==='undo')return typing?document.execCommand('undo'):undo();
     if(c==='redo')return typing?document.execCommand('redo'):redo();
@@ -3006,19 +3383,20 @@ async function openWp(){
     $('#wpAuth').onclick=async()=>{wpMsg('Suche die Freigabe der Website …');try{const r=await NB.wp.authStart($('#wpUrl').value.trim());wpMsg(`Im Browser bei ${r.site} anmelden und die Verbindung genehmigen. Danach geht es hier automatisch weiter.`)}catch(err){wpMsg(errMsg(err),true)}};
     if($('#wpForget'))$('#wpForget').onclick=async()=>{await NB.wp.forget(cfg.url);openWp()};
     return}
-  const linked=doc.wp&&doc.wp.page,lt=linked&&doc.wp.type==='post'?'post':'page',art=t=>t==='post'?'Beitrag':'Seite';
+  const linked=doc.wp&&doc.wp.page,lt=linked&&(doc.wp.type==='post'||doc.wp.type==='wp_block')?doc.wp.type:'page',art=t=>t==='post'?'Beitrag':t==='wp_block'?'Block':'Seite';
+  const istBl=lt==='wp_block'&&linked;
   const fremd=linked&&doc.wp.site&&doc.wp.site!==cfg.url;
-  if(!wpKind)wpKind=lt;
+  if(!wpKind||istBlock())wpKind=istBlock()?'wp_block':lt;
   const jetzt=new Date(Date.now()+864e5),lokal=new Date(jetzt-jetzt.getTimezoneOffset()*6e4).toISOString().slice(0,16);
   $('#wpBody').innerHTML=`${bar}<p>Verbunden mit <b>${esc(cfg.url)}</b> als <b>${esc(cfg.name||cfg.user)}</b>. <button id="wpOut">Trennen</button></p>${cfg.keyring?'':'<p class="msg">Auf diesem Rechner gibt es keinen Schlüsselbund. Das Passwort wird deshalb nicht gespeichert und gilt nur, bis du die App schließt.</p>'}
   ${fremd?`<p class="msg bad" id="wpFremd">Diese Szene ist mit einer Seite auf ${esc(hostOf(doc.wp.site))} verknüpft. Oben diese Website wählen, um dorthin zu senden, oder hier als neuen Entwurf anlegen.</p>`:''}
-  <p>Diese Szene ist ${linked&&!fremd?`mit ${lt==='post'?'dem Beitrag':'der Seite'} <b>${esc(doc.wp.title||'#'+doc.wp.page)}</b> verknüpft${doc.wp.status?` (<span id="wpStNow">${esc(wpStatusText(doc.wp.status,doc.wp.date))}</span>)`:''}.`:'noch mit keiner Seite dieser Website verknüpft.'} Beim Senden werden Bilder und Videos in die Mediathek geladen und nur die Szene ersetzt. Andere Blöcke bleiben unangetastet.</p>
-  <p class="tip" id="wpNeuInfo">${(()=>{const t=neueSeiteTeile(),n=t.length;return `Neu anlegen erstellt ${wpKind==='post'?'einen neuen Beitrag':'eine neue Seite'} als Entwurf mit ${n===1?`„${esc(t[0].name)}“`:`${n} Abschnitten, die noch zu keiner Seite gehören`}. Die bisher verknüpfte Seite bleibt unverändert.`})()}</p>
+  <p>Diese Szene ist ${linked&&!fremd?istBl?`der Block <b>${esc(doc.wp.title||'#'+doc.wp.page)}</b>. Senden ändert ihn überall, wo er auf der Website steht.`:`mit ${lt==='post'?'dem Beitrag':'der Seite'} <b>${esc(doc.wp.title||'#'+doc.wp.page)}</b> verknüpft${doc.wp.status?` (<span id="wpStNow">${esc(wpStatusText(doc.wp.status,doc.wp.date))}</span>)`:''}.`:'noch mit keiner Seite dieser Website verknüpft.'} Beim Senden werden Bilder und Videos in die Mediathek geladen und nur die Szene ersetzt. Andere Blöcke bleiben unangetastet.</p>
+  <p class="tip" id="wpNeuInfo">${(()=>{if(wpKind==='wp_block')return `Neu anlegen macht aus „${esc(doc.name)}“ einen wiederverwendbaren Block. In WordPress steht er im Block-Editor unter Vorlagen und lässt sich auf jeder Seite einfügen. Texte, Bilder und Buttons kannst du dort je Einsatz ändern.${linked&&!istBl?' Die Szene bleibt mit ihrer Seite verknüpft.':''}`;const t=neueSeiteTeile(),n=t.length;return `Neu anlegen erstellt ${wpKind==='post'?'einen neuen Beitrag':'eine neue Seite'} als Entwurf mit ${n===1?`„${esc(t[0].name)}“`:`${n} Abschnitten, die noch zu keiner Seite gehören`}. Die bisher verknüpfte Seite bleibt unverändert.`})()}</p>
   <p class="msg bad" id="wpSperre" hidden></p>
-  <div class="grp">${linked&&!fremd?'<button class="pri" id="wpPush">Nach WordPress senden</button>':''}<button id="wpNew"${linked&&!fremd?'':' class="pri"'}>${wpKind==='post'?'Als neuen Beitrag anlegen':'Als neue Seite anlegen'}</button>${linked&&!fremd&&doc.wp.link?`<button id="wpView">${art(lt)} im Browser öffnen</button>`:''}<span class="msg" id="wpMsg"></span></div>
+  <div class="grp">${linked&&!fremd?'<button class="pri" id="wpPush">Nach WordPress senden</button>':''}<button id="wpNew"${linked&&!fremd?'':' class="pri"'}>${wpKind==='post'?'Als neuen Beitrag anlegen':wpKind==='wp_block'?'Als neuen Block anlegen':'Als neue Seite anlegen'}</button>${linked&&!fremd&&!istBl&&doc.wp.link?`<button id="wpView">${art(lt)} im Browser öffnen</button>`:''}<span class="msg" id="wpMsg"></span></div>
   <div class="grp" id="wpKonf" hidden></div>
-  ${linked&&!fremd?`<div class="grp" id="wpStatusZeile"><label class="f"><span>Status</span><select id="wpStatus"><option value="draft">Entwurf</option><option value="publish">Veröffentlichen</option><option value="future">Planen</option></select></label><label class="f" id="wpWannF" hidden><span>Veröffentlichen am</span><input id="wpWann" type="datetime-local" value="${lokal}"></label><button id="wpSetStatus">Status setzen</button></div>`:''}
-  <div class="seg" id="wpKind" role="group" aria-label="Inhaltsart"><button data-k="page" aria-pressed="${wpKind==='page'}">Seiten</button><button data-k="post" aria-pressed="${wpKind==='post'}">Beiträge</button></div><div class="wpl" id="wpList"><p class="msg">Lade …</p></div>`;
+  ${linked&&!fremd&&!istBl?`<div class="grp" id="wpStatusZeile"><label class="f"><span>Status</span><select id="wpStatus"><option value="draft">Entwurf</option><option value="publish">Veröffentlichen</option><option value="future">Planen</option></select></label><label class="f" id="wpWannF" hidden><span>Veröffentlichen am</span><input id="wpWann" type="datetime-local" value="${lokal}"></label><button id="wpSetStatus">Status setzen</button></div>`:''}
+  <div class="seg" id="wpKind" role="group" aria-label="Inhaltsart"><button data-k="page" aria-pressed="${wpKind==='page'}">Seiten</button><button data-k="post" aria-pressed="${wpKind==='post'}">Beiträge</button><button data-k="wp_block" aria-pressed="${wpKind==='wp_block'}">Blöcke</button></div><div class="wpl" id="wpList"><p class="msg">Lade …</p></div>`;
   wpSiteWahl();
   $('#wpKind').onclick=ev=>{const b=ev.target.closest('[data-k]');if(b&&b.dataset.k!==wpKind){wpKind=b.dataset.k;openWp()}};
   $('#wpOut').onclick=async()=>{await NB.wp.disconnect();openWp()};
@@ -3030,10 +3408,12 @@ async function openWp(){
     if(doc.wp.status==='future'&&doc.wp.date){const d=new Date(doc.wp.date);if(!isNaN(d))$('#wpWann').value=doc.wp.date.slice(0,16)}
     zeig();s.onchange=zeig;$('#wpSetStatus').onclick=wpStatusSetzen}
   if(linked&&!fremd)wpSperrePruefen();
-  try{const pages=await NB.wp.pages(wpKind);
+  try{let pages=await NB.wp.pages(wpKind);
     if(!$('#wpList'))return; /* Dialog inzwischen geschlossen */
-    $('#wpList').innerHTML=pages.length?pages.map(p=>`<div class="${linked&&!fremd&&p.id===doc.wp.page&&p.type===lt?'on':''}"><span><b>${esc(p.title||'(ohne Titel)')}</b><br><small>${esc(wpStatusText(p.status,p.date))} · ${p.hasScene?'enthält Website-Planer-Szene':'ohne Szene'}</small></span><span class="grp"><button data-pull="${p.id}" data-type="${p.type||'page'}">${p.hasScene?'Laden':'Verknüpfen'}</button></span></div>`).join(''):`<p class="msg">Keine ${wpKind==='post'?'Beiträge':'Seiten'} gefunden.</p>`;
-    $('#wpList').onclick=ev=>{const b=ev.target.closest('[data-pull]');if(b)wpPull(+b.dataset.pull,b.dataset.type)};
+    /* ZUS-131/132: Blöcke = nur die aus Szenen; laden zum Bearbeiten oder als Kopie in dieses Projekt einfügen */
+    const bl=wpKind==='wp_block';if(bl)pages=pages.filter(p=>p.hasScene);
+    $('#wpList').innerHTML=pages.length?pages.map(p=>`<div class="${linked&&!fremd&&p.id===doc.wp.page&&p.type===lt?'on':''}"><span><b>${esc(p.title||'(ohne Titel)')}</b><br><small>${bl?'Block aus einer Szene':esc(wpStatusText(p.status,p.date))+' · '+(p.hasScene?'enthält Website-Planer-Szene':'ohne Szene')}</small></span><span class="grp">${bl?`<button data-ein="${p.id}" title="Fügt eine Kopie des Blocks als neue Szene hinter der aktuellen ein">Als Szene einfügen</button><button data-pull="${p.id}" data-type="wp_block">Bearbeiten</button>`:`<button data-pull="${p.id}" data-type="${p.type||'page'}">${p.hasScene?'Laden':'Verknüpfen'}</button>`}</span></div>`).join(''):`<p class="msg">${bl?'Noch keine Blöcke aus Szenen. Bau eine Szene und wähle „Als neuen Block anlegen“.':`Keine ${wpKind==='post'?'Beiträge':'Seiten'} gefunden.`}</p>`;
+    $('#wpList').onclick=ev=>{const e=ev.target.closest('[data-ein]');if(e)return blockEinfuegen(+e.dataset.ein);const b=ev.target.closest('[data-pull]');if(b)wpPull(+b.dataset.pull,b.dataset.type)};
     const me=linked&&!fremd&&pages.find(p=>p.id===doc.wp.page&&(p.type||'page')===lt);
     if(me&&(me.status!==doc.wp.status||me.date!==doc.wp.date)){doc.wp.status=me.status;doc.wp.date=me.date;if($('#wpStNow'))$('#wpStNow').textContent=wpStatusText(me.status,me.date)}
   }catch(err){if($('#wpList'))$('#wpList').innerHTML=`<p class="msg bad">${esc(errMsg(err))}</p>`}
@@ -3057,6 +3437,18 @@ async function wpPull(id,type='page'){
     setTimeout(()=>wpMsg(type==='post'?'Beitrag verknüpft. Beim Senden wird die Szene unten an den Beitrag angefügt.':'Seite verknüpft. Beim Senden wird die Szene unten an die Seite angefügt.'),50)
   }catch(err){wpMsg(errMsg(err),true)}
 }
+/* ZUS-132: Block aus WordPress im Scroll-Editor wiederverwenden. Eine Kopie seiner Szene kommt hinter die aktuelle Szene,
+   mit neuer Szenen-ID (zweimal derselbe Block auf einer Seite stört sich so nicht) und der Seite der aktuellen Szene. */
+async function blockEinfuegen(id,api){
+  wpMsg('Lade den Block …');
+  try{const r=await (api||NB.wp).pull(id,'wp_block'),neu=ladeSeite(r.raw,null).filter(d=>d.kind!=='bloecke');
+    if(!neu.length)throw new Error('In diesem Block steckt keine Szene. Wähle einen anderen Block oder öffne ihn in WordPress.');
+    syncScene();const wo=doc.wp?{...doc.wp}:null;
+    neu.forEach((d,i)=>{d.id=uid();d.name=(r.title||d.name)+(neu.length>1?' '+(i+1):'');d.wp=wo?{...wo}:null;if(!d.wp)delete d.wp});
+    scenes.splice(cur+1,0,...neu);closeModal();goScene(cur+1);setDirty(true);
+    flash(`Block „${r.title||'Block'}“ als Szene ${cur+1} eingefügt. Ändern ändert nur diese Kopie, nicht den Block in WordPress.`);
+    return true}
+  catch(err){wpMsg(errMsg(err),true);return false}}
 async function wpHatPlugin(){if(wpPlug===null)wpPlug=NB.wp.hasPlugin?await NB.wp.hasPlugin().catch(()=>false):false;return wpPlug}
 /* ZUS-24: Was kommt auf eine neue Seite? Ist der aktuelle Abschnitt schon mit einer Seite verknüpft, nur er (als Kopie auf der neuen Seite);
    sonst alle Abschnitte des Projekts, die noch mit keiner Seite verknüpft sind. */
@@ -3066,7 +3458,11 @@ async function wpPush(asNew,force){
     $('#wpKonf').hidden=true;
     /* ganze Seite (ZUS-13): alle Abschnitte dieser Seite. Neue Seite (ZUS-24): nur was noch zu keiner Seite gehört, nie die Inhalte einer geladenen Seite */
     syncScene();
-    const neuTeile=asNew?neueSeiteTeile():null,ganz=asNew?neuTeile.length>1||neuTeile.some(d=>d.kind==='bloecke'):!!(doc.wp&&doc.wp.ganz),items=asNew?neuTeile:!ganz?[doc]:scenes.filter(d=>d===doc||gleicheSeite(d.wp,doc.wp));
+    /* ZUS-131: neuer Block = nur die aktuelle Szene. War sie schon mit einer Seite verknüpft, bekommt der Block eine Kopie mit eigener Szenen-ID
+       (sonst kämen sich beide auf einer Seite in die Quere) und die Szene bleibt bei ihrer Seite */
+    const neuBl=asNew&&wpKind==='wp_block';
+    if(neuBl&&FLOW())throw new Error('Als Block geht nur eine Szene. Wähle oben eine Szene aus oder leg eine neue an.');
+    const neuTeile=asNew?(neuBl?[doc]:neueSeiteTeile()):null,ganz=asNew?!neuBl&&(neuTeile.length>1||neuTeile.some(d=>d.kind==='bloecke')):!!(doc.wp&&doc.wp.ganz),items=asNew?neuTeile:!ganz?[doc]:scenes.filter(d=>d===doc||gleicheSeite(d.wp,doc.wp));
     const media=items.flatMap(d=>d.kind==='bloecke'?d.bl.filter(b=>b.t==='img'||b.t==='vid'):d.els.filter(e=>e.type==='img'||e.type==='vid')).filter(e=>e.src&&!/^https?:/i.test(e.src)&&!(e.kf&&zg(e)));
     for(const [i,e] of media.entries()){
       if(e.src.startsWith('blob:'))throw new Error(`Das Video „${e.alt||'Video'}“ bitte über „Video wählen“ neu auswählen.`);
@@ -3084,16 +3480,20 @@ async function wpPush(asNew,force){
     /* mit Plugin eigener Block, sonst HTML-Block (FA-64) */
     const plug=await wpHatPlugin();
     let inhalt;if(ganz){const keep=doc;try{inhalt=items.map(d=>{doc=d;guess();return buildBlocks(plug)}).join('\n\n')}finally{doc=keep;guess()}}
-    const r=await NB.wp.push({pageId:asNew?null:doc.wp&&doc.wp.page,type,title:ganz&&asNew?(items.find(d=>d.kind!=='bloecke')||doc).name:doc.name,block:ganz?undefined:buildBlocks(plug),inhalt,sceneId:doc.id,seit:asNew?null:doc.wp&&doc.wp.mod,force:!!force});
+    const kopie=neuBl&&doc.wp&&doc.wp.page&&doc.wp.type!=='wp_block',vl=neuBl||type==='wp_block';
+    let block;if(!ganz){const keep=doc;try{if(kopie)doc={...doc,id:uid()};block=buildBlocks(plug,vl)}finally{doc=keep}}
+    else if(vl){const keep=doc;try{inhalt=items.map(d=>{doc=d;guess();return buildBlocks(plug,true)}).join('\n\n')}finally{doc=keep;guess()}}
+    const r=await NB.wp.push({pageId:asNew?null:doc.wp&&doc.wp.page,type,title:ganz&&asNew?(items.find(d=>d.kind!=='bloecke')||doc).name:doc.name,block,inhalt,sceneId:doc.id,seit:asNew?null:doc.wp&&doc.wp.mod,force:!!force});
     if(r.konflikt){/* ZUS-10: Seite wurde seit dem Laden in WordPress geändert */
       wpMsg(`${type==='post'?'Der Beitrag':'Die Seite'} wurde seit dem Laden in WordPress geändert${r.konflikt.von?' von '+r.konflikt.von:''} (${wpDatum(r.konflikt.am+'Z')}). Wenn du jetzt sendest, gehen die dortigen Änderungen an der Szene verloren.`,true);
       const k=$('#wpKonf');k.hidden=false;k.innerHTML='<button class="pri" id="wpForce">Trotzdem senden</button><button id="wpReload">Zuerst neu laden</button><button id="wpAbbr">Abbrechen</button>';
       $('#wpForce').onclick=()=>wpPush(false,true);$('#wpReload').onclick=()=>wpPull(doc.wp.page,doc.wp.type);$('#wpAbbr').onclick=()=>{k.hidden=true;wpMsg('')};
       return}
-    if(ganz){const l={...wpLink(r.id,type,r),ganz:true};items.forEach(d=>d.wp={...l})}else doc.wp=wpLink(r.id,type,r);
+    if(ganz){const l={...wpLink(r.id,type,r),ganz:true};items.forEach(d=>d.wp={...l})}else if(!kopie)doc.wp=wpLink(r.id,type,r);
     commit();save();renderCanvas();
-    if(plug)NB.wp.sperre(r.id,'setzen').catch(()=>{});
-    await openWp();wpMsg(`Gesendet${r.created?' als neuer Entwurf':''}: „${r.title}“.`+(plug?' Mit dem Website-Planer-Block.':''));
+    if(plug&&!vl)NB.wp.sperre(r.id,'setzen').catch(()=>{});
+    if(kopie)wpKind='wp_block';
+    await openWp();wpMsg(vl?`${r.created?'Als Block angelegt':'Block gesendet'}: „${r.title}“. In WordPress unter Vorlagen einfügen oder hier mit „Als Szene einfügen“ in ein Projekt holen.`:`Gesendet${r.created?' als neuer Entwurf':''}: „${r.title}“.`+(plug?' Mit dem Website-Planer-Block.':''));
     return true;
   }catch(err){wpMsg(errMsg(err),true);return false}
 }
@@ -3138,6 +3538,53 @@ try{const l=JSON.parse(localStorage.getItem(LKEY)||'{}');setLayout({tlh:+l.tlh||
   n.addEventListener('pointermove',ev=>{if(n.hasPointerCapture(ev.pointerId))setLayout(f(ev),false)});
   n.addEventListener('pointerup',ev=>{n.classList.remove('on');setLayout({},true)});
   n.addEventListener('dblclick',()=>setLayout(s==='#splitH'?{tlh:0}:{sw:0}))});
+/* ZUS-121: Bereiche der rechten Leiste (Abschnitte mit Überschrift) lassen sich am Griff verschieben
+   (Maus oder Pfeiltasten) und einklappen. Reihenfolge und eingeklappte Bereiche bleiben im Browser-Speicher.
+   Bereiche ohne Überschrift (oben der Element-Kopf) bleiben an ihrem Platz. Läuft nach jedem Neuaufbau der Leiste. */
+const SKEY='scrollplaner-bereiche';
+let secCfg=(()=>{try{const x=JSON.parse(localStorage.getItem(SKEY)||'{}');return{o:Array.isArray(x.o)?x.o.filter(k=>typeof k==='string'):[],zu:Array.isArray(x.zu)?x.zu.filter(k=>typeof k==='string'):[]}}catch(_){return{o:[],zu:[]}}})();
+const secMerken=()=>{try{localStorage.setItem(SKEY,JSON.stringify(secCfg))}catch(_){}};
+const SGZ='<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="4" cy="2.5" r="1.1"/><circle cx="8" cy="2.5" r="1.1"/><circle cx="4" cy="6" r="1.1"/><circle cx="8" cy="6" r="1.1"/><circle cx="4" cy="9.5" r="1.1"/><circle cx="8" cy="9.5" r="1.1"/></svg>',
+  SGK='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.2h7L6 8.3z"/></svg>';
+function secKey(n){if(n.id)return n.id;const h=n.querySelector(':scope>h3');if(!h)return'';const t=(h.querySelector('.sgrest')||h).firstChild;
+  return String(t&&t.nodeType===3?t.textContent:h.textContent).replace(/\s+(Desktop|Tablet|Mobil)\s*$/,'').trim()}
+const secListe=()=>[...side.children].filter(n=>n.classList.contains('sec')&&n.dataset.sk);
+function secAufbereiten(){
+  side.querySelectorAll(':scope>.sec').forEach(n=>{const h=n.querySelector(':scope>h3');if(!h){delete n.dataset.sk;return}
+    const k=secKey(n);if(!k)return;n.dataset.sk=k;
+    if(!h.querySelector(':scope>.secgriff')){const r=document.createElement('span');r.className='sgrest';while(h.firstChild)r.appendChild(h.firstChild);
+      const g=document.createElement('span');g.className='secgriff';const name=r.firstChild&&r.firstChild.nodeType===3?r.firstChild.textContent.trim():k;
+      g.innerHTML=`<button type="button" class="sgz" data-secz title="Ziehen oder Pfeiltasten: Bereich verschieben" aria-label="Bereich „${esc(name)}“ verschieben">${SGZ}</button><button type="button" class="sgk" data-seck aria-label="Bereich „${esc(name)}“ einklappen">${SGK}</button>`;
+      h.classList.add('mitgriff');h.append(g,r)}
+    const zu=secCfg.zu.includes(k);if(n.classList.contains('zu')!==zu)n.classList.toggle('zu',zu);
+    const kb=h.querySelector('[data-seck]');kb.setAttribute('aria-expanded',String(!zu));kb.title=zu?'Ausklappen':'Einklappen'});
+  /* gespeicherte Reihenfolge: bekannte Bereiche tauschen untereinander die Plätze, unbekannte bleiben stehen */
+  const l=secListe(),bek=l.filter(n=>secCfg.o.includes(n.dataset.sk));if(bek.length<2)return;
+  const soll=[...bek].sort((a,b)=>secCfg.o.indexOf(a.dataset.sk)-secCfg.o.indexOf(b.dataset.sk));
+  if(soll.every((n,i)=>n===bek[i]))return;
+  const platz=bek.map(n=>{const m=document.createComment('');side.insertBefore(m,n);return m});
+  soll.forEach((n,i)=>{side.insertBefore(n,platz[i]);platz[i].remove()})}
+function secReihenfolgeMerken(){const jetzt=secListe().map(n=>n.dataset.sk),alt=secCfg.o.filter(k=>!jetzt.includes(k));
+  /* in die alte Liste an der Stelle des ersten Bereichs dieser Leiste einfügen, so bleiben andere Leisten geordnet */
+  const i=secCfg.o.findIndex(k=>jetzt.includes(k)),vor=i<0?alt.length:secCfg.o.slice(0,i).filter(k=>!jetzt.includes(k)).length;
+  secCfg.o=[...alt.slice(0,vor),...jetzt,...alt.slice(vor)].slice(-80);secMerken()}
+function secEinklappen(n){const k=n.dataset.sk,zu=!secCfg.zu.includes(k);secCfg.zu=secCfg.zu.filter(x=>x!==k);if(zu)secCfg.zu.push(k);secMerken();secAufbereiten()}
+function secSchieben(n,d){const l=secListe(),i=l.indexOf(n),z=l[i+d];if(!z)return false;
+  if(d<0)side.insertBefore(n,z);else side.insertBefore(n,z.nextSibling);secReihenfolgeMerken();return true}
+new MutationObserver(()=>secAufbereiten()).observe(side,{childList:true,subtree:true});
+side.addEventListener('click',ev=>{const b=ev.target.closest('[data-seck]');if(b){ev.stopPropagation();secEinklappen(b.closest('.sec'))}},true);
+side.addEventListener('keydown',ev=>{const b=ev.target.closest('[data-secz]');if(!b||!['ArrowUp','ArrowDown'].includes(ev.key))return;ev.preventDefault();ev.stopPropagation();
+  const n=b.closest('.sec');if(secSchieben(n,ev.key==='ArrowUp'?-1:1)){n.querySelector('[data-secz]').focus();flash('Bereich verschoben.')}},true);
+side.addEventListener('pointerdown',ev=>{const b=ev.target.closest('[data-secz]');if(!b||ev.button!==0)return;ev.preventDefault();ev.stopPropagation();
+  /* kein Pointer-Capture: der Bereich wandert im DOM, dabei ginge die Erfassung verloren */
+  const n=b.closest('.sec');let bewegt=false;n.classList.add('zieht');document.body.classList.add('secziehen');
+  const mv=e=>{const l=secListe().filter(x=>x!==n),y=e.clientY;let vor=null;for(const x of l){const r=x.getBoundingClientRect();if(y<r.top+r.height/2){vor=x;break}}
+      const alt=n.nextSibling;if(vor){if(vor!==n.nextElementSibling)side.insertBefore(n,vor)}else{const letzt=l[l.length-1];if(letzt&&letzt.nextSibling!==n)side.insertBefore(n,letzt.nextSibling)}
+      if(n.nextSibling!==alt)bewegt=true;
+      const sr=side.getBoundingClientRect();if(y<sr.top+30)side.scrollTop-=12;else if(y>sr.bottom-30)side.scrollTop+=12},
+    up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);n.classList.remove('zieht');document.body.classList.remove('secziehen');if(bewegt)secReihenfolgeMerken()};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)},true);
+secAufbereiten();
 function setZoomT(v){const alt=zoomT,b=$('#tlBody');
   zoomT=clamp(Math.round(v),1,800)/100;$('#zmT').value=zoomT*100;$('#zmTo').textContent=Math.round(zoomT*100)+' %';renderTL();
   if(alt!==zoomT){const spur=b.scrollWidth-180-16;b.scrollLeft=Math.max(0,180+8+P*spur-(180+(b.clientWidth-180)/2))}}
@@ -3213,9 +3660,51 @@ async function startVersion(){if(!NB||!NB.app)return;try{const info=await NB.app
   zeigeUpdate(await NB.app.update(),info.version)}catch(_){}}
 startVersion();
 $('#home').onclick=startAuf;
-if(NB&&NB.app)NB.app.info().then(i=>{if(i&&i.start!==false&&startImmer())startAuf()}).catch(()=>{});
+/* ZUS-134: Fenster „Blöcke“: eigener Zwischenstand, startet mit einem neuen Block und dem Bereich Blöcke */
+if(BEREICH){document.body.classList.add('fenster-bloecke');if(ERSTSTART){sel=null;selK=null;blank();doc.name='Neuer Block';doc.ziel='block';syncScene();resetHistory();renderAll()}wpKind='wp_block';setDirty(false)}
+if(NB&&NB.app)NB.app.info().then(i=>{if(i&&i.start!==false&&(BEREICH||startImmer()))startAuf(BEREICH||undefined)}).catch(()=>{});
 
-window.__sp={scPopAuf,scPopZu,entwurfHtml,seitenOrdnen,speichernDialog,seiteOeffnen,kpDazu,kpWeg,kpSicht,KP,ausrichten,kfSprung,vhSetzen,grpKette,grpEls,svgFarben,svgFarbeSetzen,ebeneAblegen,grpWaehlen,get ausZiel(){return ausZiel},set ausZiel(v){ausZiel=v},VH,agAnlegen,agLoesen,agPack,SP,plInterp,plSeek,importText,zgMarkup,wpInnen,wpName,zuFrei,zuFluss,modusSetzen,get wpEd(){return wpEd},vidAuto,pack,KPRESETS,gbLaden,get GB(){return GB},get gbInst(){return gbInst},animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
+/* ZUS-108: Farbwähler. Statt der Farbtafel des Systems (öffnet auf dem Mac im zuletzt benutzten Modus) öffnet ein eigener Wähler,
+   immer mit markiertem Hex-Feld, Farbfeld, Farbton-Regler und zuletzt benutzten Farben. Das Farbfeld behält seinen Wert und
+   bekommt die üblichen input/change-Ereignisse, alle bestehenden Handler bleiben gleich. „Systemfarben …“ öffnet die alte Tafel. */
+const FW_ZUL='scrollplaner-farben-zuletzt';let fw=null;
+const fwHex=v=>{v=String(v||'').trim().replace(/^#?/,'#').toLowerCase();if(/^#[0-9a-f]{3}$/.test(v))v='#'+v[1]+v[1]+v[2]+v[2]+v[3]+v[3];return /^#[0-9a-f]{6}$/.test(v)?v:null};
+function fwHsv(h){const r=parseInt(h.slice(1,3),16)/255,g=parseInt(h.slice(3,5),16)/255,b=parseInt(h.slice(5,7),16)/255,mx=Math.max(r,g,b),d=mx-Math.min(r,g,b);
+  let hu=0;if(d)hu=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;return {h:(hu*60+360)%360,s:mx?d/mx:0,v:mx}}
+function fwRgbHex({h,s,v}){const f=n=>{const k=(n+h/60)%6;return Math.round(255*(v-v*s*Math.max(0,Math.min(k,4-k,1))))};return '#'+[f(5),f(3),f(1)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const fwZul=()=>{try{return (JSON.parse(localStorage.getItem(FW_ZUL))||[]).map(fwHex).filter(Boolean).slice(0,10)}catch(_){return[]}};
+function fwMerken(h){const l=[h,...fwZul().filter(x=>x!==h)].slice(0,10);try{localStorage.setItem(FW_ZUL,JSON.stringify(l))}catch(_){}}
+function fwZeigen(){const {box,hsv}=fw;box.style.setProperty('--h',hsv.h);const h=fwRgbHex(hsv);
+  box.querySelector('.sv i').style.cssText=`left:${hsv.s*100}%;top:${(1-hsv.v)*100}%;background:${h}`;box.querySelector('.hue i').style.left=hsv.h/360*100+'%';box.querySelector('.muster').style.background=h}
+function fwSetzen(h,ausFeld){if(!fw)return;if(!fw.inp.isConnected)return fwZu(false);if(!ausFeld){fw.box.querySelector('.hex').value=h;fw.box.querySelector('.hex').removeAttribute('aria-invalid')}
+  if(fw.inp.value.toLowerCase()!==h){fw.inp.value=h;fw.inp.dispatchEvent(new Event('input',{bubbles:true}))}}
+function fwZu(abbrechen){if(!fw)return;const {box,inp,alt}=fw;fw=null;box.remove();removeEventListener('pointerdown',fwAussen,true);if(!inp.isConnected)return;
+  if(abbrechen){if(inp.value!==alt){inp.value=alt;inp.dispatchEvent(new Event('input',{bubbles:true}))}}
+  else if(inp.value.toLowerCase()!==alt.toLowerCase()){fwMerken(inp.value.toLowerCase());inp.dispatchEvent(new Event('change',{bubbles:true}))}}
+function fwAussen(ev){const t=ev.target;if(fw&&!fw.box.contains(t)&&t!==fw.inp&&!(t instanceof HTMLInputElement&&t.type==='color'))fwZu(false)}
+function fwZiehen(el,fn){el.addEventListener('pointerdown',ev=>{ev.preventDefault();el.setPointerCapture(ev.pointerId);const r=el.getBoundingClientRect(),
+  mv=e=>{fn(clamp((e.clientX-r.left)/r.width,0,1),clamp((e.clientY-r.top)/r.height,0,1));fwZeigen();fwSetzen(fwRgbHex(fw.hsv))};mv(ev);
+  el.onpointermove=mv;el.onpointerup=()=>{el.onpointermove=el.onpointerup=null}})}
+function fwAuf(inp){fwZu(false);const alt=fwHex(inp.value)||'#000000',box=document.createElement('div');box.className='fw';box.setAttribute('role','dialog');box.setAttribute('aria-label','Farbe wählen');
+  const zul=fwZul();box.innerHTML=`<div class="hexz"><div class="muster" aria-hidden="true"></div><label class="f"><span>Hex</span><input class="hex" type="text" value="${alt}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Farbe als Hex-Wert"></label></div>
+<div class="sv" aria-hidden="true"><i></i></div><div class="hue" aria-hidden="true"><i></i></div>${zul.length?`<div class="zul" aria-label="Zuletzt benutzt">${zul.map(c=>`<button type="button" data-fwz="${c}" style="background:${c}" title="${c}" aria-label="Farbe ${c}"></button>`).join('')}</div>`:''}
+<div class="fwfuss"><button type="button" data-fw="nativ">Systemfarben …</button><button type="button" data-fw="ok">Fertig</button></div>`;
+  document.body.appendChild(box);fw={inp,box,alt:inp.value,hsv:fwHsv(alt)};
+  const r=inp.getBoundingClientRect(),b=box.getBoundingClientRect();let x=Math.min(r.left,innerWidth-b.width-8),y=r.bottom+6;if(y+b.height>innerHeight-8)y=Math.max(8,r.top-b.height-6);
+  box.style.left=Math.max(8,x)+'px';box.style.top=y+'px';fwZeigen();
+  fwZiehen(box.querySelector('.sv'),(sx,sy)=>{fw.hsv.s=sx;fw.hsv.v=1-sy});fwZiehen(box.querySelector('.hue'),sx=>{fw.hsv.h=Math.min(sx*360,359.9)});
+  const hx=box.querySelector('.hex');hx.addEventListener('input',()=>{const h=fwHex(hx.value);hx.setAttribute('aria-invalid',h?'false':'true');if(h){fw.hsv=fwHsv(h);fwZeigen();fwSetzen(h,true)}});
+  box.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Escape'){ev.preventDefault();fwZu(true);inp.focus()}else if(ev.key==='Enter'){ev.preventDefault();fwZu(false);inp.isConnected&&inp.focus()}});
+  box.addEventListener('click',ev=>{const z=ev.target.closest('[data-fwz]'),a=ev.target.closest('[data-fw]');
+    if(z){fw.hsv=fwHsv(z.dataset.fwz);fwZeigen();fwSetzen(z.dataset.fwz)}
+    else if(a&&a.dataset.fw==='ok'){fwZu(false);inp.isConnected&&inp.focus()}
+    else if(a&&a.dataset.fw==='nativ'){fwZu(false);if(inp.isConnected){inp.dataset.nativ='1';try{inp.showPicker()}catch(_){inp.click()}delete inp.dataset.nativ}}});
+  addEventListener('pointerdown',fwAussen,true);hx.focus();hx.select()}
+document.addEventListener('click',ev=>{let t=ev.target;if(!(t instanceof HTMLInputElement)||t.type!=='color'||t.dataset.nativ||t.disabled)return;ev.preventDefault();
+  if(fw&&fw.inp===t)return fwZu(false);const k=t.dataset.k,f=t.dataset.svgf;fwZu(false);
+  /* das Schließen kann den Eigenschaften-Bereich neu zeichnen: dann dasselbe Feld neu suchen */
+  if(!t.isConnected)t=k?document.querySelector(`input[type=color][data-k="${CSS.escape(k)}"]`):f?document.querySelector(`input[type=color][data-svgf="${CSS.escape(f)}"]`):null;if(t)fwAuf(t)},true);
+window.__sp={buildBlocksVL:(p)=>buildBlocks(p,true),blockEinfuegen,blockEinfuegenMit:(api,id)=>blockEinfuegen(id,api),neuerBlock,istBlock,get BEREICH(){return BEREICH},fwAuf,fwZu,rahmenVon,ankerV,ankerLage,hOf,scPopAuf,scPopZu,entwurfHtml,seitenOrdnen,speichernDialog,seiteOeffnen,kpDazu,kpWeg,kpSicht,KP,ausrichten,kfSprung,vhSetzen,grpKette,grpEls,svgFarben,svgFarbeSetzen,ebeneAblegen,grpWaehlen,get ausZiel(){return ausZiel},set ausZiel(v){ausZiel=v},VH,agAnlegen,agLoesen,agPack,SP,plInterp,plSeek,importText,zgMarkup,wpInnen,wpName,zuFrei,zuFluss,modusSetzen,get wpEd(){return wpEd},vidAuto,pack,KPRESETS,gbLaden,get GB(){return GB},get gbInst(){return gbInst},animAt,neueSeiteTeile,hoeheSetzen,get doc(){return doc},get kfMulti(){return kfMulti().map(q=>({id:q.e.id,t:q.k.t}))},get z(){return z},setZoomF,setZoomT,get auswahl(){return selIds()},set doc(v){doc=v},get sel(){return sel},set sel(v){sel=v},get selK(){return selK},get bp(){return bp},get P(){return P},get hist(){return hist},get fut(){return fut},get dirty(){return dirty},get scenes(){return scenes},set scenes(v){scenes=v;cur=0},get cur(){return cur},goScene,addScene,delScene,moveScene,projData,loadProject,buildAll,
   mk,guess,kfsFor,entr,applyPreset,videoScrub,teile,ladeSeite,stilMem,websiteStil,gbWurzel,zuBlock,fbBlock,cleanBl,addFlow,flowAdd,fbDoc,get selB(){return selB},set selB(v){selB=v},buildCSS,pack,buildBlocks,importText,cleanDoc,cmd,commit,renderAll,undo,redo,setBp,setP,addKF,dup,del,sample,blank,textH,animAt,W,VH,BP,svgEinfuegen,get multi(){return multi},set multi(v){multi=v},gruppieren,gbHinweis};
 }
 </script>

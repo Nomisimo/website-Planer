@@ -3,7 +3,7 @@ Tags: blocks, slider, carousel, scroll animation, gutenberg
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.6.6
+Stable tag: 1.7.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -45,6 +45,10 @@ Pages keep their texts, images and buttons as regular blocks. Only layout and an
 Deleting the plugin removes the blueprints of custom blocks (option scrollplaner_bausteine). The plugin creates no transients or tables.
 
 == Changelog ==
+= 1.7.0 =
+* Runtime: docking to an element of the site (ID or class) at a keyframe, text knocked out of a shape or image (SVG mask), text stays inside its frame shape at any window height (anchors), synced pattern blocks built from scenes.
+= 1.6.7 =
+* Scenes: gradients (linear and radial, with transparency), shadows and blur. The style filter now allows linear-gradient, radial-gradient, blur and drop-shadow.
 = 1.6.6 =
 * Runtime: scroll animations run as browser animations where supported (smoother, also on iPhone), no jumping when the address bar shows or hides, path drawing measures real path length (Safari), text that needs more room pushes elements below it down, new tablet layout (600 to 959 px).
 = 1.6.5 =

@@ -130,3 +130,8 @@ Phase 1–3 holen diese Tests nach; Fehler, die dabei auffallen, werden behoben.
 - [x] ZUS-103 Browser-Animation per ViewTimeline mit Rückfall auf die eigene Laufzeit · 07.12.2026, test/browser-animation.test.js, test/safari/safari.test.js
 - [x] ZUS-104 Nachrücken, wenn Text auf der Website mehr Platz braucht · 07.12.2026, test/nachruecken.test.js
 - [x] ZUS-105 Tablet-Ansicht automatisch aus Desktop, eigene Lage nur nach Änderung von Hand · 07.12.2026, test/tablet.test.js, test/editor-mobil.test.js
+- [x] ZUS-106 Keyframe-Panel graut unveränderte Werte aus (Element und Gruppe) · 08.12.2026, test/editor-keyframe-grau.test.js
+- [x] ZUS-107 Andocken an ID/Klasse der Website, live gemessen, mit Übergabe · 08.12.2026, test/andocken.test.js
+- [x] ZUS-109 Text aus Fläche oder Bild ausstanzen (SVG-Maske, Editor und Website) · 08.12.2026, test/editor-ausstanzen.test.js, test/safari/safari.test.js
+- [x] ZUS-110 Verläufe (linear/radial, transparent) für Flächen, Text, Buttons und Bild-Overlay mit Vorschau, Schatten, Weichzeichner, animierbar · 08.12.2026, test/editor-verlauf-effekte.test.js
+- [x] ZUS-131 bis ZUS-134 Blöcke wie Szenen bauen, als WordPress-Block, im Scroll-Editor einfügen, Inhalte je Einsatz, eigenes Fenster · 08.12.2026, test/bloecke-wie-szene.test.js, test/e2e/bloecke-fenster.test.js, echtes WordPress (test.dastutlan.de)
