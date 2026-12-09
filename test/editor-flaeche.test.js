@@ -118,3 +118,8 @@ test('FA-01 Neue Elemente landen nicht genau übereinander', async () => {
   const a = await neu(page, 'h'), b = await neu(page, 'p'), c = await neu(page, 'box');
   assert.deepStrictEqual([b.d.x - a.d.x, b.d.y - a.d.y, c.d.x - b.d.x], [24, 24, 24]);
 });
+
+test('ZUS-140 Neue Fläche wird weiß angelegt', async () => {
+  const e = await neu(page, 'box');
+  assert.strictEqual(e.st.bg, '#ffffff');
+});
