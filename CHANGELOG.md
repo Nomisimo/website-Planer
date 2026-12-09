@@ -2,6 +2,7 @@
 
 ## [Unveröffentlicht]
 - Eine Höhe in vh (zum Beispiel 100vh) verschiebt im Editor nichts mehr: Die Fläche wächst nach unten und kann als Hintergrund hinter den anderen Elementen liegen. Auf der Website gleicht der Abstand weiterhin die echte Fensterhöhe aus.
+- Fläche scrollt nicht mehr endlos ins Leere: Hilfslinien aus dem Lineal reichen jetzt nur bis zum Rand der Ansicht. Vorher ragten sie weit hinaus, und unter der Szene kam nur noch leere Fläche.
 
 ## [0.0.1-beta-11]
 - Startbildschirm zeigt jetzt alle Seiten deiner verbundenen Websites mit Vorschaubild, Status und wann sie zuletzt bearbeitet wurden. Sortieren nach „Zuletzt bearbeitet“ oder „Aufbau“, Klick öffnet die Seite. Im Menü WordPress ganz oben.
